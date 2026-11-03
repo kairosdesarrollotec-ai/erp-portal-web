@@ -203,10 +203,10 @@ export function FleetListScreen() {
               <tbody>
                 {vehicles.map((v) => (
                   <tr key={v.id}>
-                    <td>
+                    <td data-label="Placa">
                       <span className={styles.plateBadge}>{v.plate}</span>
                     </td>
-                    <td>
+                    <td data-label="Vehículo">
                       <span className={styles.vehicleTitle}>
                         {v.brand} {v.model}
                       </span>
@@ -253,24 +253,24 @@ export function FleetListScreen() {
                         </div>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Categoría">
                       <span className={styles.categoryBadge}>{v.category}</span>
                     </td>
-                    <td>
+                    <td data-label="Tarifa diaria">
                       {v.dailyRate != null ? (
                         <span className={styles.dailyRate}>S/ {Number(v.dailyRate).toFixed(2)}</span>
                       ) : (
                         <span className={styles.textMuted}>—</span>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Estado">
                       <span
                         className={`${styles.statusPill} ${STATUS_CLASSES[v.status] || ''}`}
                       >
                         {STATUS_LABELS[v.status] || v.status}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Cambiar estado">
                       <select
                         className={styles.quickStatusSelect}
                         value={v.status}
@@ -284,7 +284,7 @@ export function FleetListScreen() {
                         <option value="OUT_OF_SERVICE">Fuera de Servicio</option>
                       </select>
                     </td>
-                    <td>
+                    <td data-label="Acciones">
                       {canWrite && v.status !== 'OUT_OF_SERVICE' && deactivatingConfirmId === v.id ? (
                         <span className={styles.confirmGroup}>
                           <button

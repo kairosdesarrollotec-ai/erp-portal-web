@@ -187,6 +187,7 @@ describe('Design System Tokens — Clarity Royal (colors.css)', () => {
       '../../app/auth/LoginScreen.module.css',
       '../../app/dashboard/DashboardScreen.module.css',
       '../../app/fleet/FleetListScreen.module.css',
+      '../../app/modules/ModuleHubScreen.module.css',
       '../../app/reservations/ReservationDetailScreen.module.css',
       '../../app/reservations/ReservationsListScreen.module.css',
       '../../app/router/AuthenticatedLayout.module.css',

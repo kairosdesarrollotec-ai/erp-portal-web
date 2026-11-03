@@ -3,6 +3,7 @@
  * Importar este archivo es suficiente para acceder a todos los tokens.
  * Fuente: veloxrent_erp_design_system/DESIGN.md
  */
+@import './reset.css';
 @import './colors.css';
 @import './typography.css';
 @import './spacing.css';

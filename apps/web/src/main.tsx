@@ -1,4 +1,5 @@
 import React from 'react';
+import './design-system/tokens/reset.css';
 import './design-system/tokens/colors.css';
 import ReactDOM from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';

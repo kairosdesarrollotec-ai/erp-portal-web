@@ -12,6 +12,8 @@
   max-width: 1140px;
   margin: 0 auto;
   padding: 2.25rem 1.5rem 4rem;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .statusText {
@@ -87,6 +89,9 @@
 .tableWrapper {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
+  max-width: 100%;
+  width: 100%;
+  box-sizing: border-box;
   background: var(--color-surface, #ffffff);
   border: 1px solid var(--color-surface-border, #e2e8f0);
   border-radius: 12px;

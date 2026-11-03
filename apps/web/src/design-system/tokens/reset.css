@@ -1,0 +1,13 @@
+/*
+ * Reset estructural global — KAIROS ERP
+ * Garantiza box-sizing estandarizado y elimina márgenes espúreos del user-agent.
+ */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}

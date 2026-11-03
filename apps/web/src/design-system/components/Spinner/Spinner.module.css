@@ -2,10 +2,11 @@
   display: inline-block;
   border-radius: 50%;
   border-style: solid;
-  border-color: var(--color-border-subtle);
+  border-color: var(--color-surface-border);
   border-top-color: currentColor;
   animation: spin 0.75s linear infinite;
   box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 .sm {
@@ -28,7 +29,7 @@
 
 .primary {
   color: var(--color-primary);
-  border-color: rgba(99, 30, 198, 0.15);
+  border-color: var(--color-primary-border);
   border-top-color: var(--color-primary);
 }
 
@@ -39,15 +40,15 @@
 }
 
 .neutral {
-  color: var(--color-text-muted);
-  border-color: var(--color-border-subtle);
-  border-top-color: var(--color-text-secondary);
+  color: var(--color-ink-muted);
+  border-color: var(--color-surface-border);
+  border-top-color: var(--color-ink);
 }
 
 .inverted {
-  color: var(--color-text-on-primary);
-  border-color: rgba(255, 255, 255, 0.25);
-  border-top-color: var(--color-text-on-primary);
+  color: var(--color-surface);
+  border-color: var(--color-white-active);
+  border-top-color: var(--color-surface);
 }
 
 .srOnly {

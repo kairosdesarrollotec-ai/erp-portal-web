@@ -284,4 +284,11 @@
   .content {
     padding: 1rem 1rem 3rem;
   }
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .primaryButton {
+    width: 100%;
+  }
 }

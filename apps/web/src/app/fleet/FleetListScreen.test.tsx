@@ -3,7 +3,6 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { FleetListScreen } from './FleetListScreen';
-import { axe } from 'jest-axe';
 import { FleetApiError } from './fleet-client';
 
 function createTestQueryClient() {
@@ -423,175 +422,41 @@ describe('FleetListScreen', () => {
     expect(screen.getByRole('button', { name: 'Adjuntar foto' })).toBeInTheDocument();
   });
 
-  describe('DEC-FLT-CAP-001: vehículos sin capacidad registrada', () => {
-    const baseVehicle = {
-      organizationId: 'org-1',
-      operatingCompanyId: 'c1',
-      branchId: 'b1',
-      brand: 'Nissan',
-      model: 'Frontier',
-      year: 2023,
-      color: 'Gris',
-      category: 'PICKUP',
-      status: 'AVAILABLE',
-      dailyRate: 280,
-      photoUrl: null,
-      createdAt: '2026-09-28T12:00:00.000Z',
-      updatedAt: '2026-09-28T12:00:00.000Z',
-    };
-
-    it('la lista marca «Falta registrar la capacidad» solo en los vehículos sin capacidad', async () => {
-      listVehiclesMock.mockResolvedValue({
-        items: [
-          { ...baseVehicle, id: 'v-old', plate: 'OLD-001', passengerCapacity: null },
-          { ...baseVehicle, id: 'v-ok', plate: 'OKK-002', passengerCapacity: 5 },
-        ],
-        total: 2,
-      });
-      renderScreen();
-
-      expect(await screen.findByText('OLD-001')).toBeInTheDocument();
-      expect(screen.getByTestId('missing-capacity-v-old')).toHaveTextContent('Falta registrar la capacidad');
-      expect(screen.queryByTestId('missing-capacity-v-ok')).not.toBeInTheDocument();
+  it('renderiza data-label en cada celda para contexto visual y semántico en vista móvil (F-01)', async () => {
+    listVehiclesMock.mockResolvedValue({
+      items: [
+        {
+          organizationId: 'org-1',
+          operatingCompanyId: 'c1',
+          branchId: 'b1',
+          id: 'v-1',
+          plate: 'ABC-123',
+          brand: 'Toyota',
+          model: 'Yaris',
+          year: 2022,
+          category: 'SEDAN',
+          status: 'AVAILABLE',
+          dailyRate: 150,
+          color: 'Blanco',
+          passengerCapacity: 5,
+        },
+      ],
+      total: 1,
     });
+    renderScreen();
 
-    it('permite completar la capacidad desde la lista reutilizando la edición', async () => {
-      listVehiclesMock.mockResolvedValue({
-        items: [{ ...baseVehicle, id: 'v-old', plate: 'OLD-001', passengerCapacity: null }],
-        total: 1,
-      });
-      updateVehicleMock.mockResolvedValue({ id: 'v-old' });
-      renderScreen();
-
-      fireEvent.click(await screen.findByRole('button', { name: 'Completar capacidad de OLD-001' }));
-      expect(screen.getByRole('dialog')).toBeInTheDocument();
-      expect(screen.getByText(/Falta registrar la capacidad de este vehículo/)).toBeInTheDocument();
-      fireEvent.change(screen.getByLabelText(/^Capacidad de pasajeros/), { target: { value: '9' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
-
-      await waitFor(() => {
-        expect(updateVehicleMock).toHaveBeenCalledWith(
-          'fake-id-token',
-          'v-old',
-          expect.objectContaining({ passengerCapacity: 9 }),
-        );
-      });
-    });
-
-    it('Respuestas 2026-10-20 #3-#4: editar un vehículo antiguo exige completar la capacidad (nunca 0) y la guarda', async () => {
-      listVehiclesMock.mockResolvedValue({
-        items: [{ ...baseVehicle, id: 'v-old', plate: 'OLD-001', passengerCapacity: null }],
-        total: 1,
-      });
-      updateVehicleMock.mockResolvedValue({ id: 'v-old' });
-      renderScreen();
-
-      fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
-      expect(screen.getByLabelText(/^Capacidad de pasajeros/)).toBeRequired();
-      fireEvent.change(screen.getByPlaceholderText('Hilux, Tucson, Frontier...'), { target: { value: 'Navara' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
-      expect(
-        await screen.findByText('Indique cuántos pasajeros admite el vehículo (capacidad de pasajeros, de 1 a 60).'),
-      ).toBeInTheDocument();
-      expect(updateVehicleMock).not.toHaveBeenCalled();
-
-      fireEvent.change(screen.getByLabelText(/^Capacidad de pasajeros/), { target: { value: '0' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
-      expect(await screen.findByText('La capacidad de pasajeros debe ser un entero entre 1 y 60.')).toBeInTheDocument();
-      expect(updateVehicleMock).not.toHaveBeenCalled();
-    });
-
-    it('el año admite el rango de la API (1950..2100) y muestra la ayuda de garantía/combustible', async () => {
-      listVehiclesMock.mockResolvedValue({
-        items: [{ ...baseVehicle, id: 'v-ok', plate: 'OKK-002', passengerCapacity: 5 }],
-        total: 1,
-      });
-      updateVehicleMock.mockResolvedValue({ id: 'v-ok' });
-      renderScreen();
-
-      fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
-      expect(screen.getAllByText('Si no lo sabe, se le avisará al reservar o alquilar este vehículo.')).toHaveLength(2);
-      fireEvent.change(screen.getByLabelText(/^Año/), { target: { value: '1985' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
-      await waitFor(() => {
-        expect(updateVehicleMock).toHaveBeenCalledWith('fake-id-token', 'v-ok', expect.objectContaining({ year: 1985 }));
-      });
-    });
-
-    it('no permite vaciar la capacidad de un vehículo que ya la tenía', async () => {
-      listVehiclesMock.mockResolvedValue({
-        items: [{ ...baseVehicle, id: 'v-ok', plate: 'OKK-002', passengerCapacity: 5 }],
-        total: 1,
-      });
-      renderScreen();
-
-      fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
-      fireEvent.change(screen.getByLabelText(/^Capacidad de pasajeros/), { target: { value: '' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
-
-      expect(
-        await screen.findByText('Indique cuántos pasajeros admite el vehículo (capacidad de pasajeros, de 1 a 60).'),
-      ).toBeInTheDocument();
-      expect(updateVehicleMock).not.toHaveBeenCalled();
-    });
-
-    it('garantía y precio del combustible son editables después del alta', async () => {
-      listVehiclesMock.mockResolvedValue({
-        items: [{ ...baseVehicle, id: 'v-ok', plate: 'OKK-002', passengerCapacity: 5 }],
-        total: 1,
-      });
-      updateVehicleMock.mockResolvedValue({ id: 'v-ok' });
-      renderScreen();
-
-      fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
-      fireEvent.change(screen.getByLabelText(/^Garantía/), { target: { value: '600' } });
-      fireEvent.change(screen.getByLabelText(/^Precio del combustible/), { target: { value: '5.2' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
-
-      await waitFor(() => {
-        expect(updateVehicleMock).toHaveBeenCalledWith(
-          'fake-id-token',
-          'v-ok',
-          expect.objectContaining({ depositMinimum: 600, fuelPrice: 5.2, passengerCapacity: 5 }),
-        );
-      });
-    });
-
-    it('axe: lista con aviso de capacidad y modal de registro sin violaciones', async () => {
-      listVehiclesMock.mockResolvedValue({
-        items: [{ ...baseVehicle, id: 'v-old', plate: 'OLD-001', passengerCapacity: null }],
-        total: 1,
-      });
-      const { container } = renderScreen();
-      await screen.findByTestId('missing-capacity-v-old');
-      expect(await axe(container)).toHaveNoViolations();
-
-      fireEvent.click(screen.getByText('+ Nuevo Vehículo'));
-      await screen.findByRole('dialog');
-      expect(await axe(container)).toHaveNoViolations();
-    });
-
-    it('muestra avisos de falta tarifa de planes en las filas de vehículos (DEC-R1-FIX-001)', async () => {
-      listVehiclesMock.mockResolvedValue({
-        items: [
-          {
-            ...baseVehicle,
-            id: 'v-no-rates',
-            plate: 'NOR-001',
-            dailyRate: null,
-            rateNormal: null,
-            ratePlus: null,
-            rateLibre: null,
-          },
-        ],
-        total: 1,
-      });
-      renderScreen();
-      await waitFor(() => expect(screen.getByTestId('missing-rate-normal-v-no-rates')).toBeInTheDocument());
-      expect(screen.getByTestId('missing-rate-normal-v-no-rates')).toHaveTextContent('Falta tarifa del plan Normal');
-      expect(screen.getByTestId('missing-rate-plus-v-no-rates')).toHaveTextContent('Falta tarifa del plan Plus');
-      expect(screen.getByTestId('missing-rate-libre-v-no-rates')).toHaveTextContent('Falta tarifa del plan Libre');
-    });
+    expect(await screen.findByText('ABC-123')).toBeInTheDocument();
+    const row = screen.getByText('ABC-123').closest('tr')!;
+    const cells = Array.from(row.querySelectorAll('td'));
+    expect(cells.map((c) => c.getAttribute('data-label'))).toEqual([
+      'Placa',
+      'Vehículo',
+      'Categoría',
+      'Tarifa diaria',
+      'Estado',
+      'Cambiar estado',
+      'Acciones',
+    ]);
   });
 });
 

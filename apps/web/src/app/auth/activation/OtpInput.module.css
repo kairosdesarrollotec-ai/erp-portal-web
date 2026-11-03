@@ -38,7 +38,7 @@
 
 .digitBox:focus {
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 2px rgba(158, 76, 8, 0.15);
+  box-shadow: var(--shadow-focus-cyan-sm);
 }
 
 .digitBoxError {
@@ -73,16 +73,16 @@
     height: 52px;
     border: none;
     border-radius: 6px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    box-shadow: var(--shadow-sm);
   }
 
   .digitBox:focus {
-    box-shadow: 0 0 0 2px var(--color-accent);
+    box-shadow: var(--shadow-focus-cyan-sm);
   }
 
   .digitBoxError {
-    background-color: #fbe9e9;
+    background-color: var(--color-error-bg);
     color: var(--color-error);
-    box-shadow: 0 0 0 2px var(--color-error);
+    box-shadow: var(--shadow-focus-error);
   }
 }
