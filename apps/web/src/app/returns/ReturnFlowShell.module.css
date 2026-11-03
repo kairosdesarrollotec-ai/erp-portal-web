@@ -47,13 +47,14 @@
 }
 
 .step_active .stepNumber {
-  background: var(--color-accent);
+  background: var(--color-primary);
   color: #fff;
+  box-shadow: 0 0 0 3px var(--color-primary-subtle);
 }
 
 .step_active .stepLabel {
-  color: var(--color-ink);
-  font-weight: 600;
+  color: var(--color-primary);
+  font-weight: 700;
 }
 
 .step_done .stepNumber {

@@ -4,6 +4,7 @@ import { ChevronLeft, Pencil } from 'lucide-react';
 import { useCustomerDetail } from './useCustomerDetail';
 import { NewCustomerModal } from './NewCustomerModal';
 import { useRolePermissions } from '../shared/useRolePermissions';
+import { LoadingState } from '../../design-system';
 import type { CustomerFormData } from './useCustomersList';
 import styles from './CustomerDetailScreen.module.css';
 import { formatLimaDate, toLimaDateOnly } from '../shared/lima-time';
@@ -44,7 +45,7 @@ export function CustomerDetailScreen() {
   if (state === 'LOADING') {
     return (
       <main className={styles.wrapper}>
-        <p className={styles.statusText}>Cargando ficha del cliente…</p>
+        <LoadingState message="Cargando ficha del cliente…" minHeight="50vh" />
       </main>
     );
   }

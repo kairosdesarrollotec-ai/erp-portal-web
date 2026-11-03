@@ -24,6 +24,7 @@ export type WorkContextScreenState = 'LOADING' | 'READY' | 'EMPTY' | 'SELECTING'
 export function useWorkContext() {
   const [state, setState] = useState<WorkContextScreenState>('LOADING');
   const [assignments, setAssignments] = useState<WorkContextAssignment[]>([]);
+  const [selectedAssignmentKey, setSelectedAssignmentKey] = useState<string | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -62,6 +63,7 @@ export function useWorkContext() {
         navigate('/');
         return;
       }
+      setSelectedAssignmentKey(`${assignment.companyId}-${assignment.branchId}`);
       setState('SELECTING');
       try {
         const idToken = await user.getIdToken();
@@ -79,11 +81,12 @@ export function useWorkContext() {
         // El backend rechazo la combinacion (403, BR-ORG-002) o fallo de
         // red - se vuelve a mostrar la lista, nunca se avanza al tablero
         // sin confirmacion del backend.
+        setSelectedAssignmentKey(null);
         setState('READY');
       }
     },
     [navigate],
   );
 
-  return { state, assignments, selectContext };
+  return { state, assignments, selectedAssignmentKey, selectContext };
 }

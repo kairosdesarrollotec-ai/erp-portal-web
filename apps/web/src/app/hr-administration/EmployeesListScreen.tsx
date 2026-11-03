@@ -4,6 +4,7 @@ import { EmployeeStatusBadge } from './EmployeeBadge';
 import { EMPLOYEE_STATUS_LABEL, type EmployeeStatus } from './hr-domain';
 import { useHrPermissions } from './hr-permissions';
 import { useEmployeesList } from './useEmployeesList';
+import { Button, LoadingState } from '../../design-system';
 import styles from './HrFlow.module.css';
 
 const STATUSES = Object.keys(EMPLOYEE_STATUS_LABEL) as EmployeeStatus[];
@@ -93,7 +94,7 @@ function EmployeesList() {
           </div>
         </div>
 
-        <div aria-live="polite">{state === 'LOADING' && <p className={styles.statusText}>Cargando personal…</p>}</div>
+        <div>{state === 'LOADING' && <LoadingState message="Cargando personal…" />}</div>
 
         {state === 'RECOVERABLE_ERROR' && (
           <p className={styles.statusText} role="alert">
@@ -145,9 +146,17 @@ function EmployeesList() {
               </table>
             </div>
             {list.hasMore && (
-              <button type="button" className={styles.secondaryButton} onClick={() => void list.loadMore()} disabled={list.loadingMore}>
-                {list.loadingMore ? 'Cargando…' : 'Cargar más'}
-              </button>
+              <div style={{ textAlign: 'center', marginTop: '1rem' }}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => void list.loadMore()}
+                  loading={list.loadingMore}
+                  disabled={list.loadingMore}
+                >
+                  Cargar más
+                </Button>
+              </div>
             )}
           </>
         )}

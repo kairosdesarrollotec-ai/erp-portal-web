@@ -74,6 +74,38 @@ describe('Design System Tokens — Clarity Royal (colors.css)', () => {
       expect(tokens['--color-accent-bg']).toBe('#ECFEFF');
     });
 
+    it('debe definir gradientes y sombras centralizadas de Clarity Royal (F-01)', () => {
+      expect(tokens['--gradient-primary']).toBeDefined();
+      expect(tokens['--gradient-primary-hover']).toBeDefined();
+      expect(tokens['--gradient-brand']).toBeDefined();
+      expect(tokens['--gradient-accent']).toBeDefined();
+      expect(tokens['--gradient-hero']).toBeDefined();
+      expect(tokens['--gradient-radial-glow']).toBeDefined();
+      expect(tokens['--shadow-card']).toBeDefined();
+      expect(tokens['--shadow-card-hover']).toBeDefined();
+      expect(tokens['--shadow-sm']).toBeDefined();
+      expect(tokens['--shadow-md']).toBeDefined();
+      expect(tokens['--shadow-lg']).toBeDefined();
+      expect(tokens['--shadow-xl']).toBeDefined();
+      expect(tokens['--shadow-primary-sm']).toBeDefined();
+      expect(tokens['--shadow-primary-lg']).toBeDefined();
+      expect(tokens['--shadow-accent-sm']).toBeDefined();
+      expect(tokens['--shadow-accent-md']).toBeDefined();
+      expect(tokens['--shadow-error-sm']).toBeDefined();
+      expect(tokens['--shadow-error-md']).toBeDefined();
+      expect(tokens['--shadow-drawer']).toBeDefined();
+    });
+
+    it('debe definir capas translúcidas para interfaces oscuras y claras', () => {
+      expect(tokens['--color-white-subtle']).toBe('rgba(255, 255, 255, 0.08)');
+      expect(tokens['--color-white-hover']).toBe('rgba(255, 255, 255, 0.12)');
+      expect(tokens['--color-white-active']).toBe('rgba(255, 255, 255, 0.18)');
+      expect(tokens['--color-white-border']).toBe('rgba(255, 255, 255, 0.1)');
+      expect(tokens['--color-accent-highlight']).toBe('rgba(6, 182, 212, 0.18)');
+      expect(tokens['--color-error-highlight']).toBe('rgba(220, 38, 38, 0.18)');
+      expect(tokens['--color-overlay-dark']).toBe('rgba(15, 23, 42, 0.6)');
+    });
+
     it('debe mantener variables heredadas para compatibilidad hacia atrás', () => {
       expect(tokens['--color-border']).toBe('#E2E8F0');
       expect(tokens['--color-muted']).toBe('#64748B');
@@ -147,6 +179,93 @@ describe('Design System Tokens — Clarity Royal (colors.css)', () => {
       expect(warningRatio).toBeGreaterThanOrEqual(4.5);
       expect(errorRatio).toBeGreaterThanOrEqual(4.5);
       expect(infoRatio).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  describe('Consumo de Tokens en CSS Modules (F-01 Remediado)', () => {
+    const modulesToCheck = [
+      '../../app/auth/LoginScreen.module.css',
+      '../../app/dashboard/DashboardScreen.module.css',
+      '../../app/fleet/FleetListScreen.module.css',
+      '../../app/reservations/ReservationDetailScreen.module.css',
+      '../../app/reservations/ReservationsListScreen.module.css',
+      '../../app/router/AuthenticatedLayout.module.css',
+      '../../app/shared/AppHeader.module.css',
+      '../../app/shared/AppSidebar.module.css',
+      '../components/Button/Button.module.css',
+    ];
+
+    it('ningún módulo CSS modificado debe tener colores hex directos fuera de var(...)', () => {
+      const violations: string[] = [];
+
+      for (const relativePath of modulesToCheck) {
+        const fullPath = path.resolve(__dirname, relativePath);
+        if (!fs.existsSync(fullPath)) continue;
+        const fileContent = fs.readFileSync(fullPath, 'utf-8');
+        const lines = fileContent.split('\n');
+
+        lines.forEach((line, idx) => {
+          const withoutComment = line.replace(/\/\*[\s\S]*?\*\//g, '').trim();
+          let stripped = withoutComment;
+          while (/var\([^()]*\)/.test(stripped)) {
+            stripped = stripped.replace(/var\([^()]*\)/g, 'VAR');
+          }
+          const rawHex = stripped.match(/#[0-9a-fA-F]{3,8}\b/g);
+          if (rawHex) {
+            violations.push(`${relativePath}:${idx + 1} (${rawHex.join(', ')})`);
+          }
+        });
+      }
+
+      expect(violations).toEqual([]);
+    });
+
+    it('ningún módulo CSS modificado debe tener declaraciones directas rgba(...) o rgb(...) fuera de var(...)', () => {
+      const violations: string[] = [];
+
+      for (const relativePath of modulesToCheck) {
+        const fullPath = path.resolve(__dirname, relativePath);
+        if (!fs.existsSync(fullPath)) continue;
+        const fileContent = fs.readFileSync(fullPath, 'utf-8');
+        const lines = fileContent.split('\n');
+
+        lines.forEach((line, idx) => {
+          const withoutComment = line.replace(/\/\*[\s\S]*?\*\//g, '').trim();
+          if (/rgba?\s*\(/i.test(withoutComment)) {
+            violations.push(`${relativePath}:${idx + 1} -> ${withoutComment}`);
+          }
+        });
+      }
+
+      expect(violations).toEqual([]);
+    });
+
+    it('ningún módulo CSS modificado debe tener sombras box-shadow directas fuera de var(...) o palabras clave', () => {
+      const violations: string[] = [];
+
+      for (const relativePath of modulesToCheck) {
+        const fullPath = path.resolve(__dirname, relativePath);
+        if (!fs.existsSync(fullPath)) continue;
+        const fileContent = fs.readFileSync(fullPath, 'utf-8');
+        const lines = fileContent.split('\n');
+
+        lines.forEach((line, idx) => {
+          const withoutComment = line.replace(/\/\*[\s\S]*?\*\//g, '').trim();
+          const bsMatch = withoutComment.match(/box-shadow\s*:\s*([^;]+);?/);
+          if (bsMatch) {
+            const val = bsMatch[1].trim();
+            const isAllowed =
+              /^(none|inherit|initial|unset)$/.test(val) ||
+              /^var\(--[\w-]+\)$/.test(val) ||
+              /^inset\s+[\d\w\s.]+\s+var\(--[\w-]+\)$/.test(val);
+            if (!isAllowed) {
+              violations.push(`${relativePath}:${idx + 1} -> ${val}`);
+            }
+          }
+        });
+      }
+
+      expect(violations).toEqual([]);
     });
   });
 });

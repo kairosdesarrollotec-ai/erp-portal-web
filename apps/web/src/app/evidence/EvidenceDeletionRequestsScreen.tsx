@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { LoadingState, Button } from '../../design-system';
 import { AppHeader } from '../shared/AppHeader';
 import { getFirebaseAuth } from '../providers/firebase';
 import { formatLimaDateTime } from '../shared/lima-time';
@@ -149,7 +150,7 @@ export function EvidenceDeletionRequestsScreen() {
           </p>
         )}
 
-        {state === 'LOADING' && <p className={styles.statusText} role="status">Cargando solicitudes…</p>}
+        {state === 'LOADING' && <LoadingState message="Cargando solicitudes…" />}
 
         {state === 'FORBIDDEN' && (
           <p className={styles.statusText} role="alert">
@@ -167,9 +168,9 @@ export function EvidenceDeletionRequestsScreen() {
         {state === 'RECOVERABLE_ERROR' && (
           <div role="alert">
             <p className={styles.errorText}>No pudimos cargar las solicitudes.</p>
-            <button type="button" className={styles.primaryButton} onClick={reload}>
+            <Button type="button" variant="primary" onClick={reload}>
               Reintentar
-            </button>
+            </Button>
           </div>
         )}
 
@@ -322,9 +323,14 @@ export function EvidenceDeletionRequestsScreen() {
               <button type="button" className={dialogStyles.secondaryButton} onClick={closeDialog} disabled={busy}>
                 Cancelar
               </button>
-              <button type="submit" className={dialogStyles.primaryButton} disabled={!canSubmit}>
-                {busy ? 'Guardando…' : pending.kind === 'approve' ? (isSecondApproval ? 'Aprobar y eliminar' : 'Aprobar') : 'Rechazar solicitud'}
-              </button>
+              <Button
+                type="submit"
+                variant={pending.kind === 'approve' ? 'primary' : 'destructive'}
+                disabled={!canSubmit}
+                loading={busy}
+              >
+                {pending.kind === 'approve' ? (isSecondApproval ? 'Aprobar y eliminar' : 'Aprobar') : 'Rechazar solicitud'}
+              </Button>
             </div>
           </form>
         </EvidenceDialog>

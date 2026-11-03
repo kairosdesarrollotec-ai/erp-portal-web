@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { HrDialog } from './HrDialog';
+import { Spinner } from '../../design-system';
 import { TERMINATION_REASON_LABEL, formatSoles, type TerminationReason } from './hr-domain';
 import styles from './HrDialog.module.css';
 
@@ -56,6 +57,7 @@ export function TerminationConfirmDialog({ employeeName, reason, noticeDays, set
           </button>
         ) : (
           <button type="button" className={styles.dangerSolid} onClick={onConfirm} disabled={busy || !understood}>
+            {busy && <Spinner size="sm" aria-hidden="true" />}
             {busy ? 'Guardando…' : 'Confirmar'}
           </button>
         )}

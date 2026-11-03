@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { HrFrame } from './HrFrame';
+import { Spinner } from '../../design-system';
 import {
   confirmHrDocumentRead,
   listActiveHrDocuments,
@@ -193,6 +194,7 @@ export function HrDocumentsScreen() {
                 className={styles.primaryButton}
                 data-testid="publish-doc-button"
               >
+                {command.saving && <Spinner size="sm" aria-hidden="true" />}
                 {command.saving ? 'Publicando…' : 'Publicar versión vigente'}
               </button>
             </div>

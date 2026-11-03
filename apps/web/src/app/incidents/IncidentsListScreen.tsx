@@ -23,6 +23,7 @@ import { describeIncidentError, isStaleIncidentError } from './incident-errors';
 import { IncidentStatusBadge, SeverityBadge } from './IncidentBadges';
 import { ReasonDialog } from './ReasonDialog';
 import { RegisterIncidentDialog } from './RegisterIncidentDialog';
+import { LoadingState, Button } from '../../design-system';
 import styles from './IncidentsListScreen.module.css';
 
 /**
@@ -176,7 +177,7 @@ export function IncidentsListScreen() {
           )}
         </div>
 
-        {state === 'LOADING' && <p className={styles.statusText}>Cargando incidencias…</p>}
+        {state === 'LOADING' && <LoadingState message="Cargando incidencias…" />}
 
         {state === 'RECOVERABLE_ERROR' && (
           <p className={styles.statusText} role="alert">
@@ -258,9 +259,16 @@ export function IncidentsListScreen() {
               </table>
             </div>
             {hasMore && (
-              <button type="button" className={styles.loadMore} onClick={() => void loadMore()} disabled={loadingMore}>
-                {loadingMore ? 'Cargando…' : 'Cargar más'}
-              </button>
+              <Button
+                type="button"
+                variant="secondary"
+                className={styles.loadMore}
+                onClick={() => void loadMore()}
+                disabled={loadingMore}
+                loading={loadingMore}
+              >
+                Cargar más
+              </Button>
             )}
           </>
         )}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { AppHeader } from '../shared/AppHeader';
+import { Spinner } from '../../design-system';
 import { getFirebaseAuth } from '../providers/firebase';
 import { HrFrame } from './HrFrame';
 import { HrCommandError, advanceFieldTripTimeout, authorizeFieldTrip, getFieldTrip, rejectFieldTrip, type FieldTrip } from './hr-client';
@@ -220,6 +221,7 @@ function FieldTripAuthorization() {
           {canAuthorize && (
             <div className={styles.stickyActions}>
               <button ref={approveRef} type="button" className={styles.primaryButton} disabled={command.saving} onClick={() => void approve()}>
+                {command.saving && <Spinner size="sm" aria-hidden="true" />}
                 {command.saving ? 'Guardando…' : 'Aprobar'}
               </button>
               <button type="button" className={styles.dangerButton} disabled={command.saving} onClick={() => setRejecting(true)}>
@@ -264,6 +266,7 @@ function FieldTripAuthorization() {
                     Cancelar
                   </button>
                   <button type="submit" className={dialogStyles.primaryButton} disabled={command.saving}>
+                    {command.saving && <Spinner size="sm" aria-hidden="true" />}
                     {command.saving ? 'Guardando…' : 'Confirmar rechazo'}
                   </button>
                 </div>

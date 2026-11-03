@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
+import { Spinner } from '../../design-system';
 import { HrFrame } from './HrFrame';
 import { createHrArea, deactivateHrArea, listHrAreas, reactivateHrArea, type HrArea } from './hr-client';
 import { useHrPermissions } from './hr-permissions';
@@ -108,6 +109,7 @@ function Areas() {
             <p className={styles.hint}>El área queda al final de la lista. Si ya existe una con ese nombre (activa o desactivada), no se crea otra.</p>
             <div className={styles.stickyActions}>
               <button type="submit" className={styles.primaryButton} disabled={command.saving}>
+                {command.saving && pendingCode === null && <Spinner size="sm" aria-hidden="true" />}
                 {command.saving && pendingCode === null ? 'Guardando…' : 'Crear área'}
               </button>
             </div>

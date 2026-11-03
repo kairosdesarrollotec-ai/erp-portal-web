@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
+import { LoadingState } from '../../design-system';
 import { RESERVATION_STATUS_LABELS } from './reservation-status';
 import type { ReservationDetailState } from './useReservationDetail';
 import type { ReservationSummary } from './reservations-client';
@@ -26,7 +27,7 @@ export function ResolutionShell({
   if (state === 'LOADING' && !reservation) {
     return (
       <main className={styles.wrapper}>
-        <p className={styles.statusText} role="status">Cargando reserva…</p>
+        <LoadingState message="Cargando reserva…" />
       </main>
     );
   }

@@ -14,6 +14,7 @@ import {
 import { describeRecruitmentError, isStaleRecruitmentError } from './recruitment-errors';
 import { CandidateCard } from './CandidateCard';
 import { NewCandidateDialog, type NewCandidateSubmit } from './NewCandidateDialog';
+import { LoadingState } from '../../design-system';
 import styles from './CandidatesBoardScreen.module.css';
 
 /**
@@ -106,7 +107,7 @@ export function CandidatesBoardScreen() {
   const visibleStages = stageFilter ? CANDIDATE_STAGES.filter((s) => s === stageFilter) : CANDIDATE_STAGES;
 
   function renderBody() {
-    if (state === 'LOADING') return <p className={styles.statusText} role="status">Cargando candidatos…</p>;
+    if (state === 'LOADING') return <LoadingState message="Cargando candidatos…" />;
     if (state === 'FORBIDDEN') {
       return (
         <div role="alert">

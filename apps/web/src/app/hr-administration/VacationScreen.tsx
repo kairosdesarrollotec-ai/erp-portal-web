@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { HrFrame } from './HrFrame';
+import { Spinner } from '../../design-system';
 import { cancelVacation, getEmployee, getEmployeeVacations, rescheduleVacation, resolveVacation, scheduleVacation, type EmployeeDetail, type VacationRequest } from './hr-client';
 import { ACTIVE_VACATION_STATUSES, rangeLengthDays, suggestFreeRange, VACATION_STATUS_LABEL } from './hr-domain';
 import { AreaFreeDaysCalendar } from './AreaFreeDaysCalendar';
@@ -205,6 +206,7 @@ export function VacationScreen() {
               )}
               <div className={styles.rowActions}>
                 <button type="submit" className={styles.primaryButton} disabled={command.saving || conflict || check.status === 'CHECKING'}>
+                  {command.saving && <Spinner size="sm" aria-hidden="true" />}
                   {command.saving ? 'Enviando…' : 'Solicitar'}
                 </button>
               </div>

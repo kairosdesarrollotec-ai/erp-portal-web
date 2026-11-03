@@ -5,6 +5,7 @@ import { INQUIRY_STATUS_LABELS, inquiryChannelLabel, requiredDocumentLabel, inte
 import { rentalWizardPathForStatus } from '../rentals/rental-status';
 import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
+import { LoadingState, Button } from '../../design-system';
 import styles from './InquiryDetailScreen.module.css';
 import { formatLimaDate, formatLimaDateTime, limaDateTimeToInstant } from '../shared/lima-time';
 
@@ -95,7 +96,7 @@ export function InquiryDetailScreen() {
   if (state === 'LOADING') {
     return (
       <main className={styles.wrapper}>
-        <p className={styles.statusText}>Cargando consulta…</p>
+        <LoadingState message="Cargando consulta…" />
       </main>
     );
   }
@@ -257,15 +258,16 @@ export function InquiryDetailScreen() {
                 </button>
               )}
               {can('INQUIRY', 'CONVERT_TO_RENTAL') && (
-                <button
+                <Button
                   type="button"
+                  variant="primary"
                   className={styles.primaryButton}
                   onClick={() => void handleConvertToRental()}
                   disabled={saving}
-                  aria-busy={saving}
+                  loading={saving}
                 >
-                  {saving ? 'Convirtiendo…' : 'Convertir a Alquiler'}
-                </button>
+                  Convertir a Alquiler
+                </Button>
               )}
             </div>
           )}
@@ -316,14 +318,16 @@ export function InquiryDetailScreen() {
               </div>
 
               <div className={styles.closeActions}>
-                <button
+                <Button
                   type="button"
+                  variant="primary"
                   className={styles.primaryButton}
                   disabled={!startAt || canComeToOffice === null || saving}
+                  loading={saving}
                   onClick={() => void handleReserve()}
                 >
-                  {saving ? 'Creando reserva…' : 'Confirmar reserva'}
-                </button>
+                  Confirmar reserva
+                </Button>
                 <button type="button" className={styles.linkButton} onClick={() => setShowReserveForm(false)}>
                   Cancelar
                 </button>
@@ -474,14 +478,16 @@ function CloseWithoutConversionModal({
           <button type="button" className={styles.cancelButton} onClick={onCancel}>
             Cancelar
           </button>
-          <button
+          <Button
             type="button"
+            variant="destructive"
             className={styles.dangerButton}
             disabled={saving || reason.trim().length === 0}
+            loading={saving}
             onClick={onConfirm}
           >
-            {saving ? 'Cerrando…' : 'Confirmar cierre'}
-          </button>
+            Confirmar cierre
+          </Button>
         </div>
       </div>
     </div>

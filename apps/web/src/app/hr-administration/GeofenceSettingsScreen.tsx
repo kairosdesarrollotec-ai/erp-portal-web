@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { HrFrame } from './HrFrame';
+import { Spinner } from '../../design-system';
 import { captureAttendanceLocation } from './attendance-location';
 import { deleteBranchGeofence, getBranchGeofence, setBranchGeofence, type BranchGeofence } from './hr-client';
 import { mapLink } from './geofence';
@@ -141,6 +142,7 @@ export function GeofenceSettingsScreen() {
             )}
             <div className={styles.rowActions}>
               <button type="submit" className={styles.primaryButton} disabled={command.saving}>
+                {command.saving && <Spinner size="sm" aria-hidden="true" />}
                 {command.saving ? 'Guardando…' : 'Guardar geocerca'}
               </button>
               {data.configured && !confirmRemove && (

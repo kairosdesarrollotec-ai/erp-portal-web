@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Loader2, LogIn, User } from 'lucide-react';
+import { ArrowLeft, LogIn, User } from 'lucide-react';
+import { LoadingState } from '../../design-system';
 import { PasswordStep } from './activation/PasswordStep';
 import { TotpEnrollmentStep } from './activation/TotpEnrollmentStep';
 import { useActivation } from './useActivation';
@@ -45,9 +46,7 @@ export function ActivationScreen() {
       <main className={styles.wrapper}>
         <div className={styles.card}>
           <p className={styles.brand}>Kairos Corporation</p>
-          <div className={styles.loadingNotice} role="status" aria-live="polite">
-            <Loader2 size={28} aria-hidden="true" />
-          </div>
+          <LoadingState message="Cargando activación de cuenta…" />
         </div>
       </main>
     );

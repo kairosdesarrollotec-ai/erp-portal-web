@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ReturnFlowState } from './useReturnFlow';
+import { LoadingState } from '../../design-system';
 import styles from './ReturnForms.module.css';
 
 /**
@@ -8,7 +9,7 @@ import styles from './ReturnForms.module.css';
  * listo para renderizar.
  */
 export function returnFlowGuard({ state, hasReturn }: { state: ReturnFlowState; hasReturn: boolean }) {
-  if (state === 'LOADING') return <p className={styles.statusText}>Cargando expediente de devolución…</p>;
+  if (state === 'LOADING') return <LoadingState message="Cargando expediente de devolución…" />;
   if (state === 'NOT_FOUND') {
     return (
       <p className={styles.statusText}>

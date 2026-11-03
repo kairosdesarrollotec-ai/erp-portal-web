@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { LoadingState } from '../../design-system';
 import { useModuleHub } from './useModuleHub';
 import { AppHeader } from '../shared/AppHeader';
 import { MODULE_ITEMS } from './module-definitions';
@@ -32,7 +33,7 @@ export function ModuleHubScreen() {
       <AppHeader role={role} />
 
       <div className={styles.content}>
-        {state === 'LOADING' && <p className={styles.loadingText}>Cargando módulos…</p>}
+        {state === 'LOADING' && <LoadingState message="Cargando módulos…" />}
 
         {state === 'UNRESOLVED' && (
           <p className={styles.errorText}>

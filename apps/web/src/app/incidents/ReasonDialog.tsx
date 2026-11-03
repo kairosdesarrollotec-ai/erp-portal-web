@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { IncidentDialog } from './IncidentDialog';
 import { MAX_TEXT_LENGTH } from './incident-domain';
+import { Button } from '../../design-system';
 import styles from './IncidentDialog.module.css';
 
 interface Props {
@@ -49,9 +50,9 @@ export function ReasonDialog({ titleId, title, fieldLabel, confirmLabel, busy, e
           <button type="button" className={styles.secondaryButton} onClick={onCancel} disabled={busy}>
             Cancelar
           </button>
-          <button type="submit" className={styles.primaryButton} disabled={!trimmed || busy}>
-            {busy ? 'Guardando…' : confirmLabel}
-          </button>
+          <Button type="submit" variant="primary" disabled={!trimmed || busy} loading={busy}>
+            {confirmLabel}
+          </Button>
         </div>
       </form>
     </IncidentDialog>

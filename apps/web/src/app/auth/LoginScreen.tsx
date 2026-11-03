@@ -152,111 +152,131 @@ export function LoginScreen() {
 
   return (
     <main className={styles.wrapper}>
-      <div className={styles.card}>
-        <div className={`${styles.brandRow} ${styles.mobileOnly}`}>
-          <span className={styles.brandMark}>KC</span>
-          <span className={styles.brandWordmark}>Kairos Corporation</span>
-        </div>
-        <p className={`${styles.brand} ${styles.desktopOnly}`}>Kairos Corporation</p>
-        <h1 className={styles.title}>Ingresa a tu cuenta</h1>
-        <p className={`${styles.subtitle} ${styles.mobileOnly}`}>
-          Acceso al sistema interno de gestión operativa
-        </p>
-
-        {sessionExpired && (
-          <p role="status" className={styles.sessionExpiredNotice}>
-            Tu sesión expiró. Vuelve a iniciar sesión para continuar.
+      <div className={styles.heroSide} aria-hidden="true">
+        <div className={styles.heroContent}>
+          <div className={styles.heroBrandRow}>
+            <div className={styles.heroLogoBadge}>K</div>
+            <span className={styles.heroBrandName}>KAIROS ERP</span>
+          </div>
+          <h2 className={styles.heroHeading}>
+            Gestión vehicular inteligente y control de flota en tiempo real.
+          </h2>
+          <p className={styles.heroSubheading}>
+            Plataforma corporativa integral para Grupo KAIROS: VeloxRent, Casa del Auto, Motrix y RENOVA.
           </p>
-        )}
+        </div>
+        <div className={styles.heroFooter}>
+          © 2026 Grupo KAIROS. Todos los derechos reservados.
+        </div>
+      </div>
 
-        <form onSubmit={handleSubmit(submit)} noValidate>
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="emailOrUsername">
-              Correo o usuario
-            </label>
-            <input
-              id="emailOrUsername"
-              type="text"
-              autoComplete="username"
-              placeholder="nombre@veloxrent.pe o usuario"
-              className={styles.input}
-              disabled={isValidating}
-              autoFocus
-              {...register('emailOrUsername')}
-            />
-            {errors.emailOrUsername && (
-              <p className={styles.fieldError}>{errors.emailOrUsername.message}</p>
-            )}
+      <div className={styles.formSide}>
+        <div className={styles.card}>
+          <div className={`${styles.brandRow} ${styles.mobileOnly}`}>
+            <span className={styles.brandMark}>KC</span>
+            <span className={styles.brandWordmark}>Kairos Corporation</span>
           </div>
+          <p className={`${styles.brand} ${styles.desktopOnly}`}>Kairos Corporation</p>
+          <h1 className={styles.title}>Ingresa a tu cuenta</h1>
+          <p className={`${styles.subtitle} ${styles.mobileOnly}`}>
+            Acceso al sistema interno de gestión operativa
+          </p>
 
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="password">
-              Contraseña
-            </label>
-            <div className={styles.passwordRow}>
-              <input
-                id="password"
-                type={showPassword ? 'text' : 'password'}
-                autoComplete="current-password"
-                placeholder="••••••••••••"
-                className={styles.input}
-                disabled={isValidating}
-                {...register('password')}
-              />
-              <button
-                type="button"
-                className={styles.toggleVisibility}
-                onClick={() => setShowPassword((v) => !v)}
-                aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-            {errors.password && <p className={styles.fieldError}>{errors.password.message}</p>}
-          </div>
-
-          {state === 'RECOVERABLE_ERROR' && (
-            <div role="alert" className={styles.alertBanner}>
-              <AlertCircle size={18} />
-              <span>Correo o contraseña incorrectos</span>
-            </div>
+          {sessionExpired && (
+            <p role="status" className={styles.sessionExpiredNotice}>
+              Tu sesión expiró. Vuelve a iniciar sesión para continuar.
+            </p>
           )}
 
-          <button type="submit" className={styles.submit} disabled={isValidating}>
-            {isValidating ? 'Ingresando...' : 'Ingresar'}
-          </button>
-        </form>
+          <form onSubmit={handleSubmit(submit)} noValidate>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="emailOrUsername">
+                Correo o usuario
+              </label>
+              <input
+                id="emailOrUsername"
+                type="text"
+                autoComplete="username"
+                placeholder="nombre@veloxrent.pe o usuario"
+                className={styles.input}
+                disabled={isValidating}
+                autoFocus
+                {...register('emailOrUsername')}
+              />
+              {errors.emailOrUsername && (
+                <p className={styles.fieldError}>{errors.emailOrUsername.message}</p>
+              )}
+            </div>
 
-        <div className={styles.forgotPasswordContainer}>
-          <button
-            type="button"
-            className={styles.forgotPasswordButton}
-            onClick={handleForgotPassword}
-            disabled={isValidating || isResetting}
-          >
-            {isResetting ? 'Enviando enlace...' : '¿Olvidaste tu contraseña?'}
-          </button>
-          <div style={{ marginTop: '0.25rem' }}>
-            <Link to="/recuperar-acceso" className={styles.forgotPasswordButton} style={{ fontSize: '12px', opacity: 0.8 }}>
-              Ir a recuperación de acceso
-            </Link>
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="password">
+                Contraseña
+              </label>
+              <div className={styles.passwordRow}>
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
+                  placeholder="••••••••••••"
+                  className={styles.input}
+                  disabled={isValidating}
+                  {...register('password')}
+                />
+                <button
+                  type="button"
+                  className={styles.toggleVisibility}
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+              {errors.password && <p className={styles.fieldError}>{errors.password.message}</p>}
+            </div>
+
+            {state === 'RECOVERABLE_ERROR' && (
+              <div role="alert" className={styles.alertBanner}>
+                <AlertCircle size={18} />
+                <span>Correo o contraseña incorrectos</span>
+              </div>
+            )}
+
+            <button type="submit" className={styles.submit} disabled={isValidating}>
+              {isValidating ? 'Ingresando...' : 'Ingresar'}
+            </button>
+          </form>
+
+          <div className={styles.forgotPasswordContainer}>
+            <button
+              type="button"
+              className={styles.forgotPasswordButton}
+              onClick={handleForgotPassword}
+              disabled={isValidating || isResetting}
+            >
+              {isResetting ? 'Enviando enlace...' : '¿Olvidaste tu contraseña?'}
+            </button>
+            <div style={{ marginTop: '0.25rem' }}>
+              <Link to="/recuperar-acceso" className={styles.forgotPasswordButton} style={{ fontSize: '12px', opacity: 0.8 }}>
+                Ir a recuperación de acceso
+              </Link>
+            </div>
           </div>
+
+          {resetEmailSent && (
+            <p role="status" className={styles.resetSuccessNotice} data-testid="reset-email-success">
+              Se envió un enlace para restablecer tu contraseña a tu correo.
+            </p>
+          )}
+          {resetError && (
+            <p role="alert" className={styles.fieldError} style={{ textAlign: 'center' }}>
+              {resetError}
+            </p>
+          )}
+
+          <p className={`${styles.mobileFooter} ${styles.mobileOnly}`}>
+            Kairos Corporation ERP v2.6 · Uso exclusivo para personal autorizado
+          </p>
         </div>
-
-        {resetEmailSent && (
-          <p role="status" className={styles.resetSuccessNotice} data-testid="reset-email-success">
-            Se envió un enlace para restablecer tu contraseña a tu correo.
-          </p>
-        )}
-        {resetError && (
-          <p role="alert" className={styles.fieldError} style={{ textAlign: 'center' }}>
-            {resetError}
-          </p>
-        )}
-
-        <p className={`${styles.mobileFooter} ${styles.mobileOnly}`}>
-          Kairos Corporation ERP v2.6 · Uso exclusivo para personal autorizado
-        </p>
       </div>
 
       <MfaChallengeModal

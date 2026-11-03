@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import { HrFrame } from './HrFrame';
+import { Spinner } from '../../design-system';
 import {
   LEAVE_EVIDENCE_MAX_BYTES,
   LEAVE_EVIDENCE_TYPES,
@@ -202,6 +203,7 @@ export function LeavesScreen() {
               )}
               <div className={styles.rowActions}>
                 <button type="submit" className={styles.primaryButton} disabled={command.saving}>
+                  {command.saving && <Spinner size="sm" aria-hidden="true" />}
                   {command.saving ? 'Enviando…' : 'Solicitar permiso'}
                 </button>
               </div>

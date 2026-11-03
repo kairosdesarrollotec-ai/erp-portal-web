@@ -1,0 +1,72 @@
+.spinner {
+  display: inline-block;
+  border-radius: 50%;
+  border-style: solid;
+  border-color: var(--color-border-subtle);
+  border-top-color: currentColor;
+  animation: spin 0.75s linear infinite;
+  box-sizing: border-box;
+}
+
+.sm {
+  width: 14px;
+  height: 14px;
+  border-width: 2px;
+}
+
+.md {
+  width: 20px;
+  height: 20px;
+  border-width: 2.5px;
+}
+
+.lg {
+  width: 32px;
+  height: 32px;
+  border-width: 3px;
+}
+
+.primary {
+  color: var(--color-primary);
+  border-color: rgba(99, 30, 198, 0.15);
+  border-top-color: var(--color-primary);
+}
+
+.accent {
+  color: var(--color-accent);
+  border-color: var(--color-accent-border);
+  border-top-color: var(--color-accent);
+}
+
+.neutral {
+  color: var(--color-text-muted);
+  border-color: var(--color-border-subtle);
+  border-top-color: var(--color-text-secondary);
+}
+
+.inverted {
+  color: var(--color-text-on-primary);
+  border-color: rgba(255, 255, 255, 0.25);
+  border-top-color: var(--color-text-on-primary);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
+import { Spinner } from '../../design-system';
 import { HrFrame } from './HrFrame';
 import { listEmployees, listTrainings, registerTraining, type EmployeeResponse, type Training } from './hr-client';
 import { limaToday } from './hr-domain';
@@ -154,6 +155,7 @@ function Training() {
 
             <div className={styles.stickyActions}>
               <button type="submit" className={styles.primaryButton} disabled={command.saving}>
+                {command.saving && <Spinner size="sm" aria-hidden="true" />}
                 {command.saving ? 'Guardando…' : 'Registrar taller'}
               </button>
             </div>

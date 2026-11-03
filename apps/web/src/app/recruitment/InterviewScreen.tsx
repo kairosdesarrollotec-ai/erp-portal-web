@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getFirebaseAuth } from '../providers/firebase';
+import { Spinner } from '../../design-system';
 import { CandidateSummary } from './CandidateSummary';
 import { FlowFrame } from './FlowFrame';
 import { InterviewerPicker } from './InterviewerPicker';
@@ -100,6 +101,7 @@ function ResultForm({ interview, focusOnMount, saving, canDecideNoAdvance, onSub
       </fieldset>
       <div className={styles.rowActions}>
         <button type="submit" className={styles.primaryButton} disabled={!valid || saving}>
+          {saving && <Spinner size="sm" aria-hidden="true" />}
           {saving ? 'Guardando…' : 'Registrar resultado'}
         </button>
       </div>
@@ -338,6 +340,7 @@ export function InterviewScreen() {
                 />
                 <div className={styles.rowActions}>
                   <button type="submit" className={styles.primaryButton} disabled={!scheduleValid || saving}>
+                    {saving && <Spinner size="sm" aria-hidden="true" />}
                     {saving ? 'Guardando…' : 'Agendar entrevista'}
                   </button>
                 </div>

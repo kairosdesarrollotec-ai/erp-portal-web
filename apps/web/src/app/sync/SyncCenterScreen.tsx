@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { LoadingState, Button } from '../../design-system';
 import { AppHeader } from '../shared/AppHeader';
 import { formatLimaDateTime } from '../shared/lima-time';
 import { conflictSubject } from './sync-labels';
@@ -68,7 +69,7 @@ export function SyncCenterScreen() {
           </label>
         </section>
 
-        {state === 'LOADING' && <p className={styles.statusText} role="status">Cargando conflictos de sincronización…</p>}
+        {state === 'LOADING' && <LoadingState message="Cargando conflictos de sincronización…" />}
 
         {state === 'FORBIDDEN' && (
           <p className={styles.statusText} role="alert">
@@ -85,9 +86,9 @@ export function SyncCenterScreen() {
         {state === 'RECOVERABLE_ERROR' && (
           <div role="alert">
             <p className={styles.errorText}>No pudimos cargar los conflictos de sincronización.</p>
-            <button type="button" className={styles.primaryButton} onClick={reload}>
+            <Button type="button" variant="primary" onClick={reload}>
               Reintentar
-            </button>
+            </Button>
           </div>
         )}
 

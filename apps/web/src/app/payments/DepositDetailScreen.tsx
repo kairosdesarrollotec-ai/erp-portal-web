@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
 import { getFirebaseAuth } from '../providers/firebase';
+import { LoadingState, Button } from '../../design-system';
 import { useWorkContextForPayments } from './useWorkContextForPayments';
 import { usePaymentPermissions } from './payment-permissions';
 import {
@@ -180,7 +181,7 @@ export function DepositDetailScreen() {
           ← Volver a Pagos y Garantías
         </button>
 
-        {state === 'LOADING' && <p className={styles.statusText}>Cargando garantía…</p>}
+        {state === 'LOADING' && <LoadingState message="Cargando garantía…" />}
 
         {state === 'NOT_FOUND' && (
           <p className={styles.statusText} role="alert">
@@ -354,15 +355,17 @@ export function DepositDetailScreen() {
                   {/* Aprobar devolución */}
                   {can('APPROVE_REFUND') && (
                     <div className={styles.actionItem}>
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
                         className={styles.actionButton}
                         disabled={saving || isTerminal || hasFullRetention}
+                        loading={saving}
                         onClick={() => void handleApproveRefund()}
                         aria-describedby={isTerminal || hasFullRetention ? 'approve-refund-hint' : undefined}
                       >
                         Aprobar devolución de garantía
-                      </button>
+                      </Button>
                       {(isTerminal || hasFullRetention) && (
                         <p id="approve-refund-hint" className={styles.actionHint}>
                           {isTerminal
@@ -376,15 +379,17 @@ export function DepositDetailScreen() {
                   {/* Cerrar expediente financiero */}
                   {can('CLOSE_FINANCIAL') && (
                     <div className={styles.actionItem}>
-                      <button
+                      <Button
                         type="button"
+                        variant="secondary"
                         className={styles.actionButtonSecondary}
                         disabled={saving || isTerminal}
+                        loading={saving}
                         onClick={() => void handleCloseFinancial()}
                         aria-describedby={isTerminal ? 'close-financial-hint' : undefined}
                       >
                         Cerrar expediente financiero
-                      </button>
+                      </Button>
                       {isTerminal && (
                         <p id="close-financial-hint" className={styles.actionHint}>
                           No disponible — garantía ya cerrada

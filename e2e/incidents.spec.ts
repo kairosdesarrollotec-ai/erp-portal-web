@@ -75,7 +75,7 @@ test.describe('INC-01 Bandeja de incidencias', () => {
     await dialog.getByLabel('Resumen de la resolución').fill('Llave recuperada por el cliente');
     await dialog.getByRole('button', { name: 'Confirmar resolución' }).click();
 
-    await expect(page.getByRole('status')).toContainText('Incidencia de ALQ-1187 resuelta.');
+    await expect(page.getByRole('status').filter({ hasText: 'Incidencia de ALQ-1187 resuelta.' })).toBeVisible();
     await expect(page.getByRole('button', { name: /^Resolver incidencia/ })).toHaveCount(0);
     const command = intercepted.commands.find((c) => c.path === 'resolve');
     expect(command?.id).toBe('inc-leve');
@@ -106,7 +106,7 @@ test.describe('INC-01 Bandeja de incidencias', () => {
     await dialog.getByLabel(/Sugerencia/).fill('Descontar de la garantía');
     await dialog.getByRole('button', { name: 'Registrar incidencia' }).click();
 
-    await expect(page.getByRole('status')).toContainText('Incidencia registrada para ALQ-2000.');
+    await expect(page.getByRole('status').filter({ hasText: 'Incidencia registrada para ALQ-2000.' })).toBeVisible();
     await expect(page.getByRole('table').getByText('ALQ-2000')).toBeVisible();
     const create = intercepted.commands.find((c) => c.path === 'create');
     expect(create?.idempotencyKey).toBeTruthy();

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { HrFrame } from './HrFrame';
+import { Spinner } from '../../design-system';
 import {
   getMyEmployee,
   listMyLeaves,
@@ -238,6 +239,7 @@ export function MyRequestsScreen() {
                 </div>
 
                 <button type="submit" className={styles.primaryButton} disabled={command.saving}>
+                  {command.saving && <Spinner size="sm" aria-hidden="true" />}
                   {command.saving ? 'Enviando...' : 'Solicitar permiso'}
                 </button>
               </form>
@@ -311,6 +313,7 @@ export function MyRequestsScreen() {
                 </div>
 
                 <button type="submit" className={styles.primaryButton} disabled={command.saving}>
+                  {command.saving && <Spinner size="sm" aria-hidden="true" />}
                   {command.saving ? 'Enviando...' : 'Solicitar vacaciones'}
                 </button>
               </form>

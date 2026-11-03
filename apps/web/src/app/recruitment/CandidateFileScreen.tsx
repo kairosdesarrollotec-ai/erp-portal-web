@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'r
 import { Lock } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
+import { Spinner } from '../../design-system';
 import { getFirebaseAuth } from '../providers/firebase';
 import { useCandidateDetail } from './useCandidateDetail';
 import { useRecruitmentPermissions } from './recruitment-permissions';
@@ -81,7 +82,12 @@ export function CandidateFileScreen() {
     return (
       <main className={styles.wrapper}>
         <AppHeader pageTitle="Candidato" />
-        <div className={styles.content}><p className={styles.statusText} role="status">Cargando la ficha…</p></div>
+        <div className={styles.content}>
+          <p className={styles.statusText} role="status">
+            <Spinner size="sm" aria-hidden="true" />
+            Cargando la ficha…
+          </p>
+        </div>
       </main>
     );
   }
@@ -384,6 +390,7 @@ export function CandidateFileScreen() {
               disabled={busy || !scope || (!sensitiveHidden && !hasAgreedNegotiation)}
               onClick={() => void agreeAndContinue()}
             >
+              {busy && <Spinner size="sm" aria-hidden="true" />}
               {busy ? 'Guardando…' : 'Acordar y continuar'}
             </button>
           )}

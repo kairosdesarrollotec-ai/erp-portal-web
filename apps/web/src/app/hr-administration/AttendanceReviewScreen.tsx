@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { HrFrame } from './HrFrame';
+import { Spinner } from '../../design-system';
 import { HrDialog } from './HrDialog';
 import { AttendanceMarkInfo } from './AttendanceMarkInfo';
 import { listAttendancePendingReview, reviewAttendance, type AttendanceRecord } from './hr-client';
@@ -89,6 +90,7 @@ function CorrectDialog({
             Volver
           </button>
           <button type="submit" className={styles.primaryButton} disabled={saving}>
+            {saving && <Spinner size="sm" aria-hidden="true" />}
             {saving ? 'Guardando…' : 'Guardar corrección'}
           </button>
         </div>

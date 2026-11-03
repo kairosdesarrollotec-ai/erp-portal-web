@@ -9,14 +9,12 @@ import {
   getEmployee,
   linkEmployeeAccount,
   getExpectationDocument,
-  recordExpectationDocument,
   type EmployeeDetail,
   type UpdateEmployeeResult,
   type ExpectationDocument,
 } from './hr-client';
 import { EditEmployeeDialog } from './EditEmployeeDialog';
-import { HrDialog } from './HrDialog';
-import dialogStyles from './HrDialog.module.css';
+import { ExpectationDocDialog } from './ExpectationDocDialog';
 import {
   FIELD_TRIP_STATUS_LABEL,
   LEAVE_STATUS_LABEL,
@@ -48,10 +46,6 @@ export function EmployeeFileScreen() {
   const [saved, setSaved] = useState<UpdateEmployeeResult | null>(null);
   const [expectationDoc, setExpectationDoc] = useState<ExpectationDocument | null>(null);
   const [docModalOpen, setDocModalOpen] = useState(false);
-  const [docUrl, setDocUrl] = useState('');
-  const [docNotes, setDocNotes] = useState('');
-  const [docSubmitting, setDocSubmitting] = useState(false);
-  const [docError, setDocError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!employee) return;
@@ -73,34 +67,6 @@ export function EmployeeFileScreen() {
       active = false;
     };
   }, [employee]);
-
-  async function handleRecordDoc() {
-    if (!employee || !docUrl.trim()) return;
-    // R-6 (29-oct): solo enlaces http/https (nada de javascript:, rutas relativas ni texto libre).
-    if (!isHttpUrl(docUrl.trim())) {
-      setDocError('Indica un enlace válido que empiece con http:// o https://');
-      return;
-    }
-    setDocSubmitting(true);
-    setDocError(null);
-    try {
-      const user = getFirebaseAuth().currentUser;
-      if (!user) throw new Error('Sesión no disponible');
-      const idToken = await user.getIdToken();
-      const updated = await recordExpectationDocument(idToken, employee.id, {
-        fileUrl: docUrl.trim(),
-        notes: docNotes.trim() || undefined,
-      });
-      setExpectationDoc(updated);
-      setDocModalOpen(false);
-      setDocUrl('');
-      setDocNotes('');
-    } catch (err) {
-      setDocError(describeHrError(err, 'No pudimos registrar el documento de expectativas.'));
-    } finally {
-      setDocSubmitting(false);
-    }
-  }
 
   async function handleSaved(result: UpdateEmployeeResult) {
     setSaved(result);
@@ -420,26 +386,18 @@ export function EmployeeFileScreen() {
                 Asistencia acumulada
               </h2>
               <div className={styles.statCards}>
-                <div className={styles.stat}>
-                  <p className={styles.statValue}>{employee.attendanceSummary.totalPresent ?? 0}</p>
-                  <p className={styles.statLabel}>Presentes</p>
-                </div>
-                <div className={styles.stat}>
-                  <p className={styles.statValue}>{employee.attendanceSummary.totalLate ?? 0}</p>
-                  <p className={styles.statLabel}>Tardanzas</p>
-                </div>
-                <div className={styles.stat}>
-                  <p className={styles.statValue}>{employee.attendanceSummary.totalJustifiedAbsences ?? 0}</p>
-                  <p className={styles.statLabel}>Faltas justificadas</p>
-                </div>
-                <div className={styles.stat}>
-                  <p className={styles.statValue}>{employee.attendanceSummary.totalUnjustifiedAbsences ?? 0}</p>
-                  <p className={styles.statLabel}>Faltas injustificadas</p>
-                </div>
-                <div className={styles.stat}>
-                  <p className={styles.statValue}>{formatSoles(employee.attendanceSummary.pendingDeductionAmount ?? 0)}</p>
-                  <p className={styles.statLabel}>Descuento pendiente (fin de mes)</p>
-                </div>
+                {[
+                  { label: 'Presentes', value: employee.attendanceSummary.totalPresent ?? 0 },
+                  { label: 'Tardanzas', value: employee.attendanceSummary.totalLate ?? 0 },
+                  { label: 'Faltas justificadas', value: employee.attendanceSummary.totalJustifiedAbsences ?? 0 },
+                  { label: 'Faltas injustificadas', value: employee.attendanceSummary.totalUnjustifiedAbsences ?? 0 },
+                  { label: 'Descuento pendiente (fin de mes)', value: formatSoles(employee.attendanceSummary.pendingDeductionAmount ?? 0) },
+                ].map((s) => (
+                  <div key={s.label} className={styles.stat}>
+                    <p className={styles.statValue}>{s.value}</p>
+                    <p className={styles.statLabel}>{s.label}</p>
+                  </div>
+                ))}
               </div>
             </section>
           )}
@@ -524,63 +482,14 @@ export function EmployeeFileScreen() {
           )}
           {editing && <EditEmployeeDialog employee={employee} onReload={reload} onSaved={(r) => void handleSaved(r)} onCancel={() => setEditing(false)} />}
           {docModalOpen && (
-            <HrDialog
-              titleId="expectation-doc-modal-title"
-              title="Adjuntar documento de expectativas firmado"
-              onClose={() => {
-                if (!docSubmitting) setDocModalOpen(false);
+            <ExpectationDocDialog
+              employeeId={employee.id}
+              onSaved={(doc) => {
+                setExpectationDoc(doc);
+                setDocModalOpen(false);
               }}
-            >
-              <p className={dialogStyles.consequence}>
-                (REC-P13 / BDD-05) Registra la URL del documento de expectativas firmado por el colaborador a los 2 días de ingreso.
-              </p>
-              {docError && (
-                <p className={dialogStyles.error} role="alert">
-                  {docError}
-                </p>
-              )}
-              <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', marginBottom: '0.75rem' }}>
-                <span>URL del archivo firmado *</span>
-                <input
-                  type="url"
-                  value={docUrl}
-                  onChange={(e) => setDocUrl(e.target.value)}
-                  placeholder="https://storage.kairos.pe/expectations/doc.pdf"
-                  data-testid="expectation-file-url-input"
-                  style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid #ccc' }}
-                />
-              </label>
-              <label style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', marginBottom: '1rem' }}>
-                <span>Observaciones (opcional)</span>
-                <textarea
-                  rows={2}
-                  value={docNotes}
-                  onChange={(e) => setDocNotes(e.target.value)}
-                  placeholder="Notas adicionales..."
-                  data-testid="expectation-notes-input"
-                  style={{ padding: '0.5rem', borderRadius: '4px', border: '1px solid #ccc' }}
-                />
-              </label>
-              <div className={dialogStyles.actions}>
-                <button
-                  type="button"
-                  className={dialogStyles.secondaryButton}
-                  onClick={() => setDocModalOpen(false)}
-                  disabled={docSubmitting}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  className={dialogStyles.primarySolid}
-                  onClick={handleRecordDoc}
-                  disabled={docSubmitting || !docUrl.trim()}
-                  data-testid="submit-expectation-doc-btn"
-                >
-                  {docSubmitting ? 'Guardando…' : 'Guardar documento'}
-                </button>
-              </div>
-            </HrDialog>
+              onClose={() => setDocModalOpen(false)}
+            />
           )}
         </>
       )}

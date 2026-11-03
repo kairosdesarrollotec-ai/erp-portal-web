@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Lock } from 'lucide-react';
+import { Spinner } from '../../design-system';
 import { formatDateTime } from './flow-format';
 import { setProbationFees, type OnboardingResponse, type RecruitmentScope } from './recruitment-client';
 import type { CommandResult } from './useRecruitmentCommand';
@@ -126,6 +127,7 @@ export function ProbationFeesCard({ candidateId, onboarding, canEdit, saving, ru
                   Cancelar
                 </button>
                 <button type="submit" className={styles.primaryButton} disabled={saving}>
+                  {saving && <Spinner size="sm" aria-hidden="true" />}
                   {saving ? 'Guardando…' : 'Guardar honorarios'}
                 </button>
               </div>

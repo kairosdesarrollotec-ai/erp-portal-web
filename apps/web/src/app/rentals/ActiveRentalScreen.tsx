@@ -12,6 +12,7 @@ import { SeriousBreachModal } from './SeriousBreachModal';
 import { ExtensionDecisionPanel } from './ExtensionDecisionPanel';
 import { RequestAirportServiceModal } from './RequestAirportServiceModal';
 import { getRentalAirportService, type RentalAirportServiceResponse } from './rentals-client';
+import { LoadingState } from '../../design-system';
 import styles from './ActiveRentalScreen.module.css';
 import { formatLimaDateTime } from '../shared/lima-time';
 
@@ -67,7 +68,7 @@ export function ActiveRentalScreen() {
     };
   }, [rentalId, companyId, branchId, getIdToken]);
 
-  if (state === 'LOADING') return <p className={styles.statusText}>Cargando alquiler…</p>;
+  if (state === 'LOADING') return <LoadingState message="Cargando alquiler…" />;
   if (state === 'NOT_FOUND') return <p className={styles.statusText}>No encontramos este alquiler.</p>;
   if (state === 'RECOVERABLE_ERROR' || !rental || !context) {
     return <p className={styles.statusText}>No pudimos cargar el alquiler. Intenta de nuevo.</p>;

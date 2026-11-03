@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
+import { Spinner } from '../../design-system';
 import { getFirebaseAuth } from '../providers/firebase';
 import { useRecruitmentPermissions } from './recruitment-permissions';
 import { publishVacancy, type VacancyDetail } from './recruitment-client';
@@ -168,6 +169,7 @@ function ProfileForm({ vacancy, context, onPublished, onStale }: FormProps) {
       </div>
       <div className={styles.actions}>
         <button type="submit" className={styles.primaryButton} disabled={saving}>
+          {saving && <Spinner size="sm" aria-hidden="true" />}
           {saving ? 'Publicando…' : 'Publicar'}
         </button>
       </div>
@@ -192,7 +194,12 @@ function VacancyProfile() {
         </button>
         <h1 className={styles.pageTitle}>Perfil y publicación</h1>
 
-        {state === 'LOADING' && <p className={styles.statusText} aria-live="polite">Cargando vacante…</p>}
+        {state === 'LOADING' && (
+          <p className={styles.statusText} aria-live="polite">
+            <Spinner size="sm" aria-hidden="true" />
+            Cargando vacante…
+          </p>
+        )}
         {state === 'RECOVERABLE_ERROR' && (
           <p className={styles.statusText} role="alert">
             No pudimos cargar la vacante. Intenta de nuevo en unos segundos.{' '}

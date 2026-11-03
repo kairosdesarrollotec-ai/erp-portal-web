@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAdminUsers } from './useAdminUsers';
 import { AppHeader } from '../shared/AppHeader';
+import { Button, LoadingState } from '../../design-system';
 import styles from './AdminUsersScreen.module.css';
 
 /**
@@ -200,9 +201,10 @@ export function AdminUsersScreen() {
               agregara la nueva empresa/sede/rol.
             </p>
             <div className={styles.formActions}>
-              <button
+              <Button
                 type="button"
-                className={styles.primaryButton}
+                variant="primary"
+                loading={assigning}
                 disabled={
                   assigning ||
                   !targetEmail ||
@@ -212,8 +214,8 @@ export function AdminUsersScreen() {
                 }
                 onClick={() => void handleAssign()}
               >
-                {assigning ? 'Agregando…' : 'Agregar usuario'}
-              </button>
+                Agregar usuario
+              </Button>
               <button type="button" className={styles.linkButton} onClick={() => setShowAssignForm(false)}>
                 Cancelar
               </button>
@@ -223,7 +225,7 @@ export function AdminUsersScreen() {
 
         {actionError && <p className={styles.errorText}>{actionError}</p>}
 
-        {state === 'LOADING' && <p className={styles.statusText}>Cargando usuarios…</p>}
+        {state === 'LOADING' && <LoadingState message="Cargando usuarios…" />}
 
         {state === 'RECOVERABLE_ERROR' && (
           <p className={styles.statusText}>No pudimos cargar la bandeja de usuarios. Intenta de nuevo en unos segundos.</p>

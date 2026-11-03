@@ -7,6 +7,7 @@ import {
   type CandidateStage,
 } from './recruitment-domain';
 import type { CandidateResponse } from './recruitment-client';
+import { Spinner } from '../../design-system';
 import styles from './CandidatesBoardScreen.module.css';
 
 interface Props {
@@ -52,7 +53,8 @@ export function CandidateCard({ candidate, canMove, canDecide, busy, onOpen, onD
         {showMove && (
           <button type="button" className={styles.moveButton} aria-expanded={menuOpen} aria-controls={menuId}
             aria-label={`Mover a… ${candidate.fullName}`} disabled={busy} onClick={() => setMenuOpen((v) => !v)}>
-            Mover a…
+            {busy && <Spinner size="sm" variant="accent" aria-hidden="true" style={{ marginRight: '4px' }} />}
+            {busy ? 'Moviendo…' : 'Mover a…'}
           </button>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { LoadingState } from '../../design-system';
 import styles from './ReportsDashboardScreen.module.css';
 
 interface DailyRental { date: string; count: number }
@@ -55,7 +56,7 @@ export function OperationalTabPanel({ canOperational, isPending, isError, errorM
     );
   }
 
-  if (isPending) return <p className={styles.statusText} aria-live="polite">Cargando KPIs operativos…</p>;
+  if (isPending) return <LoadingState message="Cargando KPIs operativos…" />;
   if (isError) return <p className={styles.statusText} role="alert">{errorMessage ?? 'No pudimos cargar los KPIs operativos. Intenta ajustar el rango de fechas.'}</p>;
   if (!opKpis) return null;
 

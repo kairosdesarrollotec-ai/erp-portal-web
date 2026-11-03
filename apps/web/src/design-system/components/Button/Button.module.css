@@ -48,7 +48,7 @@
 /* DESIGN.md: Background #1F2A33, text #FFFFFF, border #1F2A33. Hover: #121A20 */
 .primary {
   background-color: var(--color-primary);
-  color: #FFFFFF;
+  color: var(--color-surface, #FFFFFF);
   border-color: var(--color-primary);
 }
 
@@ -58,16 +58,16 @@
 }
 
 /* --- Variante: accent --- */
-/* DESIGN.md: Background #C6600A -> WCAG #9E4C08, text #FFFFFF, hover: #874107 */
+/* Certificado WCAG 2.2 AA: Fondo #0E7490 con texto blanco #FFFFFF (ratio 5.36:1 supera 4.5:1) */
 .accent {
-  background-color: var(--color-accent);
-  color: #FFFFFF;
-  border-color: var(--color-accent);
+  background-color: var(--color-accent-hover, #0E7490);
+  color: var(--color-surface, #FFFFFF);
+  border-color: var(--color-accent-hover, #0E7490);
 }
 
 .accent:hover:not(:disabled) {
-  background-color: var(--color-accent-hover);
-  border-color: var(--color-accent-hover);
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
 }
 
 /* --- Variante: secondary --- */

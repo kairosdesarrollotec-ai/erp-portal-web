@@ -13,6 +13,7 @@ import { describeReturnError, isStaleReturnError } from './return-errors';
 import { loadDamageSelection, saveDamageSelection } from './return-session-draft';
 import { useReturnPermissions } from './return-permissions';
 import type { DamageSeverity } from './return-status';
+import { Button } from '../../design-system';
 import styles from './ReturnForms.module.css';
 
 /**
@@ -144,14 +145,15 @@ export function CosmeticDamageScreen() {
           <CustomerAcceptsCostField value={selection.customerAcceptsCost} onChange={chooseAcceptance} />
         )}
         <div className={styles.actionRow}>
-          <button
+          <Button
             type="button"
-            className={styles.accentButton}
+            variant="accent"
             disabled={!item || acceptanceMissing || busy || !can('ASSESS_DAMAGE')}
+            loading={busy}
             onClick={handleRegister}
           >
-            {busy ? 'Registrando…' : 'Registrar daño estético'}
-          </button>
+            Registrar daño estético
+          </Button>
         </div>
       </fieldset>
 

@@ -2,6 +2,7 @@ import { validateDocumentNumber, validatePhone } from '../shared/identity-valida
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
+import { Spinner } from '../../design-system';
 import { getFirebaseAuth } from '../providers/firebase';
 import { getCandidate } from '../recruitment/recruitment-client';
 import { HrFrame } from './HrFrame';
@@ -264,6 +265,7 @@ function NewEmployee() {
 
         <div className={styles.stickyActions}>
           <button type="submit" className={styles.primaryButton} disabled={command.saving}>
+            {command.saving && <Spinner size="sm" aria-hidden="true" />}
             {command.saving ? 'Guardando…' : 'Registrar persona'}
           </button>
         </div>

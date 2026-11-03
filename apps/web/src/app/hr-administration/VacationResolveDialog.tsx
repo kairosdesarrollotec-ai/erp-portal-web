@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { HrDialog } from './HrDialog';
+import { Spinner } from '../../design-system';
 import { rangeLengthDays } from './hr-domain';
 import { formatDate } from './hr-format';
 import type { VacationRequest } from './hr-client';
@@ -122,6 +123,7 @@ export function VacationResolveDialog({ vacation, saving, error, onSubmit, onClo
             Cancelar
           </button>
           <button type="submit" className={styles.primaryButton} disabled={saving}>
+            {saving && <Spinner size="sm" aria-hidden="true" />}
             {saving ? 'Guardando...' : isApprove ? 'Aprobar' : 'Rechazar'}
           </button>
         </div>

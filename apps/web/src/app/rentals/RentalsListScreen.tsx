@@ -7,6 +7,7 @@ import { AppHeader } from '../shared/AppHeader';
 import { useIncidentPermissions } from '../incidents/incident-permissions';
 import { usePermissions } from '../shared/usePermissions';
 import { SeriousBreachModal } from './SeriousBreachModal';
+import { LoadingState } from '../../design-system';
 import styles from './RentalsListScreen.module.css';
 
 /**
@@ -51,7 +52,7 @@ export function RentalsListScreen() {
       <AppHeader pageTitle="Alquileres" />
 
       <div className={styles.content}>
-        {state === 'LOADING' && <p className={styles.statusText}>Cargando alquileres…</p>}
+        {state === 'LOADING' && <LoadingState message="Cargando alquileres…" />}
 
         {state === 'RECOVERABLE_ERROR' && (
           <p className={styles.statusText}>

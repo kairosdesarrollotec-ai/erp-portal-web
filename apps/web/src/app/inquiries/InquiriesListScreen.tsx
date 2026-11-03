@@ -3,6 +3,7 @@ import { useInquiriesList } from './useInquiriesList';
 import { INQUIRY_CHANNEL_LABELS, inquiryChannelLabel, INQUIRY_STATUS_GROUP, INQUIRY_STATUS_GROUP_LABELS } from './inquiry-status';
 import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
+import { LoadingState, Button } from '../../design-system';
 import styles from './InquiriesListScreen.module.css';
 import { formatLimaDate } from '../shared/lima-time';
 
@@ -76,7 +77,7 @@ export function InquiriesListScreen() {
           </select>
         </div>
 
-        {state === 'LOADING' && <p className={styles.statusText}>Cargando consultas…</p>}
+        {state === 'LOADING' && <LoadingState message="Cargando consultas…" />}
 
         {state === 'FORBIDDEN' && (
           <p className={styles.statusText}>No tienes permisos para ver la bandeja de consultas de esta sede.</p>
@@ -140,9 +141,15 @@ export function InquiriesListScreen() {
         )}
 
         {state === 'READY' && hasMore && (
-          <button type="button" className={styles.newButton} onClick={() => void loadMore()} disabled={loadingMore}>
-            {loadingMore ? 'Cargando…' : 'Cargar más consultas'}
-          </button>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => void loadMore()}
+            disabled={loadingMore}
+            loading={loadingMore}
+          >
+            Cargar más consultas
+          </Button>
         )}
       </div>
     </main>

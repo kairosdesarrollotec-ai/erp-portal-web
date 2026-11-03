@@ -6,6 +6,7 @@ import { useCustomersList } from './useCustomersList';
 import { NewCustomerModal } from './NewCustomerModal';
 import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
+import { LoadingState } from '../../design-system';
 import styles from './CustomersListScreen.module.css';
 import { formatLimaDate } from '../shared/lima-time';
 
@@ -79,7 +80,7 @@ export function CustomersListScreen() {
           )}
         </div>
 
-        {state === 'LOADING' && <p className={styles.statusText}>Cargando clientes…</p>}
+        {state === 'LOADING' && <LoadingState message="Cargando clientes…" />}
 
         {state === 'FORBIDDEN' && (
           <p className={styles.statusText}>

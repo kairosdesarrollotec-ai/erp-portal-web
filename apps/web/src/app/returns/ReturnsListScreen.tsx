@@ -9,6 +9,7 @@ import { useReturnAlerts } from './useReturnAlerts';
 import { ReturnRemindersPanel } from './ReturnRemindersPanel';
 import { ReturnAlertsInbox } from './ReturnAlertBanners';
 import { AppHeader } from '../shared/AppHeader';
+import { Button, LoadingState } from '../../design-system';
 import styles from './ReturnsListScreen.module.css';
 import { latenessChargeBadge, latenessLabel } from './return-lateness';
 import { formatLimaDateTime } from '../shared/lima-time';
@@ -91,7 +92,7 @@ export function ReturnsListScreen() {
           </select>
         </div>
 
-        {state === 'LOADING' && <p className={styles.statusText}>Cargando devoluciones…</p>}
+        {state === 'LOADING' && <LoadingState message="Cargando devoluciones…" />}
 
         {state === 'RECOVERABLE_ERROR' && (
           <p className={styles.statusText} role="alert">
@@ -161,9 +162,17 @@ export function ReturnsListScreen() {
               </table>
             </div>
             {hasMore && (
-              <button type="button" className={styles.loadMore} onClick={() => void loadMore()} disabled={loadingMore}>
-                {loadingMore ? 'Cargando…' : 'Cargar más'}
-              </button>
+              <div style={{ textAlign: 'center', marginTop: '1rem' }}>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => void loadMore()}
+                  loading={loadingMore}
+                  disabled={loadingMore}
+                >
+                  Cargar más
+                </Button>
+              </div>
             )}
           </>
         )}

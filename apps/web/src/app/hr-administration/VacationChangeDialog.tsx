@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { HrDialog } from './HrDialog';
+import { Spinner } from '../../design-system';
 import { AreaFreeDaysCalendar } from './AreaFreeDaysCalendar';
 import { rangeHasOccupied, rangeLengthDays, suggestFreeRange } from './hr-domain';
 import { formatDate } from './hr-format';
@@ -122,6 +123,7 @@ export function VacationChangeDialog({ mode, vacation, occupied, occupiedState, 
             Volver
           </button>
           <button type="submit" className={styles.primaryButton} disabled={saving}>
+            {saving && <Spinner size="sm" aria-hidden="true" />}
             {saving ? 'Guardando…' : reschedule ? 'Reprogramar' : 'Cancelar vacaciones'}
           </button>
         </div>

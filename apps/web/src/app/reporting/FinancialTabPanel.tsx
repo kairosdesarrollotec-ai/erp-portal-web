@@ -1,3 +1,4 @@
+import { LoadingState } from '../../design-system';
 import styles from './ReportsDashboardScreen.module.css';
 
 interface FinancialKpis {
@@ -34,7 +35,7 @@ export function FinancialTabPanel({ canFinancial, isPending, isError, errorMessa
     );
   }
 
-  if (isPending) return <p className={styles.statusText} aria-live="polite">Cargando KPIs financieros…</p>;
+  if (isPending) return <LoadingState message="Cargando KPIs financieros…" />;
   if (isError) return <p className={styles.statusText} role="alert">{errorMessage ?? 'No pudimos cargar los KPIs financieros. Intenta ajustar el rango de fechas.'}</p>;
   if (!finKpis) return null;
 

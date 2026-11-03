@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
 import { DeductionConfirmDialog } from './DeductionConfirmDialog';
 import { HrFrame } from './HrFrame';
+import { Spinner } from '../../design-system';
 import {
   applyMonthDeductions,
   getAttendanceSummary,
@@ -249,6 +250,7 @@ export function AbsenceScreen() {
                       Cancelar
                     </button>
                     <button type="submit" className={styles.primaryButton} disabled={command.saving}>
+                      {command.saving && <Spinner size="sm" aria-hidden="true" />}
                       {command.saving ? 'Guardando…' : 'Guardar cambio'}
                     </button>
                   </div>
@@ -308,6 +310,7 @@ export function AbsenceScreen() {
               </p>
               <div className={styles.rowActions}>
                 <button type="submit" className={styles.primaryButton} disabled={command.saving}>
+                  {command.saving && <Spinner size="sm" aria-hidden="true" />}
                   {command.saving ? 'Guardando…' : 'Confirmar'}
                 </button>
               </div>

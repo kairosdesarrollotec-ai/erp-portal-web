@@ -2,15 +2,15 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--color-surface);
+  background: var(--bg-canvas, #f8fafc);
 }
 
 .content {
   flex: 1;
   width: 100%;
-  max-width: 960px;
+  max-width: 1040px;
   margin: 0 auto;
-  padding: 3rem 1.5rem 4rem;
+  padding: 2.5rem 1.5rem 4rem;
   display: flex;
   flex-direction: column;
 }
@@ -18,22 +18,34 @@
 .loadingText,
 .emptyMessage {
   font-size: 14px;
-  color: var(--color-muted);
+  color: var(--color-ink-muted, #475569);
+  background: var(--color-surface, #ffffff);
+  padding: 1.5rem 2rem;
+  border-radius: 12px;
+  border: 1px solid var(--color-surface-border, #e2e8f0);
+  box-shadow: var(--shadow-sm);
 }
 
 .greeting {
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 700;
-  font-size: 24px;
-  color: var(--color-ink);
-  letter-spacing: -0.01em;
-  margin: 0 0 0.25rem;
+  font-size: 28px;
+  color: var(--color-ink, #0f172a);
+  letter-spacing: -0.02em;
+  margin: 0 0 0.35rem;
 }
 
 .roleSubtitle {
+  display: inline-block;
   font-size: 13px;
-  color: var(--color-muted);
+  font-weight: 600;
+  color: var(--color-primary, #631ec6);
+  background: var(--color-primary-subtle, #f3e8ff);
+  border: 1px solid var(--color-primary-border);
+  padding: 0.25rem 0.75rem;
+  border-radius: 9999px;
   margin: 0 0 2rem;
+  width: fit-content;
 }
 
 .emptyMessage {
@@ -42,81 +54,94 @@
 
 @media (max-width: 480px) {
   .content {
-    padding: 2rem 1rem 3rem;
+    padding: 1.5rem 1rem 3rem;
   }
 }
 
+/* =====================================================================
+   Task Cards (Front-office & Operational Roles)
+   ===================================================================== */
 .taskList {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
 .taskCard {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  border: var(--elevation-1-border);
-  border-radius: var(--radius-lg);
-  padding: 1rem 1.25rem;
+  gap: 0.4rem;
+  border: 1px solid var(--color-surface-border, #e2e8f0);
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
   text-decoration: none;
-  background: var(--color-surface);
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  background: var(--color-surface, #ffffff);
+  box-shadow: var(--shadow-md);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.2s ease;
 }
 
 .taskCard:hover {
-  border-color: var(--color-accent);
-  box-shadow: 0 2px 8px -2px rgba(158, 76, 8, 0.12);
+  border-color: var(--color-accent-cyan, #06b6d4);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-xl);
 }
 
 .taskCard:focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-accent-cyan, #06b6d4);
   outline-offset: 2px;
 }
 
 .taskTitle {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--color-ink);
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-ink, #0f172a);
+  letter-spacing: -0.01em;
 }
 
 .alertBadge {
   align-self: flex-start;
-  padding: 0.125rem 0.5rem;
-  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  border-radius: 9999px;
   font-size: 11px;
   font-weight: 700;
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
+  background: var(--color-error-bg, #fef2f2);
+  color: var(--color-error, #b91c1c);
+  border: 1px solid var(--color-error-border);
+  letter-spacing: 0.02em;
 }
 
 .taskDetail {
-  font-size: 13px;
-  color: var(--color-muted);
+  font-size: 13.5px;
+  color: var(--color-ink-muted, #475569);
+  line-height: 1.45;
 }
 
-/* PROV-TR-06-PA-001 — PLATFORM_ADMIN access cards */
+/* =====================================================================
+   PROV-TR-06-PA-001 — PLATFORM_ADMIN Access Cards (Clarity Royal)
+   ===================================================================== */
 .adminSection {
   width: 100%;
-  max-width: 52rem;
 }
 
 .adminSectionLabel {
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--color-ink-subtle);
-  margin: 0 0 1rem;
+  color: var(--color-ink-subtle, #64748b);
+  margin: 0 0 1.25rem;
 }
 
 .adminGrid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.75rem;
+  gap: 1.25rem;
 }
 
 @media (min-width: 640px) {
@@ -128,21 +153,24 @@
 .adminCard {
   display: flex;
   flex-direction: column;
-  gap: 0.375rem;
-  padding: 1.25rem;
-  border: 1.5px solid var(--color-surface-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  gap: 0.45rem;
+  padding: 1.5rem;
+  border: 1px solid var(--color-surface-border, #e2e8f0);
+  border-radius: 12px;
+  background: var(--color-surface, #ffffff);
   text-decoration: none;
   color: inherit;
   position: relative;
-  transition: border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1), transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: var(--shadow-md);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.2s ease;
 }
 
 .adminCard:hover,
 .adminCard:focus-visible {
-  border-color: var(--color-accent);
-  box-shadow: 0 4px 14px -3px rgb(158 76 8 / 15%);
+  border-color: var(--color-primary, #631ec6);
+  box-shadow: var(--shadow-xl);
   transform: translateY(-2px);
   outline: none;
 }
@@ -155,47 +183,58 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.35rem;
 }
 
 .adminCardIcon {
   display: flex;
   align-items: center;
-  color: var(--color-ink);
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: var(--color-primary-subtle, #f3e8ff);
+  color: var(--color-primary, #631ec6);
+  transition: background 0.18s ease, color 0.18s ease;
 }
 
 .adminCard:hover .adminCardIcon,
 .adminCard:focus-visible .adminCardIcon {
-  color: var(--color-accent);
+  background: var(--color-accent-bg, #ecfeff);
+  color: var(--color-accent, #0891b2);
 }
 
 .adminCardId {
+  font-family: monospace;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.04em;
-  color: var(--color-ink-subtle);
+  color: var(--color-info, #0369a1);
+  background: var(--color-info-bg, #f0f9ff);
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
 }
 
 .adminCardLabel {
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 700;
-  font-size: 15px;
-  color: var(--color-ink);
-  line-height: 1.2;
+  font-size: 16px;
+  color: var(--color-ink, #0f172a);
+  line-height: 1.25;
 }
 
 .adminCardDesc {
-  font-size: 13px;
-  color: var(--color-muted);
-  line-height: 1.4;
+  font-size: 13.5px;
+  color: var(--color-ink-muted, #475569);
+  line-height: 1.45;
 }
 
 .adminCardArrow {
   position: absolute;
-  bottom: 1.25rem;
-  right: 1.25rem;
-  color: var(--color-ink-subtle);
-  opacity: 0;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  color: var(--color-ink-subtle, #94a3b8);
+  opacity: 0.4;
   transform: translateX(-4px);
   transition: opacity 0.18s, transform 0.18s, color 0.18s;
 }
@@ -204,5 +243,5 @@
 .adminCard:focus-visible .adminCardArrow {
   opacity: 1;
   transform: translateX(0);
-  color: var(--color-accent);
+  color: var(--color-accent, #0891b2);
 }

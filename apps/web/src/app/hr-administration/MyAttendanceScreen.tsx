@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { HrFrame } from './HrFrame';
+import { Spinner } from '../../design-system';
 import { AttendanceMarkInfo } from './AttendanceMarkInfo';
 import { captureAttendanceLocation, type AttendanceLocation } from './attendance-location';
 import { geofenceVerdict } from './geofence';
@@ -388,6 +389,7 @@ export function MyAttendanceScreen() {
                 <textarea id="my-att-notes" className={styles.input} rows={2} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
                 <div className={styles.rowActions}>
                   <button type="button" className={styles.primaryButton} onClick={() => void mark()} disabled={command.saving || syncingQueue}>
+                    {(command.saving || syncingQueue) && <Spinner size="sm" aria-hidden="true" />}
                     {command.saving || syncingQueue
                       ? 'Guardando…'
                       : !online

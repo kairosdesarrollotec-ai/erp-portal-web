@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
+import { Spinner } from '../../design-system';
 import type { CandidateDetailState } from './useCandidateDetail';
 import type { RecruitmentWorkContext } from './useWorkContextForRecruitment';
 import styles from './RecruitmentFlow.module.css';
@@ -30,7 +31,12 @@ export function FlowFrame({ pageTitle, candidateId, state, hasCandidate, context
           ← Volver a la ficha del candidato
         </button>
         <h1 className={styles.title}>{pageTitle}</h1>
-        {state === 'LOADING' && !hasCandidate && <p className={styles.statusText}>Cargando candidato…</p>}
+        {state === 'LOADING' && !hasCandidate && (
+          <p className={styles.statusText}>
+            <Spinner size="sm" aria-hidden="true" />
+            Cargando candidato…
+          </p>
+        )}
         {state === 'NOT_FOUND' && (
           <p className={styles.statusText} role="alert">
             No encontramos este candidato en tu empresa y sede.

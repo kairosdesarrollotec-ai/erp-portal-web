@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
+import { Spinner } from '../../design-system';
 import type { HrResourceState } from './useHrResource';
 import type { HrWorkContext } from './useWorkContextForHr';
 import styles from './HrFlow.module.css';
@@ -34,7 +35,14 @@ export function HrFrame({ pageTitle, back, context, state, hasData, subject = 'l
           </button>
         )}
         <h1 className={styles.title}>{pageTitle}</h1>
-        <div aria-live="polite">{state === 'LOADING' && !hasData && <p className={styles.statusText}>Cargando {subject}…</p>}</div>
+        <div aria-live="polite">
+          {state === 'LOADING' && !hasData && (
+            <p className={styles.statusText}>
+              <Spinner size="sm" aria-hidden="true" />
+              Cargando {subject}…
+            </p>
+          )}
+        </div>
         {state === 'NOT_FOUND' && (
           <p className={styles.statusText} role="alert">
             No encontramos {subject} en tu empresa y sede.{notFoundHint ? ` ${notFoundHint}` : ''}

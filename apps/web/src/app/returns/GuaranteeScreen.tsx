@@ -13,6 +13,7 @@ import { getRental, RentalResponse } from '../rentals/rentals-client';
 import { describeReturnError, isIncidentOpenError, isStaleReturnError } from './return-errors';
 import { FUEL_LEVEL_LABELS, GUARANTEE_WINDOW_HOURS, hoursSince } from './return-status';
 import { useReturnPermissions } from './return-permissions';
+import { Button } from '../../design-system';
 import styles from './ReturnForms.module.css';
 
 function round2(n: number): number {
@@ -333,12 +334,12 @@ export function GuaranteeScreen() {
             </p>
             )}
             <div className={styles.modalActions}>
-              <button type="button" className={styles.secondaryButton} onClick={() => setConfirmOpen(false)}>
+              <Button type="button" variant="secondary" onClick={() => setConfirmOpen(false)}>
                 Cancelar
-              </button>
-              <button type="button" className={styles.dangerButton} onClick={handleConfirm} disabled={busy}>
+              </Button>
+              <Button type="button" variant="destructive" onClick={handleConfirm} loading={busy} disabled={busy}>
                 {noDeposit || depositSettled ? 'Continuar' : `Confirmar ${money(refund)}`}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { Spinner } from '../../design-system';
 import { CandidateSummary } from './CandidateSummary';
 import { FlowFrame } from './FlowFrame';
 import { formatDate, formatDateTime } from './flow-format';
@@ -227,6 +228,7 @@ export function OnboardingScreen() {
                 </fieldset>
                 <div className={styles.rowActions}>
                   <button type="submit" className={styles.primaryButton} disabled={!valid || saving}>
+                    {saving && <Spinner size="sm" aria-hidden="true" />}
                     {saving ? 'Guardando…' : 'Confirmar ingreso'}
                   </button>
                 </div>

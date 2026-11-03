@@ -19,6 +19,7 @@ import type { ReturnEvidenceContentType } from './returns-types';
 import { describeReturnError, isStaleReturnError } from './return-errors';
 import { ALCOHOL_RESULT_LABELS } from './return-status';
 import { useReturnPermissions } from './return-permissions';
+import { Button } from '../../design-system';
 import styles from './ReturnForms.module.css';
 import { formatLimaDateTime } from '../shared/lima-time';
 
@@ -280,12 +281,12 @@ export function AlcoholTestScreen() {
               decisión queda registrada con tu usuario.
             </p>
             <div className={styles.modalActions}>
-              <button type="button" className={styles.secondaryButton} onClick={() => setConfirmOpen(false)}>
+              <Button type="button" variant="secondary" onClick={() => setConfirmOpen(false)}>
                 Cancelar
-              </button>
-              <button type="button" className={styles.dangerButton} onClick={handleResolve} disabled={busy}>
+              </Button>
+              <Button type="button" variant="destructive" onClick={handleResolve} loading={busy} disabled={busy}>
                 Confirmar decisión
-              </button>
+              </Button>
             </div>
           </div>
         </div>

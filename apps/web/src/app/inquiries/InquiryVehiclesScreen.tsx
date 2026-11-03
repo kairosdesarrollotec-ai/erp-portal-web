@@ -4,6 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 import { useInquiryVehicles, vehicleFitsParty } from './useInquiryVehicles';
 import { estimateQuoteTotal } from './vehicle-catalog';
 import { AppHeader } from '../shared/AppHeader';
+import { LoadingState, Button } from '../../design-system';
 import styles from './InquiryVehiclesScreen.module.css';
 import { formatLimaDayMonth } from '../shared/lima-time';
 
@@ -58,7 +59,7 @@ export function InquiryVehiclesScreen() {
   if (state === 'LOADING') {
     return (
       <main className={styles.wrapper}>
-        <p className={styles.statusText}>Cargando vehículos…</p>
+        <LoadingState message="Cargando vehículos…" />
       </main>
     );
   }
@@ -200,15 +201,17 @@ export function InquiryVehiclesScreen() {
                     </p>
                   )}
 
-                  <button
+                  <Button
                     type="button"
+                    variant="primary"
                     className={styles.reserveButton}
                     disabled={isStale || !vehicle.available || quotingVehicleId === vehicle.id}
+                    loading={quotingVehicleId === vehicle.id}
                     aria-describedby={vehicle.available ? undefined : reasonId}
                     onClick={() => void quoteVehicle(vehicle.id)}
                   >
-                    {quotingVehicleId === vehicle.id ? 'Cotizando…' : 'Cotizar este vehículo'}
-                  </button>
+                    Cotizar este vehículo
+                  </Button>
 
                   <Link to={`/consultas/${id}`} state={navState ?? undefined} className={styles.detailLink}>
                     Ver más detalles

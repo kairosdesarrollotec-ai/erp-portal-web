@@ -7,6 +7,7 @@ import { describeRentalError } from './rental-errors';
 import { convertInquiryToRental, getInquiry, InquiryCommandError } from '../inquiries/inquiries-client';
 import { getFirebaseAuth } from '../providers/firebase';
 import { formatLimaDayMonth, limaToday, toLimaDateOnly } from '../shared/lima-time';
+import { Button } from '../../design-system';
 import pageStyles from './NewRentalScreen.module.css';
 import styles from './RentalStageForms.module.css';
 
@@ -135,14 +136,15 @@ export function NewRentalScreen() {
           )}
         </p>
       )}
-      <button
+      <Button
         type="button"
-        className={styles.retryButton}
+        variant="accent"
         disabled={!hasOrigin || !context || busy || beforeAgreedDate}
+        loading={busy}
         onClick={handleCreate}
       >
-        {busy ? 'Creando…' : 'Crear expediente'}
-      </button>
+        Crear expediente
+      </Button>
       </div>
     </main>
   );

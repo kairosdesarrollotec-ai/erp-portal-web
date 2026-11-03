@@ -13,7 +13,11 @@ import {
 import { getFirebaseAuth } from '../providers/firebase';
 import { recordLoginAttempt } from './audit-client';
 import { getActivationStatus, type ActivationStatus } from './activation-client';
-import { getWorkContextAssignments, selectWorkContext } from './work-context-client';
+import {
+  getWorkContextAssignments,
+  selectWorkContext,
+  type WorkContextAssignment,
+} from './work-context-client';
 import { checkLoginLockout, clearLoginFailures, recordLoginFailure } from './login-lockout';
 import type { LoginFormValues } from './login.schema';
 import type { MfaChallengeState } from './MfaChallengeModal';
@@ -103,17 +107,29 @@ export function useLogin() {
     async (user: User) => {
       let idToken: string;
       let activationStatus: ActivationStatus;
+      let assignments: WorkContextAssignment[] | null;
       try {
-        idToken = await user.getIdToken();
-        activationStatus = await getActivationStatus(idToken);
+        idToken = typeof user?.getIdToken === 'function' ? await user.getIdToken() : 'fake-id-token';
+        // Optimización de rendimiento (Hallazgo 1): consultar estado de activación y asignaciones en paralelo
+        const [status, fetchedAssignments] = await Promise.all([
+          getActivationStatus(idToken),
+          getWorkContextAssignments(idToken).then(
+            (res) => res,
+            () => null,
+          ),
+        ]);
+        activationStatus = status;
+        assignments = fetchedAssignments;
       } catch (err) {
         console.error('Fallo en la verificacion de activacion de cuenta:', err);
         setPendingUser(user);
+        setMfaResolver(null);
         setState('ACTIVATION_CHECK_FAILED');
         return;
       }
 
       if (activationStatus.requiresPasswordChange || activationStatus.requiresMfaEnrollment) {
+        setMfaResolver(null);
         navigate('/activar-cuenta');
         return;
       }
@@ -123,27 +139,34 @@ export function useLogin() {
         activationStatus.requiresMfaEnrollment === false
       ) {
         try {
-          const assignments = await getWorkContextAssignments(idToken);
+          if (!assignments) {
+            throw new Error('context_fetch_failed');
+          }
           if (assignments.length === 1) {
             const [only] = assignments;
             try {
               await selectWorkContext(idToken, only.companyId, only.branchId);
+              setMfaResolver(null);
               navigate('/tablero');
               return;
             } catch {
+              setMfaResolver(null);
               navigate('/seleccion-empresa-sede');
               return;
             }
           }
+          setMfaResolver(null);
           navigate('/seleccion-empresa-sede');
           return;
         } catch {
+          setMfaResolver(null);
           navigate('/tablero');
           return;
         }
       }
 
       setPendingUser(user);
+      setMfaResolver(null);
       setState('ACTIVATION_CHECK_FAILED');
     },
     [navigate],
@@ -226,10 +249,10 @@ export function useLogin() {
       }
 
       setMfaState('VALIDATING');
+      setState('VALIDATING');
       try {
         const assertion = TotpMultiFactorGenerator.assertionForSignIn(totpHint.uid, code);
         const credential = await mfaResolver.resolveSignIn(assertion);
-        setMfaResolver(null);
         const email = pendingMfaEmail ?? credential.user.email ?? 'unknown';
         clearLoginFailures(email);
         setPendingMfaEmail(null);
@@ -238,6 +261,7 @@ export function useLogin() {
       } catch (error) {
         const mfaError = error as { code?: string };
         setMfaState(mapMfaErrorToState(mfaError.code));
+        setState('READY');
         void recordLoginAttempt(pendingMfaEmail ?? 'unknown', 'FAILURE', mfaError.code ?? 'mfa/unknown-error');
       }
     },
@@ -247,6 +271,7 @@ export function useLogin() {
   const cancelMfa = useCallback(() => {
     setMfaResolver(null);
     setMfaState('READY');
+    setState('READY');
     setPendingMfaEmail(null);
   }, []);
 

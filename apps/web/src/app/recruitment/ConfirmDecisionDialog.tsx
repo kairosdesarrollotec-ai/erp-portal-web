@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { Spinner } from '../../design-system';
 import { RecruitmentDialog } from './RecruitmentDialog';
 import { CANDIDATE_DECISION_LABEL, INTERVIEW_RESULT_LABEL, type CandidateDecision } from './recruitment-domain';
 import type { CandidateDetail } from './recruitment-client';
@@ -86,6 +87,7 @@ export function ConfirmDecisionDialog({ candidate, decision, busy, error, onConf
             Cancelar
           </button>
           <button type="submit" className={hire ? styles.primaryButton : styles.dangerButton} disabled={busy}>
+            {busy && <Spinner size="sm" aria-hidden="true" />}
             {busy ? 'Guardando…' : hire ? 'Confirmar contratación' : 'Confirmar que no se contrata'}
           </button>
         </div>

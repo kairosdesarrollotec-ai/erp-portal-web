@@ -12,6 +12,7 @@ import { describeReturnError, isStaleReturnError } from './return-errors';
 import { loadDamageSelection, saveDamageSelection } from './return-session-draft';
 import { GUARANTEE_WINDOW_HOURS, hoursSince, type DamageSeverity } from './return-status';
 import { useReturnPermissions } from './return-permissions';
+import { Button } from '../../design-system';
 import styles from './ReturnForms.module.css';
 
 /**
@@ -173,14 +174,15 @@ export function TechnicalDamageScreen() {
           <CustomerAcceptsCostField value={selection.customerAcceptsCost} onChange={chooseAcceptance} />
         )}
         <div className={styles.actionRow}>
-          <button
+          <Button
             type="button"
-            className={styles.accentButton}
+            variant="accent"
             disabled={!reportRef.trim() || !amountValid || acceptanceMissing || busy !== null || !can('ASSESS_DAMAGE')}
+            loading={busy === 'damage'}
             onClick={handleRegisterDamage}
           >
-            {busy === 'damage' ? 'Registrando…' : 'Registrar daño técnico'}
-          </button>
+            Registrar daño técnico
+          </Button>
         </div>
       </fieldset>
 
@@ -221,14 +223,15 @@ export function TechnicalDamageScreen() {
           </p>
         )}
         <div className={styles.actionRow}>
-          <button
+          <Button
             type="button"
-            className={styles.secondaryButton}
+            variant="secondary"
             disabled={!chargeEligible || !chargeValid || busy !== null || !can('CHARGE_IMMOBILIZATION')}
+            loading={busy === 'charge'}
             onClick={handleCharge}
           >
-            {busy === 'charge' ? 'Aplicando…' : 'Aplicar cargo por paralización'}
-          </button>
+            Aplicar cargo por paralización
+          </Button>
           <button type="button" className={styles.textLink} onClick={() => setTick((t) => t + 1)}>
             Actualizar horas transcurridas
           </button>

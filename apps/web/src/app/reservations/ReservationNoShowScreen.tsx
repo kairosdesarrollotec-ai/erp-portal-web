@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Button } from '../../design-system';
 import { useReservationDetail } from './useReservationDetail';
 import { useRolePermissions } from '../shared/useRolePermissions';
 import { ResolutionShell } from './ResolutionShell';
@@ -105,14 +106,16 @@ export function ReservationNoShowScreen() {
                   <textarea className={styles.textarea} value={note} onChange={(e) => setNote(e.target.value)} />
                 </label>
                 <div className={styles.actions}>
-                  <button
+                  <Button
                     type="button"
+                    variant="destructive"
                     className={detail.dangerButton}
                     disabled={savingRequirement === 'CANCEL'}
+                    loading={savingRequirement === 'CANCEL'}
                     onClick={() => void confirmNoShow()}
                   >
-                    {savingRequirement === 'CANCEL' ? 'Registrando…' : 'Confirmar no-show y perder el monto'}
-                  </button>
+                    Confirmar no-show y perder el monto
+                  </Button>
                   <button type="button" className={detail.linkButton} onClick={() => setConfirming(false)}>
                     Volver
                   </button>

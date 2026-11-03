@@ -325,10 +325,25 @@ export function MfaChallengeModal({ isOpen, state, requirePassword = false, onCo
 
                           <div className={styles.sheetFooter}>
                             <button type="submit" className={styles.submit} disabled={!isComplete || isValidating}>
-                              <ShieldCheck size={16} />
-                              {isValidating ? 'Confirmando...' : 'Confirmar'}
+                              {isValidating ? (
+                                <>
+                                  <span className={styles.spinner} aria-hidden="true" />
+                                  <span>Verificando...</span>
+                                </>
+                              ) : (
+                                <>
+                                  <ShieldCheck size={16} />
+                                  <span>Confirmar</span>
+                                </>
+                              )}
                             </button>
-                            <button type="button" className={styles.cancelLink} onClick={onCancel}>
+                            {isValidating && (
+                              <div className={styles.validatingNotice} role="status" aria-live="polite">
+                                <span className={styles.spinner} aria-hidden="true" />
+                                <span>Verificando código y preparando tu sesión...</span>
+                              </div>
+                            )}
+                            <button type="button" className={styles.cancelLink} onClick={onCancel} disabled={isValidating}>
                               Cancelar y regresar
                             </button>
                           </div>
@@ -378,10 +393,27 @@ export function MfaChallengeModal({ isOpen, state, requirePassword = false, onCo
                         )}
 
                         <button type="submit" className={styles.submit} disabled={!isComplete || isValidating}>
-                          {isValidating ? 'Confirmando...' : 'Confirmar'}
+                          {isValidating ? (
+                            <>
+                              <span className={styles.spinner} aria-hidden="true" />
+                              <span>Verificando código...</span>
+                            </>
+                          ) : (
+                            <>
+                              <ShieldCheck size={16} />
+                              <span>Confirmar</span>
+                            </>
+                          )}
                         </button>
 
-                        {!errorMessage && <span className={styles.resendStatic}>{renewalHint}</span>}
+                        {isValidating && (
+                          <div className={styles.validatingNotice} role="status" aria-live="polite">
+                            <span className={styles.spinner} aria-hidden="true" />
+                            <span>Verificando código y preparando tu sesión...</span>
+                          </div>
+                        )}
+
+                        {!errorMessage && !isValidating && <span className={styles.resendStatic}>{renewalHint}</span>}
                       </form>
                     </>
                   )}

@@ -12,6 +12,7 @@
  */
 import { useState } from 'react';
 import { Download } from 'lucide-react';
+import { Button } from '../../design-system';
 import { AppHeader } from '../shared/AppHeader';
 import { usePermissions } from '../shared/usePermissions';
 import { useWorkContextForIncidents } from '../incidents/useWorkContextForIncidents';
@@ -122,16 +123,19 @@ export function ReportsDashboardScreen() {
             </div>
 
             {canExport && (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
+                size="sm"
                 className={styles.exportButton}
                 onClick={handleExport}
                 disabled={!rangeValid || exportMutation.isPending || !context}
+                loading={exportMutation.isPending}
                 aria-label="Exportar datos como CSV"
               >
                 <Download size={13} className={styles.exportIcon} aria-hidden="true" />
-                {exportMutation.isPending ? 'Exportando…' : 'Exportar CSV'}
-              </button>
+                Exportar CSV
+              </Button>
             )}
           </div>
         </div>

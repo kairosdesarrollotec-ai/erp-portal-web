@@ -66,9 +66,15 @@ test.describe('Login', () => {
     expect(page.url()).not.toContain('/tablero');
   });
 
-  test('seleccion de empresa/sede → navega al tablero', async ({ page }) => {
+  test('seleccion de empresa/sede → muestra indicador de carga y deshabilita botones durante la transicion', async ({ page }) => {
     await interceptFirebaseAuth(page);
     await interceptBackendAuth(page, { assignments: MULTI_ASSIGNMENTS });
+
+    // Delay controlado para observar el feedback visual de carga solicitado en Hallazgo 2
+    await page.route('**/users/me/work-context', async (route) => {
+      await new Promise((r) => setTimeout(r, 500));
+      await route.fulfill({ status: 200, contentType: 'application/json', body: '{}' });
+    });
 
     await page.goto('/');
     await page.getByLabel('Correo o usuario').fill('agente@veloxrent.pe');
@@ -76,7 +82,17 @@ test.describe('Login', () => {
     await page.getByRole('button', { name: 'Ingresar' }).click();
 
     await page.waitForURL('**/seleccion-empresa-sede', { timeout: 10_000 });
-    await page.getByRole('button', { name: /Sede Miraflores/ }).click();
+    const cardMiraflores = page.getByRole('button', { name: /Sede Miraflores/ });
+    const cardSanIsidro = page.getByRole('button', { name: /Sede San Isidro/ });
+
+    await cardMiraflores.click();
+
+    // Feedback visual y accesible de carga
+    const statusBanner = page.getByRole('status');
+    await expect(statusBanner).toBeVisible();
+    await expect(statusBanner).toContainText('Ingresando a');
+    await expect(cardMiraflores).toBeDisabled();
+    await expect(cardSanIsidro).toBeDisabled();
 
     await page.waitForURL('**/tablero', { timeout: 10_000 });
     expect(page.url()).toContain('/tablero');

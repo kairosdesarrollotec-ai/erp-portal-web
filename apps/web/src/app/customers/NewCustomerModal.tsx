@@ -3,6 +3,7 @@ import { X, UserCheck } from 'lucide-react';
 import type { Customer } from './customers-client';
 import type { CustomerFormData } from './useCustomersList';
 import { validateDocumentNumber, validatePhone, validatePersonName } from '../shared/identity-validation';
+import { Button } from '../../design-system';
 import styles from './NewCustomerModal.module.css';
 
 interface NewCustomerModalProps {
@@ -355,25 +356,21 @@ export function NewCustomerModal({
           </label>
 
           <div className={styles.actions}>
-            <button
+            <Button
               type="button"
-              className={styles.cancelButton}
+              variant="secondary"
               onClick={onClose}
               disabled={loading}
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button
               type="submit"
-              className={styles.submitButton}
-              disabled={loading}
+              variant="primary"
+              loading={loading}
             >
-              {loading
-                ? 'Guardando…'
-                : mode === 'edit'
-                  ? 'Guardar cambios'
-                  : 'Registrar cliente'}
-            </button>
+              {mode === 'edit' ? 'Guardar cambios' : 'Registrar cliente'}
+            </Button>
           </div>
         </form>
       </div>

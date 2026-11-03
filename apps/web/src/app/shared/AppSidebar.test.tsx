@@ -121,4 +121,16 @@ describe('AppSidebar', () => {
     );
     expect(screen.getByRole('link', { name: /Admin/ })).toHaveAttribute('href', '/admin/usuarios');
   });
+
+  it('renderiza la estructura semántica nav y soporte de drawer móvil', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <AppSidebar />
+      </MemoryRouter>,
+    );
+    const nav = container.querySelector('nav');
+    expect(nav).toHaveAttribute('aria-label', 'Módulos del sistema');
+    // Verifica que el botón de cerrar drawer existe con su etiqueta accesible
+    expect(screen.getByRole('button', { name: /Cerrar menú/i })).toBeInTheDocument();
+  });
 });

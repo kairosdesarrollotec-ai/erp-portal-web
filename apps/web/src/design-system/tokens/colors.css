@@ -8,8 +8,9 @@
  * Ratios de Contraste WCAG 2.2 Verificados:
  * - Brand Primary (#631EC6 / #5710AE):
  *   Contraste con texto blanco (#FFFFFF): 8.29:1 / 10.05:1 (Supera WCAG AAA > 7:1).
- * - Accent Interactive (#0891B2 / #0E7490):
- *   Contraste sobre blanco (#FFFFFF): 3.68:1 (UI Components/Large) / 5.36:1 (Texto AA).
+ * - Accent Interactive:
+ *   --color-accent (#0891B2): 3.68:1 sobre blanco (componentes UI e interaccion).
+ *   --color-accent-hover (#0E7490): 5.36:1 sobre blanco (texto blanco en botones acento, cumple WCAG AA > 4.5:1).
  * - Accent Neon (#88F7FF):
  *   Contraste sobre Morado Primario (#631EC6): 6.63:1 (WCAG AA).
  *   Contraste sobre Morado Hover (#5710AE): 8.03:1 (WCAG AAA).
@@ -56,6 +57,9 @@
   --color-primary-dark: #3B0764;
   /* Tono primario sutil para fondos de selección y badges suaves */
   --color-primary-subtle: #F3E8FF;
+  /* Texto lavanda sobre fondos morados oscuros */
+  --color-primary-text-muted: #C4B5FD;
+  --color-primary-text-subtle: #A78BFA;
   /* Borde primario sutil */
   --color-primary-border: rgba(99, 30, 198, 0.2);
 
@@ -90,11 +94,14 @@
   --color-warning-border: rgba(180, 83, 9, 0.25);
 
   /* ------------------------------------------------------------------ */
-  /* Estado: Error / Peligro / Inmovilizado (Rojo 4.83:1 AA)              */
+  /* Estado: Error / Peligro / Inmovilizado (Rojo 5.91:1 AA sobre fondo) */
   /* ------------------------------------------------------------------ */
-  --color-error: #DC2626;
+  --color-error: #B91C1C;
   --color-error-bg: #FEF2F2;
-  --color-error-border: rgba(220, 38, 38, 0.25);
+  --color-error-border: rgba(185, 28, 28, 0.25);
+  --color-error-hover: #991B1B;
+  --color-error-light: #FCA5A5;
+  --color-error-light-hover: #FEE2E2;
 
   /* ------------------------------------------------------------------ */
   /* Estado: Información / Logística (Azul Cielo 5.93:1 AA)              */
@@ -108,6 +115,56 @@
   /* Sombra ambiental basada en ink slate-900 al 50% de opacidad         */
   /* ------------------------------------------------------------------ */
   --color-overlay: rgba(15, 23, 42, 0.5);
+  --color-overlay-dark: rgba(15, 23, 42, 0.6);
+
+  /* ------------------------------------------------------------------ */
+  /* Capas translúcidas y estados en superficies oscuras/claras           */
+  /* ------------------------------------------------------------------ */
+  --color-white-subtle: rgba(255, 255, 255, 0.08);
+  --color-white-hover: rgba(255, 255, 255, 0.12);
+  --color-white-active: rgba(255, 255, 255, 0.18);
+  --color-white-border: rgba(255, 255, 255, 0.1);
+  --color-white-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-accent-highlight: rgba(6, 182, 212, 0.18);
+  --color-accent-highlight-hover: rgba(6, 182, 212, 0.25);
+  --color-error-highlight: rgba(220, 38, 38, 0.18);
+  --color-dark-subtle: rgba(0, 0, 0, 0.12);
+
+  /* ------------------------------------------------------------------ */
+  /* Gradientes Oficiales Clarity Royal (F-01: Centralización DS)        */
+  /* ------------------------------------------------------------------ */
+  --gradient-primary: linear-gradient(135deg, #5B21B6 0%, #4C1D95 100%);
+  --gradient-primary-hover: linear-gradient(135deg, #6D28D9 0%, #5B21B6 100%);
+  --gradient-brand: linear-gradient(135deg, #5B21B6 0%, #0891B2 100%);
+  --gradient-accent: linear-gradient(135deg, #0891B2 0%, #06B6D4 100%);
+  --gradient-hero: linear-gradient(160deg, #1E1B4B 0%, #3B0764 45%, #4C1D95 100%);
+  --gradient-radial-glow: radial-gradient(circle, #88F7FF 0%, rgba(136, 247, 255, 0) 70%);
+  --gradient-glow-cyan: radial-gradient(circle, #06B6D4 0%, rgba(6, 182, 212, 0) 70%);
+
+  /* ------------------------------------------------------------------ */
+  /* Sombras y Elevaciones Semánticas                                    */
+  /* ------------------------------------------------------------------ */
+  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 2px 8px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(0, 0, 0, 0.03);
+  --shadow-lg: 0 4px 14px -3px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+  --shadow-xl: 0 8px 24px -4px rgba(76, 29, 149, 0.12), 0 4px 10px -2px rgba(6, 182, 212, 0.08);
+  --shadow-card: 0 4px 16px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+  --shadow-card-hover: 0 12px 24px -4px rgba(99, 30, 198, 0.12), 0 4px 8px -2px rgba(15, 23, 42, 0.04);
+  --shadow-primary-sm: 0 2px 6px rgba(99, 30, 198, 0.25);
+  --shadow-primary-md: 0 4px 14px rgba(76, 29, 149, 0.25);
+  --shadow-primary-lg: 0 6px 16px rgba(76, 29, 149, 0.35);
+  --shadow-accent-sm: 0 2px 6px rgba(8, 145, 178, 0.25);
+  --shadow-accent-md: 0 4px 14px rgba(6, 182, 212, 0.35);
+  --shadow-accent-lg: 0 6px 18px -2px rgba(8, 145, 178, 0.3);
+  --shadow-error-sm: 0 2px 6px rgba(185, 28, 28, 0.25);
+  --shadow-error-md: 0 4px 10px rgba(185, 28, 28, 0.35);
+  --shadow-drawer: 4px 0 24px rgba(15, 23, 42, 0.35);
+  --shadow-focus-cyan: 0 0 0 3px rgba(6, 182, 212, 0.16);
+  --shadow-focus-cyan-sm: 0 0 0 2px rgba(6, 182, 212, 0.15);
+  --shadow-focus-error: 0 0 0 3px rgba(185, 28, 28, 0.15);
+  --shadow-glow-cyan: 0 0 24px rgba(136, 247, 255, 0.3);
+  --shadow-glow-purple: 0 0 24px rgba(99, 30, 198, 0.35);
+  --shadow-glow-primary: 0 4px 14px rgba(91, 33, 182, 0.35);
 
   /* ------------------------------------------------------------------ */
   /* Variables heredadas (mantenidas por compatibilidad hacia atrás)      */

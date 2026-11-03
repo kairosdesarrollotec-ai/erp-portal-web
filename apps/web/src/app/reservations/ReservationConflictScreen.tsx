@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { Button } from '../../design-system';
 import { useReservationDetail } from './useReservationDetail';
 import { useAlternativeVehicles } from './useAlternativeVehicles';
 import { AlternativesList } from './AlternativesList';
@@ -63,14 +64,15 @@ export function ReservationConflictScreen() {
               <p className={styles.noteBox}>Tu rol no puede cambiar el vehículo de una reserva. Pide a Front Office, Gerencia o Administración que lo haga.</p>
             )}
             <div className={styles.actions}>
-              <button
+              <Button
                 type="button"
                 className={detail.confirmButton}
                 disabled={!selected || !canChange || changing}
+                loading={changing}
                 onClick={() => void onContinue()}
               >
-                {changing ? 'Cambiando vehículo…' : 'Continuar con la alternativa'}
-              </button>
+                Continuar con la alternativa
+              </Button>
               <button type="button" className={detail.dangerLink} onClick={() => navigate('/reservas')}>
                 Cancelar
               </button>

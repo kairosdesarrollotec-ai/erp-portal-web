@@ -98,12 +98,14 @@ export function useDashboard() {
 
       try {
         const idToken = await user.getIdToken();
-        const result = await getDashboard(idToken, context.companyId, context.branchId);
+        // Optimización de rendimiento: cargar datos del tablero y permisos en paralelo
+        const [result] = await Promise.all([
+          getDashboard(idToken, context.companyId, context.branchId),
+          usePermissionsStore.getState().load({ companyId: context.companyId, branchId: context.branchId }),
+        ]);
         if (cancelled) return;
         setRole(result.role);
         setSessionRole(result.role);
-        // Permisos efectivos del contexto fijado (se recargan al cambiar de empresa/sede).
-        void usePermissionsStore.getState().load({ companyId: context.companyId, branchId: context.branchId });
         setCompanyName(context.companyName);
         setBranchName(context.branchName);
         setCompanyId(context.companyId);

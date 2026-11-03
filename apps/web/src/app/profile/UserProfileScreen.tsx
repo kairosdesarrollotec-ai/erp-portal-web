@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { LoadingState } from '../../design-system';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -127,9 +128,7 @@ export function UserProfileScreen() {
 
         {/* Estado de carga */}
         {state === 'LOADING' && (
-          <div className={styles.loadingContainer} role="status" aria-live="polite">
-            <p className={styles.statusText}>Cargando información del perfil…</p>
-          </div>
+          <LoadingState message="Cargando información del perfil…" minHeight="30vh" />
         )}
 
         {/* Estado de error irrecuperable */}

@@ -1,0 +1,1631 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Propuestas de Rediseño Visual - Kairos ERP</title>
+  <style>
+    /* Reset & Base */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Global Header */
+    .showcase-header {
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      padding: 1rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .brand-badge {
+      background: linear-space;
+      background: linear-gradient(135deg, #7c3aed, #06b6d4);
+      color: white;
+      font-weight: 700;
+      font-size: 0.85rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      letter-spacing: 0.05em;
+    }
+    .brand-title h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #ffffff;
+    }
+    .brand-title span {
+      font-size: 0.85rem;
+      color: #94a3b8;
+    }
+
+    /* Controls Toolbar */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1.25rem;
+    }
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .control-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+    .pill-btn-group {
+      display: flex;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .pill-btn {
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.85rem;
+      font-weight: 500;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .pill-btn:hover {
+      color: #f8fafc;
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .pill-btn.active {
+      background: #3b82f6;
+      color: #ffffff;
+      font-weight: 600;
+      box-shadow: 0 2px 8px rgba(59, 130, 246, 0.35);
+    }
+    .pill-btn.p1-active { background: #5b21b6; box-shadow: 0 2px 8px rgba(91, 33, 182, 0.4); }
+    .pill-btn.p2-active { background: #4f46e5; box-shadow: 0 2px 8px rgba(79, 70, 229, 0.4); }
+    .pill-btn.p3-active { background: #6b21a8; box-shadow: 0 2px 8px rgba(107, 33, 168, 0.4); }
+    .pill-btn.p4-active { background: #0284c7; box-shadow: 0 2px 8px rgba(2, 132, 199, 0.4); }
+
+    /* Palette Summary Bar */
+    .proposal-meta-bar {
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      padding: 0.75rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .proposal-info h2 {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #f1f5f9;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .proposal-info p {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+    .swatches {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .swatch {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: #0f172a;
+      border: 1px solid #334155;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-family: monospace;
+      color: #cbd5e1;
+    }
+    .swatch-color {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    /* Screen Frame Container */
+    .viewport-canvas {
+      flex: 1;
+      padding: 1.5rem;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow-y: auto;
+      background: #0b1120;
+    }
+    .screen-mockup-wrapper {
+      width: 100%;
+      max-width: 1280px;
+      background: var(--bg-surface);
+      border-radius: 12px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3), 0 0 0 1px var(--border-subtle);
+      overflow: hidden;
+      min-height: 800px;
+      display: flex;
+      flex-direction: column;
+      transition: all 0.25s ease;
+    }
+
+    /* ═════════════════════════════════════════════════════════════════
+       THEME VARIABLES (Swapped dynamically via JS)
+       ═════════════════════════════════════════════════════════════════ */
+    
+    /* Propuesta 1: Clarity Royal (Corporate Elegance — Implementada KAIROS) */
+    .theme-p1 {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-sidebar: #5710ae; /* Deep Royal Purple KAIROS */
+      --sidebar-text: #ffffff;
+      --sidebar-text-muted: #c4b5fd;
+      --sidebar-item-hover: rgba(255, 255, 255, 0.12);
+      --sidebar-item-active: #0e7490; /* Accessible Cyan WCAG AA */
+      --sidebar-active-text: #ffffff;
+      --color-primary: #631ec6;
+      --color-primary-hover: #5710ae;
+      --color-accent: #0e7490; /* Certified Cyan AA */
+      --color-accent-light: #ecfeff;
+      --color-accent-hover: #155e75;
+      --color-accent-brand: #88f7ff;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --border-subtle: #e2e8f0;
+      --border-focus: #0e7490;
+      --badge-success-bg: #f0fdf4;
+      --badge-success-text: #0d9488;
+      --badge-info-bg: #f0f9ff;
+      --badge-info-text: #0369a1;
+      --badge-purple-bg: #f3e8ff;
+      --badge-purple-text: #631ec6;
+      --card-shadow: 0 4px 16px -2px rgba(99, 30, 198, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+      --header-bg: #ffffff;
+    }
+
+    /* Propuesta 2: Velox Pulse (Neo-SaaS / Modern Tech) */
+    .theme-p2 {
+      --bg-canvas: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-sidebar: #ffffff; /* Modern White Floating Sidebar */
+      --sidebar-text: #334155;
+      --sidebar-text-muted: #64748b;
+      --sidebar-item-hover: #f8fafc;
+      --sidebar-item-active: #4f46e5; /* Electric Indigo */
+      --sidebar-active-text: #ffffff;
+      --color-primary: #4f46e5;
+      --color-primary-hover: #4338ca;
+      --color-accent: #14b8a6; /* Vibrant Teal/Turquoise */
+      --color-accent-light: #ccfbf1;
+      --color-accent-hover: #0f766e;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #94a3b8;
+      --border-subtle: #e2e8f0;
+      --border-focus: #4f46e5;
+      --badge-success-bg: #f0fdf4;
+      --badge-success-text: #15803d;
+      --badge-info-bg: #f0fdfa;
+      --badge-info-text: #0f766e;
+      --badge-purple-bg: #eef2ff;
+      --badge-purple-text: #4338ca;
+      --card-shadow: 0 4px 20px -2px rgba(99, 102, 241, 0.08);
+      --header-bg: #ffffff;
+    }
+
+    /* Propuesta 3: Nordic Lavender (Soft Ergonomic / Low-Fatigue) */
+    .theme-p3 {
+      --bg-canvas: #fcfaff;
+      --bg-surface: #ffffff;
+      --bg-sidebar: #2e1065; /* Dark Aubergine */
+      --sidebar-text: #f5f3ff;
+      --sidebar-text-muted: #a78bfa;
+      --sidebar-item-hover: rgba(255, 255, 255, 0.08);
+      --sidebar-item-active: #2dd4bf; /* Mint Turquoise */
+      --sidebar-active-text: #042f2e;
+      --color-primary: #6b21a8;
+      --color-primary-hover: #581c87;
+      --color-accent: #0284c7; /* Soft Sky Cyan */
+      --color-accent-light: #e0f2fe;
+      --color-accent-hover: #0369a1;
+      --text-main: #1e1b4b;
+      --text-muted: #4c476f;
+      --text-subtle: #8b85a8;
+      --border-subtle: #ede9fe;
+      --border-focus: #2dd4bf;
+      --badge-success-bg: #f0fdf4;
+      --badge-success-text: #166534;
+      --badge-info-bg: #ecfeff;
+      --badge-info-text: #0e7490;
+      --badge-purple-bg: #faf5ff;
+      --badge-purple-text: #581c87;
+      --card-shadow: 0 4px 15px rgba(107, 33, 168, 0.04);
+      --header-bg: #ffffff;
+    }
+
+    /* Propuesta 4: Deep Console (High-Contrast Operations) */
+    .theme-p4 {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-sidebar: #130a24; /* Night Obsidian Purple */
+      --sidebar-text: #ffffff;
+      --sidebar-text-muted: #8b7ca6;
+      --sidebar-item-hover: rgba(255, 255, 255, 0.06);
+      --sidebar-item-active: #22d3ee; /* Electric Cyan */
+      --sidebar-active-text: #082f49;
+      --color-primary: #7c3aed;
+      --color-primary-hover: #6d28d9;
+      --color-accent: #0284c7;
+      --color-accent-light: #e0f2fe;
+      --color-accent-hover: #0369a1;
+      --text-main: #020617;
+      --text-muted: #334155;
+      --text-subtle: #64748b;
+      --border-subtle: #cbd5e1;
+      --border-focus: #7c3aed;
+      --badge-success-bg: #ecfdf5;
+      --badge-success-text: #065f46;
+      --badge-info-bg: #ecfeff;
+      --badge-info-text: #155e75;
+      --badge-purple-bg: #f3e8ff;
+      --badge-purple-text: #6b21a8;
+      --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      --header-bg: #ffffff;
+    }
+
+    /* ═════════════════════════════════════════════════════════════════
+       MOCKUP LAYOUT SHELL
+       ═════════════════════════════════════════════════════════════════ */
+    .app-shell {
+      display: flex;
+      min-height: 800px;
+      background: var(--bg-canvas);
+      color: var(--text-main);
+    }
+
+    /* Sidebar Component */
+    .app-sidebar {
+      width: 240px;
+      background: var(--bg-sidebar);
+      color: var(--sidebar-text);
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border-subtle);
+      flex-shrink: 0;
+      transition: all 0.2s ease;
+    }
+    .sidebar-brand {
+      padding: 1.25rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .theme-p2 .sidebar-brand {
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #7c3aed, #06b6d4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: 800;
+      font-size: 1rem;
+    }
+    .brand-name {
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+      color: var(--sidebar-text);
+    }
+    .brand-sub {
+      font-size: 0.7rem;
+      color: var(--sidebar-text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .sidebar-menu {
+      padding: 1rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      flex: 1;
+    }
+    .menu-heading {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--sidebar-text-muted);
+      padding: 0.5rem 0.5rem 0.25rem;
+      font-weight: 700;
+    }
+    .menu-item {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      color: var(--sidebar-text-muted);
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-weight: 500;
+    }
+    .menu-item:hover {
+      background: var(--sidebar-item-hover);
+      color: var(--sidebar-text);
+    }
+    .menu-item.active {
+      background: var(--sidebar-item-active);
+      color: var(--sidebar-active-text);
+      font-weight: 600;
+    }
+    .menu-badge {
+      margin-left: auto;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.2);
+    }
+    .theme-p2 .menu-item.active .menu-badge {
+      background: rgba(255, 255, 255, 0.25);
+    }
+    .theme-p2 .menu-item:not(.active) .menu-badge {
+      background: #f1f5f9;
+      color: #475569;
+    }
+    .sidebar-user {
+      padding: 1rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .theme-p2 .sidebar-user {
+      border-top: 1px solid var(--border-subtle);
+    }
+    .user-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #c084fc;
+      color: #3b0764;
+      font-weight: 700;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .user-details {
+      flex: 1;
+      overflow: hidden;
+    }
+    .user-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--sidebar-text);
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+    .user-role {
+      font-size: 0.72rem;
+      color: var(--sidebar-text-muted);
+    }
+
+    /* Main Area */
+    .app-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+    .app-topbar {
+      height: 60px;
+      background: var(--header-bg);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.5rem;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .context-selector {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    /* Screen Views Content */
+    .screen-content {
+      padding: 1.75rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    /* UI Building Blocks */
+    .page-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+    .page-title-group h2 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+    }
+    .page-title-group p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.15rem;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 1rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--color-primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover {
+      background: var(--color-primary-hover);
+    }
+    .btn-accent {
+      background: var(--color-accent);
+      color: #ffffff;
+    }
+    .btn-accent:hover {
+      background: var(--color-accent-hover);
+    }
+    .btn-secondary {
+      background: var(--bg-surface);
+      border-color: var(--border-subtle);
+      color: var(--text-main);
+    }
+    .btn-secondary:hover {
+      background: var(--bg-canvas);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      box-shadow: var(--card-shadow);
+      padding: 1.25rem;
+    }
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 0.75rem;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-success { background: var(--badge-success-bg); color: var(--badge-success-text); }
+    .badge-info { background: var(--badge-info-bg); color: var(--badge-info-text); }
+    .badge-purple { background: var(--badge-purple-bg); color: var(--badge-purple-text); }
+    .badge-warning { background: #fef3c7; color: #92400e; }
+
+    /* Tables */
+    .data-table-wrap {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: var(--card-shadow);
+    }
+    .table-toolbar {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      background: var(--bg-surface);
+    }
+    .search-input {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.85rem;
+      color: var(--text-main);
+      width: 280px;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--border-focus);
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.85rem;
+    }
+    .data-table th {
+      background: var(--bg-canvas);
+      padding: 0.75rem 1.25rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .data-table td {
+      padding: 0.9rem 1.25rem;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-main);
+    }
+    .data-table tr:last-child td { border-bottom: none; }
+    .data-table tr:hover td {
+      background: rgba(0, 0, 0, 0.015);
+    }
+
+    /* Screen 1: Login Specifics */
+    .login-container {
+      display: flex;
+      min-height: 740px;
+      width: 100%;
+    }
+    .login-hero {
+      flex: 1.1;
+      background: linear-gradient(135deg, var(--color-primary), #1e1b4b);
+      color: white;
+      padding: 3rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+    .login-hero::before {
+      content: "";
+      position: absolute;
+      top: -100px;
+      right: -100px;
+      width: 300px;
+      height: 300px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--color-accent) 0%, transparent 70%);
+      opacity: 0.35;
+    }
+    .login-form-side {
+      flex: 1;
+      background: var(--bg-surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 380px;
+    }
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+    .form-label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 0.4rem;
+    }
+    .form-input {
+      width: 100%;
+      padding: 0.65rem 0.85rem;
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      font-size: 0.9rem;
+      color: var(--text-main);
+      background: var(--bg-canvas);
+      outline: none;
+    }
+    .form-input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.15);
+    }
+
+    /* Screen 2: Dashboard Specifics */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.25rem;
+    }
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 1.25rem;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .kpi-title {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+    .kpi-value {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+    }
+    .kpi-trend {
+      font-size: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-weight: 600;
+    }
+    .trend-up { color: #059669; }
+    .dashboard-splits {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.5rem;
+    }
+
+    /* Screen 4: Reservation Detail Specifics */
+    .stepper {
+      display: flex;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 1rem 1.5rem;
+      gap: 1.5rem;
+      justify-content: space-between;
+    }
+    .step-item {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .step-item.completed { color: var(--text-main); font-weight: 600; }
+    .step-circle {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--bg-canvas);
+      border: 2px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+    .step-item.completed .step-circle {
+      background: var(--color-accent);
+      border-color: var(--color-accent);
+      color: white;
+    }
+    .detail-grid {
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 1.5rem;
+    }
+    .req-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.85rem 0;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .req-item:last-child { border-bottom: none; }
+
+    /* Screen 5: Fleet Grid */
+    .fleet-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+    }
+    .vehicle-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+    }
+    .vehicle-banner {
+      height: 120px;
+      background: linear-gradient(135deg, var(--bg-canvas), #e2e8f0);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    .vehicle-status-badge {
+      position: absolute;
+      top: 0.75rem;
+      right: 0.75rem;
+    }
+    .vehicle-info {
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .vehicle-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+    .vehicle-plate {
+      font-size: 0.75rem;
+      font-family: monospace;
+      background: var(--bg-canvas);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      border: 1px solid var(--border-subtle);
+      width: fit-content;
+      color: var(--text-muted);
+    }
+    .vehicle-specs {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--border-subtle);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP SHOWCASE CONTROLLER -->
+  <header class="showcase-header">
+    <div class="brand-title">
+      <span class="brand-badge">KAIROS ERP</span>
+      <div>
+        <h1>Laboratorio de Propuestas Visuales</h1>
+        <span>Paleta solicitada: Morado • Celeste / Turquesa • Blanco</span>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <!-- Selector de Propuesta -->
+      <div class="control-group">
+        <span class="control-label">1. Elige Propuesta:</span>
+        <div class="pill-btn-group" id="proposal-buttons">
+          <button class="pill-btn active p1-active" onclick="switchProposal(1)">
+            <span>💎 1. Clarity Royal (Aprobada)</span>
+          </button>
+          <button class="pill-btn" onclick="switchProposal(2)">
+            <span>⚡ 2. Velox Pulse</span>
+          </button>
+          <button class="pill-btn" onclick="switchProposal(3)">
+            <span>🌿 3. Nordic Lavender</span>
+          </button>
+          <button class="pill-btn" onclick="switchProposal(4)">
+            <span>🎯 4. Deep Console</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Selector de Pantalla -->
+      <div class="control-group">
+        <span class="control-label">2. Pantalla:</span>
+        <div class="pill-btn-group" id="screen-buttons">
+          <button class="pill-btn active" onclick="switchScreen('login')">🔑 Login</button>
+          <button class="pill-btn" onclick="switchScreen('dashboard')">📊 Tablero</button>
+          <button class="pill-btn" onclick="switchScreen('reservations')">📅 Reservas</button>
+          <button class="pill-btn" onclick="switchScreen('reservation-detail')">📋 Ficha Detalle</button>
+          <button class="pill-btn" onclick="switchScreen('fleet')">🚗 Flota</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- PROPOSAL INFO BAR WITH SWATCHES -->
+  <div class="proposal-meta-bar" id="proposal-meta">
+    <!-- Populated by JS -->
+  </div>
+
+  <!-- VIEWPORT FOR THE SCREEN MOCKUP -->
+  <main class="viewport-canvas">
+    <div class="screen-mockup-wrapper theme-p1" id="mockup-frame">
+      
+      <!-- SCREEN 1: LOGIN -->
+      <div id="screen-login" class="screen-view">
+        <div class="login-container">
+          <div class="login-hero">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <div class="brand-icon">K</div>
+              <h2 style="font-size: 1.4rem; font-weight: 700;">Kairos ERP</h2>
+            </div>
+            <div>
+              <span class="badge badge-purple" style="margin-bottom: 1rem;">Gestión Integral de Flota & Rentas</span>
+              <h1 style="font-size: 2.2rem; font-weight: 800; line-height: 1.2; margin-bottom: 1rem;">
+                Control operativo total con precisión en cada kilómetro.
+              </h1>
+              <p style="opacity: 0.85; font-size: 0.95rem; line-height: 1.5; max-width: 480px;">
+                Reservas, validaciones biométricas, contratos digitales, control de checklists e integración financiera en una sola experiencia fluida.
+              </p>
+            </div>
+            <div style="font-size: 0.78rem; opacity: 0.65;">
+              © 2026 Kairos ERP v3.2.1 • Sesión segura corporativa
+            </div>
+          </div>
+          <div class="login-form-side">
+            <div class="login-card">
+              <div style="margin-bottom: 2rem;">
+                <h2 style="font-size: 1.6rem; font-weight: 700; color: var(--text-main);">Iniciar Sesión</h2>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.25rem;">Ingresa tus credenciales autorizadas</p>
+              </div>
+              <form onsubmit="event.preventDefault(); switchScreen('dashboard');">
+                <div class="form-group">
+                  <label class="form-label">Correo Corporativo</label>
+                  <input type="email" class="form-input" value="alejandro.morales@veloxrent.pe" placeholder="usuario@empresa.com">
+                </div>
+                <div class="form-group">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
+                    <label class="form-label" style="margin-bottom: 0;">Contraseña</label>
+                    <a href="#" style="font-size: 0.78rem; color: var(--color-accent); text-decoration: none; font-weight: 600;">¿Olvidaste tu contraseña?</a>
+                  </div>
+                  <input type="password" class="form-input" value="••••••••••••" placeholder="Contraseña">
+                </div>
+                <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem;">
+                  <input type="checkbox" id="rem" checked style="accent-color: var(--color-primary);">
+                  <label for="rem" style="font-size: 0.82rem; color: var(--text-muted);">Recordar este dispositivo (MFA 8h)</label>
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 0.75rem; font-size: 0.95rem;">
+                  Ingresar al Sistema
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 2: DASHBOARD -->
+      <div id="screen-dashboard" class="screen-view" style="display: none;">
+        <div class="app-shell">
+          <!-- Sidebar -->
+          <aside class="app-sidebar">
+            <div class="sidebar-brand">
+              <div class="brand-icon">K</div>
+              <div>
+                <div class="brand-name">Kairos ERP</div>
+                <div class="brand-sub">VeloxRent Sede Lima</div>
+              </div>
+            </div>
+            <div class="sidebar-menu">
+              <div class="menu-heading">Operación</div>
+              <div class="menu-item active" onclick="switchScreen('dashboard')">
+                <span>📊</span> <span>Tablero</span>
+              </div>
+              <div class="menu-item" onclick="switchScreen('reservations')">
+                <span>📅</span> <span>Reservas</span>
+                <span class="menu-badge">18</span>
+              </div>
+              <div class="menu-item">
+                <span>💬</span> <span>Consultas</span>
+                <span class="menu-badge">5</span>
+              </div>
+              <div class="menu-item" onclick="switchScreen('fleet')">
+                <span>🚗</span> <span>Flota</span>
+              </div>
+              <div class="menu-heading">Administración</div>
+              <div class="menu-item"><span>👥</span> <span>Clientes</span></div>
+              <div class="menu-item"><span>📑</span> <span>Contratos</span></div>
+              <div class="menu-item"><span>⚙️</span> <span>Configuración</span></div>
+            </div>
+            <div class="sidebar-user">
+              <div class="user-avatar">AM</div>
+              <div class="user-details">
+                <div class="user-name">Alejandro Morales</div>
+                <div class="user-role">Front-office Lead</div>
+              </div>
+            </div>
+          </aside>
+
+          <!-- Main Dashboard -->
+          <div class="app-main">
+            <header class="app-topbar">
+              <div class="topbar-left">
+                <div class="context-selector">
+                  <span>🏢</span> <strong>VeloxRent Lima</strong> • Sede Miraflores
+                </div>
+              </div>
+              <div class="topbar-right">
+                <button class="btn-icon">🔔</button>
+                <button class="btn-icon">⚙️</button>
+                <button class="btn btn-primary" style="padding: 0.4rem 0.85rem;" onclick="switchScreen('reservations')">
+                  + Nueva Operación
+                </button>
+              </div>
+            </header>
+
+            <div class="screen-content">
+              <div class="page-header">
+                <div class="page-title-group">
+                  <h2>Tablero Principal</h2>
+                  <p>Resumen operacional y flujo de rentas en tiempo real</p>
+                </div>
+                <div style="display: flex; gap: 0.5rem;">
+                  <button class="btn btn-secondary">Exportar Reporte</button>
+                  <button class="btn btn-accent">+ Registrar Entrada</button>
+                </div>
+              </div>
+
+              <!-- KPI Metrics Grid -->
+              <div class="kpi-grid">
+                <div class="kpi-card">
+                  <span class="kpi-title">Reservas Activas Hoy</span>
+                  <div class="kpi-value">24</div>
+                  <div class="kpi-trend trend-up">↑ +14% vs semana previa</div>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-title">Vehículos Disponibles</span>
+                  <div class="kpi-value" style="color: var(--color-accent);">32 / 48</div>
+                  <div class="kpi-trend" style="color: var(--text-muted);">66.7% disponibilidad</div>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-title">Entregas Pendientes</span>
+                  <div class="kpi-value" style="color: #f59e0b;">5</div>
+                  <div class="kpi-trend" style="color: #f59e0b;">⚠️ 2 con voucher por validar</div>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-title">Ingresos Proyectados</span>
+                  <div class="kpi-value">S/ 48,250</div>
+                  <div class="kpi-trend trend-up">↑ Meta del mes al 88%</div>
+                </div>
+              </div>
+
+              <!-- Splits: Tasks & Activity -->
+              <div class="dashboard-splits">
+                <div class="card">
+                  <div class="card-title" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>Tareas Operativas Prioritarias</span>
+                    <span class="badge badge-purple">4 pendientes</span>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--bg-canvas); border-radius: 8px; border: 1px solid var(--border-subtle);">
+                      <div>
+                        <strong style="font-size: 0.88rem;">Validar voucher de pago #RES-2291</strong>
+                        <div style="font-size: 0.78rem; color: var(--text-muted);">Cliente: Minera Los Andes • Toyota Hilux 4x4</div>
+                      </div>
+                      <button class="btn btn-primary" style="padding: 0.35rem 0.65rem; font-size: 0.78rem;" onclick="switchScreen('reservation-detail')">Revisar</button>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--bg-canvas); border-radius: 8px; border: 1px solid var(--border-subtle);">
+                      <div>
+                        <strong style="font-size: 0.88rem;">Checklist de salida pendiente #ALQ-104</strong>
+                        <div style="font-size: 0.78rem; color: var(--text-muted);">Vehículo: Hyundai Tucson • Conductor: Carlos V.</div>
+                      </div>
+                      <span class="badge badge-warning">Urgente</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background: var(--bg-canvas); border-radius: 8px; border: 1px solid var(--border-subtle);">
+                      <div>
+                        <strong style="font-size: 0.88rem;">Mantenimiento preventivo 20,000 km</strong>
+                        <div style="font-size: 0.78rem; color: var(--text-muted);">Nissan Frontier • Placa AYX-491</div>
+                      </div>
+                      <span class="badge badge-info">Programado</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-title">Distribución de Flota</div>
+                  <div style="margin: 1.5rem 0; display: flex; flex-direction: column; gap: 0.75rem;">
+                    <div>
+                      <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.25rem;">
+                        <span>Disponible</span> <strong>32 (66%)</strong>
+                      </div>
+                      <div style="height: 8px; border-radius: 999px; background: var(--border-subtle); overflow: hidden;">
+                        <div style="height: 100%; width: 66%; background: var(--color-accent);"></div>
+                      </div>
+                    </div>
+                    <div>
+                      <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.25rem;">
+                        <span>En Alquiler</span> <strong>12 (25%)</strong>
+                      </div>
+                      <div style="height: 8px; border-radius: 999px; background: var(--border-subtle); overflow: hidden;">
+                        <div style="height: 100%; width: 25%; background: var(--color-primary);"></div>
+                      </div>
+                    </div>
+                    <div>
+                      <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.25rem;">
+                        <span>En Taller</span> <strong>4 (9%)</strong>
+                      </div>
+                      <div style="height: 8px; border-radius: 999px; background: var(--border-subtle); overflow: hidden;">
+                        <div style="height: 100%; width: 9%; background: #f59e0b;"></div>
+                      </div>
+                    </div>
+                  </div>
+                  <button class="btn btn-secondary" style="width: 100%; justify-content: center;" onclick="switchScreen('fleet')">Ver Gestión de Flota</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 3: RESERVATIONS LIST -->
+      <div id="screen-reservations" class="screen-view" style="display: none;">
+        <div class="app-shell">
+          <!-- Sidebar -->
+          <aside class="app-sidebar">
+            <div class="sidebar-brand">
+              <div class="brand-icon">K</div>
+              <div><div class="brand-name">Kairos ERP</div><div class="brand-sub">VeloxRent Sede Lima</div></div>
+            </div>
+            <div class="sidebar-menu">
+              <div class="menu-heading">Operación</div>
+              <div class="menu-item" onclick="switchScreen('dashboard')"><span>📊</span> <span>Tablero</span></div>
+              <div class="menu-item active" onclick="switchScreen('reservations')"><span>📅</span> <span>Reservas</span><span class="menu-badge">18</span></div>
+              <div class="menu-item"><span>💬</span> <span>Consultas</span></div>
+              <div class="menu-item" onclick="switchScreen('fleet')"><span>🚗</span> <span>Flota</span></div>
+              <div class="menu-heading">Administración</div>
+              <div class="menu-item"><span>👥</span> <span>Clientes</span></div>
+              <div class="menu-item"><span>⚙️</span> <span>Configuración</span></div>
+            </div>
+            <div class="sidebar-user">
+              <div class="user-avatar">AM</div>
+              <div class="user-details"><div class="user-name">Alejandro Morales</div><div class="user-role">Front-office Lead</div></div>
+            </div>
+          </aside>
+
+          <div class="app-main">
+            <header class="app-topbar">
+              <div class="topbar-left">
+                <div class="context-selector"><span>🏢</span> <strong>VeloxRent Lima</strong></div>
+              </div>
+              <div class="topbar-right">
+                <button class="btn btn-primary" onclick="switchScreen('reservation-detail')">+ Nueva Reserva (desde Consulta)</button>
+              </div>
+            </header>
+
+            <div class="screen-content">
+              <div class="page-header">
+                <div class="page-title-group">
+                  <h2>Bandeja de Reservas</h2>
+                  <p>Administra los alquileres comprometidos y el cumplimiento de requisitos previos</p>
+                </div>
+              </div>
+
+              <div class="data-table-wrap">
+                <div class="table-toolbar">
+                  <div style="display: flex; gap: 0.75rem; align-items: center;">
+                    <input type="text" class="search-input" placeholder="🔍 Buscar por cliente, código o placa...">
+                    <select class="search-input" style="width: 170px;">
+                      <option>Todos los estados</option>
+                      <option>Confirmada</option>
+                      <option>Borrador</option>
+                      <option>Pendiente Pago</option>
+                    </select>
+                  </div>
+                  <div>
+                    <span style="font-size: 0.85rem; color: var(--text-muted);">Mostrando <strong>18</strong> reservas activas</span>
+                  </div>
+                </div>
+
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Código</th>
+                      <th>Cliente</th>
+                      <th>Vehículo & Categoría</th>
+                      <th>Período</th>
+                      <th>Estado</th>
+                      <th>Total</th>
+                      <th>Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong style="color: var(--color-primary); cursor: pointer;" onclick="switchScreen('reservation-detail')">RES-2291</strong></td>
+                      <td>
+                        <div style="font-weight: 600;">Minera Los Andes SAC</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">RUC: 20481928391</div>
+                      </td>
+                      <td>
+                        <div>Toyota Hilux 4x4</div>
+                        <span class="badge badge-purple" style="font-size: 0.7rem;">Pick-up</span>
+                      </td>
+                      <td>
+                        <div>04 Nov 2026 - 11 Nov 2026</div>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">7 días • Sede Lima</span>
+                      </td>
+                      <td><span class="badge badge-success">Confirmada</span></td>
+                      <td><strong>S/ 2,450.00</strong></td>
+                      <td><button class="btn btn-secondary" style="padding: 0.35rem 0.6rem; font-size: 0.78rem;" onclick="switchScreen('reservation-detail')">Ver Ficha</button></td>
+                    </tr>
+                    <tr>
+                      <td><strong style="color: var(--color-primary);">RES-2292</strong></td>
+                      <td>
+                        <div style="font-weight: 600;">Consultores Globales S.A.</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">RUC: 20102938472</div>
+                      </td>
+                      <td>
+                        <div>Hyundai Tucson 2.0</div>
+                        <span class="badge badge-info" style="font-size: 0.7rem;">SUV</span>
+                      </td>
+                      <td>
+                        <div>05 Nov 2026 - 08 Nov 2026</div>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">3 días • Aeropuerto</span>
+                      </td>
+                      <td><span class="badge badge-warning">Validar Pago</span></td>
+                      <td><strong>S/ 890.00</strong></td>
+                      <td><button class="btn btn-secondary" style="padding: 0.35rem 0.6rem; font-size: 0.78rem;">Ver Ficha</button></td>
+                    </tr>
+                    <tr>
+                      <td><strong style="color: var(--color-primary);">RES-2293</strong></td>
+                      <td>
+                        <div style="font-weight: 600;">Valeria Ramos E.</div>
+                        <div style="font-size: 0.75rem; color: var(--text-muted);">DNI: 47281920</div>
+                      </td>
+                      <td>
+                        <div>Nissan Versa V-Drive</div>
+                        <span class="badge badge-purple" style="font-size: 0.7rem;">Sedán</span>
+                      </td>
+                      <td>
+                        <div>06 Nov 2026 - 09 Nov 2026</div>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">3 días • Sede Lima</span>
+                      </td>
+                      <td><span class="badge badge-info">Borrador</span></td>
+                      <td><strong>S/ 480.00</strong></td>
+                      <td><button class="btn btn-secondary" style="padding: 0.35rem 0.6rem; font-size: 0.78rem;">Ver Ficha</button></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 4: RESERVATION DETAIL -->
+      <div id="screen-reservation-detail" class="screen-view" style="display: none;">
+        <div class="app-shell">
+          <!-- Sidebar -->
+          <aside class="app-sidebar">
+            <div class="sidebar-brand">
+              <div class="brand-icon">K</div>
+              <div><div class="brand-name">Kairos ERP</div><div class="brand-sub">VeloxRent Sede Lima</div></div>
+            </div>
+            <div class="sidebar-menu">
+              <div class="menu-heading">Operación</div>
+              <div class="menu-item" onclick="switchScreen('dashboard')"><span>📊</span> <span>Tablero</span></div>
+              <div class="menu-item active" onclick="switchScreen('reservations')"><span>📅</span> <span>Reservas</span></div>
+              <div class="menu-item" onclick="switchScreen('fleet')"><span>🚗</span> <span>Flota</span></div>
+            </div>
+            <div class="sidebar-user">
+              <div class="user-avatar">AM</div>
+              <div class="user-details"><div class="user-name">Alejandro Morales</div><div class="user-role">Front-office Lead</div></div>
+            </div>
+          </aside>
+
+          <div class="app-main">
+            <header class="app-topbar">
+              <div class="topbar-left">
+                <button class="btn btn-secondary" style="padding: 0.35rem 0.7rem;" onclick="switchScreen('reservations')">← Volver a Reservas</button>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                  <strong style="font-size: 1rem;">Ficha #RES-2291</strong>
+                  <span class="badge badge-success">Confirmada</span>
+                </div>
+              </div>
+              <div class="topbar-right">
+                <button class="btn btn-secondary">Imprimir Contrato</button>
+                <button class="btn btn-primary">Iniciar Entrega de Vehículo</button>
+              </div>
+            </header>
+
+            <div class="screen-content">
+              <!-- Stepper -->
+              <div class="stepper">
+                <div class="step-item completed">
+                  <div class="step-circle">✓</div>
+                  <span>1. Consulta & Cotización</span>
+                </div>
+                <div class="step-item completed">
+                  <div class="step-circle">✓</div>
+                  <span>2. Requisitos y Pago</span>
+                </div>
+                <div class="step-item completed">
+                  <div class="step-circle">✓</div>
+                  <span>3. Emisión de Contrato</span>
+                </div>
+                <div class="step-item">
+                  <div class="step-circle">4</div>
+                  <span>4. Checklist & Salida</span>
+                </div>
+              </div>
+
+              <!-- Detail Grid -->
+              <div class="detail-grid">
+                <div class="card">
+                  <div class="card-title">Requisitos Obligatorios para Entrega</div>
+                  <div style="display: flex; flex-direction: column;">
+                    <div class="req-item">
+                      <div>
+                        <strong>Voucher de Pago Bancario</strong>
+                        <div style="font-size: 0.78rem; color: var(--text-muted);">Banco BCP Operación #981248 • S/ 2,450.00</div>
+                      </div>
+                      <span class="badge badge-success">Validado</span>
+                    </div>
+                    <div class="req-item">
+                      <div>
+                        <strong>Documentos del Conductor Autorizado</strong>
+                        <div style="font-size: 0.78rem; color: var(--text-muted);">DNI y Licencia A-IIb vigente hasta 2028</div>
+                      </div>
+                      <span class="badge badge-success">Cargado</span>
+                    </div>
+                    <div class="req-item">
+                      <div>
+                        <strong>Depósito de Garantía</strong>
+                        <div style="font-size: 0.78rem; color: var(--text-muted);">Pre-autorización en tarjeta S/ 1,500.00</div>
+                      </div>
+                      <span class="badge badge-success">Aprobado</span>
+                    </div>
+                  </div>
+                  <div style="margin-top: 1.5rem; padding: 1rem; background: var(--color-accent-light); border-radius: 8px; border: 1px solid var(--color-accent);">
+                    <div style="display: flex; align-items: center; gap: 0.5rem; color: var(--text-main);">
+                      <span>✨</span>
+                      <strong style="font-size: 0.88rem;">Todos los requisitos han sido cumplidos</strong>
+                    </div>
+                    <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem;">
+                      El cliente puede pasar directamente a la estación de checklist para la entrega física del vehículo.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-title">Resumen de la Unidad</div>
+                  <div style="display: flex; flex-direction: column; gap: 0.75rem; font-size: 0.85rem;">
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.5rem;">
+                      <span style="color: var(--text-muted);">Vehículo:</span>
+                      <strong>Toyota Hilux 4x4 Doble Cabina</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.5rem;">
+                      <span style="color: var(--text-muted);">Placa:</span>
+                      <strong style="font-family: monospace;">BHY-781</strong>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.5rem;">
+                      <span style="color: var(--text-muted);">Período:</span>
+                      <span>04 Nov 2026 → 11 Nov 2026 (7d)</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 0.5rem;">
+                      <span style="color: var(--text-muted);">Sede Recojo / Devolución:</span>
+                      <span>Lima Miraflores / Aeropuerto Jorge Chávez</span>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; padding-top: 0.5rem;">
+                      <span style="color: var(--text-muted);">Importe Total Facturado:</span>
+                      <strong style="font-size: 1.1rem; color: var(--color-primary);">S/ 2,450.00</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 5: FLEET -->
+      <div id="screen-fleet" class="screen-view" style="display: none;">
+        <div class="app-shell">
+          <!-- Sidebar -->
+          <aside class="app-sidebar">
+            <div class="sidebar-brand">
+              <div class="brand-icon">K</div>
+              <div><div class="brand-name">Kairos ERP</div><div class="brand-sub">VeloxRent Sede Lima</div></div>
+            </div>
+            <div class="sidebar-menu">
+              <div class="menu-heading">Operación</div>
+              <div class="menu-item" onclick="switchScreen('dashboard')"><span>📊</span> <span>Tablero</span></div>
+              <div class="menu-item" onclick="switchScreen('reservations')"><span>📅</span> <span>Reservas</span></div>
+              <div class="menu-item active" onclick="switchScreen('fleet')"><span>🚗</span> <span>Flota</span><span class="menu-badge">48</span></div>
+            </div>
+            <div class="sidebar-user">
+              <div class="user-avatar">AM</div>
+              <div class="user-details"><div class="user-name">Alejandro Morales</div><div class="user-role">Front-office Lead</div></div>
+            </div>
+          </aside>
+
+          <div class="app-main">
+            <header class="app-topbar">
+              <div class="topbar-left">
+                <div class="context-selector"><span>🚗</span> Catálogo & Estado de Unidades</div>
+              </div>
+              <div class="topbar-right">
+                <button class="btn btn-accent">+ Registrar Vehículo</button>
+              </div>
+            </header>
+
+            <div class="screen-content">
+              <div class="page-header">
+                <div class="page-title-group">
+                  <h2>Gestión de Flota Vehicular</h2>
+                  <p>Supervisa el estado en tiempo real, kilometraje y disponibilidad de cada unidad</p>
+                </div>
+                <div style="display: flex; gap: 0.5rem;">
+                  <button class="btn btn-secondary">Filtrar por Sede</button>
+                  <button class="btn btn-secondary">Reporte Mantenimiento</button>
+                </div>
+              </div>
+
+              <!-- Fleet Quick Filter Pills -->
+              <div style="display: flex; gap: 0.5rem; align-items: center;">
+                <button class="btn btn-primary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">Todos (48)</button>
+                <button class="btn btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">Disponibles (32)</button>
+                <button class="btn btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">En Alquiler (12)</button>
+                <button class="btn btn-secondary" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;">En Mantenimiento (4)</button>
+              </div>
+
+              <!-- Fleet Cards Grid -->
+              <div class="fleet-grid">
+                <div class="vehicle-card">
+                  <div class="vehicle-banner">
+                    <span style="font-size: 2.5rem;">🛻</span>
+                    <span class="badge badge-success vehicle-status-badge">Disponible</span>
+                  </div>
+                  <div class="vehicle-info">
+                    <span class="vehicle-plate">BHY-781</span>
+                    <div class="vehicle-title">Toyota Hilux 4x4 Turbo</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Pick-up • Diésel • Automático</div>
+                    <div class="vehicle-specs">
+                      <span>Km: 24,150</span>
+                      <span>Sede: Miraflores</span>
+                      <strong style="color: var(--color-primary);">S/ 350 / día</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="vehicle-card">
+                  <div class="vehicle-banner">
+                    <span style="font-size: 2.5rem;">🚙</span>
+                    <span class="badge badge-purple vehicle-status-badge">Alquilado</span>
+                  </div>
+                  <div class="vehicle-info">
+                    <span class="vehicle-plate">CPQ-902</span>
+                    <div class="vehicle-title">Hyundai Tucson 2.0 GLS</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">SUV • Gasolina • Automático</div>
+                    <div class="vehicle-specs">
+                      <span>Km: 31,890</span>
+                      <span>Retorno: 08 Nov</span>
+                      <strong style="color: var(--color-primary);">S/ 290 / día</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="vehicle-card">
+                  <div class="vehicle-banner">
+                    <span style="font-size: 2.5rem;">🚗</span>
+                    <span class="badge badge-warning vehicle-status-badge">Mantenimiento</span>
+                  </div>
+                  <div class="vehicle-info">
+                    <span class="vehicle-plate">AYX-491</span>
+                    <div class="vehicle-title">Nissan Versa Sense</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Sedán • Dual GLP • Mecánico</div>
+                    <div class="vehicle-specs">
+                      <span>Km: 45,020</span>
+                      <span>Taller Central</span>
+                      <strong style="color: var(--color-primary);">S/ 160 / día</strong>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    const proposals = {
+      1: {
+        name: "Propuesta 1: Clarity Royal",
+        concept: "Elegancia corporativa de alto nivel: Fondo blanco puro y sutil pizarra (#F8FAFC), navegación en Morado Real Profundo (#4C1D95) y acentos en Turquesa Cyan (#0891B2). Jerarquía impecable y alto contraste.",
+        swatches: [
+          { name: "Morado Real", color: "#4C1D95" },
+          { name: "Turquesa Cyan", color: "#0891B2" },
+          { name: "Cyan Luz", color: "#CFFAFE" },
+          { name: "Blanco Puro", color: "#FFFFFF" },
+          { name: "Gris Nieve", color: "#F8FAFC" }
+        ],
+        themeClass: "theme-p1",
+        btnClass: "p1-active"
+      },
+      2: {
+        name: "Propuesta 2: Velox Pulse (Neo-SaaS)",
+        concept: "Estilo producto SaaS moderno: Sidebar blanco luminoso con tarjetas de sombra sutil, botones en Violeta Eléctrico (#4F46E5) y micro-interacciones en Turquesa Menta (#14B8A6). Sensación ligera y tecnológica.",
+        swatches: [
+          { name: "Violeta Eléctrico", color: "#4F46E5" },
+          { name: "Turquesa Menta", color: "#14B8A6" },
+          { name: "Turquesa Luz", color: "#CCFBF1" },
+          { name: "Blanco Superficie", color: "#FFFFFF" },
+          { name: "Gris Azulado", color: "#F1F5F9" }
+        ],
+        themeClass: "theme-p2",
+        btnClass: "p2-active"
+      },
+      3: {
+        name: "Propuesta 3: Nordic Lavender",
+        concept: "Ergonomía visual y baja fatiga: Superficies de fondo perla (#FCFAFF), navegación berenjena (#2E1065) con toques de Celeste Glaciar (#2DD4BF) y Morado Amatista. Ideal para operarios de jornada continua.",
+        swatches: [
+          { name: "Morado Berenjena", color: "#2E1065" },
+          { name: "Celeste Glaciar", color: "#2DD4BF" },
+          { name: "Amatista", color: "#6B21A8" },
+          { name: "Lavanda Nieve", color: "#FCFAFF" },
+          { name: "Blanco Hueso", color: "#FFFFFF" }
+        ],
+        themeClass: "theme-p3",
+        btnClass: "p3-active"
+      },
+      4: {
+        name: "Propuesta 4: Deep Console",
+        concept: "Máximo contraste operativo: Shell exterior en Morado Obsidiana Nocturno (#130A24) con resaltados en Turquesa Neón (#22D3EE), contrastando con un área de trabajo blanca despejada y datos tabulares ultra legibles.",
+        swatches: [
+          { name: "Morado Obsidiana", color: "#130A24" },
+          { name: "Turquesa Neón", color: "#22D3EE" },
+          { name: "Violeta CTA", color: "#7C3AED" },
+          { name: "Blanco Trabajo", color: "#FFFFFF" },
+          { name: "Pizarra Neutro", color: "#F8FAFC" }
+        ],
+        themeClass: "theme-p4",
+        btnClass: "p4-active"
+      }
+    };
+
+    let currentProposal = 1;
+    let currentScreen = 'login';
+
+    function renderMeta() {
+      const p = proposals[currentProposal];
+      const metaContainer = document.getElementById('proposal-meta');
+      metaContainer.innerHTML = `
+        <div class="proposal-info">
+          <h2><span>${p.name}</span></h2>
+          <p>${p.concept}</p>
+        </div>
+        <div class="swatches">
+          ${p.swatches.map(s => `
+            <div class="swatch">
+              <span class="swatch-color" style="background: ${s.color};"></span>
+              <span>${s.name} (${s.color})</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function switchProposal(num) {
+      currentProposal = num;
+      const frame = document.getElementById('mockup-frame');
+      frame.className = `screen-mockup-wrapper ${proposals[num].themeClass}`;
+      
+      const buttons = document.querySelectorAll('#proposal-buttons .pill-btn');
+      buttons.forEach((btn, idx) => {
+        btn.className = 'pill-btn';
+        if (idx + 1 === num) {
+          btn.classList.add('active', proposals[num].btnClass);
+        }
+      });
+
+      renderMeta();
+    }
+
+    function switchScreen(screenId) {
+      currentScreen = screenId;
+      const screens = document.querySelectorAll('.screen-view');
+      screens.forEach(s => s.style.display = 'none');
+
+      const target = document.getElementById(`screen-${screenId}`);
+      if (target) {
+        target.style.display = 'block';
+      }
+
+      const buttons = document.querySelectorAll('#screen-buttons .pill-btn');
+      buttons.forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.getAttribute('onclick').includes(screenId)) {
+          btn.classList.add('active');
+        }
+      });
+    }
+
+    // Init
+    renderMeta();
+  </script>
+</body>
+</html>

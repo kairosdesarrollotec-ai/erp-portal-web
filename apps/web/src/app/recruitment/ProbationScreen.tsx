@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { Spinner } from '../../design-system';
 import { CandidateSummary } from './CandidateSummary';
 import { ProbationFeesCard } from './ProbationFeesCard';
 import { FlowFrame } from './FlowFrame';
@@ -262,6 +263,7 @@ export function ProbationScreen() {
                   disabled={saving || (notDue && !early)}
                   onClick={() => void confirm()}
                 >
+                  {saving && <Spinner size="sm" aria-hidden="true" />}
                   {saving ? 'Guardando…' : pending ? 'Confirmar evaluación positiva' : 'Confirmar evaluación negativa'}
                 </button>
               </div>

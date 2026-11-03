@@ -3,6 +3,7 @@ import { AppHeader } from '../shared/AppHeader';
 import { ReturnAlertBanners } from './ReturnAlertBanners';
 import { LatenessChargeCard } from './LatenessChargeCard';
 import type { ReturnAlerts, ReturnLateness, ReturnLatenessCharge } from './returns-types';
+import { Button } from '../../design-system';
 import styles from './ReturnFlowShell.module.css';
 
 export type ReturnFlowStep = 1 | 2 | 3 | 4 | 5 | 6;
@@ -80,14 +81,17 @@ export function ReturnFlowShell({
 
       {onContinue && (
         <div className={styles.continueBar}>
-          <button
+          <Button
             type="button"
+            variant="accent"
+            size="md"
             className={styles.continueButton}
             onClick={onContinue}
             disabled={continueDisabled || continueBusy}
+            loading={continueBusy}
           >
-            {continueBusy ? 'Guardando…' : continueLabel}
-          </button>
+            {continueLabel}
+          </Button>
         </div>
       )}
     </main>

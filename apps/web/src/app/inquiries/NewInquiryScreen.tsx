@@ -3,6 +3,7 @@ import { useNewInquiry } from './useNewInquiry';
 import { INQUIRY_CHANNEL_LABELS, fallbackRequiredDocuments, requiredDocumentLabel } from './inquiry-status';
 import { AppHeader } from '../shared/AppHeader';
 import { NewCustomerModal } from '../customers/NewCustomerModal';
+import { Button, Spinner } from '../../design-system';
 import styles from './NewInquiryScreen.module.css';
 import { limaToday } from '../shared/lima-time';
 
@@ -56,8 +57,9 @@ export function NewInquiryScreen() {
         pageTitle="Nueva Consulta"
         actions={
           autosave !== 'idle' ? (
-            <span className={styles.autosave}>
-              {autosave === 'saving' ? 'Guardando…' : 'Guardado en este dispositivo'}
+            <span className={styles.autosave} role="status" aria-live="polite">
+              {autosave === 'saving' && <Spinner size="sm" aria-hidden="true" />}
+              {autosave === 'saving' ? ' Guardando…' : 'Guardado en este dispositivo'}
             </span>
           ) : undefined
         }
@@ -155,7 +157,9 @@ export function NewInquiryScreen() {
                 />
               </label>
               {searchingCustomers && (
-                <span className={styles.searchLoading}>Buscando clientes…</span>
+                <span className={styles.searchLoading} role="status" aria-live="polite">
+                  <Spinner size="sm" aria-hidden="true" /> Buscando clientes…
+                </span>
               )}
               {customerSearchResults.length > 0 && (
                 <ul className={styles.customerSearchResults} role="listbox" aria-label="Clientes encontrados">
@@ -327,23 +331,26 @@ export function NewInquiryScreen() {
 
         <div className={styles.actions}>
           {rejectsTouristUse ? (
-            <button
+            <Button
               type="button"
+              variant="primary"
               className={styles.primaryButton}
               disabled={saving}
+              loading={saving}
               onClick={() => void closeWithoutTouristUse()}
             >
-              {saving ? 'Cerrando…' : 'Cerrar consulta'}
-            </button>
+              Cerrar consulta
+            </Button>
           ) : (
-            <button
+            <Button
               type="button"
-              className={styles.primaryButton}
+              variant="primary"
+              loading={saving}
               disabled={saving || form.touristUse === null}
               onClick={() => void submit()}
             >
-              {saving ? 'Guardando…' : 'Continuar'}
-            </button>
+              Continuar
+            </Button>
           )}
           <button type="button" className={styles.secondaryButton} onClick={() => navigate('/consultas')}>
             Cerrar

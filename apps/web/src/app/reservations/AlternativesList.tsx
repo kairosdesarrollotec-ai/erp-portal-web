@@ -1,5 +1,6 @@
 import type { FleetVehicle } from '../fleet/fleet-client';
 import type { AlternativesState } from './useAlternativeVehicles';
+import { LoadingState } from '../../design-system';
 import styles from './ReservationResolution.module.css';
 import detail from './ReservationDetailScreen.module.css';
 
@@ -23,7 +24,7 @@ export function AlternativesList({
   onRetry: () => void;
   legend: string;
 }) {
-  if (state === 'LOADING') return <p className={detail.statusText} role="status">Buscando vehículos libres en las fechas de la reserva…</p>;
+  if (state === 'LOADING') return <LoadingState message="Buscando vehículos libres en las fechas de la reserva…" />;
   if (state === 'ERROR') {
     return (
       <div role="alert">

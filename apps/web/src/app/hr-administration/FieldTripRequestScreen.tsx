@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { WifiOff } from 'lucide-react';
 import { AppHeader } from '../shared/AppHeader';
+import { Spinner } from '../../design-system';
 import { getEmployee, getMyEmployee, requestFieldTrip } from './hr-client';
 import { localToIso, limaToday } from './hr-domain';
 import { describeHrError } from './hr-errors';
@@ -94,7 +95,12 @@ function FieldTripRequest() {
         </button>
         <h1 className={styles.title}>Solicitar salida a campo</h1>
 
-        {state === 'LOADING' && <p className={styles.statusText}>Cargando…</p>}
+        {state === 'LOADING' && (
+          <p className={styles.statusText}>
+            <Spinner size="sm" aria-hidden="true" />
+            Cargando…
+          </p>
+        )}
         {state === 'RECOVERABLE_ERROR' && (
           <p className={styles.statusText} role="alert">
             No pudimos preparar la solicitud. Intenta de nuevo en unos segundos.
@@ -191,6 +197,7 @@ function FieldTripRequest() {
             <p className={styles.hint}>La solicitud pasa por 3 niveles de autorización, 5 minutos por nivel. Si nadie responde, la salida no se autoriza.</p>
             <div className={styles.stickyActions}>
               <button type="submit" className={styles.accentButton} disabled={busy}>
+                {busy && <Spinner size="sm" aria-hidden="true" />}
                 {busy ? 'Enviando…' : 'Enviar solicitud'}
               </button>
             </div>

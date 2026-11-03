@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Button } from '../../design-system';
 import { useReservationDetail } from './useReservationDetail';
 import { useAlternativeVehicles } from './useAlternativeVehicles';
 import { useRolePermissions } from '../shared/useRolePermissions';
@@ -80,16 +81,18 @@ export function ReservationSaleScreen() {
                   <textarea className={styles.textarea} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} />
                 </label>
                 <div className={styles.actions}>
-                  <button
+                  <Button
                     type="button"
+                    variant="destructive"
                     className={detail.dangerButton}
                     disabled={busy}
+                    loading={savingRequirement === 'FLAG_SALE'}
                     onClick={() =>
                       void flagSale({ alternativeVehicleId: selectedId ?? undefined, note: note.trim() || undefined })
                     }
                   >
-                    {savingRequirement === 'FLAG_SALE' ? 'Registrando…' : 'Registrar venta del vehículo'}
-                  </button>
+                    Registrar venta del vehículo
+                  </Button>
                 </div>
               </>
             ) : (
@@ -121,14 +124,15 @@ export function ReservationSaleScreen() {
                   </label>
                   {!confirmingReject ? (
                     <div className={styles.actions}>
-                      <button
+                      <Button
                         type="button"
                         className={detail.confirmButton}
                         disabled={busy || !effectiveAlternative}
+                        loading={savingRequirement === 'RESOLVE_SALE'}
                         onClick={() => void accept()}
                       >
-                        {savingRequirement === 'RESOLVE_SALE' ? 'Procesando…' : 'Aceptar alternativa'}
-                      </button>
+                        Aceptar alternativa
+                      </Button>
                       <button type="button" className={detail.dangerLink} disabled={busy} onClick={() => setConfirmingReject(true)}>
                         El cliente rechaza
                       </button>
@@ -139,9 +143,16 @@ export function ReservationSaleScreen() {
                         Se cancelará la reserva y se reembolsará el monto pagado (S/ {reservation.requiredPayment.amount}). Gerencia debe transferirlo manualmente.
                       </p>
                       <div className={styles.actions}>
-                        <button type="button" className={detail.dangerButton} disabled={busy} onClick={() => void reject()}>
-                          {savingRequirement === 'RESOLVE_SALE' ? 'Cancelando…' : 'Confirmar cancelación con reembolso'}
-                        </button>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          className={detail.dangerButton}
+                          disabled={busy}
+                          loading={savingRequirement === 'RESOLVE_SALE'}
+                          onClick={() => void reject()}
+                        >
+                          Confirmar cancelación con reembolso
+                        </Button>
                         <button type="button" className={detail.linkButton} onClick={() => setConfirmingReject(false)}>
                           Volver
                         </button>
@@ -187,15 +198,16 @@ export function ReservationSaleScreen() {
                         />
                       </label>
                       <div className={styles.actions}>
-                        <button
+                        <Button
                           type="button"
                           className={detail.confirmButton}
                           disabled={busy || !transferVoucher.trim()}
+                          loading={savingRequirement === 'CONFIRM_REFUND_TRANSFER'}
                           onClick={() => void confirmTransfer()}
                           data-testid="confirm-transfer-btn"
                         >
-                          {savingRequirement === 'CONFIRM_REFUND_TRANSFER' ? 'Confirmando…' : 'Confirmar transferencia de reembolso'}
-                        </button>
+                          Confirmar transferencia de reembolso
+                        </Button>
                       </div>
                     </div>
                   )}

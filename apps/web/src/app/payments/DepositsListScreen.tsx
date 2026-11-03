@@ -12,6 +12,7 @@ import {
 } from './payment-domain';
 import { getDepositsSummary, listDeposits, type DepositsSummary, type DepositSummary } from './payments-client';
 import { DepositStatusBadge } from './DepositBadges';
+import { LoadingState, Button } from '../../design-system';
 import styles from './DepositsListScreen.module.css';
 import { formatLimaDate } from '../shared/lima-time';
 
@@ -197,7 +198,7 @@ export function DepositsListScreen() {
 
         {/* Estados */}
         <div aria-live="polite">
-          {listState === 'LOADING' && <p className={styles.statusText}>Cargando garantías…</p>}
+          {listState === 'LOADING' && <LoadingState message="Cargando garantías…" />}
           {listState === 'RECOVERABLE_ERROR' && (
             <p className={styles.statusText} role="alert">
               No pudimos cargar las garantías. Intenta de nuevo en unos segundos.
@@ -279,14 +280,16 @@ export function DepositsListScreen() {
               </table>
             </div>
             {hasMore && (
-              <button
+              <Button
                 type="button"
+                variant="secondary"
                 className={styles.loadMore}
                 onClick={() => void loadMore()}
                 disabled={loadingMore}
+                loading={loadingMore}
               >
-                {loadingMore ? 'Cargando…' : 'Cargar más'}
-              </button>
+                Cargar más
+              </Button>
             )}
           </>
         )}

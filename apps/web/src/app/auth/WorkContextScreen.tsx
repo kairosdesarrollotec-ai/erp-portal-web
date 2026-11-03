@@ -1,4 +1,5 @@
 import { ArrowRight, Building2, LogOut } from 'lucide-react';
+import { Spinner } from '../../design-system';
 import { useWorkContext } from './useWorkContext';
 import { useSignOut } from '../shared/useSignOut';
 import type { WorkContextAssignment } from './work-context-client';
@@ -17,9 +18,12 @@ import styles from './WorkContextScreen.module.css';
  * lugar, para no reintroducir un color ya descartado por accesibilidad.
  */
 export function WorkContextScreen() {
-  const { state, assignments, selectContext } = useWorkContext();
+  const { state, assignments, selectedAssignmentKey, selectContext } = useWorkContext();
   const handleSignOut = useSignOut();
   const isSelecting = state === 'SELECTING';
+  const selectedAssignment = assignments.find(
+    (a) => `${a.companyId}-${a.branchId}` === selectedAssignmentKey,
+  );
 
   return (
     <main className={styles.wrapper}>
@@ -33,25 +37,37 @@ export function WorkContextScreen() {
           <p className={styles.subtitle}>Selecciona tu empresa y sede para ingresar al sistema</p>
         </div>
 
+        {isSelecting && selectedAssignment && (
+          <div className={styles.selectingBanner} role="status" aria-live="polite">
+            <Spinner size="sm" variant="accent" aria-hidden="true" />
+            <span>Ingresando a {selectedAssignment.companyName} — {selectedAssignment.branchName}...</span>
+          </div>
+        )}
+
         {state === 'EMPTY' ? (
           <p className={styles.emptyMessage}>
             No tienes ninguna empresa o sede asignada todavía. Contacta a tu administrador.
           </p>
         ) : (
           <div className={styles.grid}>
-            {assignments.map((assignment) => (
-              <WorkplaceCard
-                key={`${assignment.companyId}-${assignment.branchId}`}
-                assignment={assignment}
-                disabled={isSelecting}
-                onSelect={() => void selectContext(assignment)}
-              />
-            ))}
+            {assignments.map((assignment) => {
+              const isCardSelecting =
+                selectedAssignmentKey === `${assignment.companyId}-${assignment.branchId}`;
+              return (
+                <WorkplaceCard
+                  key={`${assignment.companyId}-${assignment.branchId}`}
+                  assignment={assignment}
+                  disabled={isSelecting}
+                  isSelecting={isCardSelecting}
+                  onSelect={() => void selectContext(assignment)}
+                />
+              );
+            })}
           </div>
         )}
 
         <div className={styles.signOutRow}>
-          <button type="button" className={styles.signOutLink} onClick={() => void handleSignOut()}>
+          <button type="button" className={styles.signOutLink} onClick={() => void handleSignOut()} disabled={isSelecting}>
             <LogOut size={16} />
             Cerrar sesión / Usar otra cuenta
           </button>
@@ -68,17 +84,20 @@ export function WorkContextScreen() {
 function WorkplaceCard({
   assignment,
   disabled,
+  isSelecting,
   onSelect,
 }: {
   assignment: WorkContextAssignment;
   disabled: boolean;
+  isSelecting: boolean;
   onSelect: () => void;
 }) {
   return (
     <button
       type="button"
-      className={styles.card}
+      className={`${styles.card} ${isSelecting ? styles.cardSelecting : ''}`}
       disabled={disabled}
+      aria-busy={isSelecting}
       onClick={onSelect}
       aria-label={`Ingresar a ${assignment.companyName}, ${assignment.branchName}`}
     >
@@ -88,11 +107,17 @@ function WorkplaceCard({
         </span>
         <span className={styles.cardText}>
           <span className={styles.companyName}>{assignment.companyName}</span>
-          <span className={styles.branchName}>{assignment.branchName}</span>
+          <span className={styles.branchName}>
+            {isSelecting ? 'Ingresando...' : assignment.branchName}
+          </span>
         </span>
       </span>
       <span className={styles.arrowIndicator}>
-        <ArrowRight size={20} />
+        {isSelecting ? (
+          <Spinner size="sm" variant="accent" aria-hidden="true" />
+        ) : (
+          <ArrowRight size={20} />
+        )}
       </span>
     </button>
   );

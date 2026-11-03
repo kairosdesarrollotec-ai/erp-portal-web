@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
+import { Button } from '../../design-system';
 import { ADJUSTMENT_TYPES, ADJUSTMENT_TYPE_LABELS, type AdjustmentType } from './payment-domain';
 import styles from './RegisterAdjustmentDialog.module.css';
 
@@ -150,13 +151,14 @@ export function RegisterAdjustmentDialog({ busy, error, onConfirm, onCancel }: P
               >
                 Cancelar
               </button>
-              <button
+              <Button
                 type="submit"
-                className={styles.primaryButton}
+                variant="primary"
+                loading={busy}
                 disabled={!isValid || busy}
               >
-                {busy ? 'Guardando…' : 'Registrar ajuste'}
-              </button>
+                Registrar ajuste
+              </Button>
             </div>
           </form>
         </Dialog.Content>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { AppHeader } from '../shared/AppHeader';
+import { Button } from '../../design-system';
 import styles from './RentalWizardShell.module.css';
 
 export interface RentalWizardShellProps {
@@ -64,14 +65,17 @@ export function RentalWizardShell({
 
       {onContinue && (
         <div className={styles.continueBar}>
-          <button
+          <Button
             type="button"
+            variant="accent"
+            size="md"
             className={styles.continueButton}
             onClick={onContinue}
             disabled={continueDisabled || continueBusy}
+            loading={continueBusy}
           >
-            {continueBusy ? 'Guardando…' : continueLabel}
-          </button>
+            {continueLabel}
+          </Button>
         </div>
       )}
     </main>

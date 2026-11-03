@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
+import { Spinner } from '../../design-system';
 import { useRecruitmentPermissions } from './recruitment-permissions';
 import { useVacanciesList } from './useVacanciesList';
 import { PauseVacancyControl } from './PauseVacancyControl';
@@ -70,7 +71,12 @@ function VacanciesList() {
         </div>
 
         <div aria-live="polite">
-          {state === 'LOADING' && <p className={styles.statusText}>Cargando necesidades de personal…</p>}
+          {state === 'LOADING' && (
+            <p className={styles.statusText}>
+              <Spinner size="sm" aria-hidden="true" />
+              Cargando necesidades de personal…
+            </p>
+          )}
         </div>
 
         {state === 'RECOVERABLE_ERROR' && (
@@ -147,6 +153,7 @@ function VacanciesList() {
             </div>
             {hasMore && (
               <button type="button" className={styles.loadMore} onClick={() => void loadMore()} disabled={loadingMore}>
+                {loadingMore && <Spinner size="sm" aria-hidden="true" />}
                 {loadingMore ? 'Cargando…' : 'Cargar más'}
               </button>
             )}

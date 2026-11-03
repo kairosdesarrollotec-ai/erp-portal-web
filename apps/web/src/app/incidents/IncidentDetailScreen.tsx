@@ -17,6 +17,7 @@ import {
 } from './incident-domain';
 import { IncidentStatusBadge, SeverityBadge } from './IncidentBadges';
 import { ReasonDialog } from './ReasonDialog';
+import { LoadingState, Button } from '../../design-system';
 import styles from './IncidentDetailScreen.module.css';
 import { formatLimaDateTime } from '../shared/lima-time';
 
@@ -97,7 +98,7 @@ export function IncidentDetailScreen() {
           ← Volver a la bandeja
         </button>
 
-        {state === 'LOADING' && <p className={styles.statusText}>Cargando incidencia…</p>}
+        {state === 'LOADING' && <LoadingState message="Cargando incidencia…" />}
         {state === 'NOT_FOUND' && (
           <p className={styles.statusText} role="alert">
             No encontramos esta incidencia en tu empresa y sede.
@@ -289,14 +290,16 @@ export function IncidentDetailScreen() {
                     </button>
                   )}
                   {can('CLOSE') && (
-                    <button
+                    <Button
                       type="button"
+                      variant="primary"
                       className={styles.closeButton}
                       disabled={!summary.trim() || saving}
+                      loading={saving}
                       onClick={() => void submitClose()}
                     >
                       Cerrar incidencia
-                    </button>
+                    </Button>
                   )}
                 </div>
                 {can('CLOSE') && !summary.trim() && (

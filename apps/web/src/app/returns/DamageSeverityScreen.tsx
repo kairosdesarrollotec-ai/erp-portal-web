@@ -8,6 +8,7 @@ import { CustomerAcceptsCostField } from './CustomerAcceptsCostField';
 import { loadDamageSelection, saveDamageSelection } from './return-session-draft';
 import { SEVERITY_LABELS, type DamageOrigin, type DamageSeverity } from './return-status';
 import { useReturnPermissions } from './return-permissions';
+import { Button } from '../../design-system';
 import styles from './ReturnForms.module.css';
 
 const SEVERITIES: { value: DamageSeverity; hint: string }[] = [
@@ -161,12 +162,12 @@ export function DamageSeverityScreen() {
               del estado (BR-DEV-007, BR-DEV-008). ¿Confirmas la clasificación como grave?
             </p>
             <div className={styles.modalActions}>
-              <button type="button" className={styles.secondaryButton} onClick={() => setGraveModal(false)}>
+              <Button type="button" variant="secondary" onClick={() => setGraveModal(false)}>
                 Cancelar
-              </button>
-              <button type="button" className={styles.dangerButton} onClick={proceed}>
+              </Button>
+              <Button type="button" variant="destructive" onClick={proceed}>
                 Confirmar daño grave
-              </button>
+              </Button>
             </div>
           </div>
         </div>

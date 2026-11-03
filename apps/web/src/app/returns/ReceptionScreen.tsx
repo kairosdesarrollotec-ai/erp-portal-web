@@ -8,6 +8,7 @@ import { receiveProvisional, ReturnFuelLevel } from './returns-client';
 import { describeReturnError } from './return-errors';
 import { FUEL_LEVEL_LABELS } from './return-status';
 import { useReturnPermissions } from './return-permissions';
+import { LoadingState } from '../../design-system';
 import styles from './ReturnForms.module.css';
 import { formatLimaDateTime } from '../shared/lima-time';
 
@@ -127,7 +128,7 @@ export function ReceptionScreen() {
     }
   }
 
-  if (loadState === 'LOADING') return <p className={styles.statusText}>Cargando alquiler…</p>;
+  if (loadState === 'LOADING') return <LoadingState message="Cargando alquiler…" />;
   if (loadState === 'ERROR' || !rental) {
     return <p className={styles.statusText}>No pudimos cargar el alquiler a devolver. Intenta de nuevo.</p>;
   }

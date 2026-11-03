@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
+import { Spinner } from '../../design-system';
 import { HrFrame } from './HrFrame';
 import { evaluateFieldTripReturn, getEmployee, getFieldTrip, type EmployeeDetail, type FieldTrip, type HrMemo } from './hr-client';
 import { FIELD_TRIP_STATUS_LABEL, ordinal, previewReturn } from './hr-domain';
@@ -214,6 +215,7 @@ function ReturnFollowUp() {
               <textarea id="regreso-notas" className={styles.input} value={notes} onChange={(e) => setNotes(e.target.value)} />
               <div className={styles.rowActions}>
                 <button ref={actionRef} type="submit" className={preview?.isLate ? styles.accentButton : styles.primaryButton} disabled={command.saving || !counterKnown || !actual}>
+                  {command.saving && <Spinner size="sm" aria-hidden="true" />}
                   {command.saving ? 'Guardando…' : buttonLabel}
                 </button>
               </div>

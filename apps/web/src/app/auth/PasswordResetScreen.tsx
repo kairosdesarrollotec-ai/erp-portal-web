@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { sendPasswordResetEmail, type AuthError } from 'firebase/auth';
 import { CheckCircle, ArrowLeft } from 'lucide-react';
+import { Button } from '../../design-system';
 import { getFirebaseAuth } from '../providers/firebase';
 import styles from './LoginScreen.module.css';
 
@@ -99,13 +100,15 @@ export function PasswordResetScreen() {
                 {error && <p className={styles.fieldError}>{error}</p>}
               </div>
 
-              <button
+              <Button
                 type="submit"
+                variant="primary"
                 className={styles.submit}
                 disabled={state === 'VALIDATING'}
+                loading={state === 'VALIDATING'}
               >
-                {state === 'VALIDATING' ? 'Enviando enlace...' : 'Enviar enlace de recuperación'}
-              </button>
+                Enviar enlace de recuperación
+              </Button>
             </form>
 
             <div style={{ marginTop: '1.5rem', textAlign: 'center' }}>
