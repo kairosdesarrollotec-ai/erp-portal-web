@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { AdminRole } from './roles-client';
 import { isReadOnlyRole } from './useRolePermissionMatrix';
+import { Button } from '../../design-system';
 import type { useRoleManagement } from './useRoleManagement';
 import styles from './RolePermissionMatrixScreen.module.css';
 
@@ -75,9 +76,9 @@ export function RoleManagementPanel({ roles, management }: RoleManagementPanelPr
             aria-describedby={createError ? 'new-role-name-error' : undefined}
             placeholder="Ej. Supervisor de flota"
           />
-          <button type="submit" className={styles.primaryButton} disabled={busy || newName.trim().length === 0}>
+          <Button type="submit" variant="primary" size="sm" loading={busy} disabled={busy || newName.trim().length === 0}>
             Crear rol
-          </button>
+          </Button>
         </div>
         {createError && (
           <p id="new-role-name-error" role="alert" className={styles.errorText}>
@@ -119,17 +120,19 @@ export function RoleManagementPanel({ roles, management }: RoleManagementPanelPr
                       if (e.key === 'Enter' && renameValue.trim().length > 0 && !busy) void handleRename(role);
                     }}
                   />
-                  <button
+                  <Button
                     type="button"
-                    className={styles.primaryButton}
+                    variant="primary"
+                    size="sm"
+                    loading={busy}
                     disabled={busy || renameValue.trim().length === 0}
                     onClick={() => void handleRename(role)}
                   >
                     Guardar nombre
-                  </button>
-                  <button type="button" className={styles.linkButton} onClick={() => setRenamingId(null)}>
+                  </Button>
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setRenamingId(null)}>
                     Cancelar
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <span className={styles.roleName}>
@@ -150,33 +153,37 @@ export function RoleManagementPanel({ roles, management }: RoleManagementPanelPr
 
               {!renaming && !fixed && (
                 <span className={styles.roleActions}>
-                  <button
+                  <Button
                     type="button"
-                    className={styles.linkButton}
+                    variant="ghost"
+                    size="sm"
                     onClick={() => startRename(role)}
                     aria-label={`Renombrar rol ${role.name}`}
                   >
                     Renombrar
-                  </button>
+                  </Button>
                   {confirming ? (
                     <span className={styles.confirmGroup}>
-                      <button
+                      <Button
                         type="button"
-                        className={styles.dangerButton}
+                        variant="destructive"
+                        size="sm"
+                        loading={busy}
                         disabled={busy}
                         onClick={() => void handleDeactivate(role)}
                         aria-label={`Confirmar desactivación del rol ${role.name}`}
                       >
                         Confirmar desactivación
-                      </button>
-                      <button type="button" className={styles.linkButton} onClick={() => setConfirmingId(null)}>
+                      </Button>
+                      <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmingId(null)}>
                         Volver
-                      </button>
+                      </Button>
                     </span>
                   ) : (
-                    <button
+                    <Button
                       type="button"
-                      className={styles.dangerLink}
+                      variant="destructive"
+                      size="sm"
                       onClick={() => {
                         clearMessages();
                         setRenamingId(null);
@@ -185,7 +192,7 @@ export function RoleManagementPanel({ roles, management }: RoleManagementPanelPr
                       aria-label={`Desactivar rol ${role.name}`}
                     >
                       Desactivar
-                    </button>
+                    </Button>
                   )}
                 </span>
               )}

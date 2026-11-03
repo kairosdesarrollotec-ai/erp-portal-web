@@ -49,3 +49,34 @@
   color: var(--color-error);
   border-color: var(--color-error-border);
 }
+
+/* --- Estados Semánticos Estándar --- */
+.success {
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+  border-color: var(--color-success-border);
+}
+
+.info {
+  background-color: var(--color-info-bg);
+  color: var(--color-info);
+  border-color: var(--color-info-border);
+}
+
+.warning {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning);
+  border-color: var(--color-warning-border);
+}
+
+.error {
+  background-color: var(--color-error-bg);
+  color: var(--color-error);
+  border-color: var(--color-error-border);
+}
+
+.neutral {
+  background-color: var(--color-surface-container);
+  color: var(--color-ink-muted);
+  border-color: var(--color-surface-border);
+}

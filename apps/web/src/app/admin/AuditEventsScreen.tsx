@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuditEvents } from './useAuditEvents';
 import { AppHeader } from '../shared/AppHeader';
+import { Button, LoadingState } from '../../design-system';
 import styles from './AuditEventsScreen.module.css';
 import { formatLimaDateTime, limaDateToInstant, limaEndOfDayInstant, toLimaDateOnly } from '../shared/lima-time';
 
@@ -26,12 +27,6 @@ function formatChanges(changes: Record<string, unknown> | null): string {
  * Solo lectura (contrato punto 7: "Ninguna de escritura") - sin botones
  * de editar/eliminar en ninguna fila (criterio de aceptación punto 14).
  * Estados READY, LOADING, EMPTY (contrato punto 9).
- *
- * Alcance real: el contrato UX pide columnas "Campo modificado / Valor
- * anterior / Valor nuevo", pero audit-events-client.ts expone `changes`
- * tal cual lo guarda el backend (un JSON libre, no un diff
- * estructurado) - la columna "Detalle" muestra ese valor real en vez de
- * simular columnas que la data de hoy no puede llenar honestamente.
  */
 export function AuditEventsScreen() {
   const { state, events, filter, applyFilter } = useAuditEvents();
@@ -85,16 +80,16 @@ export function AuditEventsScreen() {
             <input className={styles.input} type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} />
           </label>
           <div className={styles.filterActions}>
-            <button type="button" className={styles.primaryButton} onClick={handleApplyFilter}>
+            <Button type="button" variant="primary" size="sm" onClick={handleApplyFilter}>
               Filtrar
-            </button>
-            <button type="button" className={styles.linkButton} onClick={handleClearFilter}>
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={handleClearFilter}>
               Limpiar
-            </button>
+            </Button>
           </div>
         </section>
 
-        {state === 'LOADING' && <p className={styles.statusText}>Cargando historial…</p>}
+        {state === 'LOADING' && <LoadingState message="Cargando historial…" />}
 
         {state === 'RECOVERABLE_ERROR' && (
           <p className={styles.statusText}>No pudimos cargar el historial de auditoría. Intenta de nuevo en unos segundos.</p>
@@ -117,11 +112,11 @@ export function AuditEventsScreen() {
               <tbody>
                 {events.map((event) => (
                   <tr key={event.id} className={styles.row}>
-                    <td>{event.actorEmail ?? event.actorFirebaseUid ?? 'Sistema'}</td>
-                    <td>{formatLimaDateTime(event.createdAt)}</td>
-                    <td>{ENTITY_TYPE_LABELS[event.entityType] ?? event.entityType}</td>
-                    <td>{event.action}</td>
-                    <td className={styles.detailCell}>{formatChanges(event.changes)}</td>
+                    <td data-label="Actor">{event.actorEmail ?? event.actorFirebaseUid ?? 'Sistema'}</td>
+                    <td data-label="Fecha/hora">{formatLimaDateTime(event.createdAt)}</td>
+                    <td data-label="Tipo">{ENTITY_TYPE_LABELS[event.entityType] ?? event.entityType}</td>
+                    <td data-label="Acción">{event.action}</td>
+                    <td data-label="Detalle" className={styles.detailCell}>{formatChanges(event.changes)}</td>
                   </tr>
                 ))}
               </tbody>

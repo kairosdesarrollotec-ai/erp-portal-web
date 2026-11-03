@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus, AlertTriangle, FileText, CheckCircle, RefreshCw } from 'lucide-react';
 import { AppHeader } from '../shared/AppHeader';
+import { Button } from '../../design-system';
 import { useWorkContextForAdmin } from './useWorkContextForAdmin';
 import { useDocumentTemplates } from './useDocumentTemplates';
 import { useDocumentTemplateWizard } from './useDocumentTemplateWizard';
@@ -152,16 +153,16 @@ export function DocumentTemplatesScreen() {
                 {context.companyName} — {context.branchName}
               </div>
             )}
-            <button
+            <Button
               type="button"
-              className={styles.primaryCta}
+              variant="primary"
               onClick={wizard.open}
               disabled={!contextReady}
               aria-label="Crear nueva plantilla de documento"
             >
               <Plus size={14} aria-hidden="true" />
               Nueva plantilla
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -189,10 +190,10 @@ export function DocumentTemplatesScreen() {
           <div className={styles.errorState} role="alert">
             <AlertTriangle size={16} />
             <span>No se pudieron cargar las plantillas.</span>
-            <button type="button" className={styles.retryButton} onClick={() => void refetch()}>
+            <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
               <RefreshCw size={14} />
               Reintentar
-            </button>
+            </Button>
           </div>
         )}
 
@@ -252,15 +253,15 @@ export function DocumentTemplatesScreen() {
                       súbela para activarla.
                     </p>
                   </div>
-                  <button
+                  <Button
                     type="button"
-                    className={styles.primaryCta}
+                    variant="primary"
                     onClick={wizard.open}
                     aria-label="Crear primera plantilla de documento"
                   >
                     <Plus size={14} aria-hidden="true" />
                     Crear primera plantilla
-                  </button>
+                  </Button>
                 </div>
               )}
 

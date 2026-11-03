@@ -3,6 +3,7 @@ import { useRoleManagement } from './useRoleManagement';
 import { RoleManagementPanel } from './RoleManagementPanel';
 import { MfaChallengeModal } from '../auth/MfaChallengeModal';
 import { AppHeader } from '../shared/AppHeader';
+import { Button } from '../../design-system';
 import type { MatrixScope } from './permissions-client';
 import styles from './RolePermissionMatrixScreen.module.css';
 
@@ -201,18 +202,19 @@ export function RolePermissionMatrixScreen() {
               )}
 
               <div className={styles.actions}>
-                <button
+                <Button
                   type="button"
-                  className={styles.primaryButton}
+                  variant="primary"
+                  loading={saving}
                   onClick={handleSave}
                   disabled={(!dirty && newActions.length === 0) || saving || conflicts.size > 0}
                 >
-                  {saving ? 'Guardando…' : 'Guardar cambios'}
-                </button>
+                  Guardar cambios
+                </Button>
                 {dirty && (
-                  <button type="button" className={styles.linkButton} onClick={discard} disabled={saving}>
+                  <Button type="button" variant="ghost" onClick={discard} disabled={saving}>
                     Descartar cambios
-                  </button>
+                  </Button>
                 )}
               </div>
             </section>

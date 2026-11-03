@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LoadingState } from '../../design-system';
+import { Button, LoadingState } from '../../design-system';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -95,15 +95,17 @@ export function UserProfileScreen() {
       <div className={styles.content}>
         {/* Navegación y enlace de retorno */}
         <nav aria-label="Navegación de migas de pan" className={styles.breadcrumbNav}>
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             className={styles.backButton}
             onClick={() => navigate(-1)}
             aria-label="Volver a la página anterior"
           >
             <ArrowLeft size={15} aria-hidden="true" />
             <span>Volver</span>
-          </button>
+          </Button>
           <span className={styles.breadcrumbSeparator} aria-hidden="true">
             /
           </span>
@@ -135,9 +137,9 @@ export function UserProfileScreen() {
         {state === 'ERROR' && !profile && (
           <div className={styles.errorContainer} role="alert">
             <p className={styles.statusText}>{error ?? 'No se pudo cargar el perfil.'}</p>
-            <button type="button" className={styles.retryButton} onClick={() => void reload()}>
+            <Button type="button" variant="outline" size="sm" className={styles.retryButton} onClick={() => void reload()}>
               Reintentar
-            </button>
+            </Button>
           </div>
         )}
 
@@ -211,18 +213,19 @@ export function UserProfileScreen() {
                 </div>
               </div>
               <div className={styles.actionsRow}>
-                <button
+                <Button
                   type="button"
+                  variant="primary"
                   className={styles.changeContextButton}
                   onClick={goChangeContext}
                 >
                   <span>Cambiar empresa/sede</span>
                   <ArrowRight size={14} aria-hidden="true" />
-                </button>
-                <button type="button" className={styles.signOutButton} onClick={() => void requestSignOut()}>
+                </Button>
+                <Button type="button" variant="destructive" className={styles.signOutButton} onClick={() => void requestSignOut()}>
                   <LogOut size={14} aria-hidden="true" />
                   <span>Cerrar sesión</span>
-                </button>
+                </Button>
               </div>
             </section>
 

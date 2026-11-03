@@ -96,6 +96,31 @@
   border-color: var(--color-error);
 }
 
+/* --- Variante: outline --- */
+.outline {
+  background-color: transparent;
+  color: var(--color-ink);
+  border-color: var(--color-surface-border);
+}
+
+.outline:hover:not(:disabled) {
+  background-color: var(--color-surface-hover);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+/* --- Variante: ghost --- */
+.ghost {
+  background-color: transparent;
+  color: var(--color-ink-muted);
+  border-color: transparent;
+}
+
+.ghost:hover:not(:disabled) {
+  background-color: var(--color-surface-hover);
+  color: var(--color-primary);
+}
+
 /* --- Loading spinner --- */
 .spinner {
   width: 14px;

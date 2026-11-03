@@ -194,6 +194,15 @@ describe('Design System Tokens — Clarity Royal (colors.css)', () => {
       '../../app/shared/AppHeader.module.css',
       '../../app/shared/AppSidebar.module.css',
       '../components/Button/Button.module.css',
+      '../components/StatusBadge/StatusBadge.module.css',
+      '../../app/admin/AdminUsersScreen.module.css',
+      '../../app/admin/AuditEventsScreen.module.css',
+      '../../app/admin/DocumentTemplatesScreen.module.css',
+      '../../app/admin/DocumentTemplateWizard.module.css',
+      '../../app/admin/NotificationTemplatesScreen.module.css',
+      '../../app/admin/ReservationDepositPolicyScreen.module.css',
+      '../../app/admin/RolePermissionMatrixScreen.module.css',
+      '../../app/profile/UserProfileScreen.module.css',
     ];
 
     it('ningún módulo CSS modificado debe tener colores hex directos fuera de var(...)', () => {

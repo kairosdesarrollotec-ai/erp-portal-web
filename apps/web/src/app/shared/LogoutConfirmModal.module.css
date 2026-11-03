@@ -2,7 +2,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: rgba(31, 42, 51, 0.60); /* brand-navy/60 */
+  background: var(--color-overlay-dark); /* brand-navy/60 */
   backdrop-filter: blur(2px);
   z-index: 500;
   display: flex;
@@ -13,10 +13,10 @@
 
 /* ── Contenedor del modal ───────────────────────────────────── */
 .content {
-  background: var(--color-surface, #fff);
-  border: 2px solid var(--color-ink, #1f2a33);
+  background: var(--color-surface, var(--color-surface));
+  border: 2px solid var(--color-ink, var(--color-ink));
   border-radius: var(--radius, 4px);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.18), 0 4px 12px rgba(0, 0, 0, 0.10);
+  box-shadow: 0 20px 40px var(--shadow-xl), 0 4px 12px var(--shadow-md);
   max-width: 540px;
   width: 100%;
   overflow: hidden;
@@ -38,8 +38,8 @@
 /* ── Cabecera ───────────────────────────────────────────────── */
 .header {
   padding: 1.25rem 1.5rem 1rem;
-  border-bottom: 1px solid var(--color-surface-border, #e5e2dc);
-  background: var(--color-surface, #fff);
+  border-bottom: 1px solid var(--color-surface-border, var(--color-surface-border));
+  background: var(--color-surface, var(--color-surface));
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -56,8 +56,8 @@
   width: 36px;
   height: 36px;
   border-radius: var(--radius, 4px);
-  background: #fbe9e9;
-  color: #c22b2b;
+  background: var(--color-error-bg);
+  color: var(--color-error);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -74,7 +74,7 @@
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 700;
   font-size: 1.125rem; /* 18px */
-  color: var(--color-ink, #1f2a33);
+  color: var(--color-ink, var(--color-ink));
   line-height: 1.2;
   margin: 0;
 }
@@ -85,7 +85,7 @@
   gap: 5px;
   font-size: 12px;
   font-weight: 500;
-  color: #c22b2b;
+  color: var(--color-error);
 }
 
 .subtitleDot {
@@ -93,7 +93,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #c22b2b;
+  background: var(--color-error);
   flex-shrink: 0;
 }
 
@@ -106,19 +106,19 @@
   border: none;
   border-radius: var(--radius, 4px);
   padding: 4px;
-  color: var(--color-ink-muted, #4e4a45);
+  color: var(--color-ink-muted, var(--color-ink-muted));
   cursor: pointer;
   transition: background 0.1s ease, color 0.1s ease;
   flex-shrink: 0;
 }
 
 .closeButton:hover {
-  background: var(--color-surface-low, #efede7);
-  color: var(--color-ink, #1f2a33);
+  background: var(--color-surface-low, var(--color-surface-border));
+  color: var(--color-ink, var(--color-ink));
 }
 
 .closeButton:focus-visible {
-  outline: 2px solid var(--color-accent, #c6600a);
+  outline: 2px solid var(--color-accent, var(--color-primary));
   outline-offset: 2px;
 }
 
@@ -132,8 +132,8 @@
 
 /* Tarjeta de aviso principal */
 .warnBox {
-  background: var(--color-surface-bg, #fcf9f3);
-  border: 1px solid var(--color-surface-border, #e5e2dc);
+  background: var(--color-surface-bg, var(--color-warning-bg));
+  border: 1px solid var(--color-surface-border, var(--color-surface-border));
   border-radius: var(--radius, 4px);
   padding: 1rem 1.125rem;
 }
@@ -141,37 +141,37 @@
 .warnText {
   font-size: 14px;
   font-weight: 400;
-  color: var(--color-ink, #1f2a33);
+  color: var(--color-ink, var(--color-ink));
   line-height: 1.55;
   margin: 0;
 }
 
 .warnHighlight {
   font-weight: 600;
-  color: #c22b2b;
+  color: var(--color-error);
 }
 
 /* Tabla de formularios pendientes */
 .draftTable {
-  background: var(--color-surface, #fff);
-  border: 1px solid var(--color-surface-border, #e5e2dc);
+  background: var(--color-surface, var(--color-surface));
+  border: 1px solid var(--color-surface-border, var(--color-surface-border));
   border-radius: var(--radius, 4px);
   overflow: hidden;
 }
 
 .draftTableHeader {
   padding: 0.625rem 0.875rem;
-  background: rgba(239, 237, 231, 0.6); /* neutralBg/60 */
+  background: var(--color-surface-container); /* neutralBg/60 */
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid var(--color-surface-border, #e5e2dc);
+  border-bottom: 1px solid var(--color-surface-border, var(--color-surface-border));
 }
 
 .draftTableHeaderLabel {
   font-size: 11px;
   font-weight: 700;
-  color: var(--color-ink-muted, #4e4a45);
+  color: var(--color-ink-muted, var(--color-ink-muted));
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -180,7 +180,7 @@
   font-family: 'Space Grotesk', sans-serif;
   font-size: 11px;
   font-weight: 500;
-  color: #b5720a; /* brand-amber */
+  color: var(--color-warning); /* brand-amber */
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
@@ -191,7 +191,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-top: 1px solid var(--color-surface-border, #e5e2dc);
+  border-top: 1px solid var(--color-surface-border, var(--color-surface-border));
   transition: background 0.1s ease;
 }
 
@@ -200,7 +200,7 @@
 }
 
 .draftItem:hover {
-  background: var(--color-surface-bg, #fcf9f3);
+  background: var(--color-surface-bg, var(--color-warning-bg));
 }
 
 .draftItemLeft {
@@ -213,8 +213,8 @@
   width: 28px;
   height: 28px;
   border-radius: var(--radius, 4px);
-  background: #fdf1de;
-  color: #b5720a;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -226,14 +226,14 @@
   font-family: 'Space Grotesk', sans-serif;
   font-size: 12px;
   font-weight: 600;
-  color: var(--color-ink, #1f2a33);
+  color: var(--color-ink, var(--color-ink));
   margin: 0 0 2px;
   line-height: 1.2;
 }
 
 .draftItemMeta {
   font-size: 11px;
-  color: var(--color-ink-muted, #4e4a45);
+  color: var(--color-ink-muted, var(--color-ink-muted));
   margin: 0;
   line-height: 1.3;
 }
@@ -241,9 +241,9 @@
 .draftItemBadge {
   font-size: 11px;
   font-weight: 500;
-  background: #fdf1de;
-  color: #b5720a;
-  border: 1px solid #f6ddb8;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  border: 1px solid var(--color-warning-border);
   border-radius: var(--radius, 4px);
   padding: 2px 8px;
   white-space: nowrap;
@@ -256,21 +256,21 @@
   align-items: flex-start;
   gap: 6px;
   font-size: 11px;
-  color: var(--color-ink-muted, #4e4a45);
+  color: var(--color-ink-muted, var(--color-ink-muted));
   line-height: 1.5;
 }
 
 .securityNoteIcon {
   flex-shrink: 0;
-  color: var(--color-ink-subtle, #a39c90);
+  color: var(--color-ink-subtle, var(--color-ink-muted));
   margin-top: 1px;
 }
 
 /* ── Barra de acciones ──────────────────────────────────────── */
 .footer {
   padding: 1rem 1.5rem;
-  background: rgba(239, 237, 231, 0.50); /* neutralBg/50 */
-  border-top: 1px solid var(--color-surface-border, #e5e2dc);
+  background: var(--color-surface-container); /* neutralBg/50 */
+  border-top: 1px solid var(--color-surface-border, var(--color-surface-border));
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -283,10 +283,10 @@
   align-items: center;
   gap: 6px;
   padding: 0.625rem 1rem;
-  border: 2px solid #c22b2b;
+  border: 2px solid var(--color-error);
   border-radius: var(--radius, 4px);
   background: transparent;
-  color: #c22b2b;
+  color: var(--color-error);
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 500;
   font-size: 12px;
@@ -295,12 +295,12 @@
 }
 
 .confirmButton:hover {
-  background: #c22b2b;
-  color: #fff;
+  background: var(--color-error);
+  color: var(--color-surface);
 }
 
 .confirmButton:focus-visible {
-  outline: 2px solid #c22b2b;
+  outline: 2px solid var(--color-error);
   outline-offset: 2px;
 }
 
@@ -312,22 +312,22 @@
   padding: 0.625rem 1.25rem;
   border: none;
   border-radius: var(--radius, 4px);
-  background: var(--color-ink, #1f2a33);
-  color: #fff;
+  background: var(--color-ink, var(--color-ink));
+  color: var(--color-surface);
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 600;
   font-size: 12px;
   cursor: pointer;
   transition: background 0.15s ease;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 1px 3px var(--shadow-xl);
 }
 
 .cancelButton:hover {
-  background: rgba(31, 42, 51, 0.88);
+  background: var(--color-overlay-dark);
 }
 
 .cancelButton:focus-visible {
-  outline: 2px solid var(--color-ink, #1f2a33);
+  outline: 2px solid var(--color-ink, var(--color-ink));
   outline-offset: 2px;
 }
 

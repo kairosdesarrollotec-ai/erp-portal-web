@@ -15,6 +15,7 @@
  */
 import * as Dialog from '@radix-ui/react-dialog';
 import { AlertTriangle, FileText, ClipboardList, Info, LogOut, X } from 'lucide-react';
+import { Button } from '../../design-system';
 import styles from './LogoutConfirmModal.module.css';
 
 export interface LogoutConfirmModalProps {
@@ -140,21 +141,23 @@ export function LogoutConfirmModal({
 
           {/* ── Acciones ── */}
           <div className={styles.footer}>
-            <button
+            <Button
               type="button"
+              variant="destructive"
               className={styles.confirmButton}
               onClick={onConfirm}
             >
               <LogOut size={14} aria-hidden="true" />
               Cerrar sesión de todas formas
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
+              variant="secondary"
               className={styles.cancelButton}
               onClick={onCancel}
             >
               Cancelar
-            </button>
+            </Button>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

@@ -4,6 +4,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { X, CheckCircle, AlertTriangle, Upload, FileText, ChevronRight } from 'lucide-react';
+import { Button } from '../../design-system';
 import type { TemplateType } from './document-templates-client';
 import type { useDocumentTemplateWizard } from './useDocumentTemplateWizard';
 import styles from './DocumentTemplateWizard.module.css';
@@ -214,18 +215,19 @@ export function DocumentTemplateWizard({ wizard, companyName, branchName }: Prop
 
               <div className={styles.actions}>
                 <Dialog.Close asChild>
-                  <button type="button" className={styles.secondaryButton}>
+                  <Button type="button" variant="ghost">
                     Cancelar
-                  </button>
+                  </Button>
                 </Dialog.Close>
-                <button
+                <Button
                   type="submit"
-                  className={styles.primaryButton}
+                  variant="primary"
+                  loading={wizard.isSubmitting}
                   disabled={wizard.isSubmitting}
                 >
-                  {wizard.isSubmitting ? 'Guardando…' : 'Guardar y continuar'}
+                  Guardar y continuar
                   {!wizard.isSubmitting && <ChevronRight size={14} />}
-                </button>
+                </Button>
               </div>
             </form>
           )}
@@ -298,25 +300,26 @@ export function DocumentTemplateWizard({ wizard, companyName, branchName }: Prop
               )}
 
               <div className={styles.actions}>
-                <button
+                <Button
                   type="button"
-                  className={styles.secondaryButton}
+                  variant="ghost"
                   onClick={() => wizard.reset()}
                 >
                   Cancelar
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className={styles.primaryButton}
-                  disabled={wizard.isSubmitting}
+                  variant="primary"
+                  loading={wizard.isSubmitting}
+                  disabled={wizard.isSubmitting || !selectedFile}
                   onClick={() => {
                     if (!selectedFile) return;
                     void wizard.submitStep2(selectedFile);
                   }}
                 >
-                  {wizard.isSubmitting ? 'Subiendo…' : 'Subir y continuar'}
+                  Subir y continuar
                   {!wizard.isSubmitting && <ChevronRight size={14} />}
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -369,26 +372,23 @@ export function DocumentTemplateWizard({ wizard, companyName, branchName }: Prop
               )}
 
               <div className={styles.actions}>
-                <button
+                <Button
                   type="button"
-                  className={styles.secondaryButton}
+                  variant="ghost"
                   onClick={() => wizard.reset()}
                 >
                   Cancelar
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className={styles.activateButton}
+                  variant="accent"
+                  loading={wizard.isSubmitting}
                   disabled={wizard.isSubmitting}
                   onClick={() => void wizard.submitStep3()}
                 >
-                  {wizard.isSubmitting ? 'Activando…' : (
-                    <>
-                      <CheckCircle size={14} />
-                      Confirmar activación
-                    </>
-                  )}
-                </button>
+                  <CheckCircle size={14} />
+                  Confirmar activación
+                </Button>
               </div>
             </div>
           )}
@@ -412,9 +412,9 @@ export function DocumentTemplateWizard({ wizard, companyName, branchName }: Prop
                 <strong className={styles.activeLabel}>ACTIVE</strong>
               </div>
               <Dialog.Close asChild>
-                <button type="button" className={styles.primaryButton} onClick={wizard.reset}>
+                <Button type="button" variant="primary" onClick={wizard.reset}>
                   Cerrar y volver al listado
-                </button>
+                </Button>
               </Dialog.Close>
             </div>
           )}

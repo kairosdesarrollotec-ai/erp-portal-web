@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAdminUsers } from './useAdminUsers';
 import { AppHeader } from '../shared/AppHeader';
-import { Button, LoadingState } from '../../design-system';
+import { Button, LoadingState, StatusBadge } from '../../design-system';
 import styles from './AdminUsersScreen.module.css';
 
 /**
@@ -99,9 +99,9 @@ export function AdminUsersScreen() {
         pageTitle="Usuarios y asignaciones"
         actions={
           context && !showAssignForm ? (
-            <button type="button" className={styles.primaryButton} onClick={handleOpenAssignForm}>
+            <Button type="button" variant="primary" onClick={handleOpenAssignForm}>
               Agregar usuario
-            </button>
+            </Button>
           ) : undefined
         }
       />
@@ -216,9 +216,13 @@ export function AdminUsersScreen() {
               >
                 Agregar usuario
               </Button>
-              <button type="button" className={styles.linkButton} onClick={() => setShowAssignForm(false)}>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setShowAssignForm(false)}
+              >
                 Cancelar
-              </button>
+              </Button>
             </div>
           </section>
         )}
@@ -249,37 +253,50 @@ export function AdminUsersScreen() {
             <tbody>
               {users.map((user) => (
                 <tr key={user.id} className={styles.row}>
-                  <td>{user.email ?? user.firebaseUid}</td>
-                  <td>
+                  <td data-label="Correo">{user.email ?? user.firebaseUid}</td>
+                  <td data-label="Empresa/Sede">
                     {user.companyName} — {user.branchName}
                   </td>
-                  <td>{user.role.name}</td>
-                  <td>
-                    <span className={`${styles.badge} ${user.active ? styles.badgeActive : styles.badgeInactive}`}>
-                      {user.active ? 'Activo' : 'Inactivo'}
-                    </span>
+                  <td data-label="Rol">{user.role.name}</td>
+                  <td data-label="Estado">
+                    <StatusBadge
+                      status={user.active ? 'success' : 'neutral'}
+                      label={user.active ? 'Activo' : 'Inactivo'}
+                    />
                   </td>
-                  <td>{user.mfaEnrolled ? '✓' : '—'}</td>
-                  <td>
+                  <td data-label="MFA">{user.mfaEnrolled ? '✓' : '—'}</td>
+                  <td data-label="Acciones">
                     {user.active &&
                       (confirmingId === user.id ? (
                         <span className={styles.confirmGroup}>
-                          <button
+                          <Button
                             type="button"
-                            className={styles.dangerButton}
+                            variant="destructive"
+                            size="sm"
+                            loading={deactivatingId === user.id}
                             disabled={deactivatingId === user.id}
                             onClick={() => void handleDeactivate(user.id)}
                           >
                             {deactivatingId === user.id ? 'Dando de baja…' : 'Confirmar baja'}
-                          </button>
-                          <button type="button" className={styles.linkButton} onClick={() => setConfirmingId(null)}>
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setConfirmingId(null)}
+                          >
                             Volver
-                          </button>
+                          </Button>
                         </span>
                       ) : (
-                        <button type="button" className={styles.dangerLink} onClick={() => setConfirmingId(user.id)}>
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => setConfirmingId(user.id)}
+                        >
                           Dar de baja
-                        </button>
+                        </Button>
                       ))}
                   </td>
                 </tr>

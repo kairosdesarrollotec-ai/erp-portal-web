@@ -7,7 +7,7 @@ import { Slot } from '@radix-ui/react-slot';
 import { Loader } from 'lucide-react';
 import styles from './Button.module.css';
 
-export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'destructive';
+export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'destructive' | 'outline' | 'ghost';
 export type ButtonSize = 'sm' | 'md';
 
 export interface ButtonProps

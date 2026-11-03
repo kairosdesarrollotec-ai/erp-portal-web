@@ -7,7 +7,16 @@
  */
 import styles from './StatusBadge.module.css';
 
-export type BadgeStatus = 'available' | 'rented' | 'maintenance' | 'grounded';
+export type BadgeStatus =
+  | 'available'
+  | 'rented'
+  | 'maintenance'
+  | 'grounded'
+  | 'success'
+  | 'info'
+  | 'warning'
+  | 'error'
+  | 'neutral';
 
 export interface StatusBadgeProps {
   status: BadgeStatus;

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useReservationDepositPolicy } from './useReservationDepositPolicy';
 import { AppHeader } from '../shared/AppHeader';
+import { Button, LoadingState } from '../../design-system';
 import styles from './ReservationDepositPolicyScreen.module.css';
 import { formatLimaDateTime } from '../shared/lima-time';
 
@@ -36,7 +37,7 @@ export function ReservationDepositPolicyScreen() {
       <AppHeader pageTitle="Catálogos y parámetros" />
 
       <div className={styles.content}>
-        {state === 'LOADING' && <p className={styles.statusText}>Cargando parámetros…</p>}
+        {state === 'LOADING' && <LoadingState message="Cargando parámetros…" />}
 
         {state === 'RECOVERABLE_ERROR' && (
           <p className={styles.statusText}>No pudimos cargar los parámetros. Intenta de nuevo en unos segundos.</p>
@@ -56,9 +57,11 @@ export function ReservationDepositPolicyScreen() {
                     : ' — valor por defecto (nunca se cambió desde Administración)'}
                   .
                 </p>
-                <button type="button" className={styles.primaryButton} onClick={startEdit}>
-                  Cambiar
-                </button>
+                <div>
+                  <Button type="button" variant="primary" onClick={startEdit}>
+                    Cambiar
+                  </Button>
+                </div>
               </div>
             )}
 
@@ -87,17 +90,17 @@ export function ReservationDepositPolicyScreen() {
                   </select>
                 </label>
                 <div className={styles.formActions}>
-                  <button
+                  <Button
                     type="button"
-                    className={styles.primaryButton}
+                    variant="primary"
                     disabled={!amount}
                     onClick={() => setMode('CONFIRM')}
                   >
                     Continuar
-                  </button>
-                  <button type="button" className={styles.linkButton} onClick={() => setMode('VIEW')}>
+                  </Button>
+                  <Button type="button" variant="ghost" onClick={() => setMode('VIEW')}>
                     Cancelar
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -111,12 +114,18 @@ export function ReservationDepositPolicyScreen() {
                   versión anterior (v{policy.current.version}) queda en el historial de auditoría, no se pierde.
                 </p>
                 <div className={styles.formActions}>
-                  <button type="button" className={styles.primaryButton} disabled={saving} onClick={() => void handleConfirm()}>
-                    {saving ? 'Guardando…' : 'Confirmar cambio'}
-                  </button>
-                  <button type="button" className={styles.linkButton} onClick={() => setMode('EDIT')}>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    loading={saving}
+                    disabled={saving}
+                    onClick={() => void handleConfirm()}
+                  >
+                    Confirmar cambio
+                  </Button>
+                  <Button type="button" variant="ghost" onClick={() => setMode('EDIT')}>
                     Volver
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -133,9 +142,9 @@ export function ReservationDepositPolicyScreen() {
               <tbody>
                 {policy.history.map((item) => (
                   <tr key={item.version}>
-                    <td>{item.version}</td>
-                    <td>{formatAmount(item.amount, item.currency)}</td>
-                    <td>{item.effectiveFrom ? formatLimaDateTime(item.effectiveFrom) : '—'}</td>
+                    <td data-label="Versión">{item.version}</td>
+                    <td data-label="Monto">{formatAmount(item.amount, item.currency)}</td>
+                    <td data-label="Vigente desde">{item.effectiveFrom ? formatLimaDateTime(item.effectiveFrom) : '—'}</td>
                   </tr>
                 ))}
               </tbody>

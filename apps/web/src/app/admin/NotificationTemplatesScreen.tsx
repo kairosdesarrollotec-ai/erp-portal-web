@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { NotificationChannel } from './notification-templates-client';
 import { useNotificationTemplates } from './useNotificationTemplates';
 import { AppHeader } from '../shared/AppHeader';
+import { Button, LoadingState } from '../../design-system';
 import styles from './NotificationTemplatesScreen.module.css';
 
 const CHANNEL_LABELS: Record<NotificationChannel, string> = {
@@ -87,7 +88,7 @@ export function NotificationTemplatesScreen() {
           (el envío efectivo depende de una pieza de infraestructura que aún no está construida).
         </p>
 
-        {state === 'LOADING' && <p className={styles.statusText}>Cargando plantillas…</p>}
+        {state === 'LOADING' && <LoadingState message="Cargando plantillas…" />}
 
         {state === 'RECOVERABLE_ERROR' && (
           <p className={styles.statusText}>No pudimos cargar las plantillas de notificación. Intenta de nuevo en unos segundos.</p>
@@ -141,14 +142,16 @@ export function NotificationTemplatesScreen() {
                   <span className={styles.variablesLabel}>Variables permitidas</span>
                   <div className={styles.variableButtons}>
                     {data.allowedVariables.map((variable) => (
-                      <button
+                      <Button
                         key={variable}
                         type="button"
+                        variant="secondary"
+                        size="sm"
                         className={styles.variableButton}
                         onClick={() => insertVariable(variable)}
                       >
                         {`{${variable}}`}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -156,14 +159,15 @@ export function NotificationTemplatesScreen() {
                 {saveError && <p className={styles.errorText}>{saveError}</p>}
 
                 <div className={styles.actions}>
-                  <button
+                  <Button
                     type="button"
-                    className={styles.primaryButton}
+                    variant="primary"
                     onClick={handleSave}
+                    loading={saving}
                     disabled={!dirty || saving || draftChannels.length === 0}
                   >
-                    {saving ? 'Guardando…' : 'Guardar plantilla'}
-                  </button>
+                    Guardar plantilla
+                  </Button>
                 </div>
               </section>
             )}

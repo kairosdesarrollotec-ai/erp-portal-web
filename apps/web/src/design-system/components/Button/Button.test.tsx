@@ -23,7 +23,7 @@ describe('Design System: Button', () => {
     expect(spinner).toHaveClass(styles.spinner);
   });
 
-  it('soporta variantes acento, secundaria y destructiva', () => {
+  it('soporta variantes acento, secundaria, destructiva, outline y ghost', () => {
     const { rerender } = render(<Button variant="accent">Acento</Button>);
     expect(screen.getByRole('button')).toHaveClass(styles.accent);
 
@@ -32,6 +32,12 @@ describe('Design System: Button', () => {
 
     rerender(<Button variant="destructive">Destructivo</Button>);
     expect(screen.getByRole('button')).toHaveClass(styles.destructive);
+
+    rerender(<Button variant="outline">Outline</Button>);
+    expect(screen.getByRole('button')).toHaveClass(styles.outline);
+
+    rerender(<Button variant="ghost">Ghost</Button>);
+    expect(screen.getByRole('button')).toHaveClass(styles.ghost);
   });
 
   it('soporta tamaño sm para layouts compactos', () => {
