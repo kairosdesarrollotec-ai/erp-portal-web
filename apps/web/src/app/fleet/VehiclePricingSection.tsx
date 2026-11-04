@@ -1,0 +1,157 @@
+import { type UseFormRegister, type FieldErrors } from 'react-hook-form';
+import type { FleetVehicle } from './fleet-client';
+import type { VehicleFormValues } from './NewVehicleModal';
+import styles from './NewVehicleModal.module.css';
+
+interface VehiclePricingSectionProps {
+  register: UseFormRegister<VehicleFormValues>;
+  errors: FieldErrors<VehicleFormValues>;
+  isSubmitting: boolean;
+  isEditMode: boolean;
+  vehicle?: FleetVehicle | null;
+}
+
+export function VehiclePricingSection({
+  register,
+  errors,
+  isSubmitting,
+  isEditMode,
+  vehicle,
+}: VehiclePricingSectionProps) {
+  return (
+    <>
+      <div className={styles.gridThree}>
+        <label className={styles.field}>
+          Garantía (S/) (opcional)
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            className={styles.input}
+            {...register('depositMinimum')}
+            placeholder="500.00"
+            disabled={isSubmitting}
+            aria-invalid={!!errors.depositMinimum}
+          />
+          <span className={styles.fieldHint}>Si no lo sabe, se le avisará al reservar o alquilar este vehículo.</span>
+        </label>
+
+        <label className={styles.field}>
+          Capacidad de pasajeros *
+          <input
+            type="number"
+            step="1"
+            min="1"
+            max="60"
+            className={styles.input}
+            {...register('passengerCapacity')}
+            placeholder="5"
+            disabled={isSubmitting}
+            required
+            aria-invalid={!!errors.passengerCapacity}
+          />
+          {isEditMode && vehicle?.passengerCapacity == null && (
+            <span className={styles.fieldHint} role="note">
+              Falta registrar la capacidad de este vehículo. Indique cuántos pasajeros admite.
+            </span>
+          )}
+        </label>
+
+        <label className={styles.field}>
+          Precio del combustible (S/ por unidad) (opcional)
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            className={styles.input}
+            {...register('fuelPrice')}
+            placeholder="4.50"
+            disabled={isSubmitting}
+            aria-invalid={!!errors.fuelPrice}
+          />
+          <span className={styles.fieldHint}>Si no lo sabe, se le avisará al reservar o alquilar este vehículo.</span>
+        </label>
+      </div>
+
+      <div className={styles.gridThree}>
+        <label className={styles.field}>
+          Tarifa Plan Normal (S/) (opcional)
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            className={styles.input}
+            {...register('rateNormal')}
+            placeholder="250.00"
+            disabled={isSubmitting}
+            aria-invalid={!!errors.rateNormal}
+          />
+        </label>
+
+        <label className={styles.field}>
+          Tarifa Plan Plus (S/) (opcional)
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            className={styles.input}
+            {...register('ratePlus')}
+            placeholder="280.00"
+            disabled={isSubmitting}
+            aria-invalid={!!errors.ratePlus}
+          />
+        </label>
+
+        <label className={styles.field}>
+          Tarifa Plan Libre (S/) (opcional)
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            className={styles.input}
+            {...register('rateLibre')}
+            placeholder="320.00"
+            disabled={isSubmitting}
+            aria-invalid={!!errors.rateLibre}
+          />
+        </label>
+      </div>
+
+      <div className={styles.gridTwo}>
+        <label className={styles.field}>
+          Multa combustible por línea (S/)
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            className={styles.input}
+            {...register('fuelPenaltyPerLine')}
+            placeholder="35.00"
+            disabled={isSubmitting}
+            aria-invalid={!!errors.fuelPenaltyPerLine}
+          />
+          <span className={styles.fieldHint}>
+            Precio por cada línea de combustible faltante (línea del RNC, 0 a 16): la multa de devolución es líneas faltantes entre entrega y devolución x este precio.
+          </span>
+          {errors.fuelPenaltyPerLine?.message && (
+            <span role="alert" className={styles.fieldHint}>
+              {String(errors.fuelPenaltyPerLine.message)}
+            </span>
+          )}
+        </label>
+
+        <label className={styles.field}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '1.25rem' }}>
+            <input
+              type="checkbox"
+              {...register('suitableForTrocha')}
+              disabled={isSubmitting}
+            />{' '}
+            Apto para trocha / afirmado
+          </span>
+          <span className={styles.fieldHint}>Permite cotizar este vehículo en rutas con trocha (DEC-CON-TROCHA-001).</span>
+        </label>
+      </div>
+    </>
+  );
+}

@@ -165,6 +165,8 @@
   --shadow-glow-cyan: 0 0 24px rgba(136, 247, 255, 0.3);
   --shadow-glow-purple: 0 0 24px rgba(99, 30, 198, 0.35);
   --shadow-glow-primary: 0 4px 14px rgba(91, 33, 182, 0.35);
+  --shadow-ring-primary: 0 0 0 1px #631EC6;
+  --shadow-ring-primary-subtle: 0 0 0 3px rgba(99, 30, 198, 0.16);
 
   /* ------------------------------------------------------------------ */
   /* Variables heredadas (mantenidas por compatibilidad hacia atrás)      */

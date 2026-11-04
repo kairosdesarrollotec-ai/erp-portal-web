@@ -7,7 +7,7 @@ import { AppHeader } from '../shared/AppHeader';
 import { useIncidentPermissions } from '../incidents/incident-permissions';
 import { usePermissions } from '../shared/usePermissions';
 import { SeriousBreachModal } from './SeriousBreachModal';
-import { LoadingState } from '../../design-system';
+import { LoadingState, Button } from '../../design-system';
 import styles from './RentalsListScreen.module.css';
 
 /**
@@ -106,9 +106,8 @@ export function RentalsListScreen() {
                       <td data-label="Empresa">{context?.companyName ?? '—'}</td>
                       <td>
                         {rental.status === 'ACTIVE' && (
-                          <button
-                            type="button"
-                            className={styles.continueButton}
+                          <Button
+                            variant="primary"
                             aria-label={`Iniciar devolución de ${rental.vehiclePlate}`}
                             onClick={(event) => {
                               event.stopPropagation();
@@ -116,12 +115,11 @@ export function RentalsListScreen() {
                             }}
                           >
                             Iniciar devolución
-                          </button>
+                          </Button>
                         )}
                         {rental.status === 'RETURN_IN_PROGRESS' && (
-                          <button
-                            type="button"
-                            className={styles.continueButton}
+                          <Button
+                            variant="primary"
                             aria-label={`Continuar devolución de ${rental.vehiclePlate}`}
                             onClick={(event) => {
                               event.stopPropagation();
@@ -129,7 +127,7 @@ export function RentalsListScreen() {
                             }}
                           >
                             Continuar devolución
-                          </button>
+                          </Button>
                         )}
                         {(rental.status === 'ACTIVE' || rental.status === 'EXTENSION_PENDING' || rental.status === 'RETURN_IN_PROGRESS') &&
                           canIncident('VIEW') && (
@@ -146,9 +144,8 @@ export function RentalsListScreen() {
                           )}
                         {rental.status === 'EXTENSION_PENDING' && canReportBreach && (
                           // UC-ALQ-006b / BR-ALQ-013 — solo Gerencia (RENTAL.REPORT_EXTENSION_BREACH).
-                          <button
-                            type="button"
-                            className={styles.destructiveButton}
+                          <Button
+                            variant="danger"
                             aria-label={`Registrar falta grave de ampliación de ${rental.vehiclePlate}`}
                             onClick={(event) => {
                               event.stopPropagation();
@@ -156,22 +153,21 @@ export function RentalsListScreen() {
                             }}
                           >
                             Registrar falta grave
-                          </button>
+                          </Button>
                         )}
                         {rental.status !== 'CLOSED' &&
                           rental.status !== 'CANCELLED' &&
                           rental.status !== 'ACTIVE' &&
                           rental.status !== 'RETURN_IN_PROGRESS' && (
-                            <button
-                              type="button"
-                              className={styles.continueButton}
+                            <Button
+                              variant="primary"
                               onClick={(event) => {
                                 event.stopPropagation();
                                 openRental(rental);
                               }}
                             >
                               Continuar
-                            </button>
+                            </Button>
                           )}
                       </td>
                     </tr>

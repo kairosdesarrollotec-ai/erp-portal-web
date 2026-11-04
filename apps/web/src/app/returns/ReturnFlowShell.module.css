@@ -48,8 +48,8 @@
 
 .step_active .stepNumber {
   background: var(--color-primary);
-  color: #fff;
-  box-shadow: 0 0 0 3px var(--color-primary-subtle);
+  color: var(--color-ink-inverse, #ffffff);
+  box-shadow: var(--shadow-ring-primary-subtle);
 }
 
 .step_active .stepLabel {
@@ -59,7 +59,7 @@
 
 .step_done .stepNumber {
   background: var(--color-success);
-  color: #fff;
+  color: var(--color-ink-inverse, #ffffff);
 }
 
 .content {
@@ -96,7 +96,7 @@
   border-radius: 8px;
   border: none;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-ink-inverse, #ffffff);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;

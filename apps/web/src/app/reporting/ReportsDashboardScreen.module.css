@@ -54,7 +54,7 @@
 /* ---- Tabs ---- */
 .tabBar {
   display: flex;
-  background: var(--color-surface-raised, #F4F3F0);
+  background: var(--color-surface-raised);
   border-radius: 10px;
   padding: 3px;
   gap: 2px;
@@ -81,7 +81,7 @@
   background: var(--color-surface);
   color: var(--color-ink);
   font-weight: 700;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-sm);
 }
 
 /* ---- Export button ---- */
@@ -237,13 +237,13 @@
   flex-shrink: 0;
 }
 
-.kpiIconBlue   { background: #E3EFF7; color: #2166B0; }
-.kpiIconOrange { background: #FFF3E0; color: #E65100; }
-.kpiIconGreen  { background: #E8F5E9; color: #1B5E20; }
-.kpiIconPurple { background: #F3E5F5; color: #6A1B9A; }
-.kpiIconRed    { background: #FCE4EC; color: #880E4F; }
-.kpiIconAmber  { background: #FFF8E1; color: #F57F17; }
-.kpiIconTeal   { background: #E0F2F1; color: #00695C; }
+.kpiIconBlue   { background: var(--color-primary-subtle); color: var(--color-primary); }
+.kpiIconOrange { background: var(--color-warning-subtle); color: var(--color-warning); }
+.kpiIconGreen  { background: var(--color-success-subtle); color: var(--color-success); }
+.kpiIconPurple { background: var(--color-primary-subtle); color: var(--color-primary-hover); }
+.kpiIconRed    { background: var(--color-danger-subtle); color: var(--color-danger); }
+.kpiIconAmber  { background: var(--color-warning-subtle); color: var(--color-warning); }
+.kpiIconTeal   { background: var(--color-surface-raised); color: var(--color-accent); }
 
 .kpiLabel {
   font-size: 11px;
@@ -260,9 +260,9 @@
   font-family: var(--font-display, inherit);
 }
 
-.kpiValueOrange { color: #E65100; }
-.kpiValueGreen  { color: #1B5E20; }
-.kpiValueRed    { color: #880E4F; }
+.kpiValueOrange { color: var(--color-warning); }
+.kpiValueGreen  { color: var(--color-success); }
+.kpiValueRed    { color: var(--color-danger); }
 
 .kpiSub {
   font-size: 11px;
@@ -337,7 +337,7 @@
   display: flex;
   justify-content: space-between;
   font-size: 10px;
-  color: var(--color-ink-subtle, #A39C90);
+  color: var(--color-ink-subtle);
   padding: 0 2px;
 }
 
@@ -353,115 +353,6 @@
   color: var(--color-accent);
 }
 
-/* ---- Fleet occupancy ---- */
-.occupancyBar {
-  display: flex;
-  height: 2rem;
-  border-radius: 8px;
-  overflow: hidden;
-  margin-bottom: 0.75rem;
-}
-
-.occupancySegment {
-  transition: width 0.3s ease;
-}
-
-.occupancyLegend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  font-size: 11px;
-  color: var(--color-ink-muted);
-}
-
-.legendDot {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.legendSwatch {
-  width: 0.75rem;
-  height: 0.75rem;
-  border-radius: 3px;
-  flex-shrink: 0;
-}
-
-.occupancyRate {
-  margin-top: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--color-surface-border);
-}
-
-.occupancyRateLabel {
-  font-size: 11px;
-  color: var(--color-ink-muted);
-  margin: 0;
-}
-
-.occupancyRateValue {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--color-ink);
-  margin: 0.125rem 0 0;
-  font-family: var(--font-display, inherit);
-}
-
-/* ---- Activity feed ---- */
-.activityCard {
-  background: var(--color-surface);
-  border: 1px solid var(--color-surface-border);
-  border-radius: 12px;
-  padding: 1.25rem;
-  margin-bottom: 1.5rem;
-}
-
-.activityList {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.activityItem {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-}
-
-.activityAvatar {
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.activityAvatarGreen  { background: #E8F5E9; color: #1B5E20; }
-.activityAvatarOrange { background: #FFF3E0; color: #E65100; }
-.activityAvatarBlue   { background: #E3EFF7; color: #2166B0; }
-
-.activityText {
-  font-size: 13px;
-  color: var(--color-ink);
-  line-height: 1.4;
-  margin: 0;
-}
-
-.activityCode {
-  font-weight: 700;
-}
-
-.activityTime {
-  font-size: 11px;
-  color: var(--color-ink-subtle, #A39C90);
-  margin: 0.125rem 0 0;
-}
-
 /* ---- Financial KPIs ---- */
 .financialGrid {
   display: grid;
@@ -471,12 +362,6 @@
 }
 
 @media (min-width: 640px) {
-  .financialGrid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-@media (min-width: 1024px) {
   .financialGrid {
     grid-template-columns: repeat(3, 1fr);
   }

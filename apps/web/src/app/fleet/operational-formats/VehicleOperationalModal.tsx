@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { X } from "lucide-react";
+import { Button } from "../../../design-system";
 import { getFirebaseAuth } from "../../providers/firebase";
 import { recordVehicleOperationalFormat } from "../fleet-client";
 import { FITVM_CATEGORIES } from "./operational-format-types";
+import { MantenimientoFormatFields } from "./MantenimientoFormatFields";
 import styles from "./OperationalFormats.module.css";
 interface VehicleOperationalModalProps {
   isOpen: boolean;
@@ -39,7 +41,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
   const [mantenimientoCelularTaller, setMantenimientoCelularTaller] = useState("");
   const [mantenimientoTipo, setMantenimientoTipo] = useState<"PREVENTIVO" | "CORRECTIVO" | "OTRO">("PREVENTIVO");
   const [mantenimientoEncargado, setMantenimientoEncargado] = useState("");
-  const [mantenimientoMotivo, setMantenimientoMotivo] = useState("");
+  const [mantenimientoMotivo] = useState("");
   const [mantenimientoManoObra, setMantenimientoManoObra] = useState<string>("0");
   const [mantenimientoRepuestos, setMantenimientoRepuestos] = useState<string>("0");
   const [mantenimientoInsumos, setMantenimientoInsumos] = useState<string>("0");
@@ -299,63 +301,30 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
               </div>
             )}
             {selectedFormat === "FORMATO_09_MANTENIMIENTO" && (
-              <div>
-                <h3 className={styles.fieldCategoryTitle}>Campos del Formato 09 — Reporte de Mantenimiento</h3>
-                <div className={styles.formGrid}>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Código de Orden / Identificador</label>
-                    <input type="text" className={styles.input} placeholder="VR-GO-FRM-001" value={mantenimientoCodigo} onChange={(e) => setMantenimientoCodigo(e.target.value)} />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Tipo de Mantenimiento</label>
-                    <select className={styles.select} value={mantenimientoTipo} onChange={(e) => setMantenimientoTipo(e.target.value as typeof mantenimientoTipo)}>
-                      <option value="PREVENTIVO">P: Preventivo</option>
-                      <option value="CORRECTIVO">C: Correctivo</option>
-                      <option value="OTRO">O: Otro</option>
-                    </select>
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Nombre del Taller</label>
-                    <input type="text" className={styles.input} placeholder="Taller Autorizado..." value={mantenimientoTaller} onChange={(e) => setMantenimientoTaller(e.target.value)} />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Celular del Taller</label>
-                    <input type="text" className={styles.input} placeholder="999888777" value={mantenimientoCelularTaller} onChange={(e) => setMantenimientoCelularTaller(e.target.value)} />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Encargado del Mantenimiento</label>
-                    <input type="text" className={styles.input} placeholder="Mecánico o responsable" value={mantenimientoEncargado} onChange={(e) => setMantenimientoEncargado(e.target.value)} />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Fecha de Ingreso</label>
-                    <input type="date" className={styles.input} value={mantenimientoFechaIngreso} onChange={(e) => setMantenimientoFechaIngreso(e.target.value)} />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Fecha de Salida</label>
-                    <input type="date" className={styles.input} value={mantenimientoFechaSalida} onChange={(e) => setMantenimientoFechaSalida(e.target.value)} />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Mano de Obra (S/.)</label>
-                    <input type="number" step="0.5" className={styles.input} value={mantenimientoManoObra} onChange={(e) => setMantenimientoManoObra(e.target.value)} />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Repuestos (S/.)</label>
-                    <input type="number" step="0.5" className={styles.input} value={mantenimientoRepuestos} onChange={(e) => setMantenimientoRepuestos(e.target.value)} />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Insumos (S/.)</label>
-                    <input type="number" step="0.5" className={styles.input} value={mantenimientoInsumos} onChange={(e) => setMantenimientoInsumos(e.target.value)} />
-                  </div>
-                  <div className={styles.formGroupFull}>
-                    <label className={styles.label}>Motivo de Ingreso al Taller</label>
-                    <textarea className={styles.textarea} placeholder="Descripción de la causa de mantenimiento..." value={mantenimientoMotivo} onChange={(e) => setMantenimientoMotivo(e.target.value)} />
-                  </div>
-                  <div className={styles.formGroupFull}>
-                    <label className={styles.label}>Detalle de Repuestos, Insumos o Materiales Utilizados</label>
-                    <textarea className={styles.textarea} placeholder="Listado de repuestos y códigos cambiados..." value={mantenimientoDetalle} onChange={(e) => setMantenimientoDetalle(e.target.value)} />
-                  </div>
-                </div>
-              </div>
+              <MantenimientoFormatFields
+                codigo={mantenimientoCodigo}
+                setCodigo={setMantenimientoCodigo}
+                tipo={mantenimientoTipo}
+                setTipo={setMantenimientoTipo}
+                taller={mantenimientoTaller}
+                setTaller={setMantenimientoTaller}
+                celularTaller={mantenimientoCelularTaller}
+                setCelularTaller={setMantenimientoCelularTaller}
+                encargado={mantenimientoEncargado}
+                setEncargado={setMantenimientoEncargado}
+                fechaIngreso={mantenimientoFechaIngreso}
+                setFechaIngreso={setMantenimientoFechaIngreso}
+                fechaSalida={mantenimientoFechaSalida}
+                setFechaSalida={setMantenimientoFechaSalida}
+                manoObra={mantenimientoManoObra}
+                setManoObra={setMantenimientoManoObra}
+                repuestos={mantenimientoRepuestos}
+                setRepuestos={setMantenimientoRepuestos}
+                insumos={mantenimientoInsumos}
+                setInsumos={setMantenimientoInsumos}
+                detalleTrabajos={mantenimientoDetalle}
+                setDetalleTrabajos={setMantenimientoDetalle}
+              />
             )}
             {selectedFormat === "FORMATO_01_FIVI" && (
               <div>
@@ -486,12 +455,12 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
             </div>
           </div>
           <div className={styles.modalFooter}>
-            <button type="button" className={styles.secondaryButton} onClick={onClose} disabled={isSubmitting}>
+            <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
               Cancelar
-            </button>
-            <button type="submit" className={styles.primaryButton} disabled={isSubmitting}>
+            </Button>
+            <Button variant="primary" disabled={isSubmitting}>
               {isSubmitting ? "Guardando..." : "Guardar Formato"}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

@@ -145,16 +145,15 @@ export function ReturnsListScreen() {
                       </td>
                       <td data-label="Fecha programada">{formatLimaDateTime(item.scheduledAt)}</td>
                       <td>
-                        <button
-                          type="button"
-                          className={styles.continueButton}
+                        <Button
+                          variant="primary"
                           onClick={(event) => {
                             event.stopPropagation();
                             openReturn(item);
                           }}
                         >
                           {item.status === 'CERRADA' || item.status === 'CANCELADA' ? 'Ver expediente' : 'Continuar'}
-                        </button>
+                        </Button>
                       </td>
                     </tr>
                   ))}

@@ -52,7 +52,7 @@
 .chipActive {
   border-color: var(--color-accent);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-ink-inverse, #ffffff);
 }
 
 .checkboxRow {
@@ -90,56 +90,6 @@
   gap: 1rem;
   flex-wrap: wrap;
   margin-bottom: 1.5rem;
-}
-
-.statusCard {
-  flex: 1;
-  min-width: 220px;
-  border: 1px solid var(--color-surface-border);
-  border-radius: 10px;
-  padding: 1rem;
-}
-
-.statusCardTitle {
-  font-size: 13px;
-  font-weight: 700;
-  margin: 0 0 0.375rem;
-  color: var(--color-ink);
-}
-
-.statusBadge {
-  display: inline-block;
-  padding: 0.25rem 0.625rem;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.statusBadge_verified {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-
-.statusBadge_pending {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-}
-
-.statusBadge_down {
-  background: var(--color-error-bg);
-  color: var(--color-error);
-}
-
-.retryButton {
-  margin-top: 0.75rem;
-  padding: 0.375rem 0.75rem;
-  border-radius: 6px;
-  border: 1px solid var(--color-surface-border);
-  background: transparent;
-  color: var(--color-ink);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .blockedNotice {
@@ -185,29 +135,6 @@
   color: var(--color-accent);
   text-decoration: none;
   font-weight: 600;
-}
-
-.counterRow {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.counterButton {
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  border: 1px solid var(--color-surface-border);
-  background: var(--color-surface);
-  font-size: 16px;
-  cursor: pointer;
-}
-
-.counterValue {
-  min-width: 2ch;
-  text-align: center;
-  font-weight: 700;
 }
 
 .modalOverlay {
@@ -258,7 +185,7 @@
   border-radius: 8px;
   border: none;
   background: var(--color-error);
-  color: #fff;
+  color: var(--color-ink-inverse, #ffffff);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -355,7 +282,7 @@
   border-radius: 8px;
   border: none;
   background: var(--color-primary);
-  color: #fff;
+  color: var(--color-ink-inverse, #ffffff);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -373,7 +300,7 @@
   border-radius: 8px;
   border: none;
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-ink-inverse, #ffffff);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -444,76 +371,6 @@
   color: var(--color-warning);
 }
 
-.compareGrid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  margin-bottom: 1rem;
-}
-
-.compareCard {
-  border: 1px solid var(--color-surface-border);
-  border-radius: 10px;
-  padding: 0.75rem;
-  background: var(--color-surface-low);
-}
-
-.compareCaption {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--color-ink);
-  margin: 0 0 0.5rem;
-}
-
-.compareImage {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: 8px;
-  background: var(--color-surface-container);
-  display: block;
-}
-
-.compareEmpty {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: 8px;
-  background: var(--color-surface-container);
-  color: var(--color-ink-muted);
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 0.5rem;
-}
-
-.thumbGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-  gap: 0.375rem;
-  margin: 0 0 1rem;
-  padding: 0;
-  list-style: none;
-}
-
-.thumbCell {
-  font-size: 11px;
-  text-align: center;
-  padding: 0.5rem 0.25rem;
-  border-radius: 6px;
-  border: 1px solid var(--color-success);
-  background: var(--color-success-bg);
-  color: var(--color-success);
-  font-weight: 600;
-}
-
-.thumbCell_pending {
-  border-color: var(--color-surface-border);
-  background: var(--color-surface-low);
-  color: var(--color-ink-muted);
-}
-
 .meter {
   height: 6px;
   border-radius: 999px;
@@ -579,39 +436,6 @@
   margin-bottom: 1.25rem;
 }
 
-@media (max-width: 640px) {
-  .compareGrid {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ---- Semaforo del cliente (texto + simbolo + color: el color nunca es el unico indicador) ---- */
-
-.riskBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.25rem 0.625rem;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.riskBadge_NORMAL {
-  background: var(--color-success-bg);
-  color: var(--color-success);
-}
-
-.riskBadge_AMBAR {
-  background: var(--color-warning-bg);
-  color: var(--color-warning);
-}
-
-.riskBadge_ROJO {
-  background: var(--color-error-bg);
-  color: var(--color-error);
-}
-
 /* ---- Plantilla de documento de responsabilidad (PROP-015b / BR-DEV-009) ---- */
 
 .templateContent {
@@ -639,24 +463,6 @@
   max-height: 16rem;
   overflow-y: auto;
   margin: 0;
-}
-
-/* ---- Firma (documento de responsabilidad) ---- */
-
-.signatureCanvas {
-  display: block;
-  width: 100%;
-  max-width: 28rem;
-  height: 9rem;
-  background: var(--color-surface-low);
-  border: 1px dashed var(--color-surface-border);
-  border-radius: 10px;
-  touch-action: none;
-  cursor: crosshair;
-}
-
-.signatureCanvas_signed {
-  border-style: solid;
 }
 
 .radioColumn {

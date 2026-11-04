@@ -1,7 +1,7 @@
 import type { RentalEvidenceResponse } from '../rentals/rentals-client';
 import type { ReturnEvidenceResponse } from './returns-client';
 import { zoneLabel } from './return-evidence';
-import styles from './ReturnForms.module.css';
+import styles from './ZoneComparator.module.css';
 import { formatLimaDayMonth } from '../shared/lima-time';
 
 interface Props {

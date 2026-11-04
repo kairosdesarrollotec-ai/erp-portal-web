@@ -2,9 +2,12 @@ import { useState, useRef, useEffect, type ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Camera } from 'lucide-react';
+import { Button } from '../../design-system';
 import type { VehicleFormData } from './useFleetList';
 import type { FleetVehicle, VehicleStatus } from './fleet-client';
+import { VehicleBasicInfoSection } from './VehicleBasicInfoSection';
+import { VehiclePhotoSection } from './VehiclePhotoSection';
+import { VehiclePricingSection } from './VehiclePricingSection';
 import styles from './NewVehicleModal.module.css';
 
 const MAX_PHOTO_BYTES = 12 * 1024 * 1024; // 12 MB — SDD-00 §16.5
@@ -29,15 +32,6 @@ interface NewVehicleModalProps {
    */
   canManageThirdPath?: boolean;
 }
-
-const CATEGORIES = [
-  { value: 'SEDAN', label: 'Sedán' },
-  { value: 'SUV', label: 'SUV' },
-  { value: 'PICKUP', label: 'Pick-up' },
-  { value: 'HATCHBACK', label: 'Hatchback' },
-  { value: 'VAN', label: 'Van' },
-  { value: 'COMPACTO', label: 'Compacto' },
-];
 
 const STATUSES: { value: VehicleStatus; label: string }[] = [
   { value: 'AVAILABLE', label: 'Disponible' },
@@ -92,7 +86,7 @@ const vehicleSchema = z.object({
     }),
 });
 
-type VehicleFormValues = z.infer<typeof vehicleSchema>;
+export type VehicleFormValues = z.infer<typeof vehicleSchema>;
 
 export function NewVehicleModal({
   isOpen,
@@ -346,232 +340,20 @@ export function NewVehicleModal({
         {activeError && <div className={styles.errorText}>{activeError}</div>}
 
         <form onSubmit={onFormSubmit} className={styles.form} noValidate>
-          <div className={styles.gridTwo}>
-            <label className={styles.field}>
-              Placa {isEditMode ? '' : '*'}
-              <input
-                type="text"
-                className={styles.input}
-                {...register('plate', {
-                  setValueAs: (v: string) => v.toUpperCase(),
-                })}
-                placeholder="ABC-123"
-                maxLength={10}
-                disabled={isSubmitting || isEditMode}
-                readOnly={isEditMode}
-                aria-invalid={!!errors.plate}
-              />
-            </label>
+          <VehicleBasicInfoSection
+            register={register}
+            errors={errors}
+            isSubmitting={isSubmitting}
+            isEditMode={isEditMode}
+          />
 
-            <label className={styles.field}>
-              Categoría
-              <select
-                className={styles.select}
-                {...register('category')}
-                disabled={isSubmitting}
-              >
-                {CATEGORIES.map((cat) => (
-                  <option key={cat.value} value={cat.value}>
-                    {cat.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className={styles.gridTwo}>
-            <label className={styles.field}>
-              Marca *
-              <input
-                type="text"
-                className={styles.input}
-                {...register('brand')}
-                placeholder="Toyota, Hyundai, Nissan..."
-                disabled={isSubmitting}
-                aria-invalid={!!errors.brand}
-              />
-            </label>
-
-            <label className={styles.field}>
-              Modelo *
-              <input
-                type="text"
-                className={styles.input}
-                {...register('model')}
-                placeholder="Hilux, Tucson, Frontier..."
-                disabled={isSubmitting}
-                aria-invalid={!!errors.model}
-              />
-            </label>
-          </div>
-
-          <div className={styles.gridThree}>
-            <label className={styles.field}>
-              Año
-              <input
-                type="number"
-                className={styles.input}
-                {...register('year')}
-                placeholder="2024"
-                min={1950}
-                max={2100}
-                disabled={isSubmitting}
-                aria-invalid={!!errors.year}
-              />
-            </label>
-
-            <label className={styles.field}>
-              Color
-              <input
-                type="text"
-                className={styles.input}
-                {...register('color')}
-                placeholder="Blanco, Gris, Rojo..."
-                disabled={isSubmitting}
-              />
-            </label>
-
-            <label className={styles.field}>
-              Tarifa diaria (S/)
-              <input
-                type="number"
-                step="0.01"
-                min="1"
-                className={styles.input}
-                {...register('dailyRate')}
-                placeholder="250.00"
-                disabled={isSubmitting}
-                aria-invalid={!!errors.dailyRate}
-              />
-            </label>
-          </div>
-
-          <div className={styles.gridThree}>
-            <label className={styles.field}>
-              Garantía (S/) (opcional)
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                className={styles.input}
-                {...register('depositMinimum')}
-                placeholder="500.00"
-                disabled={isSubmitting}
-                aria-invalid={!!errors.depositMinimum}
-              />
-              <span className={styles.fieldHint}>Si no lo sabe, se le avisará al reservar o alquilar este vehículo.</span>
-            </label>
-
-            <label className={styles.field}>
-              Capacidad de pasajeros *
-              <input
-                type="number"
-                step="1"
-                min="1"
-                max="60"
-                className={styles.input}
-                {...register('passengerCapacity')}
-                placeholder="5"
-                disabled={isSubmitting}
-                required
-                aria-invalid={!!errors.passengerCapacity}
-              />
-              {isEditMode && vehicle?.passengerCapacity == null && (
-                <span className={styles.fieldHint} role="note">
-                  Falta registrar la capacidad de este vehículo. Indique cuántos pasajeros admite.
-                </span>
-              )}
-            </label>
-
-            <label className={styles.field}>
-              Precio del combustible (S/ por unidad) (opcional)
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                className={styles.input}
-                {...register('fuelPrice')}
-                placeholder="4.50"
-                disabled={isSubmitting}
-                aria-invalid={!!errors.fuelPrice}
-              />
-              <span className={styles.fieldHint}>Si no lo sabe, se le avisará al reservar o alquilar este vehículo.</span>
-            </label>
-          </div>
-
-          <div className={styles.gridThree}>
-            <label className={styles.field}>
-              Tarifa Plan Normal (S/) (opcional)
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                className={styles.input}
-                {...register('rateNormal')}
-                placeholder="250.00"
-                disabled={isSubmitting}
-                aria-invalid={!!errors.rateNormal}
-              />
-            </label>
-
-            <label className={styles.field}>
-              Tarifa Plan Plus (S/) (opcional)
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                className={styles.input}
-                {...register('ratePlus')}
-                placeholder="280.00"
-                disabled={isSubmitting}
-                aria-invalid={!!errors.ratePlus}
-              />
-            </label>
-
-            <label className={styles.field}>
-              Tarifa Plan Libre (S/) (opcional)
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                className={styles.input}
-                {...register('rateLibre')}
-                placeholder="320.00"
-                disabled={isSubmitting}
-                aria-invalid={!!errors.rateLibre}
-              />
-            </label>
-          </div>
-
-          <div className={styles.gridTwo}>
-            <label className={styles.field}>
-              Multa combustible por línea (S/)
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                className={styles.input}
-                {...register('fuelPenaltyPerLine')}
-                placeholder="35.00"
-                disabled={isSubmitting}
-                aria-invalid={!!errors.fuelPenaltyPerLine}
-              />
-              <span className={styles.fieldHint}>Precio por cada línea de combustible faltante (línea del RNC, 0 a 16): la multa de devolución es líneas faltantes entre entrega y devolución x este precio.</span>
-              {errors.fuelPenaltyPerLine && <span role="alert" className={styles.fieldHint}>{errors.fuelPenaltyPerLine.message}</span>}
-            </label>
-
-            <label className={styles.field}>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '1.25rem' }}>
-                <input
-                  type="checkbox"
-                  {...register('suitableForTrocha')}
-                  disabled={isSubmitting}
-                />{' '}
-                Apto para trocha / afirmado
-              </span>
-              <span className={styles.fieldHint}>Permite cotizar este vehículo en rutas con trocha (DEC-CON-TROCHA-001).</span>
-            </label>
-          </div>
+          <VehiclePricingSection
+            register={register}
+            errors={errors}
+            isSubmitting={isSubmitting}
+            isEditMode={isEditMode}
+            vehicle={vehicle}
+          />
 
           {isEditMode && canManageThirdPath && (
             <label className={styles.field}>
@@ -608,62 +390,31 @@ export function NewVehicleModal({
             </label>
           )}
 
-          <div className={styles.photoSection}>
-            <span className={styles.photoLabel}>Foto del Vehículo (opcional)</span>
-            <div className={styles.photoContainer}>
-              {(photoPreviewUrl || existingPhotoUrl) ? (
-                <div className={styles.photoPreviewWrapper}>
-                  <img
-                    src={photoPreviewUrl || existingPhotoUrl}
-                    alt="Vista previa del vehículo"
-                    className={styles.photoPreview}
-                  />
-                </div>
-              ) : null}
-              <div className={styles.photoActions}>
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  accept="image/jpeg,image/webp"
-                  style={{ display: 'none' }}
-                  onChange={handleFileChange}
-                  disabled={isSubmitting}
-                  data-testid="vehicle-photo-file-input"
-                />
-                <button
-                  type="button"
-                  className={styles.attachPhotoButton}
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isSubmitting}
-                >
-                  <Camera size={16} />
-                  {(photoPreviewUrl || existingPhotoUrl) ? 'Cambiar foto' : 'Adjuntar foto'}
-                </button>
-                {(photoPreviewUrl || existingPhotoUrl) && (
-                  <button
-                    type="button"
-                    className={styles.removePhotoButton}
-                    onClick={clearPhoto}
-                    disabled={isSubmitting}
-                  >
-                    Quitar foto
-                  </button>
-                )}
-                <span className={styles.photoHint}>Formatos admitidos: JPEG o WebP (máx 12 MB)</span>
-              </div>
-            </div>
-          </div>
+          <VehiclePhotoSection
+            photoPreviewUrl={photoPreviewUrl}
+            existingPhotoUrl={existingPhotoUrl}
+            isSubmitting={isSubmitting}
+            fileInputRef={fileInputRef}
+            onFileChange={handleFileChange}
+            onClearPhoto={clearPhoto}
+          />
 
           <div className={styles.actions}>
-            <button
+            <Button
               type="button"
+              variant="secondary"
               className={styles.cancelButton}
               onClick={onClose}
               disabled={isSubmitting}
             >
               Cancelar
-            </button>
-            <button type="submit" className={styles.submitButton} disabled={isSubmitting}>
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              className={styles.submitButton}
+              disabled={isSubmitting}
+            >
               {isSubmitting
                 ? pendingPhotoFile
                   ? 'Subiendo foto...'
@@ -673,7 +424,7 @@ export function NewVehicleModal({
                 : isEditMode
                   ? 'Guardar Cambios'
                   : 'Registrar Vehículo'}
-            </button>
+            </Button>
           </div>
         </form>
       </div>

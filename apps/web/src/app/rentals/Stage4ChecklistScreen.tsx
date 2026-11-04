@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useRentalWizard } from "./useRentalWizard";
@@ -8,7 +8,6 @@ import { loadChecklistDraft, saveChecklistDraft, RentalChecklistDraft } from "./
 import { listRentalEvidence, recordEvidence, requestEvidenceUploadSession, uploadEvidenceToGcs, RentalCommandError, RentalEvidenceType, RentalEvidenceZone } from "./rentals-client";
 import { recordVehicleOperationalFormat, listVehicleOperationalRecords } from "../fleet/fleet-client";
 import { FIV_ITEMS, FCKE_ITEMS } from "../shared/vehicle-checklist-items";
-import { RequestEvidenceDeletionButton } from "../evidence/RequestEvidenceDeletionButton";
 import { useOpenEvidenceDeletions } from "../evidence/useOpenEvidenceDeletions";
 import { addEvidenceToQueue } from "../../offline/queue/evidence-upload-queue";
 import { useSyncManager } from "../../offline/synchronization/use-sync-manager";
@@ -18,11 +17,11 @@ import { useChecklistSyncStatus } from "../sync/useChecklistSyncStatus";
 import { canSyncAction } from "../sync/sync-permissions";
 import { usePermissions } from "../shared/usePermissions";
 import styles from "./RentalStageForms.module.css";
-import { formatLimaTime } from "../shared/lima-time";
 import { useOnlineStatus } from "../shared/useOnlineStatus";
 import { REQUIRED_EVIDENCE_PHOTOS, REQUIRED_EVIDENCE_VIDEOS, deriveEvidenceSyncState, type EvidenceSyncInput } from "../shared/evidence-sync-state";
 import { VehicleChecklistForm } from "../shared/VehicleChecklistForm";
-import { ZONE_PHOTO_GUIDES } from "../shared/zone-photo-guides";
+import { Stage4EvidenceSection } from "./Stage4EvidenceSection";
+import { Stage4ExceptionModal } from "./Stage4ExceptionModal";
 import { getFirebaseAuth } from "../providers/firebase";
 import type { OperationalRecordItem } from "../fleet/operational-formats/operational-format-types";
 const REQUIRED_PHOTOS = REQUIRED_EVIDENCE_PHOTOS;
@@ -31,13 +30,6 @@ const MIN_TECHNICAL_MINUTES = 30;
 const MIN_DOCUMENTARY_MINUTES = 15;
 const MAX_PHOTO_BYTES = 12 * 1024 * 1024; // 12 MB — SDD-00 §16.5, mismo limite que Fleet
 const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
-const ZONES: { value: RentalEvidenceZone; label: string }[] = [
-  { value: "FRONTAL", label: "Frontal" },
-  { value: "LATERAL_IZQUIERDO", label: "Lateral izquierdo" },
-  { value: "LATERAL_DERECHO", label: "Lateral derecho" },
-  { value: "POSTERIOR", label: "Posterior" },
-  { value: "INTERIOR", label: "Interior" },
-];
 /**
  * ENTREGA-04 / ALQ-09 - Checklist y evidencias.
  *
@@ -90,8 +82,6 @@ export function Stage4ChecklistScreen() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
-  const photoInputRef = useRef<HTMLInputElement>(null);
-  const videoInputRef = useRef<HTMLInputElement>(null);
   // Eliminar evidencia = SOLICITUD con doble aprobacion (DEC-EVID-DELETE-002); el borrado directo ya no se usa aqui.
   const openDeletions = useOpenEvidenceDeletions(context, "RENTAL", id);
   function update(patch: Partial<RentalChecklistDraft>) {
@@ -175,16 +165,6 @@ export function Stage4ChecklistScreen() {
     } finally {
       setUploading(false);
     }
-  }
-  function onPhotoInputChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (file) void handleFileSelected("PHOTO", file);
-  }
-  function onVideoInputChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (file) void handleFileSelected("VIDEO", file);
   }
   // Cargar datos previos de formatos FIV, FCKE y RNC guardados (C2)
   useEffect(() => {
@@ -361,7 +341,7 @@ export function Stage4ChecklistScreen() {
         </p>
       )}
       {legalDocsBlocked && (
-        <div className={styles.offlineBanner} role="alert" style={{ background: "#fef2f2", borderColor: "#f87171", color: "#991b1b" }}>
+        <div className={`${styles.offlineBanner} ${styles.offlineBannerError}`} role="alert">
           <span>
             Bloqueo de entrega: SOAT o Revisión Técnica marcados en Mal Estado ('M'). No se puede continuar con la entrega del vehículo.
           </span>
@@ -442,58 +422,24 @@ export function Stage4ChecklistScreen() {
           {failedCount} {failedCount === 1 ? "archivo no pudo sincronizarse" : "archivos no pudieron sincronizarse"}. Vuelve a tener conexión para reintentar.
         </p>
       )}
-      <label className={styles.fieldLabel}>
-        Zona del vehículo
-        <select className={styles.select} value={zone} onChange={(e) => setZone(e.target.value as RentalEvidenceZone)}>
-          {ZONES.map((z) => (
-            <option key={z.value} value={z.value}>
-              {z.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      {ZONE_PHOTO_GUIDES[zone] && (
-        <p className={styles.summaryLine} data-testid="zone-photo-guide">
-          <strong>Guía para esta zona:</strong> {ZONE_PHOTO_GUIDES[zone]}
-        </p>
-      )}
-      <fieldset className={styles.fieldset}>
-        <legend>
-          Fotos ({photosCount}/{REQUIRED_PHOTOS}
-          {pendingCount > 0 && ` + ${pendingCount} local`})
-        </legend>
-        <div className={styles.evidenceToolbar}>
-          <button type="button" className={styles.secondaryButton} disabled={uploadingPhoto} onClick={() => photoInputRef.current?.click()}>
-            {uploadingPhoto ? "Subiendo…" : "Agregar foto"}
-          </button>
-          <input ref={photoInputRef} type="file" accept="image/jpeg,image/webp" style={{ display: "none" }} onChange={onPhotoInputChange} />
-        </div>
-      </fieldset>
-      <fieldset className={styles.fieldset}>
-        <legend>
-          Videos ({videosCount}/{REQUIRED_VIDEOS})
-        </legend>
-        <div className={styles.evidenceToolbar}>
-          <button type="button" className={styles.secondaryButton} disabled={uploadingVideo} onClick={() => videoInputRef.current?.click()}>
-            {uploadingVideo ? "Subiendo…" : "Agregar video"}
-          </button>
-          <input ref={videoInputRef} type="file" accept="video/mp4,video/webm" style={{ display: "none" }} onChange={onVideoInputChange} />
-        </div>
-      </fieldset>
-      {uploadError && <p className={styles.evidenceError}>{uploadError}</p>}
-      {evidence.length > 0 && (
-        <ul className={styles.evidenceList}>
-          {evidence.map((item) => (
-            <li key={item.id} className={styles.evidenceListItem}>
-              <span>
-                {item.type === "PHOTO" ? "Foto" : "Video"} · {ZONES.find((z) => z.value === item.zone)?.label ?? item.zone}
-              </span>
-              <span>{formatLimaTime(item.uploadedAt)}</span>
-              {context && id && <RequestEvidenceDeletionButton companyId={context.companyId} branchId={context.branchId} targetKind="RENTAL" targetId={id} evidenceId={item.id} label={`${item.type === "PHOTO" ? "foto" : "video"} ${ZONES.find((z) => z.value === item.zone)?.label ?? item.zone}`} openRequest={openDeletions.byEvidence[item.id]} disabled={!isOnline} onRequested={openDeletions.track} />}
-            </li>
-          ))}
-        </ul>
-      )}
+      <Stage4EvidenceSection
+        zone={zone}
+        onZoneChange={setZone}
+        photosCount={photosCount}
+        requiredPhotos={REQUIRED_PHOTOS}
+        pendingCount={pendingCount}
+        videosCount={videosCount}
+        requiredVideos={REQUIRED_VIDEOS}
+        uploadingPhoto={uploadingPhoto}
+        uploadingVideo={uploadingVideo}
+        onFileSelected={handleFileSelected}
+        uploadError={uploadError}
+        evidence={evidence}
+        context={context}
+        id={id}
+        isOnline={isOnline}
+        openDeletions={openDeletions}
+      />
       <fieldset className={styles.fieldset}>
         <legend>Temporizador (mínimo 30 min técnico + 15 min documentario)</legend>
         <label className={styles.fieldLabel}>
@@ -510,36 +456,21 @@ export function Stage4ChecklistScreen() {
         Notas (FIV / FCKE)
         <textarea className={styles.textarea} rows={3} value={draft.notes} onChange={(e) => update({ notes: e.target.value })} />
       </label>
-      {showExceptionModal && (
-        <div className={styles.modalOverlay} role="dialog" aria-modal="true">
-          <div className={styles.modalCard}>
-            <p className={styles.modalTitle}>Tiempo por debajo del mínimo</p>
-            <p className={styles.summaryLine}>Indica el motivo por el que la inspección tomó menos del tiempo mínimo requerido.</p>
-            <textarea className={styles.textarea} rows={3} value={draft.exceptionReason} onChange={(e) => update({ exceptionReason: e.target.value })} />
-            <div className={styles.modalActions}>
-              <button type="button" className={styles.secondaryButton} onClick={() => setShowExceptionModal(false)}>
-                Cancelar
-              </button>
-              <button
-                type="button"
-                className={styles.dangerButton}
-                disabled={!draft.exceptionReason.trim()}
-                onClick={async () => {
-                  setShowExceptionModal(false);
-                  setFormatsError(null);
-                  if (!(await persistChecklistFormats())) {
-                    setFormatsError("No se pudieron guardar los formatos FIV, FCKE y RNC. Revisa la conexión e intenta de nuevo.");
-                    return;
-                  }
-                  navigate(`/alquileres/${id}/entrega-05`, { state: context ?? undefined });
-                }}
-              >
-                Continuar con excepción
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Stage4ExceptionModal
+        open={showExceptionModal}
+        exceptionReason={draft.exceptionReason}
+        onReasonChange={(reason) => update({ exceptionReason: reason })}
+        onClose={() => setShowExceptionModal(false)}
+        onConfirm={async () => {
+          setShowExceptionModal(false);
+          setFormatsError(null);
+          if (!(await persistChecklistFormats())) {
+            setFormatsError("No se pudieron guardar los formatos FIV, FCKE y RNC. Revisa la conexión e intenta de nuevo.");
+            return;
+          }
+          navigate(`/alquileres/${id}/entrega-05`, { state: context ?? undefined });
+        }}
+      />
     </RentalWizardShell>
   );
 }

@@ -176,15 +176,15 @@ export function ClosureScreen() {
             <strong>Aviso:</strong> Notificación formal al titular ausente pendiente de registro. El vehículo fue devuelto por un tercero y debe notificarse formalmente al titular.
           </p>
           {!closed && (
-            <button
-              type="button"
-              className={styles.secondaryButton}
-              onClick={() => setNotifyModalOpen(true)}
-              data-testid="open-holder-notification-modal-btn"
-              style={{ marginTop: '0.5rem' }}
-            >
-              Registrar notificación al titular
-            </button>
+            <div style={{ marginTop: '0.5rem' }}>
+              <Button
+                variant="secondary"
+                onClick={() => setNotifyModalOpen(true)}
+                data-testid="open-holder-notification-modal-btn"
+              >
+                Registrar notificación al titular
+              </Button>
+            </div>
           )}
         </div>
       )}
@@ -314,24 +314,22 @@ export function ClosureScreen() {
               )}
               {actionable && (
                 <div className={styles.actionRow}>
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
+                  <Button
+                    variant="secondary"
                     disabled={busy}
                     onClick={() => handleRecordMechanicReport(false)}
                     data-testid="mechanic-report-reject-btn"
                   >
                     Registrar rechazo de cliente
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.primaryButton}
+                  </Button>
+                  <Button
+                    variant="primary"
                     disabled={busy}
                     onClick={() => handleRecordMechanicReport(true)}
                     data-testid="mechanic-report-accept-btn"
                   >
                     Registrar aceptación de cliente
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
@@ -341,14 +339,13 @@ export function ClosureScreen() {
 
       {!closed && (
         <div style={{ marginTop: '1rem', marginBottom: '1rem' }}>
-          <button
-            type="button"
-            className={styles.secondaryButton}
+          <Button
+            variant="secondary"
             onClick={() => setLegalModalOpen(true)}
             data-testid="open-legal-escalation-modal-btn"
           >
             {ret.legalEscalatedAt ? 'Actualizar anotación legal' : 'Anotar escalación legal'}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -381,9 +378,9 @@ export function ClosureScreen() {
 
       {closed && (
         <div className={styles.actionRow}>
-          <button type="button" className={styles.primaryButton} onClick={() => navigate('/devoluciones', { state: context })}>
+          <Button variant="primary" onClick={() => navigate('/devoluciones', { state: context })}>
             Volver a la bandeja
-          </button>
+          </Button>
         </div>
       )}
 

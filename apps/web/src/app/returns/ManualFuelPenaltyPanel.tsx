@@ -1,6 +1,7 @@
 import { userLabel } from './user-label';
 import { FUEL_LEVEL_LABELS } from './return-status';
 import { useEffect, useState } from 'react';
+import { Button } from '../../design-system';
 import { listVehicleOperationalRecords } from '../fleet/fleet-client';
 import { registerReturnFuelPenalty, type ReturnResponse } from './returns-client';
 import { describeReturnError, isStaleReturnError } from './return-errors';
@@ -183,14 +184,13 @@ export function ManualFuelPenaltyPanel({ ret, context, getIdToken, setRet, reloa
                 aria-label="Motivo de multa por combustible"
               />
             </label>
-            <button
-              type="button"
-              className={styles.secondaryButton}
+            <Button
+              variant="secondary"
               onClick={handleSubmit}
               disabled={!amountValid || !reasonValid || busy}
             >
               {busy ? 'Guardando…' : registered ? 'Ajustar multa' : 'Registrar multa'}
-            </button>
+            </Button>
           </div>
         </fieldset>
       )}

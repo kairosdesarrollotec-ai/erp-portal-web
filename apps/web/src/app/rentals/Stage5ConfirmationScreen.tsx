@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import { Button } from '../../design-system';
 import { useRentalWizard } from './useRentalWizard';
 import { RentalWizardShell } from './RentalWizardShell';
 import { completeDelivery, listRentalEvidence, RentalCommandError } from './rentals-client';
@@ -176,12 +177,12 @@ export function Stage5ConfirmationScreen() {
             <p className={styles.modalTitle}>¿Confirmar la entrega?</p>
             <p className={styles.summaryLine}>Esta acción es irreversible y activa el alquiler.</p>
             <div className={styles.modalActions}>
-              <button type="button" className={styles.secondaryButton} onClick={() => setConfirmOpen(false)}>
+              <Button variant="secondary" onClick={() => setConfirmOpen(false)}>
                 Cancelar
-              </button>
-              <button type="button" className={styles.dangerButton} onClick={handleConfirm} disabled={busy}>
+              </Button>
+              <Button variant="danger" onClick={handleConfirm} disabled={busy}>
                 Confirmar entrega
-              </button>
+              </Button>
             </div>
           </div>
         </div>

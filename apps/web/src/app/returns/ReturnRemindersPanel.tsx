@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '../../design-system';
 import type { ReturnReminderInboxItem } from './returns-types';
 import { copyText, REMINDER_STATUS_LABELS, whatsappLink } from './return-reminders';
 import { formatLimaDateTime } from '../shared/lima-time';
@@ -68,9 +69,9 @@ export function ReturnReminderCard({ item, canRegister, busy, errorMessage, onRe
       {final && reminder.sentAt && <p className={styles.meta}>Enviado el {formatLimaDateTime(reminder.sentAt)}.</p>}
 
       <div className={styles.actions}>
-        <button type="button" className={styles.secondaryButton} onClick={() => void handleCopy()}>
+        <Button variant="secondary" onClick={() => void handleCopy()}>
           Copiar mensaje
-        </button>
+        </Button>
         {link ? (
           <a className={styles.secondaryButton} href={link} target="_blank" rel="noopener noreferrer">
             Abrir en WhatsApp
@@ -80,12 +81,12 @@ export function ReturnReminderCard({ item, canRegister, busy, errorMessage, onRe
         )}
         {canRegister && !final && (
           <>
-            <button type="button" className={styles.primaryButton} disabled={busy} onClick={() => void onRegister(item, { result: 'SENT' })}>
+            <Button variant="primary" disabled={busy} onClick={() => void onRegister(item, { result: 'SENT' })}>
               Marcar enviado
-            </button>
-            <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => setFailing((v) => !v)}>
+            </Button>
+            <Button variant="secondary" disabled={busy} onClick={() => setFailing((v) => !v)}>
               Marcar fallido
-            </button>
+            </Button>
           </>
         )}
       </div>
@@ -117,12 +118,12 @@ export function ReturnReminderCard({ item, canRegister, busy, errorMessage, onRe
             </span>
           )}
           <div className={styles.actions}>
-            <button type="button" className={styles.primaryButton} disabled={busy} onClick={() => void handleFail()}>
+            <Button variant="primary" disabled={busy} onClick={() => void handleFail()}>
               Confirmar fallo
-            </button>
-            <button type="button" className={styles.secondaryButton} disabled={busy} onClick={() => setFailing(false)}>
+            </Button>
+            <Button variant="secondary" disabled={busy} onClick={() => setFailing(false)}>
               Cancelar
-            </button>
+            </Button>
           </div>
         </div>
       )}

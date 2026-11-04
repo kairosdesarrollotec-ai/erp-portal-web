@@ -1,0 +1,19 @@
+.signatureCanvas {
+  display: block;
+  width: 100%;
+  max-width: 28rem;
+  height: 9rem;
+  background: var(--color-surface-low);
+  border: 1px dashed var(--color-surface-border);
+  border-radius: 10px;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.signatureCanvas_signed {
+  border-style: solid;
+}
+
+.actionRow {
+  margin-top: 0.75rem;
+}

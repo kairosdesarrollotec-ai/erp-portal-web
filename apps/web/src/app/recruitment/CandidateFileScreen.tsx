@@ -216,7 +216,7 @@ export function CandidateFileScreen() {
       // (si el candidato ya estaba en Entrevista o Decision, el acuerdo no la modifica).
       setNotice(
         input.outcome === 'ACORDADA' && updated.stage !== c.stage
-          ? `Negociación registrada. El candidato pasó a la etapa ${CANDIDATE_STAGE_LABEL[updated.stage]}.`
+          ? `Negociación registrada. El candidato pasó a la etapa ${(CANDIDATE_STAGE_LABEL as Record<string, string>)[updated.stage] ?? updated.stage}.`
           : 'Negociación registrada en el historial.',
       );
     } catch (err) {

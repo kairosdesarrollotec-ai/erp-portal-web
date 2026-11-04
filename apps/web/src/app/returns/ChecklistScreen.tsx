@@ -4,15 +4,13 @@ import { ReturnFlowShell } from "./ReturnFlowShell";
 import { returnFlowGuard } from "./ReturnGuards";
 import { useReturnFlow } from "./useReturnFlow";
 import { useReturnEvidence } from "./useReturnEvidence";
-import { isResponsibilityDocumentComplete, loadReturnChecklist, saveReturnChecklist, type ResponsibilityDocumentDraft, type ReturnChecklistDraft } from "./return-session-draft";
-import { SignaturePad } from "./SignaturePad";
+import { isResponsibilityDocumentComplete, loadReturnChecklist, saveReturnChecklist, type ReturnChecklistDraft, type ResponsibilityDocumentDraft } from "./return-session-draft";
 import { ALCOHOL_TEST_EVIDENCE_ZONE, PHOTO_TYPES, REQUIRED_PHOTOS, REQUIRED_VIDEOS, RETURN_ZONES, VIDEO_TYPES } from "./return-evidence";
 import { useReturnPermissions } from "./return-permissions";
 import { getResponsibilityTemplate, type ResponsibilityTemplateResult } from "./returns-client";
 import { addEvidenceToQueue } from "../../offline/queue/evidence-upload-queue";
 import { useSyncManager } from "../../offline/synchronization/use-sync-manager";
 import { useOnlineStatus } from "../shared/useOnlineStatus";
-import { RequestEvidenceDeletionButton } from "../evidence/RequestEvidenceDeletionButton";
 import { useOpenEvidenceDeletions } from "../evidence/useOpenEvidenceDeletions";
 import { deriveEvidenceSyncState, type EvidenceSyncInput } from "../shared/evidence-sync-state";
 import { usePermissions } from "../shared/usePermissions";
@@ -23,7 +21,8 @@ import { canSyncAction } from "../sync/sync-permissions";
 import { recordVehicleOperationalFormat, listVehicleOperationalRecords } from "../fleet/fleet-client";
 import { FIV_ITEMS, FCKE_ITEMS } from "../shared/vehicle-checklist-items";
 import { VehicleChecklistForm } from "../shared/VehicleChecklistForm";
-import { ZONE_PHOTO_GUIDES } from "../shared/zone-photo-guides";
+import { ChecklistEvidenceSection } from "./ChecklistEvidenceSection";
+import { ChecklistResponsibilitySection } from "./ChecklistResponsibilitySection";
 import { getFirebaseAuth } from "../providers/firebase";
 import type { OperationalRecordItem } from "../fleet/operational-formats/operational-format-types";
 import styles from "./ReturnForms.module.css";
@@ -40,8 +39,6 @@ export function ChecklistScreen() {
   const openDeletions = useOpenEvidenceDeletions(context, "RETURN", id);
   const [zone, setZone] = useState(RETURN_ZONES[0].value);
   const [draft, setDraft] = useState<ReturnChecklistDraft>(() => loadReturnChecklist(id));
-  const photoInputRef = useRef<HTMLInputElement>(null);
-  const videoInputRef = useRef<HTMLInputElement>(null);
   const [template, setTemplate] = useState<ResponsibilityTemplateResult | null>(null);
   const [templateError, setTemplateError] = useState<string | null>(null);
   const [queueError, setQueueError] = useState<string | null>(null);
@@ -141,7 +138,7 @@ export function ChecklistScreen() {
     return () => {
       cancelled = true;
     };
-  }, [id, context, ret?.vehicleId, ret?.fuelLevelAtReturn, ret?.mileageAtReturn, online, getIdToken]);
+  }, [id, context, ret?.vehicleId, ret?.rentalId, ret?.fuelLevelAtReturn, ret?.mileageAtReturn, online, getIdToken]);
   const guard = returnFlowGuard({ state, hasReturn: Boolean(ret) });
   if (guard || !ret) return guard;
   // BR-DEV-009: la foto del alcoholímetro (zona ALCOHOL_TEST) es aparte y no cuenta dentro de las 35.
@@ -392,88 +389,26 @@ export function ChecklistScreen() {
           </button>
         </div>
       )}
-      <label className={styles.fieldLabel}>
-        Zona del vehículo
-        <select className={styles.select} value={zone} onChange={(e) => setZone(e.target.value)}>
-          {RETURN_ZONES.map((z) => (
-            <option key={z.value} value={z.value}>
-              {z.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      {ZONE_PHOTO_GUIDES[zone] && (
-        <p className={styles.summaryLine} data-testid="zone-photo-guide">
-          <strong>Guía para esta zona:</strong> {ZONE_PHOTO_GUIDES[zone]}
-        </p>
-      )}
-      <fieldset className={styles.fieldset}>
-        <legend>
-          Fotos ({photosCount}/{REQUIRED_PHOTOS}
-          {totalPending > 0 ? ` + ${totalPending} en cola` : ""})
-        </legend>
-        <div className={styles.meter} role="progressbar" aria-label="Progreso de fotos" aria-valuemin={0} aria-valuemax={100} aria-valuenow={photoPct}>
-          <div className={styles.meterFill} style={{ width: `${photoPct}%` }} />
-        </div>
-        <div className={styles.evidenceToolbar}>
-          <button type="button" className={styles.secondaryButton} disabled={!canCapture} onClick={() => photoInputRef.current?.click()}>
-            {uploading ? "Subiendo…" : "Agregar fotos"}
-          </button>
-          <input ref={photoInputRef} type="file" accept="image/jpeg,image/webp" capture="environment" multiple hidden aria-label="Seleccionar fotos" onChange={(e) => onFiles("PHOTO", e)} />
-        </div>
-      </fieldset>
-      <fieldset className={styles.fieldset}>
-        <legend>
-          Videos ({videosCount}/{REQUIRED_VIDEOS})
-        </legend>
-        <div className={styles.evidenceToolbar}>
-          <button type="button" className={styles.secondaryButton} disabled={!canCapture} onClick={() => videoInputRef.current?.click()}>
-            {uploading ? "Subiendo…" : "Agregar video"}
-          </button>
-          <input ref={videoInputRef} type="file" accept="video/mp4,video/webm" capture="environment" hidden aria-label="Seleccionar video" onChange={(e) => onFiles("VIDEO", e)} />
-        </div>
-      </fieldset>
-      {(error ?? queueError) && (
-        <p className={styles.evidenceError} role="alert">
-          {error ?? queueError}
-        </p>
-      )}
-      <fieldset className={styles.fieldset}>
-        <legend>Progreso por zona</legend>
-        <ul className={styles.evidenceList}>
-          {RETURN_ZONES.map((z) => {
-            const photos = evidence.filter((e) => e.zone === z.value && e.type === "PHOTO").length;
-            const videos = evidence.filter((e) => e.zone === z.value && e.type === "VIDEO").length;
-            return (
-              <li key={z.value} className={styles.evidenceListItem}>
-                <span>{z.label}</span>
-                <span>
-                  {photos} fotos · {videos} videos
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      </fieldset>
-      {evidence.length > 0 && (
-        <fieldset className={styles.fieldset}>
-          <legend>Archivos subidos</legend>
-          <ul className={styles.evidenceList}>
-            {evidence.map((item) => {
-              const zoneLabel = RETURN_ZONES.find((z) => z.value === item.zone)?.label ?? item.zone;
-              const kind = item.type === "PHOTO" ? "Foto" : "Video";
-              return (
-                <li key={item.id} className={styles.evidenceListItem}>
-                  <span>
-                    {kind} · {zoneLabel}
-                  </span>
-                  {context && id && <RequestEvidenceDeletionButton companyId={context.companyId} branchId={context.branchId} targetKind="RETURN" targetId={id} evidenceId={item.id} label={`${kind.toLowerCase()} ${zoneLabel}`} openRequest={openDeletions.byEvidence[item.id]} disabled={!online} onRequested={openDeletions.track} />}
-                </li>
-              );
-            })}
-          </ul>
-        </fieldset>
-      )}
+      <ChecklistEvidenceSection
+        zone={zone}
+        onZoneChange={setZone}
+        photosCount={photosCount}
+        requiredPhotos={REQUIRED_PHOTOS}
+        videosCount={videosCount}
+        requiredVideos={REQUIRED_VIDEOS}
+        totalPending={totalPending}
+        photoPct={photoPct}
+        canCapture={canCapture}
+        uploading={uploading}
+        onFiles={onFiles}
+        error={error}
+        queueError={queueError}
+        evidence={evidence}
+        context={context}
+        id={id}
+        online={online}
+        openDeletions={openDeletions}
+      />
       {deliveryRnc && (
         <p className={styles.summaryLine} data-testid="delivery-rnc-reading">
           Lectura de la entrega (RNC): {deliveryRnc.lines ?? "—"} líneas · {deliveryRnc.km ?? "—"} km. La multa de combustible se calcula con las líneas faltantes frente a este nivel.
@@ -490,60 +425,14 @@ export function ChecklistScreen() {
         </p>
       )}
       <VehicleChecklistForm values={draft} onChange={(k, v) => update({ [k]: v, fivDone: true, fckeDone: true })} disabled={wrongState} />
-      <fieldset className={styles.fieldset}>
-        <legend>Documento de responsabilidad</legend>
-        <p className={styles.summaryLine}>El cliente declara no haber incurrido en infracciones durante el alquiler (respaldo ante la SAT). Si el titular no está presente, firma quien devuelve el vehículo.</p>
-        {signedDoc ? (
-          <p className={`${styles.banner} ${styles.banner_success}`} role="status">
-            Documento firmado por {signedDoc.signerName} ({signedDoc.signerIsHolder ? "titular" : `no es el titular${signedDoc.signerRelationToHolder ? ` — ${signedDoc.signerRelationToHolder}` : ""}`}
-            ).
-          </p>
-        ) : (
-          <>
-            {!docComplete && (
-              <p className={`${styles.banner} ${styles.banner_info}`} role="status">
-                Falta el documento de responsabilidad firmado para completar el checklist.
-              </p>
-            )}
-            <label className={styles.fieldLabel}>
-              Nombre de quien firma
-              <input className={styles.input} value={doc.signerName} onChange={(e) => updateDoc({ signerName: e.target.value })} autoComplete="off" />
-            </label>
-            <fieldset className={styles.fieldset}>
-              <legend>¿Quien firma es el titular?</legend>
-              <div className={styles.radioRow}>
-                <label className={styles.radioOption}>
-                  <input type="radio" name="signer-is-holder" checked={doc.signerIsHolder === true} onChange={() => updateDoc({ signerIsHolder: true, signerRelationToHolder: "" })} />
-                  Sí, es el titular
-                </label>
-                <label className={styles.radioOption}>
-                  <input type="radio" name="signer-is-holder" checked={doc.signerIsHolder === false} onChange={() => updateDoc({ signerIsHolder: false })} />
-                  No, es otra persona
-                </label>
-              </div>
-            </fieldset>
-            {doc.signerIsHolder === false && (
-              <label className={styles.fieldLabel}>
-                Relación con el titular
-                <input className={styles.input} value={doc.signerRelationToHolder} onChange={(e) => updateDoc({ signerRelationToHolder: e.target.value })} autoComplete="off" />
-              </label>
-            )}
-            {template && (
-              <div className={styles.templateContent}>
-                <p className={styles.templateTitle}>{template.name}</p>
-                <pre className={styles.templateText}>{template.content}</pre>
-              </div>
-            )}
-            {templateError && !template && (
-              <p className={styles.evidenceError} role="alert">
-                {templateError}
-              </p>
-            )}
-            <p className={styles.summaryLine}>Firma (dibuja con el dedo o el mouse)</p>
-            <SignaturePad label="Firma del documento de responsabilidad" value={doc.signatureData} onChange={(signatureData) => updateDoc({ signatureData })} />
-          </>
-        )}
-      </fieldset>
+      <ChecklistResponsibilitySection
+        signedDoc={signedDoc}
+        doc={doc}
+        docComplete={docComplete}
+        updateDoc={updateDoc}
+        template={template}
+        templateError={templateError}
+      />
       <label className={styles.fieldLabel}>
         Notas
         <textarea className={styles.textarea} rows={3} value={draft.notes} onChange={(e) => update({ notes: e.target.value })} />

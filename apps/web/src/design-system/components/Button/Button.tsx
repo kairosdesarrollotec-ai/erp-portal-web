@@ -7,7 +7,7 @@ import { Slot } from '@radix-ui/react-slot';
 import { Loader } from 'lucide-react';
 import styles from './Button.module.css';
 
-export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'destructive' | 'outline' | 'ghost';
+export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'destructive' | 'danger' | 'outline' | 'ghost';
 export type ButtonSize = 'sm' | 'md';
 
 export interface ButtonProps
@@ -30,10 +30,11 @@ export function Button({
   ...props
 }: ButtonProps) {
   const Comp = asChild ? Slot : 'button';
+  const variantClass = variant === 'danger' ? styles.destructive : styles[variant];
 
   const classes = [
     styles.button,
-    styles[variant],
+    variantClass,
     styles[size],
     className,
   ]

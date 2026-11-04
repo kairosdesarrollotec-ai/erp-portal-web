@@ -48,7 +48,7 @@
   font-family: inherit;
   color: var(--color-ink, #0f172a);
   background: var(--color-surface-raised, #ffffff);
-  box-shadow: var(--shadow-xs, 0 1px 2px 0 rgb(0 0 0 / 0.05));
+  box-shadow: var(--shadow-sm);
   transition: border-color var(--duration-fast, 150ms) ease, box-shadow var(--duration-fast, 150ms) ease;
 }
 
@@ -74,13 +74,13 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  box-shadow: var(--shadow-sm, 0 1px 2px 0 rgb(0 0 0 / 0.05));
+  box-shadow: var(--shadow-sm);
   transition: all var(--duration-fast, 150ms) ease;
 }
 
 .primaryButton:hover {
   background: var(--color-primary-700, #14203d);
-  box-shadow: var(--shadow-md, 0 4px 6px -1px rgb(0 0 0 / 0.1));
+  box-shadow: var(--shadow-md);
 }
 
 .primaryButton:focus-visible {
@@ -93,7 +93,7 @@
   background: var(--color-surface-raised, #ffffff);
   border: 1px solid var(--color-border-subtle, #e2e8f0);
   border-radius: var(--radius-lg, 12px);
-  box-shadow: var(--shadow-sm, 0 1px 2px 0 rgb(0 0 0 / 0.05));
+  box-shadow: var(--shadow-sm);
 }
 
 .table {
@@ -187,7 +187,7 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  box-shadow: var(--shadow-xs, 0 1px 2px 0 rgb(0 0 0 / 0.05));
+  box-shadow: var(--shadow-sm);
   transition: all var(--duration-fast, 150ms) ease;
 }
 

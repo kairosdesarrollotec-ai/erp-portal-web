@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import styles from './ReturnForms.module.css';
+import { Button } from '../../design-system';
+import styles from './SignaturePad.module.css';
 
 interface Props {
   /** PNG en data URL ('' = sin firma). */
@@ -114,9 +115,9 @@ export function SignaturePad({ value, onChange, label, disabled }: Props) {
         onPointerCancel={end}
       />
       <div className={styles.actionRow}>
-        <button type="button" className={styles.secondaryButton} onClick={clear} disabled={disabled || !signed}>
+        <Button variant="secondary" onClick={clear} disabled={disabled || !signed}>
           Borrar firma
-        </button>
+        </Button>
       </div>
     </div>
   );

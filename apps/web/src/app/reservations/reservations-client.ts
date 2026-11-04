@@ -1,6 +1,23 @@
-import type { ChannelMode, ReservationStatus } from './reservation-status';
+import type { ReservationStatus } from './reservation-status';
 import { reservationsApiClient } from '../../api/reservations-api-client';
 import type { ReservationPaymentBody } from '../shared/payment-proof';
+
+export type {
+  ReservationSummary,
+  SaleResolution,
+  ReservationDocumentType,
+  ReservationDocumentContentType,
+  ReservationDocumentRecord,
+  ReservationReminderResponse,
+  AirportServiceResponse,
+} from './reservations-client-types';
+import type {
+  ReservationSummary,
+  ReservationDocumentType,
+  ReservationDocumentContentType,
+  ReservationDocumentRecord,
+  AirportServiceResponse,
+} from './reservations-client-types';
 
 /** Error HTTP de lectura (GET) — expone el status para distinguir 401/403/404/5xx (TDD-RES-001.md finding #7). */
 export class ReservationApiError extends Error {
@@ -8,52 +25,6 @@ export class ReservationApiError extends Error {
   constructor(public readonly status: number) {
     super(`Error HTTP ${status} al consultar reservas`);
   }
-}
-
-export interface ReservationSummary {
-  id: string;
-  status: ReservationStatus;
-  channelMode: ChannelMode;
-  canComeToOffice?: boolean | null;
-  customerLocation?: 'AYACUCHO' | 'FUERA_DE_AYACUCHO' | null;
-  version: number;
-  customer: { id: string; name: string };
-  vehicle: { id: string; plate: string; label: string };
-  /** reservations.yaml 0.9.0 (DEC-ALQ-VEHDATA-001): un aviso por dato faltante del vehículo (capacidad, garantía, combustible). No bloquea. */
-  vehicleWarnings?: { code: string; field?: string; message?: string }[];
-  startAt: string;
-  endAt: string;
-  requiredPayment: { amount: string; currency: string };
-  requirements: {
-    paymentValidatedAt: string | null;
-    documentsCompletedAt: string | null;
-    isRemote?: boolean;
-    video360Uploaded?: boolean;
-    signedAcceptanceUploaded?: boolean;
-  };
-  missingRequirements: string[];
-  confirmedAt: string | null;
-  createdAt: string;
-  /** RES-08: ya llegó la fecha pactada (now >= startAt). Solo en GET /reservations/{id}. */
-  startDatePassed?: boolean;
-  /** RES-07: última resolución por venta del vehículo. Solo en GET /reservations/{id}; los comandos NO la traen. */
-  saleResolution?: SaleResolution | null;
-}
-
-export interface SaleResolution {
-  id: string;
-  status: 'PENDING' | 'ACCEPTED' | 'REJECTED';
-  reason: string;
-  offeredVehicle: { id: string; plate: string; label: string } | null;
-  offerNote: string | null;
-  flaggedAt: string;
-  alternativeVehicleId: string | null;
-  refundStatus: 'PENDING_TRANSFER' | 'TRANSFERRED' | null;
-  transferVoucher?: string | null;
-  transferredAt?: string | null;
-  transferredBy?: string | null;
-  resolutionNote: string | null;
-  resolvedAt: string | null;
 }
 
 /** Cuerpo `problem+json` que el backend devuelve en 409/422 (TDD-RES-001.md 11.4). */
@@ -211,23 +182,6 @@ export function cancelReservation(
       }
       return data as unknown as ReservationSummary;
     });
-}
-
-export type ReservationDocumentType = 'PAYMENT_VOUCHER' | 'ID_DOCUMENT' | 'VIDEO_360' | 'SIGNED_ACCEPTANCE' | 'OTHER';
-export type ReservationDocumentContentType =
-  | 'image/jpeg'
-  | 'image/webp'
-  | 'image/png'
-  | 'application/pdf'
-  | 'video/mp4'
-  | 'video/webm';
-
-export interface ReservationDocumentRecord {
-  id: string;
-  reservationId: string;
-  documentType: ReservationDocumentType;
-  objectUrl: string;
-  createdAt: string;
 }
 
 export class GcsDocumentUploadError extends Error {
@@ -451,18 +405,6 @@ export function confirmSaleRefundTransfer(
 }
 
 /** C3 - Recordatorio 3 horas antes (POST .../commands/register-reminder). */
-export interface ReservationReminderResponse {
-  id: string;
-  reservationId: string;
-  channel: 'WHATSAPP' | 'EMAIL';
-  reminderType: 'HOURS_3_BEFORE';
-  status: 'SENT' | 'FAILED';
-  sentAt?: string | null;
-  failureReason?: string | null;
-  registeredBy: string;
-  createdAt: string;
-}
-
 export function registerReservationReminder(
   idToken: string,
   id: string,
@@ -491,19 +433,6 @@ export function registerReservationReminder(
 }
 
 /** C1 - Servicio de aeropuerto (POST .../commands/request-airport-service). */
-export interface AirportServiceResponse {
-  id: string;
-  reservationId?: string | null;
-  rentalId?: string | null;
-  scheduledAt: string;
-  location: string;
-  additionalAmount: string;
-  currency: string;
-  notes?: string | null;
-  requestedBy: string;
-  createdAt: string;
-}
-
 export function requestReservationAirportService(
   idToken: string,
   id: string,

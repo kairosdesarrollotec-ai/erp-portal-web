@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '../../design-system';
 import { registerReturnLateCharge, type ReturnResponse } from './returns-client';
 import { describeReturnError, isStaleReturnError } from './return-errors';
 import { formatPen } from './return-financial';
@@ -100,9 +101,9 @@ export function ManualLateChargePanel({ ret, context, getIdToken, setRet, reload
               {error}
             </p>
           )}
-          <button type="button" className={styles.secondaryButton} onClick={handleSubmit} disabled={!amountValid || busy}>
+          <Button variant="secondary" onClick={handleSubmit} disabled={!amountValid || busy}>
             {busy ? 'Guardando…' : registered ? 'Corregir cargo por retraso' : 'Registrar cargo por retraso'}
-          </button>
+          </Button>
         </>
       ) : (
         !registered && <p className={styles.summaryLine}>Pendiente de registro por un usuario autorizado.</p>

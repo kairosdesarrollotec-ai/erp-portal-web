@@ -1,0 +1,119 @@
+/* ---- Fleet occupancy & Activity feed for Operational Tab ---- */
+.occupancyBar {
+  display: flex;
+  height: 2rem;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 0.75rem;
+}
+
+.occupancySegment {
+  transition: width 0.3s ease;
+}
+
+.occupancyLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font-size: 11px;
+  color: var(--color-ink-muted);
+}
+
+.legendDot {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.legendSwatch {
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.occupancyRate {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-surface-border);
+}
+
+.occupancyRateLabel {
+  font-size: 11px;
+  color: var(--color-ink-muted);
+  margin: 0;
+}
+
+.occupancyRateValue {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-ink);
+  margin: 0.125rem 0 0;
+  font-family: var(--font-display, inherit);
+}
+
+/* ---- Activity feed ---- */
+.activityCard {
+  background: var(--color-surface);
+  border: 1px solid var(--color-surface-border);
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.activityList {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.activityItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.activityAvatar {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.activityAvatarGreen {
+  background: var(--color-success-subtle);
+  color: var(--color-success);
+}
+
+.activityAvatarOrange {
+  background: var(--color-warning-subtle);
+  color: var(--color-warning);
+}
+
+.activityAvatarBlue {
+  background: var(--color-primary-subtle);
+  color: var(--color-primary);
+}
+
+.activityText {
+  font-size: 13px;
+  color: var(--color-ink);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.activityCode {
+  font-weight: 700;
+}
+
+.activityTime {
+  font-size: 11px;
+  color: var(--color-ink-subtle);
+  margin: 0.125rem 0 0;
+}

@@ -1,20 +1,48 @@
 import { recruitmentApiClient } from '../../api/recruitment-api-client';
-import type { components } from '../../api/recruitment.generated';
-import type { CandidateDecision, CandidateStage, InterviewResult, VacancySource, VacancyStatus } from './recruitment-domain';
+import type { CandidateDecision, CandidateStage, InterviewResult } from './recruitment-domain';
 
-export type VacancyResponse = components['schemas']['VacancyResponse'];
-export type VacancyDetail = components['schemas']['VacancyDetailResponse'];
-export type CandidateResponse = components['schemas']['CandidateResponse'];
-export type CandidateDetail = components['schemas']['CandidateDetailResponse'];
-export type InterviewResponse = components['schemas']['CandidateInterviewResponse'];
-export type Interviewer = components['schemas']['InterviewerResponse'];
-export type OnboardingResponse = components['schemas']['OnboardingResponse'];
-export type NegotiationResponse = components['schemas']['NegotiationResponse'];
-export type CandidateCvMeta = components['schemas']['CandidateCvResponse'];
-export type CandidateCvView = components['schemas']['CandidateCvViewResponse'];
-export type CvUploadSession = components['schemas']['CandidateCvUploadSessionResponse'];
-export type RecordNegotiationInput = Omit<components['schemas']['RecordNegotiationRequest'], 'companyId' | 'branchId'>;
-export type SetProbationFeesInput = Omit<components['schemas']['SetProbationFeesRequest'], 'companyId' | 'branchId'>;
+export type {
+  VacancyResponse,
+  VacancyDetail,
+  CandidateResponse,
+  CandidateDetail,
+  InterviewResponse,
+  Interviewer,
+  OnboardingResponse,
+  NegotiationResponse,
+  CandidateCvMeta,
+  CandidateCvView,
+  CvUploadSession,
+  RecordNegotiationInput,
+  SetProbationFeesInput,
+  RecruitmentScope,
+  ListVacanciesOptions,
+  RegisterVacancyInput,
+  PublishVacancyInput,
+  RegisterCandidateInput,
+  ScheduleInterviewInput,
+  CompleteOnboardingInput,
+} from './recruitment-client-types';
+import type {
+  VacancyResponse,
+  VacancyDetail,
+  CandidateResponse,
+  CandidateDetail,
+  InterviewResponse,
+  Interviewer,
+  OnboardingResponse,
+  CandidateCvView,
+  CvUploadSession,
+  RecordNegotiationInput,
+  SetProbationFeesInput,
+  RecruitmentScope,
+  ListVacanciesOptions,
+  RegisterVacancyInput,
+  PublishVacancyInput,
+  RegisterCandidateInput,
+  ScheduleInterviewInput,
+  CompleteOnboardingInput,
+} from './recruitment-client-types';
 
 /** Error HTTP de lectura (GET) - mismo patron que IncidentApiError / ReturnApiError. */
 export class RecruitmentApiError extends Error {
@@ -44,20 +72,7 @@ function toCommandError(error: unknown, status: number): RecruitmentCommandError
   return new RecruitmentCommandError(status, problem && typeof problem === 'object' ? problem : null);
 }
 
-/** Contexto de trabajo (empresa/sede) que viaja en cada llamada. */
-export interface RecruitmentScope {
-  companyId: string;
-  branchId: string;
-}
-
 // --- Vacantes (REC-01 / REC-02) -------------------------------------------------
-
-export interface ListVacanciesOptions {
-  status?: VacancyStatus;
-  limit?: number;
-  /** Paginacion keyset (cursorCreatedAt + cursorId del ultimo elemento). */
-  cursor?: { createdAt: string; id: string };
-}
 
 /** REC-01 - bandeja de vacantes (GET /vacancies, paginacion keyset). */
 export async function listVacancies(
@@ -92,13 +107,6 @@ export async function getVacancy(idToken: string, id: string, scope: Recruitment
   return data;
 }
 
-export interface RegisterVacancyInput {
-  title: string;
-  department: string;
-  source: VacancySource;
-  isMechanic: boolean;
-}
-
 /** REC-01 - "Crear necesidad" (POST /vacancies, Idempotency-Key). */
 export async function registerVacancy(
   idToken: string,
@@ -112,13 +120,6 @@ export async function registerVacancy(
   });
   if (error || !data) throw toCommandError(error, response.status);
   return data;
-}
-
-export interface PublishVacancyInput {
-  profileDescription: string;
-  baseSalary: number;
-  scheduleDetails: string;
-  channels: string[];
 }
 
 /** REC-02 - "Publicar" (If-Match). */
@@ -207,17 +208,6 @@ export async function listCandidates(
   return data;
 }
 
-export interface RegisterCandidateInput {
-  fullName: string;
-  documentType?: string;
-  documentNumber: string;
-  email?: string;
-  phone?: string;
-  /** Obsoleto: el CV se sube con el visor (upload-session + record-cv). */
-  cvDocumentId?: string;
-  salaryExpectation?: number;
-}
-
 /** REC-03 - "Crear candidato" (Idempotency-Key). */
 export async function registerCandidate(
   idToken: string,
@@ -289,14 +279,6 @@ export async function listInterviewers(
   return data.items;
 }
 
-export interface ScheduleInterviewInput {
-  scheduledAt: string;
-  isVirtual: boolean;
-  meetUrl?: string;
-  location?: string;
-  interviewerId: string;
-}
-
 export async function scheduleInterview(
   idToken: string,
   candidateId: string,
@@ -356,14 +338,6 @@ export async function decideCandidate(
   return data;
 }
 
-export interface CompleteOnboardingInput {
-  startDate: string;
-  inductionScheduled: boolean;
-  equipmentAssigned: boolean;
-  responsibilityCardSigned: boolean;
-  notarizedContractSigned: boolean;
-}
-
 /** REC-07 - "Confirmar ingreso". */
 export async function completeOnboarding(
   idToken: string,
@@ -411,7 +385,11 @@ export async function requestCvUploadSession(
     headers: authHeaders(idToken),
     body: {
       ...scope,
-      contentType: file.type as components['schemas']['RequestCandidateCvUploadSessionRequest']['contentType'],
+      contentType: file.type as
+        | 'application/pdf'
+        | 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        | 'image/jpeg'
+        | 'image/png',
       contentLength: file.size,
     },
   });

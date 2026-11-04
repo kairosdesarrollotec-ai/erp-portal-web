@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '../../design-system';
 import styles from './ReturnForms.module.css';
 
 interface LegalModalProps {
@@ -52,23 +53,21 @@ export function LegalEscalationModal({ isOpen, busy, onClose, onSubmit }: LegalM
           />
         </label>
         <div className={styles.modalActions}>
-          <button
-            type="button"
-            className={styles.secondaryButton}
+          <Button
+            variant="secondary"
             onClick={onClose}
             disabled={busy}
           >
             Cancelar
-          </button>
-          <button
-            type="button"
-            className={styles.dangerButton}
+          </Button>
+          <Button
+            variant="danger"
             onClick={() => void handleConfirm()}
             disabled={busy || !legalReason.trim()}
             data-testid="submit-legal-escalation-btn"
           >
             Guardar escalación legal
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -142,23 +141,21 @@ export function HolderNotificationModal({ isOpen, busy, onClose, onSubmit }: Not
           />
         </label>
         <div className={styles.modalActions}>
-          <button
-            type="button"
-            className={styles.secondaryButton}
+          <Button
+            variant="secondary"
             onClick={onClose}
             disabled={busy}
           >
             Cancelar
-          </button>
-          <button
-            type="button"
-            className={styles.primaryButton}
+          </Button>
+          <Button
+            variant="primary"
             onClick={() => void handleConfirm()}
             disabled={busy || !notifiedBy.trim()}
             data-testid="submit-holder-notification-btn"
           >
             Guardar notificación
-          </button>
+          </Button>
         </div>
       </div>
     </div>

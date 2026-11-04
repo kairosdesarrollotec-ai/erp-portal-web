@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Button } from '../../design-system';
 import type { RentalResponse } from '../rentals/rentals-client';
 import type { ReturnsWorkContext } from './useWorkContextForReturns';
 import { scheduleReturn } from './returns-client';
@@ -101,14 +102,13 @@ export function ActiveRentalsPanel({ rentals, context, canCreate, canReceive, re
                     </Link>
                   )}
                   {canCreate && (
-                    <button
-                      type="button"
-                      className={styles.secondaryButton}
+                    <Button
+                      variant="secondary"
                       onClick={() => setScheduling(rental)}
                       aria-label={`Programar devolución de ${rental.vehiclePlate}`}
                     >
                       Programar
-                    </button>
+                    </Button>
                   )}
                 </td>
               </tr>
@@ -138,17 +138,16 @@ export function ActiveRentalsPanel({ rentals, context, canCreate, canReceive, re
               </p>
             )}
             <div className={styles.modalActions}>
-              <button type="button" className={styles.secondaryButton} onClick={() => setScheduling(null)}>
+              <Button variant="secondary" onClick={() => setScheduling(null)}>
                 Cancelar
-              </button>
-              <button
-                type="button"
-                className={styles.continueButton}
+              </Button>
+              <Button
+                variant="primary"
                 disabled={!scheduledAt || busy}
                 onClick={handleSchedule}
               >
                 {busy ? 'Guardando…' : 'Programar'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

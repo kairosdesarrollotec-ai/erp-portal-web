@@ -1,7 +1,7 @@
 .overlay {
   position: fixed;
   inset: 0;
-  background: var(--color-surface-overlay, rgba(15, 23, 42, 0.45));
+  background: var(--color-overlay);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   z-index: 30;
@@ -20,7 +20,7 @@
   width: calc(100% - 2rem);
   max-height: 90vh;
   overflow-y: auto;
-  box-shadow: var(--shadow-xl, 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1));
+  box-shadow: var(--shadow-xl);
   z-index: 31;
 }
 
@@ -52,7 +52,7 @@
   font-family: inherit;
   color: var(--color-ink, #0f172a);
   background: var(--color-surface-raised, #ffffff);
-  box-shadow: var(--shadow-xs, 0 1px 2px 0 rgb(0 0 0 / 0.05));
+  box-shadow: var(--shadow-sm);
   transition: border-color var(--duration-fast, 150ms) ease, box-shadow var(--duration-fast, 150ms) ease;
 }
 
@@ -169,13 +169,13 @@
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  box-shadow: var(--shadow-sm, 0 1px 2px 0 rgb(0 0 0 / 0.05));
+  box-shadow: var(--shadow-sm);
   transition: all var(--duration-fast, 150ms) ease;
 }
 
 .primaryButton:hover:not(:disabled) {
   background: var(--color-primary-700, #14203d);
-  box-shadow: var(--shadow-md, 0 4px 6px -1px rgb(0 0 0 / 0.1));
+  box-shadow: var(--shadow-md);
 }
 
 .primaryButton:disabled {

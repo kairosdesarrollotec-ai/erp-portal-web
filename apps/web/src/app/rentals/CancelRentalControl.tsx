@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Button } from '../../design-system';
 import { usePermissions } from '../shared/usePermissions';
 import { cancelRental, RENTAL_CANCEL_REASONS, RENTAL_CANCEL_REASON_LABELS, type RentalCancelReason } from './rentals-cancel-client';
 import { RentalCommandError } from './rentals-client';
@@ -69,9 +70,9 @@ export function CancelRentalControl({ rental, context, getIdToken, onCancelled }
 
   return (
     <>
-      <button type="button" className={styles.dangerButton} onClick={() => setOpen(true)}>
+      <Button variant="danger" onClick={() => setOpen(true)}>
         Cancelar alquiler
-      </button>
+      </Button>
       {open && (
         <div className={styles.modalOverlay} role="presentation">
           <div className={styles.modalCard} role="dialog" aria-modal="true" aria-labelledby="cancel-rental-title">
@@ -107,12 +108,12 @@ export function CancelRentalControl({ rental, context, getIdToken, onCancelled }
               </p>
             )}
             <div className={styles.modalActions}>
-              <button type="button" className={styles.secondaryButton} onClick={close} disabled={busy}>
+              <Button variant="secondary" onClick={close} disabled={busy}>
                 Volver
-              </button>
-              <button type="button" className={styles.dangerButton} onClick={() => void submit()} disabled={!canSubmit}>
+              </Button>
+              <Button variant="danger" onClick={() => void submit()} disabled={!canSubmit}>
                 {busy ? 'Cancelando…' : 'Confirmar cancelación'}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

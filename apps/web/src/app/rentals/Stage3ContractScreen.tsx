@@ -19,13 +19,11 @@ import {
 } from './rentals-client';
 import { usePermissions } from '../shared/usePermissions';
 import { SignaturePad } from '../shared/SignaturePad';
-import { computeGuaranteeBreakdown, formatPen } from './guarantee-breakdown';
+import { computeGuaranteeBreakdown } from './guarantee-breakdown';
 import { describeRentalError } from './rental-errors';
 import { MfaStepUpCancelledError, useMfaStepUp } from '../auth/useMfaStepUp';
 import { MfaChallengeModal } from '../auth/MfaChallengeModal';
 import { clearStage3Draft, loadStage3Draft, saveStage3Draft } from './stage3-draft';
-import { NOTARY_RESULT_LABELS, RENTAL_STATUS_LABELS } from './rental-status';
-import { PaymentProofFields } from '../shared/PaymentProofFields';
 import {
   emptyPaymentDraft,
   hasPaymentErrors,
@@ -33,22 +31,16 @@ import {
   validatePaymentDraft,
   type PaymentProofDraft,
 } from '../shared/payment-proof';
+import { Button } from '../../design-system';
+import { Stage3CompanyDriverSection } from './Stage3CompanyDriverSection';
+import { Stage3ConfirmModal } from './Stage3ConfirmModal';
+import { Stage3NotarySection } from './Stage3NotarySection';
+import { Stage3GuaranteeSection } from './Stage3GuaranteeSection';
+import { Stage3TemplateSelectionSection } from './Stage3TemplateSelectionSection';
 import styles from './RentalStageForms.module.css';
 
 /** DEC-ALQ-DRIVERRATE-001: monto > 0, maximo 2 decimales y hasta 8 enteros (DECIMAL(10,2)); mismo patron que el backend. */
 const DAILY_RATE_PATTERN = /^(?!0+(\.0{1,2})?$)\d{1,8}(\.\d{1,2})?$/;
-
-
-/** DEC-ALQ-THIRDPATH-001 / BR-ALQ-004: que significa cada resultado de la matriz para el personal. */
-const NOTARY_RESULT_EXPLANATIONS: Record<string, string> = {
-  MANDATORY: 'Vehículo de alto riesgo: el trámite notarial es obligatorio y no admite excepción.',
-  DOUBLE_DEPOSIT:
-    'No aplica la tercera vía: se exige el doble de la garantía base del vehículo (cliente con 2 o menos alquileres previos, o vehículo que no es de menor costo).',
-  THIRD_PATH_ELIGIBLE:
-    'Cliente antiguo con biometría favorable y vehículo de menor costo: puede firmar el documento de responsabilidad en lugar de ir a notaría, sin duplicar la garantía. Requiere la aprobación de Gerencia.',
-  MANUAL_REVIEW:
-    'Cliente antiguo sin verificación biométrica registrada: la matriz no es determinista. Gerencia decide; si verificas la biometría puedes volver a evaluar.',
-};
 
 /**
  * ENTREGA-03 / ALQ-07 (excepción notarial) + ALQ-08 (garantía y contrato). Mapea a evaluate-notary,
@@ -172,7 +164,9 @@ export function Stage3ContractScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rental?.id, holderType, withCompanyDriver]);
 
-  const needsException = evaluation && (evaluation.result === 'MANUAL_REVIEW' || evaluation.result === 'THIRD_PATH_ELIGIBLE');
+  const needsException = Boolean(
+    evaluation && (evaluation.result === 'MANUAL_REVIEW' || evaluation.result === 'THIRD_PATH_ELIGIBLE'),
+  );
   const exceptionResolved = !needsException || !!evaluation?.approvedBy;
   const depositMinimum = rental?.vehicleDepositMinimum ?? null;
   // Garantía exigida: tarifa de Flota x multiplicador notarial (el back la devuelve ya calculada en requiredGuarantee).
@@ -376,148 +370,35 @@ export function Stage3ContractScreen() {
     >
       {mfaNeeded && (
         <div className={styles.reviewSection}>
-          <button type="button" className={styles.secondaryButton} onClick={() => void handleVerifyMfa()} disabled={busy}>
+          <Button type="button" variant="secondary" onClick={() => void handleVerifyMfa()} disabled={busy}>
             Verificar MFA
-          </button>
+          </Button>
         </div>
       )}
       <MfaChallengeModal {...mfaChallenge} />
-      <section className={styles.reviewSection}>
-        <p className={styles.reviewSectionTitle}>Evaluación notarial</p>
-        {evaluating && <p className={styles.statusText}>Evaluando matriz notarial…</p>}
-        {rental.vehicleThirdPathEligible && (
-          <p className={styles.fieldHint} data-testid="vehicle-third-path-flag">
-            Este vehículo está marcado por Gerencia como elegible para la tercera vía.
-          </p>
-        )}
-        {evaluation && (
-          <>
-            <span className={styles.statusBadge}>{NOTARY_RESULT_LABELS[evaluation.result] ?? evaluation.result}</span>
-            <p className={styles.summaryLine}>{evaluation.reason}</p>
-            {NOTARY_RESULT_EXPLANATIONS[evaluation.result] && (
-              <p className={styles.fieldHint} data-testid="notary-explanation">
-                {NOTARY_RESULT_EXPLANATIONS[evaluation.result]}
-              </p>
-            )}
-            {evaluation.previousRentalsCount != null && (
-              <p className={styles.fieldHint} data-testid="notary-previous-rentals">
-                Alquileres previos cerrados del cliente: {evaluation.previousRentalsCount}
-                {evaluation.previousRentalsCount > 2 ? ' (cliente antiguo)' : ' (cliente nuevo: se necesitan más de 2)'}.
-              </p>
-            )}
-            {evaluation.biometricVerified && (
-              <p className={styles.fieldHint} data-testid="notary-biometric">
-                Verificación biométrica favorable registrada{evaluation.biometricVerifiedBy ? ' por el personal' : ''}.
-              </p>
-            )}
-            {needsException && !evaluation.approvedBy && (
-              <p className={styles.blockedNotice} role="status" data-testid="notary-pending-approval">
-                Pendiente de aprobación de Gerencia para continuar.
-              </p>
-            )}
-          </>
-        )}
-        {(!evaluation || (needsException && !evaluation.approvedBy)) && (
-          <div data-testid="notary-evaluate-step">
-            <label className={styles.fieldLabel}>
-              <input
-                type="checkbox"
-                checked={biometricVerified}
-                disabled={evaluating}
-                onChange={(e) => setBiometricVerified(e.target.checked)}
-              />{' '}
-              Verificación biométrica favorable
-            </label>
-            <span className={styles.fieldHint}>
-              Marca solo si verificaste la biometría del cliente; queda registrada con tu usuario. Debe marcarse antes de evaluar.
-            </span>
-            <div className={styles.modalActions}>
-              <button
-                type="button"
-                className={styles.retryButton}
-                onClick={() => void handleEvaluate()}
-                disabled={evaluating || !biometricVerified || rental.status !== 'NOTARY_EVALUATION'}
-              >
-                {evaluation ? 'Volver a evaluar' : 'Evaluar notaría'}
-              </button>
-              {rental.status !== 'NOTARY_EVALUATION' && (
-                <span className={styles.fieldHint} data-testid="notary-not-applicable">
-                  La evaluación notarial ya no corresponde en esta etapa del alquiler ({RENTAL_STATUS_LABELS[rental.status] ?? rental.status}).
-                </span>
-              )}
-            </div>
-          </div>
-        )}
-      </section>
+      <Stage3NotarySection
+        rental={rental}
+        evaluating={evaluating}
+        evaluation={evaluation}
+        needsException={needsException}
+        biometricVerified={biometricVerified}
+        canApproveNotaryException={canApproveNotaryException}
+        justification={justification}
+        busy={busy}
+        onBiometricChange={setBiometricVerified}
+        onEvaluate={() => void handleEvaluate()}
+        onJustificationChange={setJustification}
+        onApproveException={handleApproveException}
+      />
 
-      {needsException && !evaluation?.approvedBy && (
-        <fieldset className={styles.fieldset}>
-          <legend>Excepción notarial</legend>
-          <label className={styles.fieldLabel}>
-            Motivo / justificación
-            <textarea
-              className={styles.textarea}
-              value={justification}
-              onChange={(e) => setJustification(e.target.value)}
-              rows={3}
-            />
-          </label>
-          {canApproveNotaryException ? (
-            <button type="button" className={styles.retryButton} onClick={handleApproveException} disabled={busy}>
-              Aprobar excepción
-            </button>
-          ) : (
-            <p className={styles.blockedNotice}>No tienes permiso para aprobar o rechazar esta excepción notarial.</p>
-          )}
-        </fieldset>
-      )}
-
-      <fieldset className={styles.fieldset}>
-        <legend>Plantilla del contrato</legend>
-        <div className={styles.chipRow} role="group" aria-label="Tipo de titular">
-          <button
-            type="button"
-            aria-pressed={holderType === 'NATURAL'}
-            className={`${styles.chip} ${holderType === 'NATURAL' ? styles.chipActive : ''}`}
-            onClick={() => setHolderType('NATURAL')}
-          >
-            Persona natural
-          </button>
-          <button
-            type="button"
-            aria-pressed={holderType === 'LEGAL'}
-            className={`${styles.chip} ${holderType === 'LEGAL' ? styles.chipActive : ''}`}
-            onClick={() => setHolderType('LEGAL')}
-          >
-            Persona jurídica
-          </button>
-        </div>
-        <label className={styles.fieldLabel}>
-          <input type="checkbox" checked={withCompanyDriver} onChange={(e) => setWithCompanyDriver(e.target.checked)} />
-          {' '}Con conductor de la empresa
-        </label>
-        {templateState === 'LOADING' && <p className={styles.statusText}>Buscando plantilla…</p>}
-        {templateState === 'ERROR' && (
-          <p className={styles.blockedNotice} role="alert">
-            No pudimos consultar la plantilla del contrato. Intenta de nuevo.
-          </p>
-        )}
-        {templateState === 'READY' && templateSel?.template && (
-          <p className={styles.summaryLine}>
-            Plantilla: <strong>{templateSel.template.name}</strong>
-          </p>
-        )}
-        {templateState === 'READY' && templateSel?.template && templateSel.fallbackUsed && (
-          <p className={styles.fieldHint} role="status">
-            Aún no hay plantilla específica para esta combinación; se usará la plantilla general de alquiler.
-          </p>
-        )}
-        {templateState === 'READY' && !templateSel?.template && (
-          <p className={styles.blockedNotice} role="alert">
-            No hay plantilla de contrato vigente para esta combinación. Pide a Administración que cargue una antes de formalizar.
-          </p>
-        )}
-      </fieldset>
+      <Stage3TemplateSelectionSection
+        holderType={holderType}
+        setHolderType={setHolderType}
+        withCompanyDriver={withCompanyDriver}
+        setWithCompanyDriver={setWithCompanyDriver}
+        templateState={templateState}
+        templateSel={templateSel}
+      />
 
       <fieldset className={styles.fieldset}>
         <legend>Firma y huella dactilar</legend>
@@ -539,208 +420,53 @@ export function Stage3ContractScreen() {
         )}
       </fieldset>
 
-      {showDriverRate && (
-        <fieldset className={styles.fieldset} data-testid="company-driver-rate">
-          <legend>Servicio de conductor de la empresa</legend>
-          <p className={styles.summaryLine}>Servicio de conductor: tarifa diaria × días (sin garantía).</p>
-          <label className={styles.fieldLabel} htmlFor="company-driver-daily-rate">
-            Tarifa diaria del conductor (S/)
-          </label>
-          <input
-            id="company-driver-daily-rate"
-            className={styles.input}
-            type="number"
-            min="0.01"
-            step="0.01"
-            inputMode="decimal"
-            value={driverRate}
-            onChange={(e) => {
-              setDriverRate(e.target.value);
-              setRateSaved(false);
-            }}
-            disabled={!canSetDriverRate || rateBusy || rateClosed}
-            required
-            aria-invalid={!driverRateValid}
-            aria-describedby="company-driver-rate-hint"
-          />
-          <span id="company-driver-rate-hint" className={styles.fieldHint}>
-            Obligatoria. Monto mayor que 0 con máximo 2 decimales; se digita a mano en cada alquiler y solo se puede cambiar hasta
-            completar la entrega.
-          </span>
-          {rateClosed && (
-            <p className={styles.blockedNotice} role="status" data-testid="driver-rate-closed">
-              La tarifa diaria ya no se puede cambiar: el proceso de alquiler terminó (la entrega ya se completó).
-            </p>
-          )}
-          {!driverRateValid && (
-            <span className={styles.evidenceError} role="alert">
-              La tarifa diaria debe ser mayor que 0 y tener como máximo 2 decimales.
-            </span>
-          )}
-          {!canSetDriverRate && (
-            <p className={styles.blockedNotice}>No tienes permiso para digitar la tarifa diaria del conductor.</p>
-          )}
-          {contractIsCompanyDriver && !rateDefined && (
-            <p className={styles.blockedNotice} role="status" data-testid="driver-rate-not-defined">
-              Tarifa diaria no definida: digítala y pulsa «Guardar tarifa»; sin ella no se puede continuar a la entrega ni terminar el alquiler.
-            </p>
-          )}
-          {contractIsCompanyDriver && driverCharge?.source === 'ENV' && (
-            <p className={styles.fieldHint} role="status" data-testid="driver-rate-env">
-              Referencia del sistema: {formatPen(parseFloat(driverCharge.dailyRate))} por día. No sustituye a la tarifa digitada: debes
-              digitar la tarifa de este alquiler.
-            </p>
-          )}
-          {contractIsCompanyDriver && driverCharge?.source === 'MANUAL' && (
-            <p className={styles.summaryLine} role="status" data-testid="driver-rate-manual">
-              Tarifa digitada en este alquiler: {formatPen(parseFloat(driverCharge.dailyRate))} por día × {driverCharge.days} día(s) ={' '}
-              {formatPen(parseFloat(driverCharge.total))}.
-            </p>
-          )}
-          {!contractIsCompanyDriver && !driverRateTrim && (
-            <p className={styles.fieldHint} role="status" data-testid="driver-rate-pending">
-              Falta digitar la tarifa diaria del conductor: es obligatoria para formalizar el contrato y terminar el alquiler.
-            </p>
-          )}
-          {!contractIsCompanyDriver && driverRateTrim && driverRateValid && (
-            <p className={styles.fieldHint} role="status">
-              La tarifa se guardará al formalizar el contrato.
-            </p>
-          )}
-          {contractIsCompanyDriver && canSetDriverRate && !rateClosed && (
-            <div className={styles.modalActions}>
-              <button
-                type="button"
-                className={styles.retryButton}
-                onClick={handleSaveDriverRate}
-                disabled={rateBusy || !driverRateTrim || !driverRateValid}
-              >
-                Guardar tarifa
-              </button>
-              {rateSaved && (
-                <span role="status" className={styles.fieldHint}>
-                  Tarifa guardada.
-                </span>
-              )}
-            </div>
-          )}
-          {rateError && (
-            <p className={styles.blockedNotice} role="alert">
-              {rateError}
-            </p>
-          )}
-          {contractIsCompanyDriver && (
-            <button
-              type="button"
-              className={styles.secondaryButton}
-              disabled={!rateDefined && !rateClosed}
-              onClick={() => navigate(`/alquileres/${id}/entrega-04`, { state: context })}
-            >
-              Continuar a la entrega
-            </button>
-          )}
-        </fieldset>
-      )}
+      <Stage3CompanyDriverSection
+        id={id}
+        context={context}
+        showDriverRate={showDriverRate}
+        canSetDriverRate={canSetDriverRate}
+        rateBusy={rateBusy}
+        rateClosed={rateClosed}
+        rateError={rateError}
+        rateSaved={rateSaved}
+        rateDefined={rateDefined}
+        contractIsCompanyDriver={contractIsCompanyDriver}
+        driverCharge={driverCharge}
+        driverRate={driverRate}
+        driverRateValid={driverRateValid}
+        driverRateTrim={driverRateTrim}
+        setDriverRate={setDriverRate}
+        setRateSaved={setRateSaved}
+        onSaveRate={handleSaveDriverRate}
+      />
 
-      {noDeposit && (
-        <fieldset className={styles.fieldset} data-testid="no-deposit-company-driver">
-          <legend>Garantía</legend>
-          <p className={styles.summaryLine} role="status">Con conductor de la empresa no se cobra garantía.</p>
-        </fieldset>
-      )}
+      <Stage3GuaranteeSection
+        noDeposit={noDeposit}
+        requiredGuarantee={requiredGuarantee}
+        depositMinimum={depositMinimum}
+        paymentAmount={paymentAmount}
+        setPaymentAmountInput={setPaymentAmountInput}
+        depositBelowMinimum={depositBelowMinimum}
+        requiredAmountNum={requiredAmountNum}
+        rental={rental}
+        paymentAmountNum={paymentAmountNum}
+        breakdown={breakdown}
+        needsPaymentProof={needsPaymentProof}
+        paymentDraft={paymentDraft}
+        setPaymentDraft={setPaymentDraft}
+        paymentErrors={paymentErrors}
+      />
 
-      {!noDeposit && (
-      <fieldset className={styles.fieldset}>
-        <legend>Pago de garantía</legend>
-        <label className={styles.fieldLabel}>
-          Garantía total (PEN)
-          {requiredGuarantee ? (
-            <span className={styles.fieldHint} data-testid="required-guarantee">
-              Garantía exigida: S/ {parseFloat(requiredGuarantee.amount).toFixed(2)}
-              {requiredGuarantee.multiplier === 2
-                ? ` (doble depósito: base S/ ${parseFloat(requiredGuarantee.baseAmount).toFixed(2)} x 2)`
-                : ' (tarifa de Flota)'}
-            </span>
-          ) : (
-            depositMinimum != null && <span className={styles.fieldHint}>Mínimo requerido: S/ {depositMinimum.toFixed(2)}</span>
-          )}
-          <input
-            className={styles.input}
-            type="number"
-            min="0"
-            step="0.01"
-            value={paymentAmount}
-            onChange={(e) => setPaymentAmountInput(e.target.value)}
-            aria-invalid={depositBelowMinimum}
-          />
-          {depositBelowMinimum && (
-            <span className={styles.evidenceError}>
-              El monto es inferior a la garantía exigida (S/ {requiredAmountNum!.toFixed(2)}).
-            </span>
-          )}
-        </label>
-        {rental.reservationCredit && !rental.reservationCredit.applied && (
-          <p className={styles.fieldHint} role="status">
-            La reserva de origen no traslada monto
-            {rental.reservationCredit.reason === 'RESERVATION_NOT_ACTIVE' ? ' (fue cancelada o no está vigente)' : ''}
-            {rental.reservationCredit.reason === 'PAYMENT_NOT_VALIDATED' ? ' (su pago no fue validado)' : ''}
-            ; se cobra la garantía completa.
-          </p>
-        )}
-        {paymentAmountNum != null && (
-          <dl className={styles.summaryLine} aria-label="Desglose de la garantía" data-testid="guarantee-breakdown">
-            <div><dt>Garantía total</dt><dd>{formatPen(breakdown.total)}</dd></div>
-            <div><dt>Reserva aplicada</dt><dd>- {formatPen(breakdown.credit)}</dd></div>
-            <div><dt>Diferencia a cobrar</dt><dd>{formatPen(breakdown.toCollect)}</dd></div>
-          </dl>
-        )}
-        {paymentAmountNum != null && !needsPaymentProof && (
-          <p className={styles.fieldHint} role="status">
-            La reserva cubre toda la garantía: no hay cobro ni comprobante que registrar.
-          </p>
-        )}
-        {needsPaymentProof && (
-          <PaymentProofFields
-            draft={paymentDraft}
-            onChange={setPaymentDraft}
-            errors={paymentErrors}
-            externalAgentFields
-          />
-        )}
-      </fieldset>
-      )}
-
-      {confirmOpen && (
-        <div className={styles.modalOverlay} role="dialog" aria-modal="true">
-          <div className={styles.modalCard}>
-            <p className={styles.modalTitle}>¿Formalizar el contrato?</p>
-            <p className={styles.summaryLine}>Esta acción es irreversible y no se puede deshacer.</p>
-            {noDeposit ? (
-              <>
-                <p className={styles.summaryLine}>Con conductor de la empresa no se cobra garantía.</p>
-                <p className={styles.summaryLine} data-testid="confirm-driver-rate">
-                  {driverRateTrim && canSetDriverRate
-                    ? `Servicio de conductor: tarifa diaria ${formatPen(parseFloat(driverRateTrim))} (se guarda al formalizar).`
-                    : 'Servicio de conductor: tarifa diaria sin digitar (obligatoria para terminar el alquiler).'}
-                </p>
-              </>
-            ) : (
-              <p className={styles.summaryLine}>
-                Garantía total {formatPen(breakdown.total)}; reserva aplicada {formatPen(breakdown.credit)}; a cobrar ahora{' '}
-                {formatPen(breakdown.toCollect)}.
-              </p>
-            )}
-            <div className={styles.modalActions}>
-              <button type="button" className={styles.secondaryButton} onClick={() => setConfirmOpen(false)}>
-                Cancelar
-              </button>
-              <button type="button" className={styles.dangerButton} onClick={() => void handleFormalize()} disabled={busy}>
-                Formalizar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <Stage3ConfirmModal
+        confirmOpen={confirmOpen}
+        noDeposit={noDeposit}
+        driverRateTrim={driverRateTrim}
+        canSetDriverRate={canSetDriverRate}
+        breakdown={breakdown}
+        busy={busy}
+        onClose={() => setConfirmOpen(false)}
+        onFormalize={() => void handleFormalize()}
+      />
     </RentalWizardShell>
   );
 }

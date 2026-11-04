@@ -52,7 +52,7 @@
 .chipActive {
   border-color: var(--color-accent);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-surface);
 }
 
 .checkboxRow {
@@ -258,7 +258,7 @@
   border-radius: 8px;
   border: none;
   background: var(--color-error);
-  color: #fff;
+  color: var(--color-surface);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -324,7 +324,7 @@
 
 .uploadedItem {
   font-size: 0.8rem;
-  color: var(--color-success, #2e7d32);
+  color: var(--color-success);
 }
 
 /* ── Offline / Sync banners (ALQ-09) ── */
@@ -332,13 +332,13 @@
   display: flex;
   align-items: flex-start;
   gap: 0.625rem;
-  background: #fdf1de;
-  border-top: 1px solid #f2e2c8;
-  border-bottom: 1px solid #f2e2c8;
+  background: var(--color-warning-bg);
+  border-top: 1px solid var(--color-warning-border);
+  border-bottom: 1px solid var(--color-warning-border);
   padding: 0.625rem 0.875rem;
   margin-bottom: 1rem;
   font-size: 13px;
-  color: #8a5505;
+  color: var(--color-warning);
   font-weight: 500;
   line-height: 1.4;
 }
@@ -348,17 +348,24 @@
   margin-top: 1px;
 }
 
+.offlineBannerError {
+  background: var(--color-error-bg);
+  border-top-color: var(--color-error-border);
+  border-bottom-color: var(--color-error-border);
+  color: var(--color-error);
+}
+
 .syncingBanner {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  background: #eaf4fb;
-  border-top: 1px solid #b9dff0;
-  border-bottom: 1px solid #b9dff0;
+  background: var(--color-info-bg);
+  border-top: 1px solid var(--color-info-border);
+  border-bottom: 1px solid var(--color-info-border);
   padding: 0.625rem 0.875rem;
   margin-bottom: 1rem;
   font-size: 13px;
-  color: #1465a3;
+  color: var(--color-info);
   font-weight: 500;
 }
 
@@ -366,13 +373,13 @@
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  background: #e7f5ec;
-  border-top: 1px solid #c2e7ce;
-  border-bottom: 1px solid #c2e7ce;
+  background: var(--color-success-bg);
+  border-top: 1px solid var(--color-success-border);
+  border-bottom: 1px solid var(--color-success-border);
   padding: 0.625rem 0.875rem;
   margin-bottom: 1rem;
   font-size: 13px;
-  color: #1e7d4b;
+  color: var(--color-success);
   font-weight: 500;
 }
 
@@ -385,8 +392,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  background: #f2e2c8;
-  color: #8a5505;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  border: 1px solid var(--color-warning-border);
   border-radius: 999px;
   padding: 0.125rem 0.5rem;
   font-size: 11px;
@@ -398,8 +406,9 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  background: #d1f0dc;
-  color: #1e7d4b;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  border: 1px solid var(--color-success-border);
   border-radius: 999px;
   padding: 0.125rem 0.5rem;
   font-size: 11px;
@@ -427,15 +436,15 @@
 .documentLabel {
   flex: 1;
   font-size: 14px;
-  color: var(--color-text-primary, #1a1a1a);
+  color: var(--color-ink);
 }
 
 .checkDone {
-  color: var(--color-success, #1e7d4b);
+  color: var(--color-success);
   flex-shrink: 0;
 }
 
 .checkPending {
-  color: var(--color-text-secondary, #6b7280);
+  color: var(--color-ink-muted);
   flex-shrink: 0;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Button } from '../../design-system';
 import { ReturnFlowShell } from './ReturnFlowShell';
 import { returnFlowGuard } from './ReturnGuards';
 import { useReturnFlow } from './useReturnFlow';
@@ -232,12 +233,12 @@ export function ResultScreen() {
           <ZoneComparator zone={currentZone} delivery={delivery} returned={returned} />
 
           <div className={styles.actionRow}>
-            <button type="button" className={styles.secondaryButton} onClick={() => mark(currentZone, 'OK')}>
+            <Button variant="secondary" onClick={() => mark(currentZone, 'OK')}>
               Sin daño
-            </button>
-            <button type="button" className={styles.secondaryButton} onClick={() => mark(currentZone, 'DAMAGED')}>
+            </Button>
+            <Button variant="secondary" onClick={() => mark(currentZone, 'DAMAGED')}>
               Marcar con daño en esta zona
-            </button>
+            </Button>
           </div>
         </>
       )}
@@ -246,14 +247,13 @@ export function ResultScreen() {
         <section aria-live="polite">
           <p className={`${styles.banner} ${styles.banner_success}`}>Sin daños encontrados en ninguna zona</p>
           <div className={styles.actionRow}>
-            <button
-              type="button"
-              className={styles.primaryButton}
+            <Button
+              variant="primary"
               disabled={busy || inspectionBlocked}
               onClick={() => (resolved ? goNext(false) : void runInspection(false))}
             >
               {busy ? 'Guardando…' : ret?.depositRequired === false ? 'Continuar (sin garantía)' : 'Liberar garantía'}
-            </button>
+            </Button>
             {canIncident('CREATE') && ret && (
               <Link
                 to={`/incidencias?rentalId=${ret.rentalId}&returnId=${ret.id}&registrar=1`}
@@ -275,14 +275,13 @@ export function ResultScreen() {
               : `Daño encontrado en ${damagedZones.length} de ${RETURN_ZONES.length} zonas`}
           </p>
           <div className={styles.actionRow}>
-            <button
-              type="button"
-              className={styles.accentButton}
+            <Button
+              variant="accent"
               disabled={busy || inspectionBlocked}
               onClick={() => (resolved ? goNext(true) : void runInspection(true))}
             >
               {busy ? 'Guardando…' : 'Continuar a evaluación de daño'}
-            </button>
+            </Button>
             {canIncident('CREATE') && ret && (
               <Link
                 to={`/incidencias?rentalId=${ret.rentalId}&returnId=${ret.id}&registrar=1`}

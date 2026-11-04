@@ -1,6 +1,6 @@
 import { CUSTOMER_RISK_LABELS } from './return-status';
 import type { CustomerRiskStatus } from './returns-client';
-import styles from './ReturnForms.module.css';
+import styles from './CustomerRiskBadge.module.css';
 
 const SYMBOLS: Record<CustomerRiskStatus, string> = { NORMAL: '●', AMBAR: '▲', ROJO: '■' };
 

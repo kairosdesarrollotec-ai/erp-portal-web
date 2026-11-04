@@ -1,5 +1,6 @@
 import { LoadingState } from '../../design-system';
 import styles from './ReportsDashboardScreen.module.css';
+import feedStyles from './OperationalFeed.module.css';
 
 interface DailyRental { date: string; count: number }
 interface ActivityEvent { entityCode: string; eventType: string; occurredAt: string }
@@ -26,9 +27,9 @@ interface Props {
 
 function eventTypeIcon(eventType: string): { bg: string } {
   const lower = eventType.toLowerCase();
-  if (lower.includes('alquiler') || lower.includes('rental')) return { bg: styles.activityAvatarGreen };
-  if (lower.includes('devolucion') || lower.includes('return')) return { bg: styles.activityAvatarOrange };
-  return { bg: styles.activityAvatarBlue };
+  if (lower.includes('alquiler') || lower.includes('rental')) return { bg: feedStyles.activityAvatarGreen };
+  if (lower.includes('devolucion') || lower.includes('return')) return { bg: feedStyles.activityAvatarOrange };
+  return { bg: feedStyles.activityAvatarBlue };
 }
 
 function timeAgo(dateStr: string): string {
@@ -156,45 +157,45 @@ export function OperationalTabPanel({ canOperational, isPending, isError, errorM
             {totalFleet > 0 && <span className={styles.chartTitleSub}>{totalFleet} vehículos totales</span>}
           </div>
           <div
-            className={styles.occupancyBar}
+            className={feedStyles.occupancyBar}
             role="img"
             aria-label={`Flota: ${rentedPct}% alquilados, ${returnPct}% en devolución, ${availPct}% disponibles`}
           >
-            <div className={styles.occupancySegment} style={{ width: `${rentedPct}%`, background: 'var(--color-ink)' }} title={`Alquilados: ${opKpis.activeRentals}`} />
-            <div className={styles.occupancySegment} style={{ width: `${returnPct}%`, background: 'var(--color-accent)' }} title={`En devolución: ${opKpis.pendingReturns}`} />
-            <div className={styles.occupancySegment} style={{ width: `${availPct}%`, background: 'var(--color-surface-border)' }} title={`Disponibles: ${opKpis.availableVehicles}`} />
+            <div className={feedStyles.occupancySegment} style={{ width: `${rentedPct}%`, background: 'var(--color-ink)' }} title={`Alquilados: ${opKpis.activeRentals}`} />
+            <div className={feedStyles.occupancySegment} style={{ width: `${returnPct}%`, background: 'var(--color-accent)' }} title={`En devolución: ${opKpis.pendingReturns}`} />
+            <div className={feedStyles.occupancySegment} style={{ width: `${availPct}%`, background: 'var(--color-surface-border)' }} title={`Disponibles: ${opKpis.availableVehicles}`} />
           </div>
-          <div className={styles.occupancyLegend} aria-hidden="true">
-            <span className={styles.legendDot}><span className={styles.legendSwatch} style={{ background: 'var(--color-ink)' }} />Alquilados ({opKpis.activeRentals})</span>
-            <span className={styles.legendDot}><span className={styles.legendSwatch} style={{ background: 'var(--color-accent)' }} />En devolución ({opKpis.pendingReturns})</span>
-            <span className={styles.legendDot}><span className={styles.legendSwatch} style={{ background: 'var(--color-surface-border)' }} />Disponibles ({opKpis.availableVehicles})</span>
+          <div className={feedStyles.occupancyLegend} aria-hidden="true">
+            <span className={feedStyles.legendDot}><span className={feedStyles.legendSwatch} style={{ background: 'var(--color-ink)' }} />Alquilados ({opKpis.activeRentals})</span>
+            <span className={feedStyles.legendDot}><span className={feedStyles.legendSwatch} style={{ background: 'var(--color-accent)' }} />En devolución ({opKpis.pendingReturns})</span>
+            <span className={feedStyles.legendDot}><span className={feedStyles.legendSwatch} style={{ background: 'var(--color-surface-border)' }} />Disponibles ({opKpis.availableVehicles})</span>
           </div>
-          <div className={styles.occupancyRate}>
-            <p className={styles.occupancyRateLabel}>Tasa de utilización</p>
-            <p className={styles.occupancyRateValue}>{Math.round(opKpis.fleetOccupancyRate * 100)}%</p>
+          <div className={feedStyles.occupancyRate}>
+            <p className={feedStyles.occupancyRateLabel}>Tasa de utilización</p>
+            <p className={feedStyles.occupancyRateValue}>{Math.round(opKpis.fleetOccupancyRate * 100)}%</p>
           </div>
         </div>
       </div>
 
       {recentActivity.length > 0 && (
-        <div className={styles.activityCard}>
+        <div className={feedStyles.activityCard}>
           <div className={styles.chartTitleRow}>
             <h2 className={styles.chartTitle} style={{ margin: 0 }}>Actividad reciente</h2>
             <span className={styles.chartTitleSub}>Últimos {recentActivity.length} eventos</span>
           </div>
-          <ul className={styles.activityList} aria-label="Feed de actividad reciente">
+          <ul className={feedStyles.activityList} aria-label="Feed de actividad reciente">
             {recentActivity.map((event, i) => {
               const icon = eventTypeIcon(event.eventType);
               return (
-                <li key={`${event.entityCode}-${i}`} className={styles.activityItem}>
-                  <span className={`${styles.activityAvatar} ${icon.bg}`} aria-hidden="true">
+                <li key={`${event.entityCode}-${i}`} className={feedStyles.activityItem}>
+                  <span className={`${feedStyles.activityAvatar} ${icon.bg}`} aria-hidden="true">
                     <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /></svg>
                   </span>
                   <div>
-                    <p className={styles.activityText}>
-                      <strong className={styles.activityCode}>{event.entityCode}</strong>{' '}— {event.eventType}
+                    <p className={feedStyles.activityText}>
+                      <strong className={feedStyles.activityCode}>{event.entityCode}</strong>{' '}— {event.eventType}
                     </p>
-                    <p className={styles.activityTime}>{timeAgo(event.occurredAt)}</p>
+                    <p className={feedStyles.activityTime}>{timeAgo(event.occurredAt)}</p>
                   </div>
                 </li>
               );
