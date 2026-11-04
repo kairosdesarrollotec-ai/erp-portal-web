@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { PlusCircle, AlertTriangle } from 'lucide-react';
 import { getFirebaseAuth } from '../../providers/firebase';
 import { listVehicleOperationalRecords, listVehicleOperationalReminders } from '../fleet-client';
@@ -36,8 +36,17 @@ export function VehicleDigitalFileSection({
 
   const [modalOpen, setModalOpen] = useState(false);
   const [targetFormat, setTargetFormat] = useState<string>('FORMATO_05_RIO');
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const loadData = useCallback(async () => {
+    if (!isMountedRef.current) return;
     setIsLoading(true);
     setErrorMessage(null);
     try {
@@ -46,6 +55,7 @@ export function VehicleDigitalFileSection({
         const user = getFirebaseAuth().currentUser;
         if (user) {
           token = await user.getIdToken();
+          if (!isMountedRef.current) return;
           setResolvedToken(token);
         }
       }
@@ -55,18 +65,28 @@ export function VehicleDigitalFileSection({
         listVehicleOperationalReminders(token, { companyId, branchId }),
       ]);
 
+      if (!isMountedRef.current) return;
       setRecords(recsRes.items as unknown as OperationalRecordItem[]);
       setReminders((remsRes.items as unknown as OperationalReminderItem[]).filter((reminder) => reminder.vehicleId === vehicleId));
       setIsLoading(false);
     } catch (err: unknown) {
+      if (!isMountedRef.current) return;
       setIsLoading(false);
       setErrorMessage(err instanceof Error ? err.message : 'Error al cargar la ficha digital operativa.');
     }
   }, [initialIdToken, resolvedToken, vehicleId, companyId, branchId]);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => { void loadData(); }, 0);
-    return () => window.clearTimeout(timer);
+    let cancelled = false;
+    async function init() {
+      if (!cancelled && isMountedRef.current) {
+        await loadData();
+      }
+    }
+    void init();
+    return () => {
+      cancelled = true;
+    };
   }, [loadData]);
 
   const activeReminders = reminders.filter(

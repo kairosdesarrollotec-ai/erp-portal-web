@@ -41,8 +41,14 @@ vi.mock('./fleet-client', async () => {
     getVehicle: (...args: unknown[]) => getVehicleMock(...args),
     updateVehicleStatus: (...args: unknown[]) => updateVehicleStatusMock(...args),
     updateVehicle: (...args: unknown[]) => updateVehicleMock(...args),
+    listVehicleOperationalRecords: vi.fn().mockResolvedValue({ items: [] }),
+    listVehicleOperationalReminders: vi.fn().mockResolvedValue({ items: [] }),
   };
 });
+
+vi.mock('./operational-formats/VehicleDigitalFileSection', () => ({
+  VehicleDigitalFileSection: () => <div data-testid="vehicle-digital-file-section" />,
+}));
 
 vi.mock('../auth/work-context-client', () => ({
   getWorkContextAssignments: (...args: unknown[]) => getWorkContextAssignmentsMock(...args),

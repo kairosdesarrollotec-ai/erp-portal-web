@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { X, CheckCircle } from 'lucide-react';
 import { getFirebaseAuth } from '../../providers/firebase';
 import { listVehicleOperationalReminders } from '../fleet-client';
@@ -33,8 +33,17 @@ export function OperationalRemindersModal({
 
   // Modal para resolver el recordatorio
   const [selectedReminder, setSelectedReminder] = useState<OperationalReminderItem | null>(null);
+  const isMountedRef = useRef(true);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   const loadReminders = useCallback(async () => {
+    if (!isMountedRef.current) return;
     setIsLoading(true);
     setErrorMessage(null);
     try {
@@ -43,10 +52,12 @@ export function OperationalRemindersModal({
         const user = getFirebaseAuth().currentUser;
         if (user) {
           token = await user.getIdToken();
+          if (!isMountedRef.current) return;
           setResolvedToken(token);
         }
       }
       const res = await listVehicleOperationalReminders(token, { companyId, branchId });
+      if (!isMountedRef.current) return;
       const items = res.items as unknown as OperationalReminderItem[];
       // Filtramos solo los pendientes y vencidos
       const pendingAndOverdue = items.filter(
@@ -55,6 +66,7 @@ export function OperationalRemindersModal({
       setReminders(pendingAndOverdue);
       setIsLoading(false);
     } catch (err: unknown) {
+      if (!isMountedRef.current) return;
       setIsLoading(false);
       setErrorMessage(err instanceof Error ? err.message : 'Error al cargar recordatorios operativos.');
     }
@@ -62,8 +74,16 @@ export function OperationalRemindersModal({
 
   useEffect(() => {
     if (!isOpen) return;
-    const timer = window.setTimeout(() => { void loadReminders(); }, 0);
-    return () => window.clearTimeout(timer);
+    let cancelled = false;
+    async function init() {
+      if (!cancelled && isMountedRef.current) {
+        await loadReminders();
+      }
+    }
+    void init();
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen, loadReminders]);
 
   if (!isOpen) return null;

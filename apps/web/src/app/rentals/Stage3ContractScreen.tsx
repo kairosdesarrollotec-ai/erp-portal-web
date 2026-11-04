@@ -132,10 +132,12 @@ export function Stage3ContractScreen() {
   // Si el alquiler ya tiene una tarifa manual, se muestra en el campo.
   const manualRate = rental?.companyDriverCharge?.source === 'MANUAL' ? rental.companyDriverCharge.dailyRate : null;
   const [syncedManualRate, setSyncedManualRate] = useState<string | null>(null);
-  if (manualRate && manualRate !== syncedManualRate) {
-    setSyncedManualRate(manualRate);
-    setDriverRate(manualRate);
-  }
+  useEffect(() => {
+    if (manualRate && manualRate !== syncedManualRate) {
+      setSyncedManualRate(manualRate);
+      setDriverRate(manualRate);
+    }
+  }, [manualRate, syncedManualRate]);
 
   useEffect(() => {
     let cancelled = false;
