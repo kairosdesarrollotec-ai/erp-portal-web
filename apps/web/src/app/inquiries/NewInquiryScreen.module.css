@@ -9,7 +9,7 @@
 .autosave {
   font-family: 'Public Sans', sans-serif;
   font-size: 12px;
-  color: #2F6B4F;
+  color: var(--color-success);
 }
 
 .content {
@@ -33,7 +33,7 @@
   color: var(--color-muted);
   font-size: 12px;
   margin: 0;
-  background: #F5F3EE;
+  background: var(--color-surface-container);
   border-radius: 6px;
   padding: 0.625rem 0.75rem;
 }
@@ -64,7 +64,7 @@
 
 .chip {
   border: 1px solid var(--color-border);
-  background: #fff;
+  background: var(--color-surface);
   border-radius: 999px;
   padding: 0.5rem 1.25rem;
   font-size: 13px;
@@ -75,7 +75,7 @@
 
 .chipSelected {
   background: var(--color-ink);
-  color: #fff;
+  color: var(--color-surface);
   border-color: var(--color-ink);
 }
 
@@ -94,7 +94,7 @@
   font-size: 14px;
   color: var(--color-ink);
   font-family: inherit;
-  background: #fff;
+  background: var(--color-surface);
 }
 
 .revealed {
@@ -127,7 +127,7 @@
 
 .primaryButton {
   background: var(--color-ink);
-  color: #fff;
+  color: var(--color-surface);
   border: none;
   border-radius: 6px;
   padding: 0.875rem 1.5rem;
@@ -172,15 +172,15 @@
 }
 
 .newCustomerButton:hover {
-  background: #f4f4f5;
+  background: var(--color-surface-hover);
 }
 
 .selectedCustomerBox {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
+  background: var(--color-success-bg);
+  border: 1px solid var(--color-success-border);
   border-radius: 8px;
   padding: 0.75rem 1rem;
   width: 100%;
@@ -196,7 +196,7 @@
   display: inline-block;
   font-size: 11px;
   font-weight: 600;
-  color: #15803d;
+  color: var(--color-success);
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
@@ -209,23 +209,23 @@
 
 .selectedCustomerDoc {
   font-size: 12px;
-  color: #4b5563;
+  color: var(--color-ink-muted);
 }
 
 .deselectCustomerButton {
   background: none;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--color-surface-border);
   border-radius: 4px;
   padding: 0.25rem 0.625rem;
   font-size: 12px;
-  color: #4b5563;
+  color: var(--color-ink-muted);
   cursor: pointer;
 }
 
 .deselectCustomerButton:hover {
-  background: #fee2e2;
-  border-color: #fca5a5;
-  color: #b91c1c;
+  background: var(--color-error-bg);
+  border-color: var(--color-error-border);
+  color: var(--color-error);
 }
 
 .customerSearchContainer {
@@ -245,10 +245,10 @@
   list-style: none;
   margin: 0.25rem 0 0 0;
   padding: 0;
-  background: #fff;
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 6px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: var(--shadow-md);
   max-height: 200px;
   overflow-y: auto;
   z-index: 10;
@@ -256,7 +256,7 @@
 
 .customerSearchResultItem {
   padding: 0.625rem 0.875rem;
-  border-bottom: 1px solid #f3f4f6;
+  border-bottom: 1px solid var(--color-surface-border);
   cursor: pointer;
   transition: background 0.1s ease;
 }
@@ -267,7 +267,7 @@
 
 .customerSearchResultItem:hover,
 .customerSearchResultItem:focus {
-  background: #f8fafc;
+  background: var(--color-surface-hover);
   outline: none;
 }
 

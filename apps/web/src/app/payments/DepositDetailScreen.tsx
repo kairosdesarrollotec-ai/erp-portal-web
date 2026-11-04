@@ -177,9 +177,15 @@ export function DepositDetailScreen() {
       <AppHeader pageTitle="Detalle de Garantía" />
 
       <div className={styles.content} aria-busy={saving}>
-        <button type="button" className={styles.backLink} onClick={() => navigate('/pagos/garantias', { state: context ?? undefined })}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className={styles.backLink}
+          onClick={() => navigate('/pagos/garantias', { state: context ?? undefined })}
+        >
           ← Volver a Pagos y Garantías
-        </button>
+        </Button>
 
         {state === 'LOADING' && <LoadingState message="Cargando garantía…" />}
 
@@ -261,9 +267,10 @@ export function DepositDetailScreen() {
                       Historial de ajustes
                     </h2>
                     {can('REGISTER_ADJUSTMENT') && !isTerminal && (
-                      <button
+                      <Button
                         type="button"
-                        className={styles.primaryButton}
+                        variant="primary"
+                        size="sm"
                         onClick={() => {
                           setAdjustError(null);
                           setAdjusting(true);
@@ -271,7 +278,7 @@ export function DepositDetailScreen() {
                         disabled={saving}
                       >
                         + Registrar ajuste
-                      </button>
+                      </Button>
                     )}
                   </div>
 

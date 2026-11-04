@@ -66,9 +66,9 @@
   line-height: 1;
 }
 
-.summaryCountWarning { color: #E65100; }
-.summaryCountSuccess  { color: #1B5E20; }
-.summaryCountRetained { color: #880E4F; }
+.summaryCountWarning { color: var(--color-warning); }
+.summaryCountSuccess  { color: var(--color-success); }
+.summaryCountRetained { color: var(--color-error); }
 
 .summaryAmount {
   font-size: 11px;
@@ -116,7 +116,7 @@
 
 .statusText {
   font-size: 14px;
-  color: var(--color-muted);
+  color: var(--color-ink-muted);
 }
 
 /* Tabla */
@@ -142,13 +142,13 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--color-ink-muted);
-  background: var(--color-surface-muted, #F4F3F0);
+  background: var(--color-surface-container);
   border-bottom: 1px solid var(--color-surface-border);
 }
 
 .table td {
   padding: 0.875rem 1rem;
-  border-bottom: 1px solid #F0EEE9;
+  border-bottom: 1px solid var(--color-surface-border);
   color: var(--color-ink);
   vertical-align: middle;
 }
@@ -214,7 +214,7 @@
 }
 
 .loadMore:disabled {
-  color: var(--color-muted);
+  color: var(--color-ink-muted);
   cursor: not-allowed;
 }
 

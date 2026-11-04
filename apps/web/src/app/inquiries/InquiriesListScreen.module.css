@@ -8,7 +8,7 @@
 
 .newButton {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-surface);
   border: none;
   border-radius: 6px;
   padding: 0.625rem 1.25rem;
@@ -46,7 +46,7 @@
 .filterInput:focus {
   outline: none;
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 2px rgba(158, 76, 8, 0.12);
+  box-shadow: var(--shadow-focus-cyan-sm);
 }
 
 .statusText {
@@ -114,8 +114,7 @@
   font-weight: 600;
 }
 
-/* PANTALLAS-V3-B-CONSULTA.md CON-01: Abierta info #2166B0, Convertida
-   exito #1E7D4B, Cerrada neutro #EFEDE7. */
+/* PANTALLAS-V3-B-CONSULTA.md CON-01: Abierta info, Convertida éxito, Cerrada neutro. */
 .badge_ABIERTA {
   background: var(--color-info-bg);
   color: var(--color-info);
@@ -155,5 +154,13 @@
   .table td {
     border: none;
     padding: 0.25rem 0;
+  }
+
+  .table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 11px;
+    color: var(--color-ink-subtle);
+    text-transform: uppercase;
   }
 }

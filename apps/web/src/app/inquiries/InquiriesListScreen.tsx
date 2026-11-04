@@ -29,13 +29,13 @@ export function InquiriesListScreen() {
         pageTitle="Consultas"
         actions={
           can('INQUIRY', 'REGISTER') ? (
-            <button
+            <Button
               type="button"
-              className={styles.newButton}
+              variant="primary"
               onClick={() => navigate('/consultas/nueva', { state: context ?? undefined })}
             >
               Nueva Consulta
-            </button>
+            </Button>
           ) : undefined
         }
       />
@@ -115,7 +115,7 @@ export function InquiriesListScreen() {
                   : 'Sin cliente registrado';
                 return (
                   <tr key={inquiry.id} className={styles.row}>
-                    <td>
+                    <td data-label="Cliente">
                       <Link
                         to={`/consultas/${inquiry.id}`}
                         state={context ?? undefined}
@@ -124,14 +124,14 @@ export function InquiriesListScreen() {
                       />
                       {customerName}
                     </td>
-                    <td>{inquiryChannelLabel(inquiry.channel)}</td>
-                    <td>
+                    <td data-label="Canal">{inquiryChannelLabel(inquiry.channel)}</td>
+                    <td data-label="Estado">
                       <span className={`${styles.badge} ${styles[`badge_${group}`]}`}>
                         {INQUIRY_STATUS_GROUP_LABELS[group]}
                       </span>
                     </td>
-                    <td>{formatLimaDate(inquiry.createdAt)}</td>
-                    <td>{context?.companyName ?? '—'}</td>
+                    <td data-label="Fecha">{formatLimaDate(inquiry.createdAt)}</td>
+                    <td data-label="Empresa">{context?.companyName ?? '—'}</td>
                   </tr>
                 );
               })}

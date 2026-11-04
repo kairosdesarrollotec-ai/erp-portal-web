@@ -4,20 +4,20 @@
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  color: #fff;
+  color: var(--color-surface);
   white-space: nowrap;
 }
 
 .severity_LEVE {
-  background: #2F6B4F;
+  background: var(--color-success);
 }
 
 .severity_MODERADA {
-  background: #8A5505;
+  background: var(--color-warning);
 }
 
 .severity_GRAVE {
-  background: #C22B2B;
+  background: var(--color-error);
 }
 
 .status {

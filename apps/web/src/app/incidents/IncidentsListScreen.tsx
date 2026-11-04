@@ -154,18 +154,18 @@ export function IncidentsListScreen() {
             </label>
           </div>
           {can('CREATE') && (
-            <button type="button" className={styles.primaryButton} onClick={() => setRegistering(true)}>
+            <Button type="button" variant="primary" onClick={() => setRegistering(true)}>
               Registrar incidencia
-            </button>
+            </Button>
           )}
         </div>
 
         {(rentalId || returnId) && (
           <p className={styles.scopeBanner}>
             {returnId ? 'Mostrando las incidencias de una devolución.' : 'Mostrando las incidencias de un alquiler.'}{' '}
-            <button type="button" className={styles.textLink} onClick={clearScope}>
+            <Button type="button" variant="ghost" size="sm" className={styles.textLink} onClick={clearScope}>
               Ver todas
-            </button>
+            </Button>
           </p>
         )}
 
@@ -225,9 +225,11 @@ export function IncidentsListScreen() {
                           <IncidentStatusBadge status={item.status} />
                         </td>
                         <td data-label="Responsable">{shortUserId(item.responsibleUserId)}</td>
-                        <td className={styles.actions}>
-                          <button
+                        <td data-label="Acciones" className={styles.actions}>
+                          <Button
                             type="button"
+                            variant="secondary"
+                            size="sm"
                             className={styles.openButton}
                             aria-label={`Abrir incidencia de ${label}`}
                             onClick={(event) => {
@@ -236,10 +238,12 @@ export function IncidentsListScreen() {
                             }}
                           >
                             Abrir
-                          </button>
+                          </Button>
                           {canResolveDirect(item) && can('RESOLVE', item) && (
-                            <button
+                            <Button
                               type="button"
+                              variant="secondary"
+                              size="sm"
                               className={styles.resolveButton}
                               aria-label={`Resolver incidencia de ${label}`}
                               onClick={(event) => {
@@ -249,7 +253,7 @@ export function IncidentsListScreen() {
                               }}
                             >
                               Resolver
-                            </button>
+                            </Button>
                           )}
                         </td>
                       </tr>

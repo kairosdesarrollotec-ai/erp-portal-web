@@ -6,7 +6,7 @@ import { useCustomersList } from './useCustomersList';
 import { NewCustomerModal } from './NewCustomerModal';
 import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
-import { LoadingState } from '../../design-system';
+import { Button, LoadingState } from '../../design-system';
 import styles from './CustomersListScreen.module.css';
 import { formatLimaDate } from '../shared/lima-time';
 
@@ -49,13 +49,13 @@ export function CustomersListScreen() {
         pageTitle="Clientes"
         actions={
           context && canWrite ? (
-            <button
+            <Button
               type="button"
-              className={styles.newButton}
+              variant="primary"
               onClick={() => setModalOpen(true)}
             >
               Nuevo Cliente
-            </button>
+            </Button>
           ) : undefined
         }
       />
@@ -119,20 +119,20 @@ export function CustomersListScreen() {
               <tbody>
                 {customers.map((c) => (
                   <tr key={c.id}>
-                    <td>
+                    <td data-label="Cliente">
                       <span className={styles.customerName}>{c.fullName}</span>
                       {c.address && <div className={styles.textMuted}>{c.address}</div>}
                     </td>
-                    <td>
+                    <td data-label="Documento">
                       <span className={styles.docBadge}>{c.documentType}</span>
                       <span>{c.documentNumber}</span>
                     </td>
-                    <td>
+                    <td data-label="Contacto">
                       {c.phone && <div>{c.phone}</div>}
                       {c.email && <div className={styles.textMuted}>{c.email}</div>}
                       {!c.phone && !c.email && <span className={styles.textMuted}>—</span>}
                     </td>
-                    <td>
+                    <td data-label="Nacionalidad">
                       {c.nationality === 'EXTRANJERO' ? (
                         <span>
                           Extranjero
@@ -144,7 +144,7 @@ export function CustomersListScreen() {
                         <span>Peruano</span>
                       )}
                     </td>
-                    <td data-testid={`customer-risk-${c.id}`} title={c.riskReason ?? undefined}>
+                    <td data-label="Semáforo" data-testid={`customer-risk-${c.id}`} title={c.riskReason ?? undefined}>
                       <span aria-hidden="true">{RISK_SYMBOLS[c.riskStatus ?? 'NORMAL']}</span>{' '}
                       {CUSTOMER_RISK_LABELS[c.riskStatus ?? 'NORMAL']}
                       {c.riskStatus && c.riskStatus !== 'NORMAL' && (
@@ -153,26 +153,28 @@ export function CustomersListScreen() {
                         </small>
                       )}
                     </td>
-                    <td>{formatLimaDate(c.createdAt)}</td>
-                    <td>
+                    <td data-label="Fecha de registro">{formatLimaDate(c.createdAt)}</td>
+                    <td data-label="Acciones">
                       <div className={styles.rowActions}>
-                        <button
+                        <Button
                           type="button"
-                          className={styles.iconButton}
+                          variant="ghost"
+                          size="sm"
                           onClick={() => navigate(`/clientes/${c.id}`, { state: context ?? undefined })}
                           aria-label={`Ver ficha de ${c.fullName}`}
                         >
                           <Eye size={14} />
-                        </button>
+                        </Button>
                         {canWrite && (
-                          <button
+                          <Button
                             type="button"
-                            className={styles.editButton}
+                            variant="outline"
+                            size="sm"
                             onClick={() => startEditingCustomer(c)}
                             aria-label={`Editar cliente ${c.fullName}`}
                           >
                             <Pencil size={14} /> Editar
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </td>

@@ -47,9 +47,9 @@ export function ReasonDialog({ titleId, title, fieldLabel, confirmLabel, busy, e
           </p>
         )}
         <div className={styles.actions}>
-          <button type="button" className={styles.secondaryButton} onClick={onCancel} disabled={busy}>
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={busy}>
             Cancelar
-          </button>
+          </Button>
           <Button type="submit" variant="primary" disabled={!trimmed || busy} loading={busy}>
             {confirmLabel}
           </Button>

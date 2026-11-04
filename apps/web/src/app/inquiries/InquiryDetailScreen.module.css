@@ -35,7 +35,7 @@
 }
 
 .conflictBanner {
-  background: #FBF0DE;
+  background: var(--color-warning-bg);
   color: var(--color-warning);
   border-radius: 6px;
   padding: 0.75rem 1rem;
@@ -43,7 +43,7 @@
 }
 
 .summaryPanel {
-  border: 1px solid #E5E2DC;
+  border: 1px solid var(--color-surface-border);
   border-radius: 8px;
   padding: 1.25rem;
 }
@@ -111,7 +111,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  border-left: 2px solid #E5E2DC;
+  border-left: 2px solid var(--color-surface-border);
 }
 
 .timelineItem {
@@ -147,8 +147,8 @@
   font-size: 12px;
   font-weight: 600;
   margin-bottom: 1.25rem;
-  background: #E4EEF9;
-  color: #2166B0;
+  background: var(--color-info-bg);
+  color: var(--color-info);
 }
 
 .errorText {
@@ -159,7 +159,7 @@
 
 .primaryButton {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-surface);
   border: none;
   border-radius: 6px;
   padding: 0.875rem 1.5rem;
@@ -187,20 +187,20 @@
 
 .closeForm {
   margin-top: 1rem;
-  border: 1px solid #F3C6C6;
+  border: 1px solid var(--color-error-border);
   border-radius: 8px;
   padding: 1rem;
 }
 
 .reserveForm {
   margin-top: 1rem;
-  border: 1px solid #E5E2DC;
+  border: 1px solid var(--color-surface-border);
   border-radius: 10px;
   padding: 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  background: #FBFAF8;
+  background: var(--color-surface-container);
 }
 
 .reserveFormTitle {
@@ -231,7 +231,7 @@
 
 .fieldInput {
   width: 100%;
-  border: 1px solid #E5E2DC;
+  border: 1px solid var(--color-surface-border);
   border-radius: 6px;
   padding: 0.625rem 0.75rem;
   font-size: 14px;
@@ -256,15 +256,15 @@
 }
 
 .modalityButton {
-  border: 1px solid #E5E2DC;
-  background: #fff;
+  border: 1px solid var(--color-surface-border);
+  background: var(--color-surface);
   color: var(--color-ink);
 }
 
 .modalityButtonActive {
   border: 1px solid var(--color-accent);
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-surface);
 }
 
 .closeQuestion {
@@ -277,7 +277,7 @@
 .closeReason {
   width: 100%;
   min-height: 80px;
-  border: 1px solid #E5E2DC;
+  border: 1px solid var(--color-surface-border);
   border-radius: 6px;
   padding: 0.5rem;
   font-size: 13px;
@@ -295,7 +295,7 @@
 
 .dangerButton {
   background: var(--color-error);
-  color: #fff;
+  color: var(--color-surface);
   border: none;
   border-radius: 6px;
   padding: 0.6rem 1.25rem;
@@ -332,7 +332,7 @@
 }
 
 .modalCard {
-  background: var(--color-surface, #fff);
+  background: var(--color-surface);
   border-radius: 6px;
   padding: 1.5rem;
   max-width: 480px;
@@ -369,8 +369,8 @@
 }
 
 .cancelButton {
-  background: #fff;
-  border: 1.5px solid #A39C90;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-surface-border);
   color: var(--color-ink);
   border-radius: 6px;
   padding: 0.6rem 1.25rem;

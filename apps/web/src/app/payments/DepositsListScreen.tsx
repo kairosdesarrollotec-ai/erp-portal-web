@@ -261,9 +261,11 @@ export function DepositsListScreen() {
                         <span className={styles.srOnly}>Registrado: </span>
                         {formatDate(dep.createdAt)}
                       </td>
-                      <td className={styles.actions}>
-                        <button
+                      <td data-label="Acciones" className={styles.actions}>
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="sm"
                           className={styles.openButton}
                           aria-label={`Ver detalle de garantía ${dep.rentalCode}`}
                           onClick={(e) => {
@@ -272,7 +274,7 @@ export function DepositsListScreen() {
                           }}
                         >
                           Ver detalle
-                        </button>
+                        </Button>
                       </td>
                     </tr>
                   ))}

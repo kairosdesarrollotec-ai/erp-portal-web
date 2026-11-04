@@ -19,6 +19,7 @@ import { describeIncidentError } from './incident-errors';
 import type { IncidentsWorkContext } from './useWorkContextForIncidents';
 import styles from './IncidentDialog.module.css';
 import { formatLimaDate } from '../shared/lima-time';
+import { Button } from '../../design-system';
 
 interface Props {
   context: IncidentsWorkContext;
@@ -239,12 +240,12 @@ export function RegisterIncidentDialog({ context, initialRentalId, initialReturn
           </p>
         )}
         <div className={styles.actions}>
-          <button type="button" className={styles.secondaryButton} onClick={onCancel} disabled={busy}>
+          <Button type="button" variant="secondary" onClick={onCancel} disabled={busy}>
             Cancelar
-          </button>
-          <button type="submit" className={styles.accentButton} disabled={busy}>
-            {busy ? 'Guardando…' : 'Registrar incidencia'}
-          </button>
+          </Button>
+          <Button type="submit" variant="primary" disabled={busy} loading={busy}>
+            Registrar incidencia
+          </Button>
         </div>
       </form>
     </IncidentDialog>

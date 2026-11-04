@@ -81,14 +81,16 @@ export function NewCustomerModal({
           aria-modal="true"
           aria-labelledby="coincidencia-title"
         >
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="sm"
             className={styles.closeButton}
             onClick={onClose}
             aria-label="Cerrar modal"
           >
             <X size={18} />
-          </button>
+          </Button>
 
           <div className={styles.coincidenciaHeader}>
             <UserCheck size={22} className={styles.coincidenciaIcon} aria-hidden="true" />
@@ -114,21 +116,21 @@ export function NewCustomerModal({
           </div>
 
           <div className={styles.actions}>
-            <button
+            <Button
               type="button"
-              className={styles.cancelButton}
+              variant="secondary"
               onClick={onClose}
             >
               Cancelar
-            </button>
+            </Button>
             {onViewExistingCustomer && (
-              <button
+              <Button
                 type="button"
-                className={styles.submitButton}
+                variant="primary"
                 onClick={() => onViewExistingCustomer(duplicateCustomer.id)}
               >
                 Ver ficha del cliente
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -195,14 +197,16 @@ export function NewCustomerModal({
         aria-modal="true"
         aria-labelledby="new-customer-title"
       >
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="sm"
           className={styles.closeButton}
           onClick={onClose}
           aria-label="Cerrar modal"
         >
           <X size={18} />
-        </button>
+        </Button>
 
         <h2 id="new-customer-title" className={styles.title}>
           {mode === 'edit' ? 'Editar Cliente' : 'Nuevo Cliente'}

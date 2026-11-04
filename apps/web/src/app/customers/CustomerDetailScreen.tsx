@@ -4,7 +4,7 @@ import { ChevronLeft, Pencil } from 'lucide-react';
 import { useCustomerDetail } from './useCustomerDetail';
 import { NewCustomerModal } from './NewCustomerModal';
 import { useRolePermissions } from '../shared/useRolePermissions';
-import { LoadingState } from '../../design-system';
+import { Button, LoadingState } from '../../design-system';
 import type { CustomerFormData } from './useCustomersList';
 import styles from './CustomerDetailScreen.module.css';
 import { formatLimaDate, toLimaDateOnly } from '../shared/lima-time';
@@ -55,9 +55,9 @@ export function CustomerDetailScreen() {
       <main className={styles.wrapper}>
         <p className={styles.statusText}>No tienes permisos para ver este cliente.</p>
         <div className={styles.statusActions}>
-          <button type="button" className={styles.linkButton} onClick={() => navigate('/clientes')}>
+          <Button type="button" variant="ghost" onClick={() => navigate('/clientes')}>
             Volver a Clientes
-          </button>
+          </Button>
         </div>
       </main>
     );
@@ -68,12 +68,12 @@ export function CustomerDetailScreen() {
       <main className={styles.wrapper}>
         <p className={styles.statusText}>No pudimos cargar la ficha de este cliente.</p>
         <div className={styles.statusActions}>
-          <button type="button" className={styles.retryButton} onClick={reload}>
+          <Button type="button" variant="primary" size="sm" onClick={reload}>
             Reintentar
-          </button>
-          <button type="button" className={styles.linkButton} onClick={() => navigate('/clientes')}>
+          </Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => navigate('/clientes')}>
             Volver a Clientes
-          </button>
+          </Button>
         </div>
       </main>
     );
@@ -85,29 +85,31 @@ export function CustomerDetailScreen() {
     <main className={styles.wrapper}>
       {/* Top bar */}
       <div className={styles.topBar}>
-        <button
+        <Button
           type="button"
-          className={styles.backButton}
+          variant="ghost"
+          size="sm"
           onClick={() => navigate('/clientes', { state: context ?? undefined })}
           aria-label="Volver a la bandeja de clientes"
         >
           <ChevronLeft size={14} aria-hidden="true" />
           Volver a Clientes
-        </button>
+        </Button>
         <div className={styles.topBarDivider} aria-hidden="true" />
         <span className={styles.topBarMeta}>
           {customer.documentType}: <strong>{customer.documentNumber}</strong>
         </span>
         <div className={styles.topBarActions}>
           {canWrite && (
-            <button
+            <Button
               type="button"
-              className={styles.editButton}
+              variant="outline"
+              size="sm"
               onClick={() => setEditModalOpen(true)}
             >
               <Pencil size={13} aria-hidden="true" />
               Editar datos
-            </button>
+            </Button>
           )}
         </div>
       </div>

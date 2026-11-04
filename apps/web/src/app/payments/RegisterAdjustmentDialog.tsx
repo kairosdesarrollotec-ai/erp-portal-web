@@ -143,14 +143,14 @@ export function RegisterAdjustmentDialog({ busy, error, onConfirm, onCancel }: P
             )}
 
             <div className={styles.actions}>
-              <button
+              <Button
                 type="button"
-                className={styles.secondaryButton}
+                variant="secondary"
                 onClick={onCancel}
                 disabled={busy}
               >
                 Cancelar
-              </button>
+              </Button>
               <Button
                 type="submit"
                 variant="primary"

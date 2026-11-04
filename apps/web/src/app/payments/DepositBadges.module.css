@@ -1,5 +1,5 @@
 /* Badges de estado de garantía (PAG-01/PAG-02).
- * Colores según PROTO-PAG-01-BANDEJA-GARANTIAS-DESKTOP. */
+ * Colores según Design System Clarity Royal. */
 
 .badge {
   display: inline-flex;
@@ -13,30 +13,30 @@
   border: 1px solid transparent;
 }
 
-/* HELD — En custodia (naranja) */
+/* HELD — En custodia (advertencia / pendiente) */
 .status_HELD {
-  background: #FFF3E0;
-  color: #E65100;
-  border-color: #FFCC80;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  border-color: var(--color-warning-border);
 }
 
-/* RETURNED — Devuelta (verde) */
+/* RETURNED — Devuelta (éxito) */
 .status_RETURNED {
-  background: #E8F5E9;
-  color: #1B5E20;
-  border-color: #A5D6A7;
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  border-color: var(--color-success-border);
 }
 
-/* RETAINED — Retenida (rosa/rojo) */
+/* RETAINED — Retenida (error / penalizado) */
 .status_RETAINED {
-  background: #FCE4EC;
-  color: #880E4F;
-  border-color: #F48FB1;
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  border-color: var(--color-error-border);
 }
 
-/* PARTIALLY_RETAINED — Parcialmente retenida (amarillo) */
+/* PARTIALLY_RETAINED — Parcialmente retenida (advertencia) */
 .status_PARTIALLY_RETAINED {
-  background: #FFF8E1;
-  color: #F57F17;
-  border-color: #FFE082;
+  background: var(--color-warning-bg);
+  color: var(--color-warning);
+  border-color: var(--color-warning-border);
 }

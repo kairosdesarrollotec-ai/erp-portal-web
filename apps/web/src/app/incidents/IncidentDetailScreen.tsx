@@ -94,9 +94,15 @@ export function IncidentDetailScreen() {
       <AppHeader pageTitle="Incidencia" />
 
       <div className={styles.content} aria-busy={saving}>
-        <button type="button" className={styles.backLink} onClick={backToList}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className={styles.backLink}
+          onClick={backToList}
+        >
           ← Volver a la bandeja
-        </button>
+        </Button>
 
         {state === 'LOADING' && <LoadingState message="Cargando incidencia…" />}
         {state === 'NOT_FOUND' && (
@@ -184,8 +190,10 @@ export function IncidentDetailScreen() {
                   Acciones tomadas
                 </h2>
                 {isMobile && (
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     className={styles.toggleButton}
                     aria-expanded={timelineOpen}
                     aria-controls="inc-timeline"
@@ -193,7 +201,7 @@ export function IncidentDetailScreen() {
                   >
                     {timelineOpen ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
                     {timelineOpen ? 'Ocultar historial' : `Ver historial (${incident.actions.length})`}
-                  </button>
+                  </Button>
                 )}
               </div>
               <ol id="inc-timeline" className={styles.timeline} hidden={!timelineOpen} aria-label="Historial de acciones">
@@ -226,9 +234,9 @@ export function IncidentDetailScreen() {
                     disabled={saving}
                   />
                   <div className={styles.rowActions}>
-                    <button type="submit" className={styles.secondaryButton} disabled={!actionText.trim() || saving}>
+                    <Button type="submit" variant="secondary" disabled={!actionText.trim() || saving}>
                       {saving ? 'Guardando…' : 'Agregar'}
-                    </button>
+                    </Button>
                   </div>
                 </form>
               )}
@@ -280,14 +288,14 @@ export function IncidentDetailScreen() {
                 )}
                 <div className={styles.rowActions}>
                   {can('REFER_LEGAL') && (
-                    <button
+                    <Button
                       type="button"
-                      className={styles.secondaryButton}
+                      variant="secondary"
                       disabled={saving}
                       onClick={() => setLegalOpen(true)}
                     >
                       Derivar a vía legal
-                    </button>
+                    </Button>
                   )}
                   {can('CLOSE') && (
                     <Button

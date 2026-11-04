@@ -116,13 +116,15 @@ export function NewInquiryScreen() {
         <section className={styles.section}>
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>Datos del cliente</h2>
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               className={styles.newCustomerButton}
               onClick={openNewCustomerModal}
             >
               + Registrar nuevo cliente
-            </button>
+            </Button>
           </div>
 
           {form.customerId ? (
@@ -134,14 +136,16 @@ export function NewInquiryScreen() {
                   {form.documentType}: {form.document} ({form.nationality})
                 </span>
               </div>
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 className={styles.deselectCustomerButton}
                 onClick={clearSelectedCustomer}
                 aria-label="Desvincular cliente"
               >
                 Desvincular
-              </button>
+              </Button>
             </div>
           ) : (
             <div className={styles.customerSearchContainer}>
@@ -352,9 +356,9 @@ export function NewInquiryScreen() {
               Continuar
             </Button>
           )}
-          <button type="button" className={styles.secondaryButton} onClick={() => navigate('/consultas')}>
+          <Button type="button" variant="ghost" onClick={() => navigate('/consultas')}>
             Cerrar
-          </button>
+          </Button>
         </div>
       </div>
 

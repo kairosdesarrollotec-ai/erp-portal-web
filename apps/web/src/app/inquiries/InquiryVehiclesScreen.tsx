@@ -218,14 +218,14 @@ export function InquiryVehiclesScreen() {
                   </Link>
 
                   {showVirtualEvidence && (
-                    <button
+                    <Button
                       type="button"
-                      className={styles.secondaryButton}
+                      variant="secondary"
                       disabled
                       title="Disponible cuando exista el flujo real de evidencia (video 360°)"
                     >
                       Enviar evidencia (video 360°) — no disponible todavía
-                    </button>
+                    </Button>
                   )}
                 </div>
               </article>

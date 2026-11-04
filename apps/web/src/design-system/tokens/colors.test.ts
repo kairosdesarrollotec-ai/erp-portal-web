@@ -203,6 +203,22 @@ describe('Design System Tokens — Clarity Royal (colors.css)', () => {
       '../../app/admin/ReservationDepositPolicyScreen.module.css',
       '../../app/admin/RolePermissionMatrixScreen.module.css',
       '../../app/profile/UserProfileScreen.module.css',
+      // Lote 2: Clientes, Incidencias, Pagos y Consultas
+      '../../app/customers/CustomersListScreen.module.css',
+      '../../app/customers/CustomerDetailScreen.module.css',
+      '../../app/customers/NewCustomerModal.module.css',
+      '../../app/incidents/IncidentBadges.module.css',
+      '../../app/incidents/IncidentsListScreen.module.css',
+      '../../app/incidents/IncidentDetailScreen.module.css',
+      '../../app/incidents/IncidentDialog.module.css',
+      '../../app/payments/DepositBadges.module.css',
+      '../../app/payments/DepositsListScreen.module.css',
+      '../../app/payments/DepositDetailScreen.module.css',
+      '../../app/payments/RegisterAdjustmentDialog.module.css',
+      '../../app/inquiries/InquiriesListScreen.module.css',
+      '../../app/inquiries/InquiryVehiclesScreen.module.css',
+      '../../app/inquiries/NewInquiryScreen.module.css',
+      '../../app/inquiries/InquiryDetailScreen.module.css',
     ];
 
     it('ningún módulo CSS modificado debe tener colores hex directos fuera de var(...)', () => {

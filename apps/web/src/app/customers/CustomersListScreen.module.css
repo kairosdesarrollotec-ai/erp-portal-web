@@ -7,19 +7,19 @@
 }
 
 .newButton {
-  background: var(--color-accent);
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-surface);
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius);
   padding: 0.625rem 1.25rem;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.15s ease;
+  transition: background-color 0.15s ease;
 }
 
 .newButton:hover {
-  opacity: 0.9;
+  background: var(--color-primary-hover);
 }
 
 .content {
@@ -50,13 +50,13 @@
 .searchIcon {
   position: absolute;
   left: 0.75rem;
-  color: var(--color-muted);
+  color: var(--color-ink-muted);
   pointer-events: none;
 }
 
 .filterInput {
-  border: var(--elevation-1-border);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius);
   padding: 0.5rem 0.75rem 0.5rem 2.25rem;
   font-size: 13px;
   color: var(--color-ink);
@@ -69,17 +69,17 @@
 .filterInput:focus {
   outline: none;
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 2px rgba(158, 76, 8, 0.12);
+  box-shadow: var(--shadow-accent-sm);
 }
 
 .countText {
   font-size: 13px;
-  color: var(--color-muted);
+  color: var(--color-ink-muted);
 }
 
 .statusText {
   font-size: 14px;
-  color: var(--color-muted);
+  color: var(--color-ink-muted);
   padding: 2rem 0;
   text-align: center;
 }
@@ -87,8 +87,10 @@
 .tableWrapper {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  border: 1px solid var(--color-surface-border, #e5e7eb);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius-lg, 8px);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
 }
 
 .table {
@@ -100,17 +102,17 @@
 .table th {
   text-align: left;
   padding: 0.75rem 1rem;
-  color: var(--color-ink-subtle);
+  color: var(--color-ink-muted);
   font-weight: 600;
   font-size: 12px;
   letter-spacing: 0.03em;
-  background: var(--color-surface-container, #f9fafb);
-  border-bottom: 1px solid var(--color-surface-border, #e5e7eb);
+  background: var(--color-surface-container);
+  border-bottom: 1px solid var(--color-surface-border);
 }
 
 .table td {
   padding: 0.875rem 1rem;
-  border-bottom: 1px solid var(--color-surface-container, #f3f4f6);
+  border-bottom: 1px solid var(--color-surface-border);
   color: var(--color-ink);
   vertical-align: middle;
 }
@@ -120,7 +122,7 @@
 }
 
 .table tr:hover td {
-  background: var(--color-surface-hover, #f9fafb);
+  background: var(--color-surface-hover);
 }
 
 .customerName {
@@ -131,16 +133,16 @@
 .docBadge {
   display: inline-block;
   padding: 0.125rem 0.5rem;
-  border-radius: 4px;
+  border-radius: var(--radius);
   font-size: 11px;
   font-weight: 600;
-  background: var(--color-surface-container, #e5e7eb);
+  background: var(--color-surface-container);
   color: var(--color-ink);
   margin-right: 0.375rem;
 }
 
 .textMuted {
-  color: var(--color-muted);
+  color: var(--color-ink-muted);
 }
 
 .editButton {
@@ -150,7 +152,7 @@
   background: transparent;
   color: var(--color-accent);
   border: 1px solid var(--color-accent);
-  border-radius: 6px;
+  border-radius: var(--radius);
   padding: 0.35rem 0.65rem;
   font-size: 12px;
   font-weight: 600;
@@ -174,10 +176,10 @@
   align-items: center;
   justify-content: center;
   background: transparent;
-  border: 1px solid var(--color-border, #d1d5db);
-  border-radius: 6px;
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius);
   padding: 0.35rem;
-  color: var(--color-muted);
+  color: var(--color-ink-muted);
   cursor: pointer;
   transition: color 0.15s, border-color 0.15s;
 }
@@ -185,4 +187,43 @@
 .iconButton:hover {
   color: var(--color-accent);
   border-color: var(--color-accent);
+}
+
+@media (max-width: 720px) {
+  .table thead {
+    display: none;
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+    width: 100%;
+  }
+
+  .table tr {
+    border-bottom: 1px solid var(--color-surface-border);
+    padding: 0.75rem 1rem;
+  }
+
+  .table td {
+    border: none;
+    padding: 0.35rem 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .table td::before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: var(--color-ink-muted);
+    font-size: 12px;
+    margin-right: 0.5rem;
+  }
+
+  .table td:empty {
+    display: none;
+  }
 }
