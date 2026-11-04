@@ -15,10 +15,10 @@
   width: 100%;
   max-width: 380px;
   background: var(--color-surface);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-xl, 16px);
   border: var(--elevation-3-border);
   box-shadow: var(--elevation-3-shadow);
-  padding: 1.5rem;
+  padding: 1.75rem;
   box-sizing: border-box;
 }
 
@@ -32,7 +32,7 @@
   cursor: pointer;
   padding: 0.25rem;
   display: flex;
-  border-radius: 4px;
+  border-radius: var(--radius-sm, 4px);
 }
 
 .closeButton:hover {
@@ -41,7 +41,7 @@
 }
 
 .title {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-sans);
   font-weight: 700;
   font-size: 18px;
   color: var(--color-ink);
@@ -50,6 +50,7 @@
 }
 
 .subtitle {
+  font-family: var(--font-sans);
   font-size: 14px;
   color: var(--color-muted);
   margin: 0 0 1.5rem;
@@ -71,9 +72,9 @@
   width: 44px;
   height: 48px;
   border: 1.5px solid var(--color-surface-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md, 8px);
   background: var(--color-surface);
-  font-family: 'Space Grotesk', monospace, sans-serif;
+  font-family: var(--font-sans);
   font-size: 20px;
   font-weight: 600;
   color: var(--color-ink);
@@ -86,7 +87,7 @@
 
 .digitBox:focus {
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 2px rgba(158, 76, 8, 0.15);
+  box-shadow: var(--shadow-focus-cyan-sm);
 }
 
 .digitBoxError {
@@ -94,6 +95,7 @@
 }
 
 .mfaError {
+  font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.4;
   color: var(--color-error);
@@ -103,10 +105,11 @@
 .submit {
   width: 100%;
   height: 44px;
-  background: var(--color-ink);
+  background: var(--color-primary);
   color: white;
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-md, 8px);
+  font-family: var(--font-sans);
   font-size: 14px;
   font-weight: 600;
   cursor: pointer;
@@ -115,11 +118,21 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  box-shadow: var(--shadow-primary-sm);
+  transition: all 0.18s ease;
+}
+
+.submit:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+  box-shadow: var(--shadow-primary-md);
+  transform: translateY(-1px);
 }
 
 .submit:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 /* Nota de renovacion del codigo - texto informativo, no un control (ya no
@@ -129,6 +142,7 @@
   display: block;
   text-align: center;
   margin-top: 1rem;
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 500;
   color: var(--color-muted);
@@ -149,7 +163,7 @@
 }
 
 .blockedTitle {
-  font-family: 'Space Grotesk', sans-serif;
+  font-family: var(--font-sans);
   font-weight: 700;
   font-size: 17px;
   color: var(--color-ink);
@@ -157,6 +171,7 @@
 }
 
 .blockedBody {
+  font-family: var(--font-sans);
   font-size: 14px;
   line-height: 1.5;
   color: var(--color-muted);
@@ -233,7 +248,7 @@
   }
 
   .sheetTitle {
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: var(--font-sans);
     font-weight: 700;
     font-size: 24px;
     line-height: 1.2;
@@ -242,6 +257,7 @@
   }
 
   .sheetDescription {
+    font-family: var(--font-sans);
     font-size: 15px;
     line-height: 1.5;
     color: var(--color-muted);
@@ -314,11 +330,12 @@
     margin-top: 1.5rem;
     background: var(--color-surface-container);
     border: 1px solid var(--color-surface-border);
-    border-radius: 4px;
+    border-radius: var(--radius-md, 8px);
     padding: 0.875rem;
   }
 
   .infoCardText {
+    font-family: var(--font-sans);
     font-size: 12px;
     line-height: 1.4;
     color: var(--color-muted);
@@ -358,6 +375,7 @@
 .passwordLabelText {
   display: block;
   margin-bottom: 4px;
+  font-family: var(--font-sans);
   font-size: 13px;
   color: var(--color-ink);
 }
@@ -367,8 +385,9 @@
   height: 48px;
   padding: 0 12px;
   border: 1.5px solid var(--color-surface-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md, 8px);
   background: var(--color-surface);
+  font-family: var(--font-sans);
   font-size: 16px;
   color: var(--color-ink);
   outline: none;
@@ -377,7 +396,7 @@
 
 .passwordInput:focus {
   border-color: var(--color-accent);
-  box-shadow: var(--shadow-focus-cyan-sm, 0 0 0 2px rgba(6, 182, 212, 0.15));
+  box-shadow: var(--shadow-focus-cyan-sm);
 }
 
 .validatingNotice {
@@ -387,10 +406,11 @@
   gap: 0.625rem;
   margin-top: 1rem;
   padding: 0.65rem 0.85rem;
-  background: var(--color-surface-container, #f1f5f9);
-  border: 1px solid var(--color-surface-border, #e2e8f0);
-  border-radius: var(--radius, 6px);
-  color: var(--color-ink, #0f172a);
+  background: var(--color-surface-container);
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius-md, 8px);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 500;
   text-align: center;
@@ -400,8 +420,8 @@
 .spinner {
   width: 16px;
   height: 16px;
-  border: 2px solid var(--color-surface-border, #e2e8f0);
-  border-top-color: var(--color-primary, #631ec6);
+  border: 2px solid var(--color-surface-border);
+  border-top-color: var(--color-primary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   flex-shrink: 0;

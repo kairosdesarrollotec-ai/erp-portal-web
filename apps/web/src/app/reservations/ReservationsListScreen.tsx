@@ -1,7 +1,9 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { CalendarCheck, Search, Info, Plus } from 'lucide-react';
 import { useReservationsList } from './useReservationsList';
 import { RESERVATION_STATUS_LABELS, type ReservationStatus } from './reservation-status';
 import { AppHeader } from '../shared/AppHeader';
+import { Button, LoadingState, EmptyState } from '../../design-system';
 import styles from './ReservationsListScreen.module.css';
 import { formatLimaDate } from '../shared/lima-time';
 
@@ -19,21 +21,25 @@ export function ReservationsListScreen() {
       <AppHeader
         pageTitle="Reservas"
         actions={
-          <button
+          <Button
             type="button"
-            className={styles.newButton}
+            variant="primary"
             onClick={() => navigate('/consultas', { state: context ?? undefined })}
             title="Una reserva nace de una Consulta: elige la consulta cotizada y usa «Reservar este vehículo»."
           >
+            <Plus size={16} aria-hidden="true" />
             Nueva reserva (desde Consulta)
-          </button>
+          </Button>
         }
       />
 
       <div className={styles.content}>
-        <p className={styles.helperText}>
-          Toda reserva nace de una Consulta. Para crear una, abre la consulta cotizada del cliente y reserva el vehículo.
-        </p>
+        <div className={styles.helperBanner}>
+          <Info size={16} className={styles.helperIcon} aria-hidden="true" />
+          <p className={styles.helperText}>
+            Toda reserva nace de una Consulta. Para crear una, abre la consulta cotizada del cliente y reserva el vehículo.
+          </p>
+        </div>
 
         {(state === 'READY' || state === 'EMPTY' || totalCount > 0) && (
           <div className={styles.filters}>
@@ -61,7 +67,7 @@ export function ReservationsListScreen() {
           </div>
         )}
 
-        {state === 'LOADING' && <p className={styles.statusText}>Cargando reservas…</p>}
+        {state === 'LOADING' && <LoadingState message="Cargando reservas…" />}
 
         {state === 'RECOVERABLE_ERROR' && (
           <p className={styles.statusText}>
@@ -69,10 +75,40 @@ export function ReservationsListScreen() {
           </p>
         )}
 
-        {state === 'EMPTY' && <p className={styles.statusText}>Todavía no hay reservas registradas.</p>}
+        {state === 'EMPTY' && (
+          <EmptyState
+            icon={<CalendarCheck size={28} />}
+            title="Sin reservas registradas"
+            description="Todavía no hay reservas registradas."
+            action={
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => navigate('/consultas', { state: context ?? undefined })}
+              >
+                Ir a Consultas para reservar
+              </Button>
+            }
+          />
+        )}
 
         {state === 'READY' && reservations.length === 0 && (
-          <p className={styles.statusText}>Ninguna reserva coincide con los filtros.</p>
+          <EmptyState
+            icon={<Search size={28} />}
+            title="Sin resultados"
+            description="Ninguna reserva coincide con los filtros."
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setFilters({ query: '', status: '' })}
+              >
+                Limpiar filtros
+              </Button>
+            }
+          />
         )}
 
         {state === 'READY' && reservations.length > 0 && (

@@ -16,10 +16,10 @@
   max-height: 90vh;
   overflow-y: auto;
   background: var(--color-surface);
-  border-radius: var(--radius-lg, 8px);
+  border-radius: var(--radius-xl, 16px);
   border: 1px solid var(--color-surface-border);
   box-shadow: var(--shadow-xl);
-  padding: 1.5rem;
+  padding: 1.75rem;
   box-sizing: border-box;
 }
 
@@ -80,20 +80,23 @@
 
 .input,
 .select {
-  padding: 0.625rem 0.75rem;
+  padding: 0.625rem 0.875rem;
+  height: 42px;
+  box-sizing: border-box;
   border: 1px solid var(--color-surface-border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-md, 8px);
   background: var(--color-surface);
   color: var(--color-ink);
   font-size: 0.875rem;
   font-family: inherit;
   outline: none;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .input:focus,
 .select:focus {
   border-color: var(--color-accent);
+  box-shadow: var(--shadow-focus-cyan-sm);
 }
 
 .errorText {

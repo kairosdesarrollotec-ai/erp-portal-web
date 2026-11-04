@@ -23,10 +23,27 @@
   text-align: center;
 }
 
+.helperBanner {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  background: var(--color-surface-container, #f1f5f9);
+  border: 1px solid var(--color-surface-border, #e2e8f0);
+  border-radius: var(--radius-md, 8px);
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.helperIcon {
+  color: var(--color-primary, #631ec6);
+  flex-shrink: 0;
+}
+
 .helperText {
   font-size: 13.5px;
   color: var(--color-ink-muted, #475569);
-  margin: 0 0 1.25rem;
+  margin: 0;
+  line-height: 1.4;
 }
 
 /* =====================================================================
