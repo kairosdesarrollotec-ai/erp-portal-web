@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Briefcase, Plus } from 'lucide-react';
 import { AppHeader } from '../shared/AppHeader';
-import { Spinner } from '../../design-system';
+import { Spinner, Button, EmptyState } from '../../design-system';
 import { useRecruitmentPermissions } from './recruitment-permissions';
 import { useVacanciesList } from './useVacanciesList';
 import { PauseVacancyControl } from './PauseVacancyControl';
@@ -64,9 +65,10 @@ function VacanciesList() {
             </select>
           </label>
           {can('CREATE_VACANCY') && (
-            <button type="button" className={styles.primaryButton} onClick={() => setCreating(true)}>
+            <Button type="button" variant="primary" onClick={() => setCreating(true)}>
+              <Plus size={16} aria-hidden="true" />
               Crear necesidad
-            </button>
+            </Button>
           )}
         </div>
 
@@ -89,9 +91,27 @@ function VacanciesList() {
         )}
 
         {state === 'EMPTY' && (
-          <p className={styles.statusText}>
-            {status ? 'Ninguna necesidad coincide con el filtro.' : 'Todavía no hay necesidades de personal registradas.'}
-          </p>
+          <EmptyState
+            icon={<Briefcase size={28} />}
+            title={status ? 'No se encontraron necesidades' : 'Sin necesidades registradas'}
+            description={
+              status
+                ? 'Ninguna necesidad coincide con el filtro.'
+                : 'Todavía no hay necesidades de personal registradas.'
+            }
+            action={
+              status ? (
+                <Button type="button" variant="outline" size="sm" onClick={() => setStatus('')}>
+                  Limpiar filtros
+                </Button>
+              ) : can('CREATE_VACANCY') ? (
+                <Button type="button" variant="primary" size="sm" onClick={() => setCreating(true)}>
+                  <Plus size={16} aria-hidden="true" />
+                  Crear necesidad
+                </Button>
+              ) : undefined
+            }
+          />
         )}
 
         {state === 'READY' && (

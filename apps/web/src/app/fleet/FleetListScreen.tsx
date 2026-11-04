@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search, Car, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useFleetList, type VehicleFormData } from './useFleetList';
 import { NewVehicleModal } from './NewVehicleModal';
 import { OperationalRemindersModal } from './operational-formats/OperationalRemindersModal';
 import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
+import { Button, EmptyState } from '../../design-system';
 import type { FleetVehicle, VehicleStatus } from './fleet-client';
 import styles from './FleetListScreen.module.css';
 
@@ -177,11 +178,39 @@ export function FleetListScreen() {
         )}
 
         {state === 'EMPTY' && (
-          <p className={styles.statusText}>
-            {search.trim() || statusFilter !== 'ALL'
-              ? 'No se encontraron vehículos que coincidan con los filtros aplicados.'
-              : 'Todavía no hay vehículos registrados en la flota de esta empresa.'}
-          </p>
+          <EmptyState
+            icon={<Car size={28} />}
+            title={
+              search.trim() || statusFilter !== 'ALL'
+                ? 'No se encontraron vehículos'
+                : 'Sin vehículos registrados'
+            }
+            description={
+              search.trim() || statusFilter !== 'ALL'
+                ? 'No se encontraron vehículos que coincidan con los filtros aplicados.'
+                : 'Todavía no hay vehículos registrados en la flota de esta empresa.'
+            }
+            action={
+              search.trim() || statusFilter !== 'ALL' ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSearch('');
+                    setStatusFilter('ALL');
+                  }}
+                >
+                  Limpiar filtros
+                </Button>
+              ) : context && canWrite ? (
+                <Button type="button" variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+                  <Plus size={16} aria-hidden="true" />
+                  Nuevo Vehículo
+                </Button>
+              ) : undefined
+            }
+          />
         )}
 
         {state === 'READY' && (

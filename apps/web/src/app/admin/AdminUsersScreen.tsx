@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { UserPlus, Users } from 'lucide-react';
 import { useAdminUsers } from './useAdminUsers';
 import { AppHeader } from '../shared/AppHeader';
-import { Button, LoadingState, StatusBadge } from '../../design-system';
+import { Button, LoadingState, StatusBadge, EmptyState } from '../../design-system';
 import styles from './AdminUsersScreen.module.css';
 
 /**
@@ -100,6 +101,7 @@ export function AdminUsersScreen() {
         actions={
           context && !showAssignForm ? (
             <Button type="button" variant="primary" onClick={handleOpenAssignForm}>
+              <UserPlus size={16} aria-hidden="true" />
               Agregar usuario
             </Button>
           ) : undefined
@@ -235,7 +237,13 @@ export function AdminUsersScreen() {
           <p className={styles.statusText}>No pudimos cargar la bandeja de usuarios. Intenta de nuevo en unos segundos.</p>
         )}
 
-        {state === 'EMPTY' && <p className={styles.statusText}>Todavía no hay usuarios asignados a esta organización.</p>}
+        {state === 'EMPTY' && (
+          <EmptyState
+            icon={<Users size={28} />}
+            title="Sin usuarios asignados"
+            description="Todavía no hay usuarios asignados a esta organización."
+          />
+        )}
 
         {state === 'READY' && (
           <div className={styles.tableWrapper}>

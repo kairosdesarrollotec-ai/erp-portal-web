@@ -1,12 +1,12 @@
 import { CUSTOMER_RISK_LABELS } from '../returns/return-status';
 import { useState } from 'react';
-import { Search, Pencil, Eye } from 'lucide-react';
+import { Search, Pencil, Eye, Plus, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useCustomersList } from './useCustomersList';
 import { NewCustomerModal } from './NewCustomerModal';
 import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
-import { Button, LoadingState } from '../../design-system';
+import { Button, LoadingState, EmptyState } from '../../design-system';
 import styles from './CustomersListScreen.module.css';
 import { formatLimaDate } from '../shared/lima-time';
 
@@ -54,6 +54,7 @@ export function CustomersListScreen() {
               variant="primary"
               onClick={() => setModalOpen(true)}
             >
+              <Plus size={16} aria-hidden="true" />
               Nuevo Cliente
             </Button>
           ) : undefined
@@ -95,11 +96,27 @@ export function CustomersListScreen() {
         )}
 
         {state === 'EMPTY' && (
-          <p className={styles.statusText}>
-            {search.trim()
-              ? 'No se encontraron clientes que coincidan con la búsqueda.'
-              : 'Todavía no hay clientes registrados en esta empresa.'}
-          </p>
+          <EmptyState
+            icon={<Users size={28} />}
+            title={search.trim() ? 'No se encontraron clientes' : 'Sin clientes registrados'}
+            description={
+              search.trim()
+                ? 'No se encontraron clientes que coincidan con la búsqueda.'
+                : 'Todavía no hay clientes registrados en esta empresa.'
+            }
+            action={
+              search.trim() ? (
+                <Button type="button" variant="outline" size="sm" onClick={() => setSearch('')}>
+                  Limpiar búsqueda
+                </Button>
+              ) : context && canWrite ? (
+                <Button type="button" variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+                  <Plus size={16} aria-hidden="true" />
+                  Nuevo Cliente
+                </Button>
+              ) : undefined
+            }
+          />
         )}
 
         {state === 'READY' && (

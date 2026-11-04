@@ -1,0 +1,66 @@
+/*
+ * EmptyState — componente canónico de estado vacío del Design System
+ * Proporciona una interfaz visual profesional con tarjeta centrada,
+ * icono sutil, jerarquía tipográfica sans-serif y acciones claras.
+ */
+
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 3rem 1.5rem;
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-surface-border, #e2e8f0);
+  border-radius: var(--radius-lg, 12px);
+  box-shadow: var(--shadow-sm);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.iconWrapper {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full, 9999px);
+  background-color: var(--color-surface-container, #f1f5f9);
+  color: var(--color-primary, #631ec6);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+  flex-shrink: 0;
+  transition: transform 150ms ease;
+}
+
+.iconWrapper svg {
+  width: 28px;
+  height: 28px;
+}
+
+.title {
+  font-family: var(--font-sans, inherit);
+  font-size: var(--text-headline-sm, 1.125rem);
+  font-weight: var(--fw-semibold, 600);
+  line-height: var(--leading-headline-sm, 1.5rem);
+  color: var(--color-ink, #0f172a);
+  margin: 0 0 0.5rem 0;
+}
+
+.description {
+  font-family: var(--font-sans, inherit);
+  font-size: var(--text-body-base, 0.875rem);
+  line-height: var(--leading-body-base, 1.25rem);
+  color: var(--color-ink-muted, #475569);
+  max-width: 440px;
+  margin: 0 0 1.25rem 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm, 0.5rem);
+  margin-top: 0.25rem;
+}

@@ -1,6 +1,7 @@
 /*
  * Reset estructural global — KAIROS ERP
- * Garantiza box-sizing estandarizado y elimina márgenes espúreos del user-agent.
+ * Garantiza box-sizing estandarizado, fuentes sans-serif del sistema y elimina margenes espureos.
+ * Fuente: veloxrent_erp_design_system/DESIGN.md — Clarity Royal
  */
 *,
 *::before,
@@ -8,6 +9,59 @@
   box-sizing: border-box;
 }
 
+html {
+  font-family: var(--font-sans, 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   margin: 0;
+  padding: 0;
+  font-family: var(--font-sans, 'Public Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif);
+  font-size: var(--text-body-base, 0.875rem);
+  line-height: var(--leading-body-base, 1.25rem);
+  color: var(--color-ink, #0F172A);
+  background-color: var(--color-canvas, #F8FAFC);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+optgroup,
+select,
+textarea {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  color: inherit;
+  margin: 0;
+}
+
+button {
+  cursor: pointer;
+}
+
+table {
+  font-family: inherit;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  font-family: inherit;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+span,
+label,
+legend {
+  font-family: inherit;
 }

@@ -28,3 +28,6 @@ export type {
   LoadingStateProps,
 } from './components/Spinner';
 
+export { EmptyState } from './components/EmptyState';
+export type { EmptyStateProps } from './components/EmptyState';
+

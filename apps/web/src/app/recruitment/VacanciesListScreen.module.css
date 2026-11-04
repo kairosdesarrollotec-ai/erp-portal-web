@@ -65,8 +65,8 @@
   padding: 0.625rem 1.25rem;
   border-radius: var(--radius-md, 8px);
   border: 1px solid transparent;
-  background: var(--color-primary-600, #1b2a4e);
-  color: var(--color-surface-base, #ffffff);
+  background: var(--color-primary, #631ec6);
+  color: var(--color-surface, #ffffff);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -79,7 +79,7 @@
 }
 
 .primaryButton:hover {
-  background: var(--color-primary-700, #14203d);
+  background: var(--color-primary-hover, #5710ae);
   box-shadow: var(--shadow-md);
 }
 

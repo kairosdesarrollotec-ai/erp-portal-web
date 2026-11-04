@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AlertCircle, Plus } from 'lucide-react';
 import { AppHeader } from '../shared/AppHeader';
 import { getFirebaseAuth } from '../providers/firebase';
 import { useIncidentsList } from './useIncidentsList';
@@ -23,7 +24,7 @@ import { describeIncidentError, isStaleIncidentError } from './incident-errors';
 import { IncidentStatusBadge, SeverityBadge } from './IncidentBadges';
 import { ReasonDialog } from './ReasonDialog';
 import { RegisterIncidentDialog } from './RegisterIncidentDialog';
-import { LoadingState, Button } from '../../design-system';
+import { LoadingState, Button, EmptyState } from '../../design-system';
 import styles from './IncidentsListScreen.module.css';
 
 /**
@@ -155,6 +156,7 @@ export function IncidentsListScreen() {
           </div>
           {can('CREATE') && (
             <Button type="button" variant="primary" onClick={() => setRegistering(true)}>
+              <Plus size={16} aria-hidden="true" />
               Registrar incidencia
             </Button>
           )}
@@ -186,9 +188,37 @@ export function IncidentsListScreen() {
         )}
 
         {state === 'EMPTY' && (
-          <p className={styles.statusText}>
-            {hasFilters ? 'Ninguna incidencia coincide con los filtros.' : 'Todavía no hay incidencias registradas.'}
-          </p>
+          <EmptyState
+            icon={<AlertCircle size={28} />}
+            title={hasFilters ? 'No se encontraron incidencias' : 'Sin incidencias registradas'}
+            description={
+              hasFilters
+                ? 'Ninguna incidencia coincide con los filtros.'
+                : 'Todavía no hay incidencias registradas.'
+            }
+            action={
+              hasFilters ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setFilter('type', '');
+                    setFilter('severity', '');
+                    setFilter('status', '');
+                    clearScope();
+                  }}
+                >
+                  Limpiar filtros
+                </Button>
+              ) : can('CREATE') ? (
+                <Button type="button" variant="primary" size="sm" onClick={() => setRegistering(true)}>
+                  <Plus size={16} aria-hidden="true" />
+                  Registrar incidencia
+                </Button>
+              ) : undefined
+            }
+          />
         )}
 
         {state === 'READY' && (

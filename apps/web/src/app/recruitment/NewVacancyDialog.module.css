@@ -83,29 +83,32 @@
 }
 
 .chip span {
-  padding: 0.4rem 0.9rem;
-  border-radius: 999px;
-  border: 1px solid var(--color-border-subtle, #e2e8f0);
-  background: var(--color-surface-subtle, #f8fafc);
+  padding: 0.5rem 1rem;
+  border-radius: var(--radius-full, 9999px);
+  border: 1px solid var(--color-surface-border, #e2e8f0);
+  background: var(--color-surface-container, #f1f5f9);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   color: var(--color-ink, #0f172a);
-  transition: all var(--duration-fast, 150ms) ease;
+  transition: all 120ms ease;
+  user-select: none;
 }
 
 .chip span:hover {
-  border-color: var(--color-border-strong, #cbd5e1);
+  border-color: var(--color-primary, #631ec6);
+  color: var(--color-primary, #631ec6);
 }
 
 .chip input:checked + span {
-  background: var(--color-primary-600, #1b2a4e);
-  color: var(--color-surface-base, #ffffff);
-  border-color: var(--color-primary-600, #1b2a4e);
+  background: var(--color-primary, #631ec6);
+  color: var(--color-surface, #ffffff);
+  border-color: var(--color-primary, #631ec6);
+  box-shadow: var(--shadow-primary-sm);
 }
 
 .chip input:focus-visible + span {
-  outline: 3px solid var(--color-accent-500, #0284c7);
+  outline: 2px solid var(--color-accent, #0891b2);
   outline-offset: 2px;
 }
 

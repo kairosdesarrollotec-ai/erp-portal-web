@@ -1,9 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { HelpCircle, Search, Plus } from 'lucide-react';
 import { useInquiriesList } from './useInquiriesList';
 import { INQUIRY_CHANNEL_LABELS, inquiryChannelLabel, INQUIRY_STATUS_GROUP, INQUIRY_STATUS_GROUP_LABELS } from './inquiry-status';
 import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
-import { LoadingState, Button } from '../../design-system';
+import { LoadingState, Button, EmptyState } from '../../design-system';
 import styles from './InquiriesListScreen.module.css';
 import { formatLimaDate } from '../shared/lima-time';
 
@@ -34,6 +35,7 @@ export function InquiriesListScreen() {
               variant="primary"
               onClick={() => navigate('/consultas/nueva', { state: context ?? undefined })}
             >
+              <Plus size={16} aria-hidden="true" />
               Nueva Consulta
             </Button>
           ) : undefined
@@ -89,10 +91,33 @@ export function InquiriesListScreen() {
           </p>
         )}
 
-        {state === 'EMPTY' && <p className={styles.statusText}>Todavía no hay consultas registradas.</p>}
+        {state === 'EMPTY' && (
+          <EmptyState
+            icon={<HelpCircle size={28} />}
+            title="Sin consultas registradas"
+            description="Todavía no hay consultas registradas."
+            action={
+              can('INQUIRY', 'REGISTER') ? (
+                <Button type="button" variant="primary" size="sm" onClick={() => navigate('/consultas/nueva', { state: context ?? undefined })}>
+                  <Plus size={16} aria-hidden="true" />
+                  Nueva Consulta
+                </Button>
+              ) : undefined
+            }
+          />
+        )}
 
         {state === 'READY' && inquiries.length === 0 && (
-          <p className={styles.statusText}>No hay consultas que coincidan con el cliente buscado.</p>
+          <EmptyState
+            icon={<Search size={28} />}
+            title="Sin resultados"
+            description="No hay consultas que coincidan con el cliente buscado."
+            action={
+              <Button type="button" variant="outline" size="sm" onClick={() => setFilters({ ...filters, customerQuery: '' })}>
+                Limpiar búsqueda
+              </Button>
+            }
+          />
         )}
 
         {state === 'READY' && inquiries.length > 0 && (

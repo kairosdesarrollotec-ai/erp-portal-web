@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { RotateCcw } from 'lucide-react';
 import type { ReturnAlertItem } from './returns-client';
 import { useReturnsList } from './useReturnsList';
 import { RETURN_STATUS_LABELS, returnPathForStatus, type ReturnStatus } from './return-status';
@@ -9,7 +10,7 @@ import { useReturnAlerts } from './useReturnAlerts';
 import { ReturnRemindersPanel } from './ReturnRemindersPanel';
 import { ReturnAlertsInbox } from './ReturnAlertBanners';
 import { AppHeader } from '../shared/AppHeader';
-import { Button, LoadingState } from '../../design-system';
+import { Button, LoadingState, EmptyState } from '../../design-system';
 import styles from './ReturnsListScreen.module.css';
 import { latenessChargeBadge, latenessLabel } from './return-lateness';
 import { formatLimaDateTime } from '../shared/lima-time';
@@ -100,7 +101,13 @@ export function ReturnsListScreen() {
           </p>
         )}
 
-        {state === 'EMPTY' && <p className={styles.statusText}>Todavía no hay devoluciones registradas.</p>}
+        {state === 'EMPTY' && (
+          <EmptyState
+            icon={<RotateCcw size={28} />}
+            title="Sin devoluciones"
+            description="Todavía no hay devoluciones registradas."
+          />
+        )}
 
         {state === 'READY' && (
           <>

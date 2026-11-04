@@ -55,12 +55,21 @@
 
 .select {
   border: 1px solid var(--color-surface-border);
-  border-radius: 8px;
+  border-radius: var(--radius-md, 8px);
   padding: 0.5rem 0.75rem;
   font-size: 13px;
+  height: 38px;
+  min-width: 150px;
   font-family: inherit;
   color: var(--color-ink);
   background: var(--color-surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.select:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-accent-sm);
 }
 
 .primaryButton {

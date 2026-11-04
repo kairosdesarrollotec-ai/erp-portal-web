@@ -6,6 +6,7 @@ import { registerVacancy, type VacancyResponse } from './recruitment-client';
 import { describeRecruitmentError } from './recruitment-errors';
 import { VACANCY_SOURCE_LABEL, type VacancySource } from './recruitment-domain';
 import type { RecruitmentWorkContext } from './useWorkContextForRecruitment';
+import { Button } from '../../design-system';
 import styles from './NewVacancyDialog.module.css';
 
 const SOURCES: readonly VacancySource[] = ['RENUNCIA', 'CRECIMIENTO', 'NUEVA_AREA'];
@@ -127,12 +128,12 @@ export function NewVacancyDialog({ context, onCreated, onCancel }: Props) {
             </label>
             {error && <p className={styles.error} role="alert">{error}</p>}
             <div className={styles.actions}>
-              <button type="button" className={styles.secondaryButton} onClick={onCancel} disabled={busy}>
+              <Button type="button" variant="secondary" onClick={onCancel} disabled={busy}>
                 Cancelar
-              </button>
-              <button type="submit" className={styles.primaryButton} disabled={busy}>
+              </Button>
+              <Button type="submit" variant="primary" disabled={busy}>
                 {busy ? 'Guardando…' : 'Continuar a perfil'}
-              </button>
+              </Button>
             </div>
           </form>
         </Dialog.Content>
