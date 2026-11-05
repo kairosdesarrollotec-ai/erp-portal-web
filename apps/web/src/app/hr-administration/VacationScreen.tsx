@@ -27,6 +27,16 @@ interface Loaded {
  * ADP-05 - Solicitud de vacaciones (BR-ADP-002: maximo 1 persona por area a la vez, prioridad por
  * orden de solicitud). El conflicto se valida ANTES de enviar y solo se muestra el conflicto puntual.
  */
+function safeScrollToTop() {
+  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+    try {
+      safeScrollToTop();
+    } catch {
+      // Ignore in environments without scrollTo
+    }
+  }
+}
+
 export function VacationScreen() {
   const { id } = useParams();
   const { can } = useHrPermissions();
@@ -75,6 +85,7 @@ export function VacationScreen() {
     const res = await command.run((token) => scheduleVacation(token, id, { startDate, endDate }), 'No pudimos registrar la solicitud. Intenta de nuevo.');
     if (res.ok) {
       command.setNotice('Vacaciones programadas.');
+      safeScrollToTop();
       setStartDate('');
       setEndDate('');
       setSubmitted(false);
@@ -97,6 +108,7 @@ export function VacationScreen() {
     );
     if (res.ok) {
       command.setNotice(change.mode === 'RESCHEDULE' ? 'Vacaciones reprogramadas.' : 'Vacaciones canceladas.');
+      safeScrollToTop();
       setChange(null);
       await reload();
     }
@@ -110,6 +122,7 @@ export function VacationScreen() {
     );
     if (res.ok) {
       command.setNotice(input.status === 'PROGRAMADA' ? 'Vacaciones aprobadas.' : 'Solicitud de vacaciones rechazada.');
+      safeScrollToTop();
       setResolveTarget(null);
       await reload();
     }

@@ -63,6 +63,26 @@ describe('AuditEventsScreen (ADM-04)', () => {
     expect(screen.getByText('23/09/2026 07:00')).toBeInTheDocument();
   });
 
+  it('muestra el nombre del actor y correo cuando actorName está disponible', async () => {
+    listAuditEventsMock.mockResolvedValue([
+      {
+        id: 'event-actor',
+        actorFirebaseUid: 'uid-actor',
+        actorName: 'Carlos Administrador',
+        actorEmail: 'carlos@veloxrent.pe',
+        entityType: 'rental',
+        entityId: 'rent-1',
+        action: 'RENTAL_CREATED',
+        changes: null,
+        createdAt: '2026-09-23T12:00:00.000Z',
+      },
+    ]);
+    renderScreen();
+
+    expect(await screen.findByText('Carlos Administrador (carlos@veloxrent.pe)')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Alquileres' })).toBeInTheDocument();
+  });
+
   it('no tiene ninguna columna ni boton de accion de escritura', async () => {
     listAuditEventsMock.mockResolvedValue([
       {

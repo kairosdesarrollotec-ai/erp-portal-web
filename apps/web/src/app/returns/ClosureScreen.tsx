@@ -16,6 +16,14 @@ import { Button } from '../../design-system';
 import styles from './ReturnForms.module.css';
 import { formatLimaDateTime } from '../shared/lima-time';
 
+const NOTIFICATION_CHANNEL_LABELS: Record<string, string> = {
+  WHATSAPP: 'WhatsApp',
+  CORREO: 'Correo electrónico',
+  TELEFONO: 'Llamada telefónica',
+  CARTA_NOTARIAL: 'Carta notarial',
+  PRESENCIAL: 'Presencial',
+};
+
 /**
  * DEV-10 - Cierre y expediente. Resumen final del expediente de origen
  * (alquiler) y archivo definitivo (accion irreversible, UC-DEV-005). Acta de
@@ -191,7 +199,11 @@ export function ClosureScreen() {
 
       {ret.holderNotification?.sent && (
         <p className={`${styles.banner} ${styles.banner_success}`} data-testid="holder-notification-sent-banner">
-          ✓ Notificación formal al titular registrada el {formatLimaDateTime(ret.holderNotification.sentAt!)} vía {ret.holderNotification.channel} (por {ret.holderNotification.sentBy})
+          ✓ Notificación formal al titular registrada el {formatLimaDateTime(ret.holderNotification.sentAt!)} vía{' '}
+          {ret.holderNotification.channel
+            ? (NOTIFICATION_CHANNEL_LABELS[ret.holderNotification.channel] ?? ret.holderNotification.channel)
+            : '—'}{' '}
+          (por {ret.holderNotification.sentBy})
           {ret.holderNotification.observations ? ` · ${ret.holderNotification.observations}` : ''}
         </p>
       )}
@@ -231,7 +243,7 @@ export function ClosureScreen() {
         </p>
         <p className={styles.summaryLine}>
           Alquiler de origen:{' '}
-          <Link to="/alquileres" state={context ?? undefined}>
+          <Link to={ret.rentalId ? `/alquileres/${ret.rentalId}` : '/alquileres'} state={context ?? undefined}>
             ver en Alquileres
           </Link>
         </p>
@@ -272,8 +284,41 @@ export function ClosureScreen() {
         <p className={styles.reviewSectionTitle}>Liquidación</p>
         <p className={styles.summaryLine}>
           Liquidación final:{' '}
-          {ret.finalSettlementAmount != null ? formatPen(ret.finalSettlementAmount) : 'pendiente'}
+          <strong>{ret.finalSettlementAmount != null ? formatPen(ret.finalSettlementAmount) : 'pendiente'}</strong>
         </p>
+        <p className={styles.summaryLine} style={{ color: 'var(--color-ink-muted, #64748b)', fontSize: '0.9rem' }}>
+          La liquidación final representa el importe total retenido de la garantía del cliente para cubrir los conceptos detallados.
+        </p>
+        {(Boolean(ret.damages && ret.damages.length > 0) || Boolean(ret.fuelPenalty) || Boolean(ret.manualLateCharge)) && (
+          <table className={styles.amountTable} style={{ marginTop: '0.75rem' }}>
+            <tbody>
+              {ret.damages && ret.damages.length > 0 && (
+                <tr>
+                  <td>Descuentos por daños valorados</td>
+                  <td>− {formatPen(ret.damages.reduce((sum, d) => sum + (d.estimatedAmount ?? 0), 0))}</td>
+                </tr>
+              )}
+              {ret.manualLateCharge && (
+                <tr>
+                  <td>Cargo por retraso</td>
+                  <td>− {formatPen(ret.manualLateCharge.amount)}</td>
+                </tr>
+              )}
+              {ret.fuelPenalty && (
+                <tr>
+                  <td>Penalización por combustible faltante</td>
+                  <td>− {formatPen(ret.fuelPenalty.amount)}</td>
+                </tr>
+              )}
+              {ret.finalSettlementAmount != null && (
+                <tr>
+                  <td><strong>Total retenido</strong></td>
+                  <td><strong>{formatPen(ret.finalSettlementAmount)}</strong></td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        )}
       </section>
 
       <section className={styles.reviewSection}>

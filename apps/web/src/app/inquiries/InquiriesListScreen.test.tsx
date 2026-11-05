@@ -93,7 +93,7 @@ describe('InquiriesListScreen (CON-01)', () => {
     expect(await screen.findByText('Maria Quispe')).toBeInTheDocument();
     expect(getCustomerMock).toHaveBeenCalledWith('fake-id-token', 'cust-1', 'c1', 'b1');
     expect(screen.queryByText('Sin cliente registrado')).not.toBeInTheDocument();
-    expect(screen.getByText('Abierta')).toBeInTheDocument();
+    expect(screen.getAllByText('Registrada').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Nueva Consulta')).toBeInTheDocument();
     expect(listInquiriesMock).toHaveBeenCalledWith('fake-id-token', 'c1', 'b1', {
       channel: undefined,

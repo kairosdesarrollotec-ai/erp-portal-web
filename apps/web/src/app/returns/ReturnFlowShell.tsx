@@ -18,6 +18,8 @@ export interface ReturnFlowShellProps {
   onContinue?: () => void;
   continueDisabled?: boolean;
   continueBusy?: boolean;
+  /** Explicación de los requisitos faltantes cuando el botón de continuar está deshabilitado. */
+  continueHint?: string | null;
   errorMessage?: string | null;
   /** Alertas operativas del expediente (garantia por liberar / inmovilizacion > 24 h): solo informan. */
   alerts?: ReturnAlerts | null;
@@ -41,6 +43,7 @@ export function ReturnFlowShell({
   onContinue,
   continueDisabled,
   continueBusy,
+  continueHint,
   errorMessage,
   alerts,
   lateness,
@@ -81,6 +84,11 @@ export function ReturnFlowShell({
 
       {onContinue && (
         <div className={styles.continueBar}>
+          {continueDisabled && continueHint && (
+            <p className={styles.continueHint} data-testid="continue-hint">
+              {continueHint}
+            </p>
+          )}
           <Button
             type="button"
             variant="accent"

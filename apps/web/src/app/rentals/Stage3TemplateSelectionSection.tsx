@@ -39,7 +39,7 @@ export function Stage3TemplateSelectionSection({
           Persona jurídica
         </button>
       </div>
-      <label className={styles.fieldLabel}>
+      <label className={styles.checkboxRow}>
         <input type="checkbox" checked={withCompanyDriver} onChange={(e) => setWithCompanyDriver(e.target.checked)} />
         {' '}Con conductor de la empresa
       </label>

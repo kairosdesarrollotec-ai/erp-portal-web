@@ -12,6 +12,8 @@ export interface RentalWizardShellProps {
   onContinue?: () => void;
   continueDisabled?: boolean;
   continueBusy?: boolean;
+  /** Explicación de los requisitos faltantes cuando el botón de continuar está deshabilitado. */
+  continueHint?: string | null;
   errorMessage?: string | null;
   /** Accion secundaria (p. ej. cancelar alquiler, DEC-ALQ-CANCEL-001) junto al boton de avance. */
   cancelControl?: ReactNode;
@@ -33,6 +35,7 @@ export function RentalWizardShell({
   onContinue,
   continueDisabled,
   continueBusy,
+  continueHint,
   errorMessage,
   cancelControl,
 }: RentalWizardShellProps) {
@@ -65,6 +68,11 @@ export function RentalWizardShell({
 
       {onContinue && (
         <div className={styles.continueBar}>
+          {continueDisabled && continueHint && (
+            <p className={styles.continueHint} data-testid="continue-hint">
+              {continueHint}
+            </p>
+          )}
           <Button
             type="button"
             variant="accent"

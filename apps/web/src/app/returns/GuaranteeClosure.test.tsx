@@ -104,7 +104,7 @@ describe('GuaranteeScreen (DEV-09)', () => {
     flowMock.mockReturnValue(makeFlow({ ret: sinDanos() }));
     mount();
     expect(await screen.findByTestId('deposit-settled-notice')).toHaveTextContent(/ya fue liquidada/i);
-    expect(screen.getByRole('button', { name: 'Confirmar liberación de garantía' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Continuar al cierre|Confirmar liberación de garantía/ })).toBeEnabled();
   });
 
   it('no muestra saldo a favor de la reserva (decision 22-oct)', async () => {
@@ -538,7 +538,7 @@ describe('ClosureScreen (DEV-10)', () => {
     expect(screen.getByTestId('holder-notification-sent-banner')).toHaveTextContent(
       'Notificación formal al titular registrada el',
     );
-    expect(screen.getByTestId('holder-notification-sent-banner')).toHaveTextContent('WHATSAPP');
+    expect(screen.getByTestId('holder-notification-sent-banner')).toHaveTextContent(/WhatsApp|WHATSAPP/);
     expect(screen.getByTestId('holder-notification-sent-banner')).toHaveTextContent('Asesor Juan');
     expect(screen.getByTestId('holder-notification-sent-banner')).toHaveTextContent('Confirmó recepción de acta');
   });

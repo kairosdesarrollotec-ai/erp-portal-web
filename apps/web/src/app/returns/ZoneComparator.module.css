@@ -47,3 +47,33 @@
     grid-template-columns: 1fr;
   }
 }
+
+.galleryThumbnails {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  overflow-x: auto;
+  padding-bottom: 0.25rem;
+}
+
+.thumbButton {
+  border: 2px solid transparent;
+  padding: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease;
+}
+
+.thumbActive {
+  border-color: var(--color-accent, #0284c7);
+}
+
+.thumbImage {
+  width: 52px;
+  height: 39px;
+  object-fit: cover;
+  border-radius: 4px;
+  display: block;
+}

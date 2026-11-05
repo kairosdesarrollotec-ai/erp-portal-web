@@ -11,16 +11,14 @@ const ENTITY_TYPE_LABELS: Record<string, string> = {
   inquiry: 'Consultas',
   work_context: 'Selección de contexto',
   auth: 'Autenticación',
+  rental: 'Alquileres',
+  incident: 'Incidencias',
+  vehicle: 'Flota / Vehículos',
+  hr_administration: 'Personal / RR.HH.',
+  recruitment: 'Reclutamiento',
+  attendance: 'Asistencia',
+  rental_deposit: 'Garantías',
 };
-
-function formatChanges(changes: Record<string, unknown> | null): string {
-  if (!changes) return '—';
-  try {
-    return JSON.stringify(changes);
-  } catch {
-    return '—';
-  }
-}
 
 /**
  * ADM-04 - Auditoría administrativa. Fuente: PANTALLAS-V2-B-SOPORTE.md.
@@ -110,15 +108,29 @@ export function AuditEventsScreen() {
                 </tr>
               </thead>
               <tbody>
-                {events.map((event) => (
-                  <tr key={event.id} className={styles.row}>
-                    <td data-label="Actor">{event.actorEmail ?? event.actorFirebaseUid ?? 'Sistema'}</td>
-                    <td data-label="Fecha/hora">{formatLimaDateTime(event.createdAt)}</td>
-                    <td data-label="Tipo">{ENTITY_TYPE_LABELS[event.entityType] ?? event.entityType}</td>
-                    <td data-label="Acción">{event.action}</td>
-                    <td data-label="Detalle" className={styles.detailCell}>{formatChanges(event.changes)}</td>
-                  </tr>
-                ))}
+                {events.map((event) => {
+                  const actorDisplay = event.actorName
+                    ? `${event.actorName}${event.actorEmail ? ` (${event.actorEmail})` : ''}`
+                    : (event.actorEmail ?? 'Sistema');
+                  return (
+                    <tr key={event.id} className={styles.row}>
+                      <td data-label="Actor">{actorDisplay}</td>
+                      <td data-label="Fecha/hora">{formatLimaDateTime(event.createdAt)}</td>
+                      <td data-label="Tipo">{ENTITY_TYPE_LABELS[event.entityType] ?? event.entityType}</td>
+                      <td data-label="Acción">{event.action}</td>
+                      <td data-label="Detalle" className={styles.detailCell}>
+                        {event.changes ? (
+                          <details className={styles.changesDetails}>
+                            <summary className={styles.changesSummary}>Ver detalle técnico</summary>
+                            <pre className={styles.changesPre}>{JSON.stringify(event.changes, null, 2)}</pre>
+                          </details>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

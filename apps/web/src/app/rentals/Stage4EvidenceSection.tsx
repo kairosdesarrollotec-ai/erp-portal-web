@@ -2,7 +2,7 @@ import { useRef, type ChangeEvent } from "react";
 import { Button } from "../../design-system";
 import { RequestEvidenceDeletionButton } from "../evidence/RequestEvidenceDeletionButton";
 import type { useOpenEvidenceDeletions } from "../evidence/useOpenEvidenceDeletions";
-import { ZONE_PHOTO_GUIDES } from "../shared/zone-photo-guides";
+import { ZONE_PHOTO_GUIDES, ZONE_PHOTO_MINIMUMS } from "../shared/zone-photo-guides";
 import { formatLimaTime } from "../shared/lima-time";
 import type { RentalEvidenceResponse, RentalEvidenceZone, RentalEvidenceType } from "./rentals-client";
 import styles from "./RentalStageForms.module.css";
@@ -56,9 +56,14 @@ export function Stage4EvidenceSection({
   const videoInputRef = useRef<HTMLInputElement>(null);
 
   function onPhotoInputChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (file) void onFileSelected("PHOTO", file);
+      }
+    }
     e.target.value = "";
-    if (file) void onFileSelected("PHOTO", file);
   }
 
   function onVideoInputChange(e: ChangeEvent<HTMLInputElement>) {
@@ -101,16 +106,36 @@ export function Stage4EvidenceSection({
             disabled={uploadingPhoto}
             onClick={() => photoInputRef.current?.click()}
           >
-            {uploadingPhoto ? "Subiendo…" : "Agregar foto"}
+            {uploadingPhoto ? "Subiendo…" : "Agregar fotos"}
           </Button>
           <input
             ref={photoInputRef}
             type="file"
             accept="image/jpeg,image/webp"
+            multiple
+            capture="environment"
             style={{ display: "none" }}
             onChange={onPhotoInputChange}
           />
         </div>
+      </fieldset>
+
+      <fieldset className={styles.fieldset}>
+        <legend>Progreso por zona (mínimo exigido: 35 fotos)</legend>
+        <ul className={styles.evidenceList}>
+          {ZONES.map((z) => {
+            const count = evidence.filter((e) => e.zone === z.value && e.type === "PHOTO").length;
+            const min = ZONE_PHOTO_MINIMUMS[z.value] ?? 0;
+            return (
+              <li key={z.value} className={styles.evidenceListItem}>
+                <span>{z.label}</span>
+                <span>
+                  {count}/{min} foto{min !== 1 ? "s" : ""}{count >= min ? " ✓" : ""}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       </fieldset>
 
       <fieldset className={styles.fieldset}>

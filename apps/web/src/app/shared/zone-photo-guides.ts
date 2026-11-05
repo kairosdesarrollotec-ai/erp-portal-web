@@ -14,3 +14,15 @@ export const ZONE_PHOTO_GUIDES: Record<string, string> = {
   INTERIOR:
     'Salón completo, tapicería de asientos, tablero con odómetro e indicadores encendidos, timón, climatizador y techo.',
 };
+
+/**
+ * Mínimo de fotos obligatorias por zona para completar las 35 fotos del checklist.
+ * Aplica en Entrega y Devolución (Frontal: 5, Laterales: 8 c/u, Posterior: 6, Interior: 8 = 35 total).
+ */
+export const ZONE_PHOTO_MINIMUMS: Record<string, number> = {
+  FRONTAL: 5,
+  LATERAL_IZQUIERDO: 8,
+  LATERAL_DERECHO: 8,
+  POSTERIOR: 6,
+  INTERIOR: 8,
+};

@@ -44,6 +44,16 @@ const STATUS_CLASS: Record<LeaveStatus, string> = {
  * ADP-04 - Solicitud / resolucion de permiso (BR-ADP-003). Cualquier persona con acceso solicita;
  * SOLO quien tiene AUTHORIZE_LEAVE ve "Aprobar" / "Denegar": los demas ven la solicitud de solo lectura.
  */
+function safeScrollToTop() {
+  if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+    try {
+      safeScrollToTop();
+    } catch {
+      // Ignore in environments without scrollTo
+    }
+  }
+}
+
 export function LeavesScreen() {
   const { id } = useParams();
   const { can } = useHrPermissions();
@@ -95,6 +105,7 @@ export function LeavesScreen() {
     );
     if (res.ok) {
       command.setNotice('Solicitud de permiso registrada. Queda pendiente de autorización.');
+      safeScrollToTop();
       setReason('');
       setStartTime('');
       setEndTime('');
@@ -116,6 +127,7 @@ export function LeavesScreen() {
     const res = await command.run((token) => attachLeaveEvidence(token, leave.id, file), 'No pudimos adjuntar el archivo. Intenta de nuevo.');
     if (res.ok) {
       command.setNotice('Sustento adjuntado al permiso.');
+      safeScrollToTop();
       await reload();
     }
   }
@@ -124,6 +136,7 @@ export function LeavesScreen() {
     const res = await command.run((token) => resolveLeave(token, leave.id, status), 'No pudimos resolver el permiso. Intenta de nuevo.');
     if (res.ok) {
       command.setNotice(status === 'AUTORIZADO' ? 'Permiso aprobado.' : 'Permiso denegado.');
+      safeScrollToTop();
       await reload();
     }
   }

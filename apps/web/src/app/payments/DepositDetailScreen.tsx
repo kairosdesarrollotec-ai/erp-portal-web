@@ -311,7 +311,7 @@ export function DepositDetailScreen() {
                     </ol>
                   )}
                   <p className={styles.immutabilityNote}>
-                    Los ajustes son definitivos y no pueden modificarse (BR-PAG-003)
+                    Los ajustes son definitivos y no pueden modificarse.
                   </p>
                 </section>
 

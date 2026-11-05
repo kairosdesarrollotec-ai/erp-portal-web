@@ -92,9 +92,12 @@ export function ChecklistResponsibilitySection({
             <div className={styles.templateContent}>
               <p className={styles.templateTitle}>
                 {template.name}
-                {template.version !== undefined && template.version !== null && (
-                  <span> (v{template.version})</span>
-                )}
+                {template.version !== undefined &&
+                  template.version !== null &&
+                  !template.name.toLowerCase().includes(`v${template.version}`) &&
+                  !template.name.toLowerCase().includes(`v.${template.version}`) && (
+                    <span> (v{template.version})</span>
+                  )}
               </p>
               {template.documentUrl ? (
                 <div>
