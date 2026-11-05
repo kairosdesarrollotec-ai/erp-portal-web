@@ -47,7 +47,7 @@ vi.mock('./returns-client', async () => {
   return {
     ...actual,
     listReturnEvidence: (...a: unknown[]) => listReturnEvidenceMock(...a),
-    getResponsibilityTemplate: vi.fn().mockResolvedValue({ type: 'STANDARD', name: 'Doc', content: '', version: 1 }),
+    getResponsibilityTemplate: vi.fn().mockResolvedValue({ type: 'RETURN_RESPONSIBILITY', name: 'Doc', content: '', version: 1, documentUrl: 'https://storage.googleapis.com/test-bucket/doc.pdf', documentFormat: 'pdf' }),
   };
 });
 

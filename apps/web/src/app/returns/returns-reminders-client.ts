@@ -28,6 +28,8 @@ export interface ResponsibilityTemplateResult {
   name: string;
   content: string;
   version: number;
+  documentUrl?: string | null;
+  documentFormat?: string | null;
 }
 
 /** PROP-015b / BR-DEV-009 — plantilla activa del documento de responsabilidad para firma del cliente. */
@@ -41,7 +43,13 @@ export async function getResponsibilityTemplate(
     params: { path: { id }, query: { companyId, branchId } },
     headers: authHeaders(idToken),
   });
-  if (error || !data) throw new ReturnApiError(response.status);
+  if (error || !data) {
+    const errorBody = error as { message?: string | string[]; detail?: string } | undefined;
+    const message = Array.isArray(errorBody?.message)
+      ? errorBody?.message.join(', ')
+      : errorBody?.message || errorBody?.detail;
+    throw new ReturnApiError(response.status, message);
+  }
   return data as unknown as ResponsibilityTemplateResult;
 }
 

@@ -86,8 +86,11 @@ export function ChecklistScreen() {
       .then((tpl) => {
         if (!cancelled) setTemplate(tpl);
       })
-      .catch(() => {
-        if (!cancelled) setTemplateError("No se pudo cargar el documento de responsabilidad.");
+      .catch((err: unknown) => {
+        if (!cancelled) {
+          const apiMsg = err instanceof Error && err.message ? err.message : null;
+          setTemplateError(apiMsg || "No se pudo cargar el documento de responsabilidad.");
+        }
       });
     return () => {
       cancelled = true;

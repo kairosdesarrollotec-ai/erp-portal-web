@@ -661,10 +661,14 @@ export interface components {
              * @example Documento de Responsabilidad - Devolución VeloxRent
              */
             name: string;
-            /** @description Contenido de la plantilla que el cliente debe firmar */
+            /** @description Contenido de la plantilla que el cliente debe firmar (string vacío cuando se provee documentUrl) */
             content: string;
             /** @description Versión activa de la plantilla */
             version: number;
+            /** @description URL del documento en formato original (firmada si es GCS privado) */
+            documentUrl?: string | null;
+            /** @description Formato del documento (pdf, docx) */
+            documentFormat?: string | null;
         };
         /** @enum {string} */
         ReturnStatus: "PROGRAMADA" | "RECEPCION_PROVISIONAL" | "INSPECCION" | "SIN_DANOS" | "CON_DANOS" | "CIERRE_FINANCIERO" | "CERRADA" | "CANCELADA";
@@ -1062,6 +1066,8 @@ export interface components {
             customerPresent: boolean;
             mileageAtReturn?: number | null;
             fuelLevelAtReturn?: components["schemas"]["ReturnFuelLevel"];
+            /** @description Precio por línea de combustible fijado en Flota para el vehículo; null si aún no se definió. */
+            vehicleFuelPenaltyPerLine?: number | null;
             alcoholTestResult?: components["schemas"]["AlcoholTestResult"];
             alcoholTestNotes?: string | null;
             /** @description Cargo por retraso registrado manualmente (DEC-DEV-LATE-CHARGE-002); null si no hay */

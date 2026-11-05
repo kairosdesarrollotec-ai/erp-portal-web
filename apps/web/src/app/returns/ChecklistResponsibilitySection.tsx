@@ -90,8 +90,26 @@ export function ChecklistResponsibilitySection({
           )}
           {template && (
             <div className={styles.templateContent}>
-              <p className={styles.templateTitle}>{template.name}</p>
-              <pre className={styles.templateText}>{template.content}</pre>
+              <p className={styles.templateTitle}>
+                {template.name}
+                {template.version !== undefined && template.version !== null && (
+                  <span> (v{template.version})</span>
+                )}
+              </p>
+              {template.documentUrl ? (
+                <div>
+                  <a
+                    href={template.documentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.templateLink}
+                  >
+                    Abrir documento (PDF)
+                  </a>
+                </div>
+              ) : template.content ? (
+                <pre className={styles.templateText}>{template.content}</pre>
+              ) : null}
             </div>
           )}
           {templateError && !template && (
