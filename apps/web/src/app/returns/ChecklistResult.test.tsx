@@ -148,7 +148,7 @@ describe('ChecklistScreen (DEV-04)', () => {
     setPermissions(RETURN_FULL);
     flowMock.mockReturnValue(makeFlow({ ret: makeReturn({ status: 'INSPECCION' }) }));
     listReturnEvidenceMock.mockResolvedValue([]);
-    getResponsibilityTemplateMock.mockResolvedValue({ type: 'STANDARD', name: 'Documento de Responsabilidad', content: '', version: 1 });
+    getResponsibilityTemplateMock.mockResolvedValue({ type: 'RETURN_RESPONSIBILITY', name: 'Documento de Responsabilidad', content: '', version: 1, documentUrl: 'https://storage.googleapis.com/test-bucket/doc.pdf', documentFormat: 'pdf' });
   });
 
   it('con evidencia incompleta no permite continuar y avisa lo que falta', async () => {
