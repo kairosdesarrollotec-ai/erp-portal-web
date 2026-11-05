@@ -78,8 +78,11 @@ export type {
 /** Error HTTP de lectura (GET) - mismo patron que RentalApiError. */
 export class ReturnApiError extends Error {
   readonly name = 'ReturnApiError';
-  constructor(public readonly status: number) {
-    super(`Error HTTP ${status} al consultar devoluciones`);
+  constructor(
+    public readonly status: number,
+    public readonly apiMessage?: string,
+  ) {
+    super(apiMessage ?? `Error HTTP ${status} al consultar devoluciones`);
   }
 }
 
