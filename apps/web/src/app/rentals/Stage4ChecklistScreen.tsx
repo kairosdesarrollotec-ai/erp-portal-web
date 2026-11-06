@@ -319,6 +319,21 @@ export function Stage4ChecklistScreen() {
   if (state === "RECOVERABLE_ERROR" || state === "NOT_FOUND" || !rental) {
     return <p className={styles.statusText}>No pudimos cargar el expediente. Intenta de nuevo.</p>;
   }
+  if (!context?.branchId) {
+    return (
+      <div className={styles.statusText} style={{ textAlign: "center", padding: "2rem" }}>
+        <p>No se identificó la sede activa. Selecciona tu sede para continuar.</p>
+        <button
+          type="button"
+          className={styles.retryButton}
+          onClick={() => navigate("/seleccion-empresa-sede")}
+          style={{ marginTop: "1rem" }}
+        >
+          Seleccionar sede
+        </button>
+      </div>
+    );
+  }
   // Bloqueo por SOAT o Revisión Técnica marcados en 'M' (A3)
   const legalDocsBlocked = draft.fiv_soat_vigente === "M" || draft.fiv_revision_tecnica_vigente === "M";
   // El botón Continuar se deshabilita si: el checklist no está completo,
@@ -328,8 +343,48 @@ export function Stage4ChecklistScreen() {
   const rawKm = draft.odometerKm ?? draft.rnc_kilometraje;
   const rncComplete = typeof draft.rnc_nivel_combustible_lineas === "number" && typeof rawKm === "number";
   const continueDisabled = !checklistComplete || !isOnline || syncing || pendingCount > 0 || legalDocsBlocked || !rncComplete;
+
+  const missingRequirements: string[] = [];
+  if (photosCount < REQUIRED_PHOTOS) {
+    missingRequirements.push(`Registro fotográfico: faltan ${REQUIRED_PHOTOS - photosCount} imagen(es) para completar las ${REQUIRED_PHOTOS}`);
+  }
+  if (videosCount < REQUIRED_VIDEOS) {
+    missingRequirements.push(`Registro en video: faltan ${REQUIRED_VIDEOS - videosCount} clip(s) para completar los ${REQUIRED_VIDEOS}`);
+  }
+  if (!rncComplete) {
+    missingRequirements.push('Registro RNC completo (nivel de combustible en líneas y kilometraje)');
+  }
+  if (pendingCount > 0) {
+    missingRequirements.push(`Archivos pendientes de sincronizar (${pendingCount})`);
+  }
+  if (syncing) {
+    missingRequirements.push('Sincronización en curso');
+  }
+  if (!isOnline) {
+    missingRequirements.push('Conexión a internet para confirmar entrega');
+  }
+  if (legalDocsBlocked) {
+    missingRequirements.push('SOAT o Revisión Técnica observados (no pueden estar en Mal Estado)');
+  }
+  if (syncState === 'SYNC_CONFLICT') {
+    missingRequirements.push('Conflictos de sincronización pendientes de resolución');
+  }
   return (
     <RentalWizardShell stage={4} title="Checklist y evidencias" cancelControl={<CancelRentalControl rental={rental} context={context} getIdToken={getIdToken} />} onContinue={handleContinue} continueDisabled={continueDisabled}>
+      {continueDisabled && missingRequirements.length > 0 && (
+        <div className={styles.summaryCard} data-testid="stage4-missing-requirements" style={{ margin: '1rem 0' }}>
+          <p className={styles.summaryLine}>
+            <strong>Requisitos pendientes para continuar:</strong>
+          </p>
+          <ul style={{ margin: '0.5rem 0 0 1.25rem', padding: 0 }}>
+            {missingRequirements.map((req, idx) => (
+              <li key={idx} style={{ color: 'var(--color-text-secondary, #475569)', fontSize: '0.875rem' }}>
+                {req}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {!rncComplete && (
         <p className={styles.statusText} role="alert" data-testid="rnc-required-notice">
           Falta el registro RNC: indica el nivel de combustible (líneas) y el kilometraje para poder continuar.

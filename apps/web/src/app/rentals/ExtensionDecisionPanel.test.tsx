@@ -65,11 +65,17 @@ describe('ExtensionDecisionPanel (ALQ-11)', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
   });
 
-  it('rechazar llama a reject-extension; muestra el error de dominio si el vehiculo ya no esta disponible', async () => {
+  it('rechazar abre confirmación con motivo obligatorio y llama a reject-extension', async () => {
     setPermissions(['RENTAL.AUTHORIZE_EXTENSION', 'RENTAL.REJECT_EXTENSION']);
     rejectMock.mockResolvedValue({});
     const onDone = renderPanel();
     fireEvent.click(screen.getByRole('button', { name: 'Rechazar ampliación' }));
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    const confirmBtn = screen.getByRole('button', { name: 'Confirmar rechazo' });
+    expect(confirmBtn).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/Motivo del rechazo/), { target: { value: 'Vehículo comprometido' } });
+    expect(confirmBtn).toBeEnabled();
+    fireEvent.click(confirmBtn);
     await waitFor(() => expect(rejectMock).toHaveBeenCalledWith('tok', 'r1', 'c1', 'b1', 7));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
 

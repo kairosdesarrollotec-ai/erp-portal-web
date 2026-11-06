@@ -120,10 +120,10 @@ export function Stage4EvidenceSection({
         <div className={styles.evidenceToolbar}>
           <Button
             variant="secondary"
-            disabled={uploadingVideo}
+            disabled={uploadingVideo || videosCount >= requiredVideos}
             onClick={() => videoInputRef.current?.click()}
           >
-            {uploadingVideo ? "Subiendo…" : "Agregar video"}
+            {uploadingVideo ? "Subiendo…" : videosCount >= requiredVideos ? "Tope alcanzado (3 videos)" : "Agregar video"}
           </Button>
           <input
             ref={videoInputRef}

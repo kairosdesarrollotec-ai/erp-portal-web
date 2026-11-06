@@ -155,6 +155,24 @@ describe('NewInquiryScreen (CON-02)', () => {
     expect(screen.getByTestId('required-documents')).toHaveTextContent('Pasaporte');
   });
 
+  it('O-54: muestra documentos para persona jurídica cuando el cliente tiene RUC', async () => {
+    listCustomersMock.mockResolvedValue({
+      items: [{ ...mariaQuispeCustomer, id: 'cust-ruc', fullName: 'Empresa Prueba SAC', documentType: 'RUC', documentNumber: '20999999991' }],
+      total: 1,
+    });
+    renderScreen();
+    await waitForContext();
+
+    await linkExistingCustomer('Empresa Prueba SAC');
+
+    const requiredDocs = screen.getByTestId('required-documents');
+    expect(requiredDocs).toHaveTextContent('persona jurídica');
+    expect(requiredDocs).toHaveTextContent('Ficha RUC o vigencia de poder');
+    expect(requiredDocs).toHaveTextContent('DNI del conductor');
+    expect(requiredDocs).toHaveTextContent('Licencia del conductor');
+    expect(requiredDocs).toHaveTextContent('Adenda de conductor propio');
+  });
+
   // Finding "Sin validacion funcional" + rediseño CON-02: no se puede
   // continuar sin cliente vinculado, destino o fecha.
   it('bloquea "Continuar" si no hay cliente vinculado, o faltan destino/fecha', async () => {

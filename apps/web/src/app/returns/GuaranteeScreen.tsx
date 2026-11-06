@@ -274,9 +274,9 @@ export function GuaranteeScreen() {
             ? ' (la multa por líneas faltantes del RNC ya está incluida en el monto retenido).'
             : ret.vehicleFuelPenaltyPerLine
               ? autoFuelPenalty === null
-                ? ' (la multa por líneas no se pudo calcular: falta la lectura del RNC de la entrega o de la devolución; regístrala manualmente arriba si corresponde).'
+                ? ' (la multa por líneas no se pudo calcular: falta la lectura del RNC de la entrega o de la devolución).'
                 : ' (sin multa por combustible: no hay líneas faltantes).'
-              : ' (el vehículo no tiene precio por línea en Flota: la multa no se calculó; defínelo en Flota o regístrala manualmente arriba).'}
+              : ' (el vehículo no tiene precio por línea en Flota: la multa no se calculó; defínelo en Flota).'}
         </p>
       )}
 

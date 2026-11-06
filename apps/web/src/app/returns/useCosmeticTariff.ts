@@ -46,7 +46,10 @@ export function useCosmeticTariff(
     };
   }, [context, key, getIdToken, attempt]);
 
-  const items = cached ?? (fetched && fetched.key === key ? fetched.items : []);
+  const rawItems = cached ?? (fetched && fetched.key === key ? fetched.items : []);
+  // O-50: El combustible se cobra únicamente por líneas del RNC según vehicle.fuelPenaltyPerLine de Flota.
+  // Se excluye del tarifario de paños/daños estéticos de carrocería.
+  const items = rawItems.filter((t) => t.code !== 'COMBUSTIBLE_POR_LINEA' && !t.code.includes('COMBUSTIBLE'));
   const loading = key !== null && cached === undefined && !(fetched && fetched.key === key) && failedKey !== key;
   const error = key !== null && failedKey === key && cached === undefined;
   const retry = useCallback(() => {

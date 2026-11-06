@@ -39,9 +39,22 @@ export const REQUIRED_DOCUMENT_LABELS: Record<string, string> = {
   CARNE_EXTRANJERIA: 'Carné de extranjería (CE)',
   RECIBO_AGUA_LUZ: 'Recibo de agua o luz',
   FECHA_INGRESO: 'Fecha de ingreso al país',
+  FICHA_RUC: 'Ficha RUC o vigencia de poder',
+  DNI_CONDUCTOR: 'DNI del conductor',
+  LICENCIA_CONDUCTOR: 'Licencia del conductor',
+  ADENDA: 'Adenda de conductor propio',
 };
 
-export function fallbackRequiredDocuments(nationality: InquiryNationality): string[] {
+export function isLegalEntityDocument(doc?: string | null): boolean {
+  if (!doc) return false;
+  const d = doc.trim();
+  return d === 'RUC' || /^20\d{9}$/.test(d) || /^\d{11}$/.test(d);
+}
+
+export function fallbackRequiredDocuments(nationality: InquiryNationality, isLegalEntity = false): string[] {
+  if (isLegalEntity) {
+    return ['FICHA_RUC', 'DNI_CONDUCTOR', 'LICENCIA_CONDUCTOR', 'ADENDA'];
+  }
   return nationality === 'EXTRANJERO'
     ? ['PASAPORTE', 'LICENCIA_CONDUCIR', 'CONSTANCIA_HOSPEDAJE']
     : ['DNI', 'LICENCIA_CONDUCIR', 'RECIBO_AGUA_O_LUZ'];

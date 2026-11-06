@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Circle } from 'lucide-react';
 import { useRentalWizard } from './useRentalWizard';
@@ -10,11 +10,18 @@ import {
   requestRentalDocumentUploadSession,
   uploadFileToGcs,
   recordRentalDocument,
+  listRentalDocuments,
   registerAuthorizedDriver,
   registerCompanion,
   ContractHolderType,
 } from './rentals-client';
-import { allDocumentsUploaded, buildValidatePayload, stage1RequiredDocuments, uploadTypeFor } from './stage1-documents';
+import {
+  allDocumentsUploaded,
+  buildValidatePayload,
+  stage1RequiredDocuments,
+  uploadTypeFor,
+  restoreUploadedCodesFromDocuments,
+} from './stage1-documents';
 import { describeRentalError } from './rental-errors';
 import { useInquiryCustomerSearch } from '../inquiries/useInquiryCustomerSearch';
 import type { Customer } from '../customers/customers-client';
@@ -96,6 +103,32 @@ export function Stage1DocumentsScreen() {
     !needsCompanion ||
     (!!companionCustomer && !!realDriverCustomer && companionLicenseOk && realDriverLicenseOk && companionReason.trim().length >= 10);
   const canContinue = documentsReady && ownDriverReady && companionReady;
+
+  useEffect(() => {
+    if (!rental || !context) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const idToken = await getIdToken();
+        const docs = await listRentalDocuments(idToken, id, context.companyId, context.branchId);
+        if (!cancelled && docs && docs.length > 0) {
+          const restored = restoreUploadedCodesFromDocuments(requiredDocs, docs);
+          setUploadedCodes((prev) => new Set([...prev, ...restored]));
+        }
+      } catch {
+        // Silencioso
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id, rental?.id, context?.companyId, context?.branchId]);
+
+  useEffect(() => {
+    if (rental && !isNaturalHolder && driverType === 'TITULAR') {
+      setDriverType('JURIDICA');
+    }
+  }, [rental, isNaturalHolder, driverType]);
 
   async function handleFileUpload(file: File, code: string) {
     if (!rental || !context) return;
@@ -192,6 +225,7 @@ export function Stage1DocumentsScreen() {
               type="button"
               aria-pressed={driverType === option}
               disabled={(option === 'JURIDICA' && isNaturalHolder) || (option === 'ACOMPANANTE' && !isNaturalHolder)}
+              title={option === 'JURIDICA' && isNaturalHolder ? 'Solo para clientes con RUC (persona jurídica)' : undefined}
               className={`${styles.chip} ${driverType === option ? styles.chipActive : ''}`}
               onClick={() => setDriverType(option)}
             >
@@ -201,7 +235,7 @@ export function Stage1DocumentsScreen() {
         </div>
         {isNaturalHolder && (
           <p className={styles.fieldHint} data-testid="natural-no-own-driver">
-            Titular persona natural: conduce el titular o se asigna conductor de la empresa. No se registra un conductor propio distinto.
+            Solo para clientes con RUC (persona jurídica). Para personas naturales: conduce el titular o se asigna acompañante autorizado.
           </p>
         )}
         {registeredDriver && (

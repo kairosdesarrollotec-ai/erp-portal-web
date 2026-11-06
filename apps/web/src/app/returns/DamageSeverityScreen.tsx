@@ -159,7 +159,7 @@ export function DamageSeverityScreen() {
             </p>
             <p className={styles.summaryLine}>
               Un daño grave marca siempre al cliente como “rojo”, el vehículo queda inmovilizado y no existe rehabilitación
-              del estado (BR-DEV-007, BR-DEV-008). ¿Confirmas la clasificación como grave?
+              del estado. ¿Confirmas la clasificación como grave?
             </p>
             <div className={styles.modalActions}>
               <Button type="button" variant="secondary" onClick={() => setGraveModal(false)}>

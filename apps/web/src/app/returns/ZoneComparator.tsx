@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { RentalEvidenceResponse } from '../rentals/rentals-client';
 import type { ReturnEvidenceResponse } from './returns-client';
 import { zoneLabel } from './return-evidence';
@@ -24,6 +25,8 @@ export function ZoneComparator({ zone, delivery, returned }: Props) {
   const deliveryPhoto = delivery.find((e) => e.zone === zone && e.type === 'PHOTO');
   const returnPhoto = returned.find((e) => e.zone === zone && e.type === 'PHOTO');
   const label = zoneLabel(zone);
+  const [deliveryError, setDeliveryError] = useState(false);
+  const [returnError, setReturnError] = useState(false);
 
   return (
     <div className={styles.compareGrid}>
@@ -31,20 +34,34 @@ export function ZoneComparator({ zone, delivery, returned }: Props) {
         <figcaption className={styles.compareCaption}>
           Entrega{deliveryPhoto ? ` (${shortDate(deliveryPhoto.uploadedAt)})` : ''}
         </figcaption>
-        {deliveryPhoto ? (
-          <img className={styles.compareImage} src={deliveryPhoto.objectUrl} alt={`Entrega — zona ${label}`} />
+        {deliveryPhoto && !deliveryError ? (
+          <img
+            className={styles.compareImage}
+            src={deliveryPhoto.objectUrl}
+            alt={`Entrega — zona ${label}`}
+            onError={() => setDeliveryError(true)}
+          />
         ) : (
-          <div className={styles.compareEmpty}>Sin foto de entrega para esta zona</div>
+          <div className={styles.compareEmpty}>
+            {deliveryError ? 'No se pudo cargar la imagen de entrega' : 'Sin foto de entrega para esta zona'}
+          </div>
         )}
       </figure>
       <figure className={styles.compareCard} style={{ margin: 0 }}>
         <figcaption className={styles.compareCaption}>
           Devolución{returnPhoto ? ` (${shortDate(returnPhoto.createdAt)})` : ''}
         </figcaption>
-        {returnPhoto ? (
-          <img className={styles.compareImage} src={returnPhoto.objectUrl} alt={`Devolución — zona ${label}`} />
+        {returnPhoto && !returnError ? (
+          <img
+            className={styles.compareImage}
+            src={returnPhoto.objectUrl}
+            alt={`Devolución — zona ${label}`}
+            onError={() => setReturnError(true)}
+          />
         ) : (
-          <div className={styles.compareEmpty}>Sin foto de devolución para esta zona</div>
+          <div className={styles.compareEmpty}>
+            {returnError ? 'No se pudo cargar la imagen de devolución' : 'Sin foto de devolución para esta zona'}
+          </div>
         )}
       </figure>
     </div>
