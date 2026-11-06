@@ -177,13 +177,14 @@ export function InquiryDetailScreen() {
       if (item.estimatedDays) {
         parts.push(`por ${item.estimatedDays} día${item.estimatedDays > 1 ? 's' : ''}`);
       }
+      let label = parts.join(' ');
       const vehicleInfo = vehicleNames[item.vehicleId] || vehicleLabel;
       if (vehicleInfo) {
-        parts.push(`, vehículo ${vehicleInfo}`);
+        label += `, vehículo ${vehicleInfo}`;
       }
       return {
         id: item.id,
-        label: parts.join(' '),
+        label,
         detail: item.destination,
         at: item.createdAt,
       };

@@ -6,19 +6,89 @@ import styles from './AuditEventsScreen.module.css';
 import { formatLimaDateTime, limaDateToInstant, limaEndOfDayInstant, toLimaDateOnly } from '../shared/lima-time';
 
 const ENTITY_TYPE_LABELS: Record<string, string> = {
-  admin_user_assignment: 'Usuarios y asignaciones',
-  reservation: 'Reservas',
-  inquiry: 'Consultas',
-  work_context: 'Selección de contexto',
-  auth: 'Autenticación',
-  rental: 'Alquileres',
+  rental: 'Alquileres y devoluciones',
   incident: 'Incidencias',
   vehicle: 'Flota / Vehículos',
   hr_administration: 'Personal / RR.HH.',
   recruitment: 'Reclutamiento',
   attendance: 'Asistencia',
+  reporting: 'Reportes',
+  admin_user_assignment: 'Usuarios y asignaciones',
+  reservation: 'Reservas',
+  inquiry: 'Consultas',
+  auth: 'Autenticación',
   rental_deposit: 'Garantías',
+  work_context: 'Selección de contexto',
 };
+
+export function formatEventSummary(event: { action: string; changes?: unknown }): string {
+  const c = (event.changes && typeof event.changes === 'object' ? event.changes : {}) as Record<string, unknown>;
+  switch (event.action) {
+    case 'RETURN_CLOSED':
+      return 'Devolución cerrada · vehículo disponible';
+    case 'RETURN_FINANCIAL_CLOSED':
+      if (c.refundAmount != null && c.retainedAmount != null) {
+        return `Liquidación final de garantía · Reembolso: S/ ${Number(c.refundAmount).toFixed(2)}, Retenido: S/ ${Number(c.retainedAmount).toFixed(2)}`;
+      }
+      return 'Liquidación final de garantía';
+    case 'SERIOUS_BREACH_REGISTERED':
+      return c.penaltyAmount != null
+        ? `Falta grave registrada · garantía retenida S/ ${Number(c.penaltyAmount).toFixed(2)}`
+        : 'Falta grave registrada · garantía retenida';
+    case 'RENTAL_CREATED':
+      return 'Alquiler registrado';
+    case 'RENTAL_CONFIRMED':
+      return 'Alquiler confirmado y formalizado';
+    case 'RENTAL_DELIVERED':
+      return 'Vehículo entregado al cliente';
+    case 'RENTAL_EXTENSION_REQUESTED':
+      return 'Solicitud de ampliación registrada';
+    case 'RENTAL_EXTENSION_APPROVED':
+      return 'Ampliación de alquiler aprobada';
+    case 'RENTAL_EXTENSION_REJECTED':
+      return 'Ampliación de alquiler rechazada';
+    case 'RETURN_RECEIVED_PROVISIONAL':
+      return 'Recepción provisional de vehículo registrada';
+    case 'RETURN_ALCOHOL_TEST_REGISTERED':
+      return c.result ? `Prueba de alcoholímetro: ${String(c.result)}` : 'Prueba de alcoholímetro registrada';
+    case 'RETURN_INSPECTION_COMPLETED':
+      return 'Inspección de devolución completada';
+    case 'RETURN_LEGAL_ESCALATED':
+      return 'Devolución escalada a asesoría legal';
+    case 'VEHICLE_CREATED':
+      return c.plate ? `Vehículo registrado en flota (${String(c.plate)})` : 'Vehículo registrado en flota';
+    case 'VEHICLE_UPDATED':
+      return c.plate ? `Vehículo actualizado (${String(c.plate)})` : 'Vehículo actualizado';
+    case 'VEHICLE_STATUS_UPDATED':
+      return c.to ? `Estado de vehículo cambiado a ${String(c.to)}` : 'Estado de vehículo actualizado';
+    case 'INCIDENT_CREATED':
+      return c.type ? `Incidencia registrada (${String(c.type)})` : 'Incidencia registrada';
+    case 'INCIDENT_RESOLVED':
+      return 'Incidencia resuelta';
+    case 'INCIDENT_ESCALATED_LEGAL':
+      return 'Incidencia derivada a vía legal';
+    case 'RESERVATION_CREATED':
+      return 'Reserva registrada';
+    case 'RESERVATION_CONFIRMED':
+      return 'Reserva confirmada';
+    case 'RESERVATION_CANCELLED':
+      return 'Reserva cancelada';
+    case 'INQUIRY_CREATED':
+      return 'Consulta registrada';
+    case 'INQUIRY_QUOTED':
+      return 'Cotización enviada al cliente';
+    case 'INQUIRY_CONVERTED':
+      return 'Consulta convertida a alquiler';
+    case 'REPORT_EXPORTED':
+      return 'Reporte operacional exportado';
+    case 'USER_ASSIGNED':
+      return 'Usuario asignado a empresa/sede';
+    case 'LOGIN_ATTEMPT':
+      return 'Inicio de sesión en el sistema';
+    default:
+      return event.action.replace(/_/g, ' ').toLowerCase();
+  }
+}
 
 /**
  * ADM-04 - Auditoría administrativa. Fuente: PANTALLAS-V2-B-SOPORTE.md.
@@ -119,14 +189,13 @@ export function AuditEventsScreen() {
                       <td data-label="Tipo">{ENTITY_TYPE_LABELS[event.entityType] ?? event.entityType}</td>
                       <td data-label="Acción">{event.action}</td>
                       <td data-label="Detalle" className={styles.detailCell}>
+                        <p className={styles.eventSummary}>{formatEventSummary(event)}</p>
                         {event.changes ? (
                           <details className={styles.changesDetails}>
                             <summary className={styles.changesSummary}>Ver detalle técnico</summary>
                             <pre className={styles.changesPre}>{JSON.stringify(event.changes, null, 2)}</pre>
                           </details>
-                        ) : (
-                          '—'
-                        )}
+                        ) : null}
                       </td>
                     </tr>
                   );

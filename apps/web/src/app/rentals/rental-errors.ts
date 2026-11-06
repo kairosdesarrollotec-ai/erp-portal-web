@@ -80,6 +80,10 @@ export function describeRentalError(
       return `Faltan documentos requeridos: ${missing}. Súbelos y vuelve a intentar.`;
     }
     if (code && DOMAIN_MESSAGES[code]) return DOMAIN_MESSAGES[code];
+    // O-17 / B1: nunca mostrar el error técnico "estado Borrador".
+    if (error.message && (error.message.includes('Borrador') || error.message.includes('DRAFT'))) {
+      return 'No se pudo guardar, intenta de nuevo.';
+    }
     // H-19 (28-oct): el back nombra el estado con su clave interna ("...en estado CONTRACTING"); se muestra la etapa en español.
     if (code === 'RENTAL_STATE_CONFLICT' && error.message) {
       return error.message.replace(/\b([A-Z][A-Z_]{3,})\b/g, (token) => (RENTAL_STATUS_LABELS as Record<string, string>)[token] ?? token);

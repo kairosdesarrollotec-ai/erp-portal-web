@@ -248,6 +248,29 @@ describe('EmployeeFileScreen (ADP-01 ficha)', () => {
     expect(screen.getByTestId('open-record-expectation-modal-btn')).toHaveTextContent('Adjuntar documento firmado');
   });
 
+  it('O-3 / O-11: no muestra UID crudo en Registrado por', async () => {
+    getEmployeeMock.mockResolvedValue(makeDetail());
+    getExpectationDocumentMock.mockResolvedValue({
+      id: 'exp-1',
+      employeeId: 'emp-1',
+      status: 'SIGNED',
+      fileUrl: 'https://storage/doc.pdf',
+      signedAt: '2026-10-21T10:00:00Z',
+      registeredBy: 'firebase-uid-ab12cd34ef56gh78ij90',
+      signedRegisteredBy: null,
+      notes: null,
+      createdAt: '2026-10-20T10:00:00Z',
+      updatedAt: '2026-10-21T10:00:00Z',
+    });
+    setPermissions(['HR_ADMINISTRATION.VIEW_EMPLOYEES']);
+    renderScreen();
+
+    await screen.findByRole('heading', { name: 'Carlos Pérez' });
+    const regBy = await screen.findByTestId('expectation-registered-by');
+    expect(regBy).toHaveTextContent('Personal autorizado');
+    expect(regBy).not.toHaveTextContent('firebase-uid-ab12cd34ef56gh78ij90');
+  });
+
   it('REC-P13: permite registrar el documento de expectativas firmado vía diálogo', async () => {
     getEmployeeMock.mockResolvedValue(makeDetail());
     getExpectationDocumentMock.mockResolvedValue({

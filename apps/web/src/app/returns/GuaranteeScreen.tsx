@@ -124,7 +124,7 @@ export function GuaranteeScreen() {
     retainedSufficient &&
     can('CLOSE_FINANCIAL') &&
     !blocked &&
-    unresolvedIncidents.length === 0;
+    (unresolvedIncidents.length === 0 || refund === 0);
   const money = (n: number) => (currency === 'PEN' ? formatPen(n) : `${n.toFixed(2)} ${currency}`);
 
   async function handleConfirm() {
@@ -166,11 +166,18 @@ export function GuaranteeScreen() {
           ? 'Continuar al cierre (sin garantía)'
           : depositAmount === null
             ? 'Confirmar liberación de garantía'
-            : depositSettled || refund === 0
-              ? 'Continuar al cierre'
-              : 'Confirmar liberación de garantía'
+            : unresolvedIncidents.length > 0 && refund === 0
+              ? 'Continuar al cierre (garantía en custodia)'
+              : depositSettled || refund === 0
+                ? 'Continuar al cierre'
+                : 'Confirmar liberación de garantía'
       }
       continueDisabled={!canConfirm}
+      continueHint={
+        unresolvedIncidents.length > 0 && refund > 0
+          ? 'No se puede liberar la garantía mientras existan incidencias sin resolver o derivadas a vía legal. La garantía debe permanecer en custodia.'
+          : undefined
+      }
       continueBusy={busy}
       errorMessage={error}
       alerts={ret.alerts}
@@ -191,7 +198,7 @@ export function GuaranteeScreen() {
       {unresolvedIncidents.length > 0 && (
         <div className={`${styles.banner} ${styles.banner_error}`} role="alert" data-testid="unresolved-incidents-banner">
           <p>
-            <strong>Garantía bloqueada por incidencias no resueltas:</strong> Existen {unresolvedIncidents.length} incidencia(s) abierta(s) o derivadas a vía legal vinculadas a este alquiler. Resuélvelas antes de liberar la garantía.
+            <strong>Garantía retenida por incidencias no resueltas:</strong> Existen {unresolvedIncidents.length} incidencia(s) abierta(s) o derivadas a vía legal vinculadas a este alquiler. No se puede devolver dinero al cliente hasta cerrar las incidencias; la garantía debe permanecer en custodia.
           </p>
           <ul style={{ margin: '0.5rem 0 0 1.25rem' }}>
             {unresolvedIncidents.map((inc) => (
@@ -202,6 +209,19 @@ export function GuaranteeScreen() {
               </li>
             ))}
           </ul>
+          {depositAmount !== null && refund > 0 && (
+            <div style={{ marginTop: '0.75rem' }}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setRetainedInput(String(depositAmount))}
+                data-testid="retain-custody-btn"
+              >
+                Retener garantía en custodia (S/ 0.00 a devolver) y continuar
+              </Button>
+            </div>
+          )}
         </div>
       )}
 

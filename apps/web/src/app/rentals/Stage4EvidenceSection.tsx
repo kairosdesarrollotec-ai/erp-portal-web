@@ -2,7 +2,7 @@ import { useRef, type ChangeEvent } from "react";
 import { Button } from "../../design-system";
 import { RequestEvidenceDeletionButton } from "../evidence/RequestEvidenceDeletionButton";
 import type { useOpenEvidenceDeletions } from "../evidence/useOpenEvidenceDeletions";
-import { ZONE_PHOTO_GUIDES, ZONE_PHOTO_MINIMUMS } from "../shared/zone-photo-guides";
+import { ZONE_PHOTO_GUIDES } from "../shared/zone-photo-guides";
 import { formatLimaTime } from "../shared/lima-time";
 import type { RentalEvidenceResponse, RentalEvidenceZone, RentalEvidenceType } from "./rentals-client";
 import styles from "./RentalStageForms.module.css";
@@ -121,16 +121,15 @@ export function Stage4EvidenceSection({
       </fieldset>
 
       <fieldset className={styles.fieldset}>
-        <legend>Progreso por zona (mínimo exigido: 35 fotos)</legend>
+        <legend>Fotos registradas por zona (informativo · 35 fotos en total)</legend>
         <ul className={styles.evidenceList}>
           {ZONES.map((z) => {
             const count = evidence.filter((e) => e.zone === z.value && e.type === "PHOTO").length;
-            const min = ZONE_PHOTO_MINIMUMS[z.value] ?? 0;
             return (
               <li key={z.value} className={styles.evidenceListItem}>
                 <span>{z.label}</span>
                 <span>
-                  {count}/{min} foto{min !== 1 ? "s" : ""}{count >= min ? " ✓" : ""}
+                  {count} foto{count !== 1 ? "s" : ""}
                 </span>
               </li>
             );
