@@ -117,8 +117,8 @@ export function InquiryDetailScreen() {
     (inquiry.latestQuotationId ? inquiry.quotations?.find((q) => q.id === inquiry.latestQuotationId) : null) ??
     inquiry.quotations?.[0] ??
     null;
-  const canReserve = Boolean(latestQuotation) && inquiry.status !== 'CONVERTIDA' && inquiry.status !== 'CERRADA_SIN_CONVERSION';
-  const isTerminal = inquiry.status === 'CERRADA_SIN_CONVERSION' || inquiry.status === 'CONVERTIDA';
+  const isTerminal = inquiry.status === 'CERRADA_SIN_CONVERSION' || inquiry.status === 'CONVERTIDA' || inquiry.status === 'CANCELADA';
+  const canReserve = Boolean(latestQuotation) && !isTerminal;
 
   /**
    * Bug (hallazgo Russbel, ronda 2 - "Cambiar vehiculo" dejaba CON-03
@@ -380,6 +380,7 @@ export function InquiryDetailScreen() {
           )}
 
           {inquiry.status === 'CERRADA_SIN_CONVERSION' && <p className={styles.closedMessage}>Esta consulta fue cerrada sin conversión.</p>}
+          {inquiry.status === 'CANCELADA' && <p className={styles.closedMessage}>Esta consulta fue cancelada.</p>}
         </div>
       </div>
     </main>

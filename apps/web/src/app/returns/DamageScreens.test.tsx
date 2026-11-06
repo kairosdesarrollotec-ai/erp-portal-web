@@ -178,6 +178,28 @@ describe('CosmeticDamageScreen (DEV-07)', () => {
     expect(refresh).toHaveBeenCalled();
   });
 
+  it('O-50: el selector de daños estéticos no ofrece combustible ni por código ni por nombre', async () => {
+    saveDamageSelection('ret-1', sel('AESTHETIC', 'LEVE', null));
+    flowMock.mockReturnValue(makeFlow({ ret: conDanos() }));
+    tariffMock.mockResolvedValue([
+      { code: 'CAPOT', name: 'Paño en el capot', pricePen: 200 },
+      { code: 'PARACHOQUE_DELANTERO', name: 'Parachoque delantero', pricePen: 220 },
+      { code: 'PUERTA_DELANTERA_IZQUIERDA', name: 'Puerta delantera izquierda', pricePen: 180 },
+    ]);
+    mount();
+
+    const select = await screen.findByLabelText('Paño del tarifario');
+    const options = Array.from(select.querySelectorAll('option')).map((o) => ({
+      value: o.getAttribute('value') ?? '',
+      text: o.textContent ?? '',
+    }));
+
+    for (const opt of options) {
+      expect(opt.value).not.toMatch(/combustible/i);
+      expect(opt.text).not.toMatch(/combustible/i);
+    }
+  });
+
   it('los daños registrados salen del expediente (ret.damages), no de la sesion', () => {
     flowMock.mockReturnValue(
       makeFlow({

@@ -18,6 +18,7 @@ import {
 import {
   allDocumentsUploaded,
   buildValidatePayload,
+  isLegalEntityDocumentType,
   stage1RequiredDocuments,
   uploadTypeFor,
   restoreUploadedCodesFromDocuments,
@@ -36,8 +37,8 @@ type DriverType = 'TITULAR' | 'ACOMPANANTE' | 'JURIDICA';
  * persona juridica, DNI -> persona natural): 11 digitos = RUC; el resto se trata como natural. El backend deduce el
  * tipo desde el tipo de documento del cliente y es la autoridad (NATURAL_PERSON_OWN_DRIVER_NOT_ALLOWED / HOLDER_TYPE_MISMATCH) y su mensaje se muestra.
  */
-function inferHolderType(docNumber: string | undefined | null): ContractHolderType {
-  return /^20\d{9}$/.test((docNumber ?? '').trim()) ? 'LEGAL' : 'NATURAL';
+function inferHolderType(docType: string | undefined | null): ContractHolderType {
+  return isLegalEntityDocumentType(docType) ? 'LEGAL' : 'NATURAL';
 }
 
 /**
@@ -86,7 +87,7 @@ export function Stage1DocumentsScreen() {
 
   const requiredDocs = rental ? stage1RequiredDocuments(rental) : [];
   const documentsReady = allDocumentsUploaded(requiredDocs, uploadedCodes);
-  const holderType = inferHolderType(rental?.customerDocNumber);
+  const holderType = inferHolderType(rental?.customerDocumentType);
   const isNaturalHolder = holderType === 'NATURAL';
   const registeredDriver = rental?.parties?.find((p) => p.role === 'DRIVER') ?? null;
   // DEC-ALQ-CAPWARN-001/002: capacidad del vehiculo (null = sin registrar, sin tope) y acompanantes ya registrados.
@@ -123,12 +124,6 @@ export function Stage1DocumentsScreen() {
       cancelled = true;
     };
   }, [id, rental?.id, context?.companyId, context?.branchId]);
-
-  useEffect(() => {
-    if (rental && !isNaturalHolder && driverType === 'TITULAR') {
-      setDriverType('JURIDICA');
-    }
-  }, [rental, isNaturalHolder, driverType]);
 
   async function handleFileUpload(file: File, code: string) {
     if (!rental || !context) return;
@@ -226,6 +221,7 @@ export function Stage1DocumentsScreen() {
               aria-pressed={driverType === option}
               disabled={(option === 'JURIDICA' && isNaturalHolder) || (option === 'ACOMPANANTE' && !isNaturalHolder)}
               title={option === 'JURIDICA' && isNaturalHolder ? 'Solo para clientes con RUC (persona jurídica)' : undefined}
+              data-testid={`driver-type-${option.toLowerCase()}`}
               className={`${styles.chip} ${driverType === option ? styles.chipActive : ''}`}
               onClick={() => setDriverType(option)}
             >

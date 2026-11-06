@@ -37,6 +37,7 @@ const baseRental = {
   status: 'DRAFT',
   customerName: 'Maria Quispe',
   customerDocNumber: '12345678',
+  customerDocumentType: 'DNI',
   vehicleBrand: 'Toyota',
   vehicleModel: 'Hilux',
   vehiclePlate: 'D0Y-704',
@@ -63,7 +64,7 @@ vi.mock('../customers/customers-client', async () => {
   return { ...actual, listCustomers: (...args: unknown[]) => listCustomersMock(...args) };
 });
 
-const legalRental = { ...baseRental, customerName: 'Transportes SAC', customerDocNumber: '20123456789' };
+const legalRental = { ...baseRental, customerName: 'Transportes SAC', customerDocNumber: '20123456789', customerDocumentType: 'RUC' };
 
 async function uploadRequiredDocs(container: HTMLElement) {
   const file = new File(['c'], 'doc.pdf', { type: 'application/pdf' });

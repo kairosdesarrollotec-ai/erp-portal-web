@@ -58,7 +58,7 @@ export function ExtensionDecisionPanel({ rental, context, getIdToken, onDone }: 
           paymentIdTrim, addendumRef.trim(),
         );
       } else {
-        await rejectExtension(idToken, rental.id, context.companyId, context.branchId, rental.version);
+        await rejectExtension(idToken, rental.id, context.companyId, context.branchId, rental.version, rejectReason.trim());
       }
       onDone();
     } catch (err) {
@@ -130,7 +130,7 @@ export function ExtensionDecisionPanel({ rental, context, getIdToken, onDone }: 
               Indica el motivo del rechazo antes de continuar. El alquiler permanecerá en estado activo con su fecha de fin original.
             </p>
             <label className={styles.statusText} style={{ display: 'grid', gap: 4, marginTop: '0.75rem' }}>
-              Motivo del rechazo (obligatorio)
+              Motivo del rechazo (obligatorio, mín. 5 caracteres)
               <textarea
                 value={rejectReason}
                 onChange={(e) => setRejectReason(e.target.value)}
@@ -139,6 +139,11 @@ export function ExtensionDecisionPanel({ rental, context, getIdToken, onDone }: 
                 placeholder="Ej. Vehículo comprometido o cliente no acepta la tarifa."
                 style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border, #cbd5e1)' }}
               />
+              {rejectReason.trim().length > 0 && rejectReason.trim().length < 5 && (
+                <span role="alert" style={{ color: 'var(--color-danger, #dc2626)', fontSize: '0.875rem' }}>
+                  El motivo debe tener al menos 5 caracteres.
+                </span>
+              )}
             </label>
             <div className={styles.actions} style={{ marginTop: '1rem' }}>
               <button
@@ -155,7 +160,7 @@ export function ExtensionDecisionPanel({ rental, context, getIdToken, onDone }: 
               <button
                 type="button"
                 className={styles.danger}
-                disabled={busy !== null || rejectReason.trim().length === 0}
+                disabled={busy !== null || rejectReason.trim().length < 5}
                 onClick={async () => {
                   await run('REJECT');
                   setShowRejectModal(false);

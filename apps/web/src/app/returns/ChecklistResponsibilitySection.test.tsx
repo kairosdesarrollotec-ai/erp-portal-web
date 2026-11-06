@@ -85,4 +85,26 @@ describe('ChecklistResponsibilitySection (PROP-015b / Admin -> Plantillas)', () 
     expect(alert.textContent).toContain(apiError);
     expect(screen.queryByText(/Abrir documento/i)).not.toBeInTheDocument();
   });
+
+  it('H-04: si el nombre de la plantilla ya incluye la versión (ej. "QA Responsabilidad v1"), no duplica "(v1)"', () => {
+    render(
+      <ChecklistResponsibilitySection
+        doc={baseDoc}
+        docComplete={false}
+        updateDoc={vi.fn()}
+        template={{
+          type: 'RETURN_RESPONSIBILITY',
+          name: 'QA Responsabilidad v1',
+          version: 1,
+          documentUrl: 'https://storage.googleapis.com/test-bucket/doc-v1.pdf',
+          documentFormat: 'pdf',
+          content: '',
+        }}
+        templateError={null}
+      />,
+    );
+
+    expect(screen.getByText('QA Responsabilidad v1')).toBeInTheDocument();
+    expect(screen.queryByText('(v1)')).not.toBeInTheDocument();
+  });
 });

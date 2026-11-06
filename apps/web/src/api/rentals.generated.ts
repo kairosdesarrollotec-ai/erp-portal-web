@@ -547,6 +547,9 @@ export interface components {
             foreignerCardValid?: boolean;
             driverLicenseValid?: boolean;
             addressOrStayProofValid?: boolean;
+            rucSheetValid?: boolean;
+            driverIdentityValid?: boolean;
+            addendumValid?: boolean;
             notes?: string;
         };
         RegisterAlcoholTestRequest: {
@@ -556,11 +559,17 @@ export interface components {
             branchId: string;
             result: components["schemas"]["AlcoholTestResult"];
             notes?: string;
-            /** @description Confirmacion manual de RENIEC (obligatoria con resultado FAVORABLE salvo excepcion de Gerencia) */
-            reniecVerified?: boolean;
-            /** @description Confirmacion manual de MTC (obligatoria con resultado FAVORABLE; sin excepcion) */
-            mtcVerified?: boolean;
-            /** @description Excepcion de RENIEC autorizada por Gerencia (min. 5 caracteres) */
+            /**
+             * @description Confirmacion manual de RENIEC (obligatoria para continuar con FAVORABLE salvo excepcion de Gerencia). A-02.
+             * @default false
+             */
+            reniecVerified: boolean;
+            /**
+             * @description Confirmacion manual de MTC (obligatoria para continuar con FAVORABLE; no admite excepcion). A-02.
+             * @default false
+             */
+            mtcVerified: boolean;
+            /** @description Excepcion de RENIEC autorizada por Gerencia, con motivo. Otro rol -> 403 RENIEC_EXCEPTION_FORBIDDEN. */
             reniecExceptionReason?: string;
         };
         EvaluateNotaryRequest: {
@@ -569,7 +578,7 @@ export interface components {
             /** Format: uuid */
             branchId: string;
             /**
-             * @description Casilla que marca el personal tras la verificacion biometrica; se audita con quien la marco (DEC-ALQ-THIRDPATH-001).
+             * @description Casilla que marca el personal tras la verificacion biometrica; se audita con quien la marco (DEC-ALQ-THIRDPATH-001). OBLIGATORIA para evaluar (A-01): sin ella 422 BIOMETRIC_VERIFICATION_REQUIRED.
              * @default false
              */
             biometricVerified: boolean;
@@ -826,6 +835,8 @@ export interface components {
             companyId: string;
             /** Format: uuid */
             branchId: string;
+            /** @description Motivo del rechazo de la ampliación (obligatorio, mín. 5 caracteres) */
+            reason: string;
         };
         ReportExtensionBreachRequest: {
             /** Format: uuid */
@@ -984,6 +995,8 @@ export interface components {
             resolvedAt: string | null;
             paymentId: string | null;
             addendumDocumentRef: string | null;
+            /** @description Motivo del rechazo de la ampliación (si aplica) */
+            reason?: string | null;
             requirements: components["schemas"]["ExtensionRequirements"];
         };
         RentalResponse: {
@@ -1003,6 +1016,7 @@ export interface components {
             customerId: string;
             customerName: string;
             customerDocNumber: string;
+            customerDocumentType?: string | null;
             /** Format: uuid */
             vehicleId: string;
             vehiclePlate: string;

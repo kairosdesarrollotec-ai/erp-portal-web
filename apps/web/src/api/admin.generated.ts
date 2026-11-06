@@ -128,7 +128,7 @@ export interface paths {
         put?: never;
         /**
          * ADM-02 - Guardar una foto completa nueva de la matriz (siempre INSERTA, nunca edita filas existentes)
-         * @description Valida que la matriz enviada sea completa (una entrada por cada combinacion rol x accion del catalogo) y que no habilite a la vez un par de acciones incompatibles (segregacion de funciones, INCOMPATIBLE_ACTION_PAIRS). A partir de esta version, esta matriz SI se consulta en tiempo real para autorizar las 5 acciones de Administracion (antes solo se guardaba/visualizaba).
+         * @description Valida que la matriz enviada sea completa (una entrada por cada combinacion rol x accion del catalogo) y que no habilite a la vez un par de acciones incompatibles (segregacion de funciones, INCOMPATIBLE_ACTION_PAIRS; hoy el negocio no ha definido pares, asi que la lista esta vacia). A partir de esta version, esta matriz SI se consulta en tiempo real para autorizar las 5 acciones de Administracion (antes solo se guardaba/visualizaba).
          */
         post: operations["saveRolePermissionMatrix"];
         delete?: never;

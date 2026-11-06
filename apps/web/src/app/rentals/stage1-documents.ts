@@ -17,10 +17,10 @@ const FOREIGN: RentalRequiredDocument[] = [
   { code: 'FECHA_INGRESO', label: 'Fecha de ingreso al país', kind: 'DATA', field: null },
 ];
 const LEGAL_ENTITY: RentalRequiredDocument[] = [
-  { code: 'FICHA_RUC', label: 'Ficha RUC / vigencia de poder', kind: 'DOCUMENT', field: 'identityDocumentValid' },
-  { code: 'DNI_CONDUCTOR', label: 'DNI del conductor', kind: 'DOCUMENT', field: 'addressOrStayProofValid' },
+  { code: 'FICHA_RUC', label: 'Ficha RUC o vigencia de poder', kind: 'DOCUMENT', field: 'rucSheetValid' },
+  { code: 'DNI_CONDUCTOR', label: 'DNI del conductor', kind: 'DOCUMENT', field: 'driverIdentityValid' },
   { code: 'LICENCIA_CONDUCIR', label: 'Licencia del conductor', kind: 'DOCUMENT', field: 'driverLicenseValid' },
-  { code: 'ADENDA', label: 'Adenda de conductor propio', kind: 'DOCUMENT', field: null },
+  { code: 'ADENDA', label: 'Adenda de persona jurídica', kind: 'DOCUMENT', field: 'addendumValid' },
 ];
 
 /** Orden de pantalla: licencia, identidad, comprobante; los datos (DATA) al final. */
@@ -37,20 +37,19 @@ const ORDER = [
   'FECHA_INGRESO',
 ];
 
-export function isLegalEntityDocumentNumber(docNumber: string | undefined | null): boolean {
-  const d = (docNumber ?? '').trim();
-  return /^20\d{9}$/.test(d) || /^\d{11}$/.test(d);
+export function isLegalEntityDocumentType(docType: string | undefined | null): boolean {
+  return (docType ?? '').trim().toUpperCase() === 'RUC';
 }
 
 export function stage1RequiredDocuments(
-  rental: Pick<RentalResponse, 'requiredDocuments' | 'customerNationality' | 'customerDocNumber'>,
+  rental: Pick<RentalResponse, 'requiredDocuments' | 'customerNationality' | 'customerDocNumber' | 'customerDocumentType'>,
 ): RentalRequiredDocument[] {
-  const isLegal = isLegalEntityDocumentNumber(rental.customerDocNumber);
-  const list = isLegal
-    ? LEGAL_ENTITY
-    : rental.requiredDocuments && rental.requiredDocuments.length > 0
-      ? rental.requiredDocuments
-      : (rental.customerNationality ?? inferNationality(rental.customerDocNumber)) === 'EXTRANJERO'
+  const isLegal = isLegalEntityDocumentType(rental.customerDocumentType);
+  const list = rental.requiredDocuments && rental.requiredDocuments.length > 0
+    ? rental.requiredDocuments
+    : isLegal
+      ? LEGAL_ENTITY
+      : (rental.customerNationality ?? inferNationality(rental.customerDocNumber, rental.customerDocumentType)) === 'EXTRANJERO'
         ? FOREIGN
         : PERUVIAN;
   const rank = (code: string) => {
@@ -60,15 +59,17 @@ export function stage1RequiredDocuments(
   return [...list].sort((a, b) => rank(a.code) - rank(b.code));
 }
 
-/** DNI (8 digitos) y RUC (11) = peruano; cualquier otro formato = extranjero (el back es la autoridad). */
-function inferNationality(docNumber: string | undefined | null): 'PERUANO' | 'EXTRANJERO' {
+/** DNI y RUC = peruano; cualquier otro formato = extranjero (el back es la autoridad). */
+function inferNationality(docNumber: string | undefined | null, docType: string | undefined | null): 'PERUANO' | 'EXTRANJERO' {
+  const type = (docType ?? '').trim().toUpperCase();
+  if (type === 'DNI' || type === 'RUC') return 'PERUANO';
   const d = (docNumber ?? '').trim();
   return d === '' || /^\d{8}$/.test(d) || /^\d{11}$/.test(d) ? 'PERUANO' : 'EXTRANJERO';
 }
 
 /** Tipo de archivo que se sube para cada documento requerido. */
 export function uploadTypeFor(code: string): RentalDocumentType {
-  if (code === 'LICENCIA_CONDUCIR' || code === 'LICENCIA_CONDUCTOR') return 'LICENSE';
+  if (code === 'LICENCIA_CONDUCIR') return 'LICENSE';
   if (code === 'RECIBO_AGUA_LUZ' || code === 'CONSTANCIA_HOSPEDAJE') return 'PROOF_OF_ADDRESS';
   if (code === 'ADENDA') return 'OTHER';
   return 'ID_DOCUMENT';

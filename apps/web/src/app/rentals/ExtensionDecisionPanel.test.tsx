@@ -65,7 +65,7 @@ describe('ExtensionDecisionPanel (ALQ-11)', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalled());
   });
 
-  it('rechazar abre confirmación con motivo obligatorio y llama a reject-extension', async () => {
+  it('rechazar abre confirmación con motivo obligatorio (mín. 5 caracteres) y llama a reject-extension enviando el motivo', async () => {
     setPermissions(['RENTAL.AUTHORIZE_EXTENSION', 'RENTAL.REJECT_EXTENSION']);
     rejectMock.mockResolvedValue({});
     const onDone = renderPanel();
@@ -73,10 +73,17 @@ describe('ExtensionDecisionPanel (ALQ-11)', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     const confirmBtn = screen.getByRole('button', { name: 'Confirmar rechazo' });
     expect(confirmBtn).toBeDisabled();
+
+    // Menos de 5 caracteres -> sigue deshabilitado y muestra alerta
+    fireEvent.change(screen.getByLabelText(/Motivo del rechazo/), { target: { value: 'No' } });
+    expect(confirmBtn).toBeDisabled();
+    expect(screen.getByText(/al menos 5 caracteres/i)).toBeInTheDocument();
+
+    // 5 o más caracteres -> habilitado
     fireEvent.change(screen.getByLabelText(/Motivo del rechazo/), { target: { value: 'Vehículo comprometido' } });
     expect(confirmBtn).toBeEnabled();
     fireEvent.click(confirmBtn);
-    await waitFor(() => expect(rejectMock).toHaveBeenCalledWith('tok', 'r1', 'c1', 'b1', 7));
+    await waitFor(() => expect(rejectMock).toHaveBeenCalledWith('tok', 'r1', 'c1', 'b1', 7, 'Vehículo comprometido'));
     await waitFor(() => expect(onDone).toHaveBeenCalled());
 
     authorizeMock.mockRejectedValue(new RentalCommandError(409, { code: 'VEHICLE_UNAVAILABLE_FOR_EXTENSION' }));

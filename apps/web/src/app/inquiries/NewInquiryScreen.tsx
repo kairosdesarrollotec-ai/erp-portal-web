@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useNewInquiry } from './useNewInquiry';
-import { INQUIRY_CHANNEL_LABELS, fallbackRequiredDocuments, requiredDocumentLabel, isLegalEntityDocument } from './inquiry-status';
+import { INQUIRY_CHANNEL_LABELS, fallbackRequiredDocuments, requiredDocumentLabel, isLegalEntityDocumentType } from './inquiry-status';
 import { AppHeader } from '../shared/AppHeader';
 import { NewCustomerModal } from '../customers/NewCustomerModal';
 import { Button, Spinner } from '../../design-system';
@@ -215,7 +215,7 @@ export function NewInquiryScreen() {
           )}
 
           {form.customerId && (() => {
-            const isLegal = isLegalEntityDocument(form.document) || form.documentType === 'RUC';
+            const isLegal = isLegalEntityDocumentType(form.documentType);
             return (
               <div className={`${styles.field} ${styles.revealed}`} data-testid="required-documents">
                 <span>

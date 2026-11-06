@@ -144,6 +144,11 @@ export function ActiveRentalScreen() {
               Estado: {EXTENSION_STATUS_LABELS[lastExtension.status] ?? lastExtension.status}
               {lastExtension.requestedEndAt ? ` — nueva devolución ${formatDate(lastExtension.requestedEndAt)}` : ''}
             </p>
+            {lastExtension.status === 'REJECTED' && lastExtension.reason && (
+              <p className={styles.statusText} data-testid="extension-rejection-reason">
+                Motivo del rechazo: {lastExtension.reason}
+              </p>
+            )}
             <ul>
               <li>Aviso con 12 h: {lastExtension.requirements.noticeGiven == null ? (lastExtension.requirements.authorized ? 'verificado al autorizar (el vencimiento cambió)' : 'sin dato') : lastExtension.requirements.noticeGiven ? 'cumplido' : 'no cumplido'}</li>
               <li>Autorización de Gerencia: {lastExtension.requirements.authorized ? 'cumplido' : 'pendiente'}</li>

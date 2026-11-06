@@ -169,8 +169,8 @@ describe('NewInquiryScreen (CON-02)', () => {
     expect(requiredDocs).toHaveTextContent('persona jurídica');
     expect(requiredDocs).toHaveTextContent('Ficha RUC o vigencia de poder');
     expect(requiredDocs).toHaveTextContent('DNI del conductor');
-    expect(requiredDocs).toHaveTextContent('Licencia del conductor');
-    expect(requiredDocs).toHaveTextContent('Adenda de conductor propio');
+    expect(requiredDocs).toHaveTextContent('Licencia de conducir');
+    expect(requiredDocs).toHaveTextContent('Adenda de persona jurídica');
   });
 
   // Finding "Sin validacion funcional" + rediseño CON-02: no se puede
