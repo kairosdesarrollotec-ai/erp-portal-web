@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ReturnFlowShell } from './ReturnFlowShell';
 import { returnFlowGuard } from './ReturnGuards';
 import { useReturnFlow } from './useReturnFlow';
@@ -10,7 +10,12 @@ import { useCosmeticTariff } from './useCosmeticTariff';
 import { damagesWithoutAmount, formatPen, hasGraveDamage, totalCharges } from './return-financial';
 import { closeFinancial } from './returns-client';
 import { getRental, RentalResponse } from '../rentals/rentals-client';
-import { describeReturnError, isIncidentOpenError, isStaleReturnError } from './return-errors';
+import {
+  describeReturnError,
+  isFuelPenaltyPerLineRequiredError,
+  isIncidentOpenError,
+  isStaleReturnError,
+} from './return-errors';
 import { FUEL_LEVEL_LABELS, GUARANTEE_WINDOW_HOURS, hoursSince } from './return-status';
 import { useReturnPermissions } from './return-permissions';
 import { Button } from '../../design-system';
@@ -41,6 +46,7 @@ export function GuaranteeScreen() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   // Multa de combustible calculada por líneas del RNC (si no hay una registrada a mano); la informa ManualFuelPenaltyPanel.
   const [autoFuelPenalty, setAutoFuelPenalty] = useState<number | null>(null);
+  const [fuelPenaltyMissing, setFuelPenaltyMissing] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const tariff = useCosmeticTariff(
     context,
@@ -124,6 +130,7 @@ export function GuaranteeScreen() {
     } catch (err) {
       setConfirmOpen(false);
       if (isIncidentOpenError(err)) setBlocked(true);
+      if (isFuelPenaltyPerLineRequiredError(err)) setFuelPenaltyMissing(true);
       setError(describeReturnError(err, 'No pudimos resolver la garantía. Intenta de nuevo.'));
       if (isStaleReturnError(err)) await reload();
     } finally {
@@ -145,6 +152,22 @@ export function GuaranteeScreen() {
       latenessCharge={ret.latenessCharge}
     >
       <h1 className={styles.pageHeading}>Resolución de garantía — {ret.vehiclePlate ?? 'Vehículo'}</h1>
+
+      {fuelPenaltyMissing && (
+        <div className={`${styles.banner} ${styles.banner_error}`} role="alert" data-testid="fuel-penalty-missing-banner">
+          <span>
+            El vehículo no tiene configurado el precio por línea de combustible en Flota.{' '}
+            {ret.vehicleId && (
+              <Link
+                to={`/flota/${ret.vehicleId}`}
+                style={{ color: 'inherit', fontWeight: 600, textDecoration: 'underline' }}
+              >
+                Ir a la ficha del vehículo en Flota para configurarlo
+              </Link>
+            )}
+          </span>
+        </div>
+      )}
 
       <ManualLateChargePanel ret={ret} context={context} getIdToken={getIdToken} setRet={setRet} reload={reload} />
       <ManualFuelPenaltyPanel onAutoPenalty={setAutoFuelPenalty} ret={ret} context={context} getIdToken={getIdToken} setRet={setRet} reload={reload} />

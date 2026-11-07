@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getFirebaseAuth } from '../providers/firebase';
 import { listInquiries, InquirySummary, InquiryApiError } from './inquiries-client';
+import { handleSessionExpired } from '../shared/session-expired';
 import { getCustomer } from '../customers/customers-client';
 import { useWorkContextForInquiries } from './useWorkContextForInquiries';
 import type { InquiryChannel, InquiryStatus } from './inquiry-status';
@@ -141,7 +142,11 @@ export function useInquiriesList() {
       }
     } catch (error) {
       if (requestId !== requestIdRef.current) return;
-      if (error instanceof InquiryApiError && (error.status === 401 || error.status === 403)) {
+      if (error instanceof InquiryApiError && error.status === 401) {
+        handleSessionExpired();
+        return;
+      }
+      if (error instanceof InquiryApiError && error.status === 403) {
         setState('FORBIDDEN');
       } else {
         setState('RECOVERABLE_ERROR');

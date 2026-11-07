@@ -58,9 +58,33 @@ describe('AuditEventsScreen (ADM-04)', () => {
 
     expect(await screen.findByText('admin@veloxrent.pe')).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'Usuarios y asignaciones' })).toBeInTheDocument();
-    expect(screen.getByText('USER_ASSIGNMENT_CREATED_OR_REACTIVATED')).toBeInTheDocument();
+    expect(screen.getByText('Asignación creada o reactivada')).toBeInTheDocument();
+    expect(screen.getByText(/Ver cambios/)).toBeInTheDocument();
+    expect(screen.getByText('Correo del usuario:')).toBeInTheDocument();
     // 2026-09-23T12:00Z = 07:00 en Lima, sin depender de la zona del navegador.
     expect(screen.getByText('23/09/2026 07:00')).toBeInTheDocument();
+  });
+
+  it('muestra el actor con nombre y correo cuando actorName esta disponible', async () => {
+    listAuditEventsMock.mockResolvedValue([
+      {
+        id: 'event-actor-name',
+        actorFirebaseUid: 'uid-2',
+        actorEmail: 'admin@veloxrent.pe',
+        actorName: 'Administrador Velox',
+        entityType: 'vehicle',
+        entityId: 'veh-1',
+        action: 'VEHICLE_UPDATED',
+        changes: { fuelPenaltyPerLine: { from: 35, to: 45 } },
+        createdAt: '2026-09-23T12:00:00.000Z',
+      },
+    ]);
+    renderScreen();
+
+    expect(await screen.findByText('Administrador Velox (admin@veloxrent.pe)')).toBeInTheDocument();
+    expect(screen.getByText('Vehículo actualizado')).toBeInTheDocument();
+    expect(screen.getByText(/Multa de combustible por línea:/)).toBeInTheDocument();
+    expect(screen.getByText(/de 35 a 45/)).toBeInTheDocument();
   });
 
   it('no tiene ninguna columna ni boton de accion de escritura', async () => {

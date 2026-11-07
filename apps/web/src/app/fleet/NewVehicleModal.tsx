@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect, type ChangeEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { Button } from '../../design-system';
 import type { VehicleFormData } from './useFleetList';
 import type { FleetVehicle, VehicleStatus } from './fleet-client';
@@ -43,50 +42,8 @@ const STATUSES: { value: VehicleStatus; label: string }[] = [
 const PASSENGER_CAPACITY_REQUIRED_MESSAGE =
   'Indique cuántos pasajeros admite el vehículo (capacidad de pasajeros, de 1 a 60).';
 
-const vehicleSchema = z.object({
-  plate: z.string(),
-  brand: z.string().min(1, 'La marca es obligatoria.'),
-  model: z.string().min(1, 'El modelo es obligatorio.'),
-  year: z.string().refine(
-    (v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 1950 && Number(v) <= 2100),
-    { message: 'Ingrese un año válido entre 1950 y 2100.' },
-  ),
-  color: z.string(),
-  category: z.string(),
-  status: z.enum(['AVAILABLE', 'RENTED', 'MAINTENANCE', 'OUT_OF_SERVICE']),
-  dailyRate: z.string().refine((v) => v === '' || (Number(v) > 0 && !isNaN(Number(v))), {
-    message: 'La tarifa diaria debe ser mayor a 0.',
-  }),
-  depositMinimum: z.string().refine((v) => v === '' || (Number(v) >= 0 && !isNaN(Number(v))), {
-    message: 'La garantía debe ser un monto mayor o igual a 0.',
-  }),
-  passengerCapacity: z.string().refine(
-    (v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 60),
-    { message: 'La capacidad de pasajeros debe ser un entero entre 1 y 60.' },
-  ),
-  fuelPrice: z.string().refine((v) => v === '' || (Number(v) >= 0 && !isNaN(Number(v))), {
-    message: 'El precio del combustible debe ser un monto mayor o igual a 0.',
-  }),
-  suitableForTrocha: z.boolean().optional(),
-  rateNormal: z.string().optional().refine((v) => !v || (Number(v) >= 0 && !isNaN(Number(v))), {
-    message: 'La tarifa Normal debe ser un monto mayor o igual a 0.',
-  }),
-  ratePlus: z.string().optional().refine((v) => !v || (Number(v) >= 0 && !isNaN(Number(v))), {
-    message: 'La tarifa Plus debe ser un monto mayor o igual a 0.',
-  }),
-  rateLibre: z.string().optional().refine((v) => !v || (Number(v) >= 0 && !isNaN(Number(v))), {
-    message: 'La tarifa Libre debe ser un monto mayor o igual a 0.',
-  }),
-  // Decisión de negocio 28-oct #1: el precio por línea de combustible es obligatorio al registrar un vehículo.
-  // Obligatorio solo al REGISTRAR (se exige en el submit); en edición de vehículos antiguos puede quedar vacío.
-  fuelPenaltyPerLine: z
-    .string()
-    .refine((v) => v.trim() === '' || (Number(v) > 0 && !isNaN(Number(v))), {
-      message: 'La multa por línea faltante debe ser un monto mayor a 0.',
-    }),
-});
-
-export type VehicleFormValues = z.infer<typeof vehicleSchema>;
+import { vehicleSchema, type VehicleFormValues } from './vehicle-form-schema';
+export type { VehicleFormValues };
 
 export function NewVehicleModal({
   isOpen,
@@ -259,8 +216,8 @@ export function NewVehicleModal({
       return;
     }
 
-    if (!isEditMode && !(values.fuelPenaltyPerLine ?? '').trim()) {
-      setError('fuelPenaltyPerLine', { message: 'Indica la multa de combustible por línea faltante.' });
+    if (!(values.fuelPenaltyPerLine ?? '').trim()) {
+      setError('fuelPenaltyPerLine', { message: 'El precio por línea de combustible es obligatorio.' });
       return;
     }
 
@@ -271,7 +228,7 @@ export function NewVehicleModal({
     const parsedRateNormal = values.rateNormal ? parseFloat(values.rateNormal) : undefined;
     const parsedRatePlus = values.ratePlus ? parseFloat(values.ratePlus) : undefined;
     const parsedRateLibre = values.rateLibre ? parseFloat(values.rateLibre) : undefined;
-    const parsedFuelPenaltyPerLine = values.fuelPenaltyPerLine ? parseFloat(values.fuelPenaltyPerLine) : undefined;
+    const parsedFuelPenaltyPerLine = parseFloat(values.fuelPenaltyPerLine);
 
     void onSubmit({
       plate: values.plate.trim().toUpperCase(),

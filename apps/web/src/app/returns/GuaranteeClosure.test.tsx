@@ -284,6 +284,33 @@ describe('GuaranteeScreen (DEV-09)', () => {
     );
   });
 
+  it('muestra banner de error y enlace a la ficha de Flota cuando falta el precio por linea de combustible (DEC-FLT-FUEL-001)', async () => {
+    flowMock.mockReturnValue(
+      makeFlow({
+        ret: makeReturn({
+          status: 'SIN_DANOS',
+          receivedAt: new Date().toISOString(),
+          vehicleId: 'veh-bmw-1',
+          vehiclePlate: 'BMW-001',
+        }),
+      }),
+    );
+    closeFinancialMock.mockRejectedValue(
+      new ReturnCommandError(422, {
+        code: 'FUEL_PENALTY_PER_LINE_REQUIRED',
+        detail: 'Configura el precio por línea de combustible en Flota para este vehículo.',
+      }),
+    );
+    mount();
+
+    await screen.findByLabelText('Resumen de garantía');
+    await confirmDialog();
+
+    expect(await screen.findByTestId('fuel-penalty-missing-banner')).toBeInTheDocument();
+    const link = screen.getByRole('link', { name: /Ir a la ficha del vehículo en Flota para configurarlo/i });
+    expect(link).toHaveAttribute('href', '/flota/veh-bmw-1');
+  });
+
   it('no tiene violaciones de accesibilidad (axe)', async () => {
     flowMock.mockReturnValue(makeFlow({ ret: sinDanos() }));
     const { container } = mount();

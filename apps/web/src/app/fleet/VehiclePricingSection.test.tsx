@@ -72,4 +72,10 @@ describe('VehiclePricingSection (O-46)', () => {
 
     expect(screen.queryByText('Si no lo sabe, se le avisará al reservar o alquilar este vehículo.')).not.toBeInTheDocument();
   });
+
+  it('marca el campo multa de combustible por linea como obligatorio con asterisco', () => {
+    render(<Harness isEditMode={false} />);
+
+    expect(screen.getByText(/Multa combustible por línea \(S\/\) \*/)).toBeInTheDocument();
+  });
 });

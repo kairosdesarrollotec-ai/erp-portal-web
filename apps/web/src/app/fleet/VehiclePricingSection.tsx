@@ -123,7 +123,7 @@ export function VehiclePricingSection({
 
       <div className={styles.gridTwo}>
         <label className={styles.field}>
-          Multa combustible por línea (S/)
+          Multa combustible por línea (S/) *
           <input
             type="number"
             step="0.01"
