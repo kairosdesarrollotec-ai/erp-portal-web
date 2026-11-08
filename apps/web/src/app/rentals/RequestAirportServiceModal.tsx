@@ -70,7 +70,7 @@ export function RequestAirportServiceModal({
         <Dialog.Content className={styles.modal} aria-describedby="airport-desc">
           <Dialog.Title className={styles.cardTitle}>Solicitar servicio de aeropuerto</Dialog.Title>
           <Dialog.Description id="airport-desc" className={styles.notice}>
-            Servicio adicional de entrega o recojo en aeropuerto (BR-ALQ-014).
+            Servicio adicional de entrega o recojo en aeropuerto.
           </Dialog.Description>
           <label className={styles.field}>
             Fecha y hora pactada

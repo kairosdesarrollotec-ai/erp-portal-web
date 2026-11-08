@@ -405,7 +405,9 @@ export function DocumentTemplateWizard({ wizard, companyName, branchName }: Prop
                 {wizard.activatedTemplate?.version !== null && wizard.activatedTemplate?.version !== undefined
                   ? ` (v${wizard.activatedTemplate.version})`
                   : ''}
-                . La versión anterior ha sido archivada.
+                {wizard.activatedTemplate?.version && wizard.activatedTemplate.version > 1
+                  ? '. La versión anterior ha sido archivada.'
+                  : '.'}
               </p>
               <div className={styles.successMeta}>
                 Tipo: <strong className={styles.mono}>{wizard.activatedTemplate?.type}</strong> · Estado:{' '}

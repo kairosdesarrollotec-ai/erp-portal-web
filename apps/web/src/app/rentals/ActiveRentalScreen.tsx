@@ -178,7 +178,7 @@ export function ActiveRentalScreen() {
           <div className={styles.actions}>
             {hasExtensionBreach ? (
               <p className={styles.notice} data-testid="extension-blocked-breach">
-                No se puede ampliar: el alquiler tiene una falta grave registrada y el cliente está en rojo (BR-ALQ-013). Solo corresponde la devolución.
+                No se puede ampliar: el alquiler tiene una falta grave registrada y el cliente está en observación. Solo corresponde la devolución.
               </p>
             ) : (
               <button type="button" className={styles.primary} onClick={() => setExtOpen(true)} disabled={isExtensionPending}>

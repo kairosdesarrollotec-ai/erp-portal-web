@@ -149,6 +149,31 @@ describe('InquiryDetailScreen (CON-04)', () => {
     expect(screen.queryByText('veh-mock-hilux')).not.toBeInTheDocument();
   });
 
+  it('O-26: historial de cotización con tildes, sin UUID y con espaciado correcto antes de la coma', async () => {
+    getVehicleMock.mockResolvedValue({ id: 'veh-ford', brand: 'Ford', model: 'Territory', plate: 'ABC123' });
+    getInquiryMock.mockResolvedValue(
+      buildInquiry({
+        quotations: [
+          {
+            id: 'quo-1',
+            vehicleId: 'veh-ford',
+            amount: 300,
+            currency: 'PEN',
+            plan: 'NORMAL',
+            estimatedDays: 1,
+            destination: 'Ayacucho',
+            createdAt: '2026-09-16T01:00:00Z',
+          },
+        ],
+      }),
+    );
+    renderScreen();
+
+    expect(
+      (await screen.findAllByText('Cotización S/ 300.00 (Normal) por 1 día, vehículo Ford Territory ABC123')).length,
+    ).toBeGreaterThan(0);
+  });
+
   // Hallazgo Russbel (ronda 2): el vehiculo cotizado no se veia (solo
   // texto) y no habia forma de corregir una seleccion equivocada.
   it('muestra una foto del vehiculo cotizado y permite cambiarlo antes de reservar', async () => {

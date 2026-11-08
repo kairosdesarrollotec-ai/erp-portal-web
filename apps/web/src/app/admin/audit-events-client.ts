@@ -4,6 +4,7 @@ export interface AuditEvent {
   id: string;
   actorFirebaseUid: string | null;
   actorEmail: string | null;
+  actorName?: string | null;
   entityType: string;
   entityId: string;
   action: string;

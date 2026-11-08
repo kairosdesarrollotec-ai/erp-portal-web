@@ -56,9 +56,14 @@ export function Stage4EvidenceSection({
   const videoInputRef = useRef<HTMLInputElement>(null);
 
   function onPhotoInputChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const files = e.target.files;
+    if (files && files.length > 0) {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        if (file) void onFileSelected("PHOTO", file);
+      }
+    }
     e.target.value = "";
-    if (file) void onFileSelected("PHOTO", file);
   }
 
   function onVideoInputChange(e: ChangeEvent<HTMLInputElement>) {
@@ -101,16 +106,35 @@ export function Stage4EvidenceSection({
             disabled={uploadingPhoto}
             onClick={() => photoInputRef.current?.click()}
           >
-            {uploadingPhoto ? "Subiendo…" : "Agregar foto"}
+            {uploadingPhoto ? "Subiendo…" : "Agregar fotos"}
           </Button>
           <input
             ref={photoInputRef}
             type="file"
             accept="image/jpeg,image/webp"
+            multiple
+            capture="environment"
             style={{ display: "none" }}
             onChange={onPhotoInputChange}
           />
         </div>
+      </fieldset>
+
+      <fieldset className={styles.fieldset}>
+        <legend>Fotos registradas por zona (informativo · 35 fotos en total)</legend>
+        <ul className={styles.evidenceList}>
+          {ZONES.map((z) => {
+            const count = evidence.filter((e) => e.zone === z.value && e.type === "PHOTO").length;
+            return (
+              <li key={z.value} className={styles.evidenceListItem}>
+                <span>{z.label}</span>
+                <span>
+                  {count} foto{count !== 1 ? "s" : ""}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
       </fieldset>
 
       <fieldset className={styles.fieldset}>

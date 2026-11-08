@@ -156,7 +156,7 @@ export function DepositsListScreen() {
               <p className={`${styles.summaryCount} ${styles.summaryCountWarning}`}>
                 {serverSummary.partiallyRetained}
               </p>
-              <p className={styles.summaryAmount}>Con descuentos aplicados</p>
+              <p className={styles.summaryAmount}>{formatCurrency(serverSummary.retainedAmount)} retenidos por descuentos</p>
             </div>
             <div className={styles.summaryCard}>
               <p className={styles.summaryLabel}>Devueltas</p>
@@ -170,7 +170,7 @@ export function DepositsListScreen() {
               <p className={`${styles.summaryCount} ${styles.summaryCountRetained}`}>
                 {serverSummary.retained}
               </p>
-              <p className={styles.summaryAmount}>{formatCurrency(serverSummary.retainedAmount)} retenidos por descuentos (todas las garantías)</p>
+              <p className={styles.summaryAmount}>Retención íntegra por falta grave</p>
             </div>
           </div>
         )}

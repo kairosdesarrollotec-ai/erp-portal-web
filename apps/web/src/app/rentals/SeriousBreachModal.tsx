@@ -38,7 +38,7 @@ const EXTENSION_REQUIREMENTS: { id: RequirementKey; label: string; unmet: string
   {
     id: 'addendumSigned',
     label: '4. Adenda de ampliación firmada',
-    unmet: 'Sin adenda generada ni firmada (DAT-ALQ-009)',
+    unmet: 'Sin adenda generada ni firmada',
     met: 'Adenda firmada registrada',
   },
 ];
@@ -148,10 +148,10 @@ export function SeriousBreachModal({
                 <Dialog.Title className={styles.title}>
                   Registrar falta grave — Incumplimiento de ampliación
                 </Dialog.Title>
-                <span className={styles.brTag}>BR-ALQ-013</span>
+                <span className={styles.brTag}>Falta grave</span>
               </div>
               <Dialog.Description id="breach-description" className={styles.description}>
-                El cliente no cumplió los requisitos obligatorios de ampliación (BR-ALQ-012). Esta acción es{' '}
+                El cliente no cumplió los requisitos obligatorios de ampliación. Esta acción es{' '}
                 <strong>irreversible</strong> y activa consecuencias normativas inmediatas.
               </Dialog.Description>
             </div>

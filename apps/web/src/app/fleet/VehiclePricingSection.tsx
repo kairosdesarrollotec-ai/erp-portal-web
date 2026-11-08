@@ -119,7 +119,7 @@ export function VehiclePricingSection({
 
       <div className={styles.gridTwo}>
         <label className={styles.field}>
-          Multa combustible por línea (S/)
+          Multa combustible por línea (S/) *
           <input
             type="number"
             step="0.01"
@@ -131,10 +131,10 @@ export function VehiclePricingSection({
             aria-invalid={!!errors.fuelPenaltyPerLine}
           />
           <span className={styles.fieldHint}>
-            Precio por cada línea de combustible faltante (línea del RNC, 0 a 16): la multa de devolución es líneas faltantes entre entrega y devolución x este precio.
+            Precio por cada línea de combustible faltante (línea del RNC, 0 a 16): la multa de devolución es líneas faltantes entre entrega y devolución × este precio.
           </span>
           {errors.fuelPenaltyPerLine?.message && (
-            <span role="alert" className={styles.fieldHint}>
+            <span role="alert" className={styles.errorText}>
               {String(errors.fuelPenaltyPerLine.message)}
             </span>
           )}

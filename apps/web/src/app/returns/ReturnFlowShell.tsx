@@ -18,7 +18,11 @@ export interface ReturnFlowShellProps {
   onContinue?: () => void;
   continueDisabled?: boolean;
   continueBusy?: boolean;
+  /** Explicación de los requisitos faltantes cuando el botón de continuar está deshabilitado. */
+  continueHint?: string | null;
   errorMessage?: string | null;
+  /** Callback para reintentar la acción que falló al guardar. Si no se pasa, usa onContinue. */
+  onRetry?: () => void;
   /** Alertas operativas del expediente (garantia por liberar / inmovilizacion > 24 h): solo informan. */
   alerts?: ReturnAlerts | null;
   /** Retraso informativo (BR-DEV-003): sin cobro. */
@@ -41,7 +45,9 @@ export function ReturnFlowShell({
   onContinue,
   continueDisabled,
   continueBusy,
+  continueHint,
   errorMessage,
+  onRetry,
   alerts,
   lateness,
   latenessCharge,
@@ -74,13 +80,30 @@ export function ReturnFlowShell({
       </div>
 
       {errorMessage && (
-        <p className={styles.errorBar} role="alert">
-          {errorMessage}
-        </p>
+        <div className={styles.errorBar} role="alert" data-testid="error-alert">
+          <span>{errorMessage}</span>
+          {(onRetry || onContinue) && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={onRetry ?? onContinue}
+              disabled={continueBusy}
+              data-testid="retry-btn"
+            >
+              Reintentar
+            </Button>
+          )}
+        </div>
       )}
 
       {onContinue && (
         <div className={styles.continueBar}>
+          {continueDisabled && continueHint && (
+            <p className={styles.continueHint} data-testid="continue-hint">
+              {continueHint}
+            </p>
+          )}
           <Button
             type="button"
             variant="accent"

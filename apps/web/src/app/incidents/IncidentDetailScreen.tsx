@@ -33,7 +33,18 @@ function formatDateTime(value: string): string {
  * Timeline colapsable en movil.
  */
 export function IncidentDetailScreen() {
-  const { state, incident, context, error, notice, addAction, close, referLegal } = useIncidentDetail();
+  const {
+    state,
+    incident,
+    rentalSummary,
+    responsibleName,
+    context,
+    error,
+    notice,
+    addAction,
+    close,
+    referLegal,
+  } = useIncidentDetail();
   const navigate = useNavigate();
   const { can: canBase } = useIncidentPermissions();
   const can = (action: Parameters<typeof canBase>[0]) => canBase(action, incident);
@@ -120,7 +131,7 @@ export function IncidentDetailScreen() {
           <>
             <h1 className={styles.title}>
               Incidencia — {INCIDENT_TYPE_LABELS[incident.type]}
-              <span className={styles.titleSub}> · {rentalLabel(incident)}</span>
+              <span className={styles.titleSub}> · {rentalSummary || rentalLabel(incident)}</span>
             </h1>
 
             <div aria-live="polite">
@@ -155,11 +166,11 @@ export function IncidentDetailScreen() {
                 </div>
                 <div>
                   <dt>Expediente relacionado</dt>
-                  <dd>{rentalLabel(incident)}</dd>
+                  <dd>{rentalSummary || rentalLabel(incident)}</dd>
                 </div>
                 <div>
                   <dt>Responsable</dt>
-                  <dd>{shortUserId(incident.responsibleUserId)}</dd>
+                  <dd>{responsibleName || shortUserId(incident.responsibleUserId)}</dd>
                 </div>
                 <div>
                   <dt>Fecha de reporte</dt>

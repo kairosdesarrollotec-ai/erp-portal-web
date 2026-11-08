@@ -53,9 +53,30 @@ import { formatLimaDate, formatLimaDateTime, limaDateTimeToInstant } from '../sh
  *   automaticamente") - se reformula con esa pregunta exacta en vez de un
  *   selector generico Presencial/Virtual.
  */
+const PLAN_LABELS: Record<string, string> = {
+  NORMAL: 'Normal',
+  PLUS: 'Plus',
+  LIBRE: 'Libre',
+};
+
 export function InquiryDetailScreen() {
-  const { navState, context, state, inquiry, customerName, vehicleLabel, vehiclePhotoUrl, vehicleWarnings, saving, actionError, closeWithoutConversion, convertToReservation, convertToRental, reload } =
-    useInquiryDetail();
+  const {
+    navState,
+    context,
+    state,
+    inquiry,
+    customerName,
+    vehicleLabel,
+    vehicleNames,
+    vehiclePhotoUrl,
+    vehicleWarnings,
+    saving,
+    actionError,
+    closeWithoutConversion,
+    convertToReservation,
+    convertToRental,
+    reload,
+  } = useInquiryDetail();
   const navigate = useNavigate();
   const { can } = useRolePermissions();
   const [showCloseForm, setShowCloseForm] = useState(false);
@@ -144,16 +165,30 @@ export function InquiryDetailScreen() {
       detail: item.note ?? undefined,
       at: item.occurredAt,
     })),
-    ...(inquiry.quotations ?? []).map((item) => ({
-      id: item.id,
-      // UUID crudo quitado del label (mismo bug que el panel de resumen) -
-      // el timeline no resuelve nombre por cada cotizacion historica
-      // (podria haber varias, solo se resuelve la vigente), asi que se deja
-      // generico en vez de un UUID sin contexto.
-      label: 'Cotización registrada',
-      detail: item.destination,
-      at: item.createdAt,
-    })),
+    ...(inquiry.quotations ?? []).map((item) => {
+      const parts = ['Cotización'];
+      if (item.amount) {
+        const sym = item.currency === 'PEN' ? 'S/' : item.currency;
+        parts.push(`${sym} ${Number(item.amount).toFixed(2)}`);
+      }
+      if (item.plan) {
+        parts.push(`(${PLAN_LABELS[item.plan] ?? item.plan})`);
+      }
+      if (item.estimatedDays) {
+        parts.push(`por ${item.estimatedDays} día${item.estimatedDays > 1 ? 's' : ''}`);
+      }
+      let label = parts.join(' ');
+      const vehicleInfo = vehicleNames[item.vehicleId] || vehicleLabel;
+      if (vehicleInfo) {
+        label += `, vehículo ${vehicleInfo}`;
+      }
+      return {
+        id: item.id,
+        label,
+        detail: item.destination,
+        at: item.createdAt,
+      };
+    }),
   ].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
 
   return (
