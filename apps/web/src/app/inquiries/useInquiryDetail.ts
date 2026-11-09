@@ -31,6 +31,7 @@ export function useInquiryDetail() {
    * customerName arriba: se resuelve aparte con GET /fleet/vehicles/{id}.
    */
   const [vehicleLabel, setVehicleLabel] = useState<string | null>(null);
+  const [vehicleNames, setVehicleNames] = useState<Record<string, string>>({});
   /** Foto del vehiculo cotizado (hallazgo Russbel oct 2026): el panel de
    * resumen solo mostraba el nombre, sin ningun indicio visual - mismo
    * patron `photoUrl` que InquiryVehiclesScreen/useInquiryVehicles.ts. */
@@ -90,6 +91,23 @@ export function useInquiryDetail() {
         setVehicleLabel(null);
         setVehiclePhotoUrl(null);
         setVehicleWarnings([]);
+      }
+
+      if (result.quotations && result.quotations.length > 0) {
+        const vMap: Record<string, string> = {};
+        await Promise.all(
+          result.quotations.map(async (q) => {
+            try {
+              const v = await getVehicle(idToken, q.vehicleId, context.companyId, context.branchId);
+              vMap[q.vehicleId] = `${v.brand} ${v.model} ${v.plate}`.trim();
+            } catch {
+              // fallback
+            }
+          }),
+        );
+        setVehicleNames(vMap);
+      } else {
+        setVehicleNames({});
       }
     } catch {
       setState('RECOVERABLE_ERROR');
@@ -199,6 +217,7 @@ export function useInquiryDetail() {
     inquiry,
     customerName,
     vehicleLabel,
+    vehicleNames,
     vehiclePhotoUrl,
     vehicleWarnings,
     saving,

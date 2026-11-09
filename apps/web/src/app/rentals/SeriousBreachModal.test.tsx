@@ -73,11 +73,11 @@ describe('SeriousBreachModal', () => {
     reportBreachMock.mockReset();
   });
 
-  it('muestra el título, la etiqueta BR-ALQ-013 y el nombre del cliente', () => {
+  it('muestra el título, la etiqueta Falta grave y el nombre del cliente', () => {
     renderModal();
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText(/Registrar falta grave/i)).toBeInTheDocument();
-    expect(screen.getByText('BR-ALQ-013')).toBeInTheDocument();
+    expect(screen.getByText('Falta grave')).toBeInTheDocument();
     expect(screen.getAllByText('Minera Los Andes S.A.C.').length).toBeGreaterThan(0);
   });
 

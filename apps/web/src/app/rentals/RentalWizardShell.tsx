@@ -12,7 +12,11 @@ export interface RentalWizardShellProps {
   onContinue?: () => void;
   continueDisabled?: boolean;
   continueBusy?: boolean;
+  /** Explicación de los requisitos faltantes cuando el botón de continuar está deshabilitado. */
+  continueHint?: string | null;
   errorMessage?: string | null;
+  /** Callback para reintentar la acción que falló al guardar. Si no se pasa, usa onContinue. */
+  onRetry?: () => void;
   /** Accion secundaria (p. ej. cancelar alquiler, DEC-ALQ-CANCEL-001) junto al boton de avance. */
   cancelControl?: ReactNode;
 }
@@ -33,7 +37,9 @@ export function RentalWizardShell({
   onContinue,
   continueDisabled,
   continueBusy,
+  continueHint,
   errorMessage,
+  onRetry,
   cancelControl,
 }: RentalWizardShellProps) {
   return (
@@ -56,15 +62,32 @@ export function RentalWizardShell({
       <div className={styles.content}>{children}</div>
 
       {errorMessage && (
-        <p className={styles.errorBar} role="alert">
-          {errorMessage}
-        </p>
+        <div className={styles.errorBar} role="alert" data-testid="error-alert">
+          <span>{errorMessage}</span>
+          {(onRetry || onContinue) && (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={onRetry ?? onContinue}
+              disabled={continueBusy}
+              data-testid="retry-btn"
+            >
+              Reintentar
+            </Button>
+          )}
+        </div>
       )}
 
       {cancelControl && <div className={styles.cancelBar}>{cancelControl}</div>}
 
       {onContinue && (
         <div className={styles.continueBar}>
+          {continueDisabled && continueHint && (
+            <p className={styles.continueHint} data-testid="continue-hint">
+              {continueHint}
+            </p>
+          )}
           <Button
             type="button"
             variant="accent"

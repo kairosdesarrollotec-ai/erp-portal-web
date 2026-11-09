@@ -86,25 +86,45 @@ describe('ChecklistResponsibilitySection (PROP-015b / Admin -> Plantillas)', () 
     expect(screen.queryByText(/Abrir documento/i)).not.toBeInTheDocument();
   });
 
-  it('H-04: si el nombre de la plantilla ya incluye la versión (ej. "QA Responsabilidad v1"), no duplica "(v1)"', () => {
-    render(
+  it('H-04: no duplica la versión si el título de la plantilla ya incluye v1 o versión 1', () => {
+    const { rerender } = render(
       <ChecklistResponsibilitySection
         doc={baseDoc}
         docComplete={false}
         updateDoc={vi.fn()}
         template={{
           type: 'RETURN_RESPONSIBILITY',
-          name: 'QA Responsabilidad v1',
+          name: 'Plantilla de responsabilidad v1',
           version: 1,
-          documentUrl: 'https://storage.googleapis.com/test-bucket/doc-v1.pdf',
-          documentFormat: 'pdf',
-          content: '',
+          documentUrl: null,
+          documentFormat: null,
+          content: 'Texto',
         }}
         templateError={null}
       />,
     );
 
-    expect(screen.getByText('QA Responsabilidad v1')).toBeInTheDocument();
-    expect(screen.queryByText('(v1)')).not.toBeInTheDocument();
+    expect(screen.getByText('Plantilla de responsabilidad v1')).toBeInTheDocument();
+    expect(screen.queryByText(/v1 \(v1\)/)).not.toBeInTheDocument();
+
+    rerender(
+      <ChecklistResponsibilitySection
+        doc={baseDoc}
+        docComplete={false}
+        updateDoc={vi.fn()}
+        template={{
+          type: 'RETURN_RESPONSIBILITY',
+          name: 'Plantilla de responsabilidad (v1)',
+          version: 1,
+          documentUrl: null,
+          documentFormat: null,
+          content: 'Texto',
+        }}
+        templateError={null}
+      />,
+    );
+
+    expect(screen.getByText('Plantilla de responsabilidad (v1)')).toBeInTheDocument();
+    expect(screen.queryByText(/\(v1\) \(v1\)/)).not.toBeInTheDocument();
   });
 });

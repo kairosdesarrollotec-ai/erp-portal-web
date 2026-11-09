@@ -61,8 +61,10 @@ test.describe('Módulo de Administración (ADM-01 / ADM-03 / ADM-04)', () => {
     await page.waitForLoadState('networkidle');
 
     await expect(page.getByRole('heading', { name: /Auditoría/i })).toBeVisible();
-    await expect(page.getByText('FORMALIZE_CONTRACT')).toBeVisible();
-    await expect(page.getByText('UPDATE_STATUS')).toBeVisible();
+    // Las acciones se muestran legibles (sin códigos en inglés tipo SNAKE_CASE).
+    await expect(page.getByRole('cell', { name: 'Formalize contract', exact: true })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Update status', exact: true })).toBeVisible();
+    await expect(page.getByText('FORMALIZE_CONTRACT')).toHaveCount(0);
   });
 
   test('ADM-03: parámetros y política de reserva vigente', async ({ page }) => {

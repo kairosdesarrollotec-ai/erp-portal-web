@@ -217,4 +217,29 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
     expect(screen.getByText(/Licencia del conductor/i)).toBeInTheDocument();
     expect(screen.getByText(/Adenda de persona jurídica/i)).toBeInTheDocument();
   });
+
+  it('B1 / O-17: fallo de red al continuar no avanza a etapa 2, muestra mensaje con reintento y conserva los documentos subidos', async () => {
+    getRentalMock.mockResolvedValue(baseRental);
+    validateDocumentsMock.mockRejectedValue(new Error('Network error'));
+
+    const { container } = renderScreen();
+    await screen.findByText(/Maria Quispe/);
+    await upload(container, /Licencia de conducir/, 1);
+    await upload(container, /^DNI$/, 2);
+    await upload(container, /Recibo de agua o luz/, 3);
+
+    const continueBtn = screen.getByRole('button', { name: 'Continuar' });
+    expect(continueBtn).not.toBeDisabled();
+    fireEvent.click(continueBtn);
+
+    // No navega a la siguiente etapa
+    expect(screen.queryByText('etapa 2')).not.toBeInTheDocument();
+
+    // Muestra mensaje de error y botón de reintento
+    expect(await screen.findByText('No se pudo guardar, intenta de nuevo.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+
+    // Conserva los documentos subidos
+    expect(container.querySelectorAll('svg[class*="checkDone"]')).toHaveLength(3);
+  });
 });

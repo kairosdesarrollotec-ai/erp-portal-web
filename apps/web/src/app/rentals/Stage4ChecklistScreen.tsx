@@ -344,47 +344,36 @@ export function Stage4ChecklistScreen() {
   const rncComplete = typeof draft.rnc_nivel_combustible_lineas === "number" && typeof rawKm === "number";
   const continueDisabled = !checklistComplete || !isOnline || syncing || pendingCount > 0 || legalDocsBlocked || !rncComplete;
 
-  const missingRequirements: string[] = [];
-  if (photosCount < REQUIRED_PHOTOS) {
-    missingRequirements.push(`Registro fotográfico: faltan ${REQUIRED_PHOTOS - photosCount} imagen(es) para completar las ${REQUIRED_PHOTOS}`);
-  }
-  if (videosCount < REQUIRED_VIDEOS) {
-    missingRequirements.push(`Registro en video: faltan ${REQUIRED_VIDEOS - videosCount} clip(s) para completar los ${REQUIRED_VIDEOS}`);
-  }
-  if (!rncComplete) {
-    missingRequirements.push('Registro RNC completo (nivel de combustible en líneas y kilometraje)');
-  }
-  if (pendingCount > 0) {
-    missingRequirements.push(`Archivos pendientes de sincronizar (${pendingCount})`);
-  }
-  if (syncing) {
-    missingRequirements.push('Sincronización en curso');
-  }
-  if (!isOnline) {
-    missingRequirements.push('Conexión a internet para confirmar entrega');
-  }
+  let disabledReason: string | null = null;
   if (legalDocsBlocked) {
-    missingRequirements.push('SOAT o Revisión Técnica observados (no pueden estar en Mal Estado)');
+    disabledReason = "SOAT o Revisión Técnica marcada en mal estado (M): no se puede entregar el vehículo.";
+  } else if (!isOnline) {
+    disabledReason = "Se requiere conexión a internet para finalizar la entrega.";
+  } else if (syncing) {
+    disabledReason = "Sincronizando evidencias locales con el servidor…";
+  } else if (pendingCount > 0) {
+    disabledReason = `Hay ${pendingCount} archivo(s) pendiente(s) de sincronizar.`;
+  } else if (!rncComplete) {
+    disabledReason = "Falta el registro RNC: indica el nivel de combustible (líneas) y el kilometraje.";
+  } else if (!checklistComplete) {
+    const missingPhotos = Math.max(0, REQUIRED_PHOTOS - photosCount);
+    const missingVideos = Math.max(0, REQUIRED_VIDEOS - videosCount);
+    const parts = [
+      missingPhotos > 0 ? `${missingPhotos} foto(s)` : null,
+      missingVideos > 0 ? `${missingVideos} video(s)` : null,
+    ].filter(Boolean);
+    disabledReason = `Faltan evidencias obligatorias: ${parts.join(" y ")}.`;
   }
-  if (syncState === 'SYNC_CONFLICT') {
-    missingRequirements.push('Conflictos de sincronización pendientes de resolución');
-  }
+
   return (
-    <RentalWizardShell stage={4} title="Checklist y evidencias" cancelControl={<CancelRentalControl rental={rental} context={context} getIdToken={getIdToken} />} onContinue={handleContinue} continueDisabled={continueDisabled}>
-      {continueDisabled && missingRequirements.length > 0 && (
-        <div className={styles.summaryCard} data-testid="stage4-missing-requirements" style={{ margin: '1rem 0' }}>
-          <p className={styles.summaryLine}>
-            <strong>Requisitos pendientes para continuar:</strong>
-          </p>
-          <ul style={{ margin: '0.5rem 0 0 1.25rem', padding: 0 }}>
-            {missingRequirements.map((req, idx) => (
-              <li key={idx} style={{ color: 'var(--color-text-secondary, #475569)', fontSize: '0.875rem' }}>
-                {req}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
+    <RentalWizardShell
+      stage={4}
+      title="Checklist y evidencias"
+      cancelControl={<CancelRentalControl rental={rental} context={context} getIdToken={getIdToken} />}
+      onContinue={handleContinue}
+      continueDisabled={continueDisabled}
+      continueHint={continueDisabled ? disabledReason : null}
+    >
       {!rncComplete && (
         <p className={styles.statusText} role="alert" data-testid="rnc-required-notice">
           Falta el registro RNC: indica el nivel de combustible (líneas) y el kilometraje para poder continuar.

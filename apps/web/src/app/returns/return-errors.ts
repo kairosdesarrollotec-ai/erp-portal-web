@@ -98,6 +98,10 @@ export function describeReturnError(error: unknown, fallback: string): string {
   if (error instanceof ReturnCommandError) {
     const code = error.problem?.code;
     if (code && DOMAIN_MESSAGES[code]) return DOMAIN_MESSAGES[code];
+    // O-17 / B1: nunca mostrar el error técnico "estado Borrador".
+    if (error.message && (error.message.includes('Borrador') || error.message.includes('DRAFT'))) {
+      return 'No se pudo guardar, intenta de nuevo.';
+    }
     if (STATUS_MESSAGES[error.status]) return STATUS_MESSAGES[error.status];
   }
   return fallback;

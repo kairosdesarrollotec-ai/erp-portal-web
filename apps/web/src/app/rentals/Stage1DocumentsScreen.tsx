@@ -177,9 +177,10 @@ export function Stage1DocumentsScreen() {
       navigate(`/alquileres/${id}/entrega-02`, { state: context });
     } catch (err) {
       if (err instanceof RentalCommandError) {
-        setError(describeRentalError(err, err.message, { passengerCapacity: rental.vehiclePassengerCapacity }));
+        setError(describeRentalError(err, 'No se pudo guardar, intenta de nuevo.', { passengerCapacity: rental.vehiclePassengerCapacity }));
+      } else {
+        setError('No se pudo guardar, intenta de nuevo.');
       }
-      else setError('No pudimos guardar los documentos. Intenta de nuevo.');
     } finally {
       setBusy(false);
     }
@@ -197,6 +198,7 @@ export function Stage1DocumentsScreen() {
       cancelControl={<CancelRentalControl rental={rental} context={context} getIdToken={getIdToken} />}
       title="Cliente y documentos"
       onContinue={handleContinue}
+      onRetry={handleContinue}
       continueDisabled={!canContinue}
       continueBusy={busy}
       errorMessage={error}

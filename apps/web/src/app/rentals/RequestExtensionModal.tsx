@@ -62,7 +62,7 @@ export function RequestExtensionModal({ open, rental, companyId, branchId, onSuc
           <Dialog.Title className={styles.cardTitle}>Solicitar ampliación</Dialog.Title>
           <Dialog.Description id="ext-desc" className={styles.notice}>
             Requiere aviso con 12 horas de anticipación, autorización de Gerencia, pago del periodo adicional y adenda
-            firmada (BR-ALQ-012). Si no se cumplen, Gerencia puede registrar falta grave (BR-ALQ-013).
+            firmada. Si no se cumplen, Gerencia puede registrar falta grave.
           </Dialog.Description>
           <label className={styles.field}>
             Nueva fecha y hora de devolución

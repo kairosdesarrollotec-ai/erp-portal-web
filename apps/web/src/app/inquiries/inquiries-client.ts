@@ -49,6 +49,9 @@ export interface InquiryQuotation {
   vehicleId: string;
   destination: string;
   estimatedDays: number;
+  amount?: string | null;
+  currency?: string | null;
+  plan?: string | null;
   createdAt: string;
 }
 

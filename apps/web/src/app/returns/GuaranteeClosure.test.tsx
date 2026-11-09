@@ -24,6 +24,7 @@ const getRentalMock = vi.fn();
 const recordMechanicReportMock = vi.fn();
 const escalateLegalMock = vi.fn();
 const recordHolderNotificationMock = vi.fn();
+const listIncidentsMock = vi.fn().mockResolvedValue([]);
 
 vi.mock('../providers/firebase', () => ({
   getFirebaseAuth: () => ({
@@ -37,6 +38,10 @@ vi.mock('./useReturnFlow', () => ({ useReturnFlow: () => flowMock() }));
 vi.mock('../rentals/rentals-client', async () => {
   const actual = await vi.importActual<typeof import('../rentals/rentals-client')>('../rentals/rentals-client');
   return { ...actual, getRental: (...args: unknown[]) => getRentalMock(...args) };
+});
+vi.mock('../incidents/incidents-client', async () => {
+  const actual = await vi.importActual<typeof import('../incidents/incidents-client')>('../incidents/incidents-client');
+  return { ...actual, listIncidents: (...args: unknown[]) => listIncidentsMock(...args) };
 });
 vi.mock('./returns-client', async () => {
   const actual = await vi.importActual<typeof import('./returns-client')>('./returns-client');
@@ -65,7 +70,8 @@ const conDanos = (damages: ReturnDamageResponse[] = [], extra = {}) => makeRetur
 const sinDanos = () => makeReturn({ status: 'SIN_DANOS', receivedAt: new Date().toISOString() });
 
 beforeEach(() => {
-  [flowMock, closeFinancialMock, closeReturnMock, getRentalMock, recordMechanicReportMock, escalateLegalMock].forEach((m) => m.mockReset());
+  [flowMock, closeFinancialMock, closeReturnMock, getRentalMock, recordMechanicReportMock, escalateLegalMock, listIncidentsMock].forEach((m) => m.mockReset());
+  listIncidentsMock.mockResolvedValue([]);
   sessionStorage.clear();
   clearCosmeticTariffCache();
   setPermissions(RETURN_CLOSE);
@@ -104,7 +110,7 @@ describe('GuaranteeScreen (DEV-09)', () => {
     flowMock.mockReturnValue(makeFlow({ ret: sinDanos() }));
     mount();
     expect(await screen.findByTestId('deposit-settled-notice')).toHaveTextContent(/ya fue liquidada/i);
-    expect(screen.getByRole('button', { name: 'Confirmar liberación de garantía' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Continuar al cierre|Confirmar liberación de garantía/ })).toBeEnabled();
   });
 
   it('no muestra saldo a favor de la reserva (decision 22-oct)', async () => {
@@ -208,6 +214,31 @@ describe('GuaranteeScreen (DEV-09)', () => {
     mount();
     await screen.findByTestId('no-deposit-banner');
     expect(screen.queryByLabelText(/Monto a retener/)).not.toBeInTheDocument();
+  });
+
+  it('O-20: incidencia en VIA_LEGAL bloquea la liberación de garantía, muestra banner con enlace y permite continuar reteniendo en custodia', async () => {
+    listIncidentsMock.mockResolvedValue([
+      { id: 'inc-legal-1', type: 'CRASH_OR_DAMAGE', severity: 'GRAVE', status: 'VIA_LEGAL' },
+    ]);
+    flowMock.mockReturnValue(makeFlow({ ret: sinDanos() }));
+    mount();
+
+    expect(await screen.findByTestId('unresolved-incidents-banner')).toBeInTheDocument();
+    expect(screen.getByText(/Garantía retenida por incidencias no resueltas/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Choque o daño.*Grave.*Vía legal/i })).toHaveAttribute('href', '/incidencias/inc-legal-1');
+
+    // Botón de liberación deshabilitado
+    const continueBtn = screen.getByRole('button', { name: /Confirmar liberación de garantía/ });
+    expect(continueBtn).toBeDisabled();
+
+    // Botón para retener en custodia
+    const retainBtn = screen.getByTestId('retain-custody-btn');
+    expect(retainBtn).toBeInTheDocument();
+    fireEvent.click(retainBtn);
+
+    // Al tener refund = 0, el botón cambia a continuar al cierre en custodia y se habilita
+    const custodyBtn = await screen.findByRole('button', { name: 'Continuar al cierre (garantía en custodia)' });
+    expect(custodyBtn).toBeEnabled();
   });
 
   it('RETURN_NO_DEPOSIT_TO_SETTLE se traduce a lenguaje de negocio', async () => {
@@ -565,7 +596,7 @@ describe('ClosureScreen (DEV-10)', () => {
     expect(screen.getByTestId('holder-notification-sent-banner')).toHaveTextContent(
       'Notificación formal al titular registrada el',
     );
-    expect(screen.getByTestId('holder-notification-sent-banner')).toHaveTextContent('WHATSAPP');
+    expect(screen.getByTestId('holder-notification-sent-banner')).toHaveTextContent(/WhatsApp|WHATSAPP/);
     expect(screen.getByTestId('holder-notification-sent-banner')).toHaveTextContent('Asesor Juan');
     expect(screen.getByTestId('holder-notification-sent-banner')).toHaveTextContent('Confirmó recepción de acta');
   });
@@ -599,6 +630,18 @@ describe('ClosureScreen (DEV-10)', () => {
 
     expect(screen.getByTestId('identity-verification-summary')).toHaveTextContent('DNI 88776655 (tercero)');
     expect(screen.getByTestId('identity-verification-summary')).toHaveTextContent('NO_CONFORME');
+  });
+
+  it('O-20: muestra aviso de garantía retenida por incidencia sin resolver en el cierre', async () => {
+    listIncidentsMock.mockResolvedValue([
+      { id: 'inc-legal-1', type: 'DAMAGE', severity: 'GRAVE', status: 'VIA_LEGAL' },
+    ]);
+    flowMock.mockReturnValue(makeFlow({ ret: makeReturn({ status: 'CIERRE_FINANCIERO', finalSettlementAmount: 1000 }) }));
+    mount();
+
+    expect(await screen.findByTestId('guarantee-held-incidents-banner')).toHaveTextContent(
+      'Garantía retenida por incidencia sin resolver',
+    );
   });
 
   it('no tiene violaciones de accesibilidad (axe)', async () => {

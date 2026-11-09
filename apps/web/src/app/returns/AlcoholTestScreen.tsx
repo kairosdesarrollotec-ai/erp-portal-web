@@ -196,9 +196,7 @@ export function AlcoholTestScreen() {
           ? 'Registrar decisión de Gerencia'
           : unfavorableSelected
             ? 'Derivar a Gerencia'
-            : result === 'FAVORABLE'
-              ? 'Continuar al checklist'
-              : 'Registrar y continuar'
+            : 'Continuar al checklist'
       }
       continueDisabled={
         escalatedForManager ? !decisionValid : result === '' || !photoReady || !can('REGISTER_ALCOHOL_TEST') || alreadyEscalated

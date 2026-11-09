@@ -39,6 +39,8 @@ export function IncidentsListScreen() {
   const {
     state,
     incidents,
+    rentalSummaries,
+    userNames,
     context,
     reload,
     filters,
@@ -240,7 +242,8 @@ export function IncidentsListScreen() {
                 </thead>
                 <tbody>
                   {incidents.map((item) => {
-                    const label = rentalLabel(item);
+                    const label = rentalSummaries[item.rentalId] || rentalLabel(item);
+                    const responsible = userNames[item.responsibleUserId] || shortUserId(item.responsibleUserId, currentUserId);
                     return (
                       <tr
                         key={item.id}
@@ -269,7 +272,7 @@ export function IncidentsListScreen() {
                         <td data-label="Estado">
                           <IncidentStatusBadge status={item.status} />
                         </td>
-                        <td data-label="Responsable">{shortUserId(item.responsibleUserId, currentUserId)}</td>
+                        <td data-label="Responsable">{responsible}</td>
                         <td data-label="Acciones" className={styles.actions}>
                           <Button
                             type="button"

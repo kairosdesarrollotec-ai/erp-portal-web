@@ -10,6 +10,12 @@ import { useCosmeticTariff } from './useCosmeticTariff';
 import { damagesWithoutAmount, formatPen, hasGraveDamage, totalCharges } from './return-financial';
 import { closeFinancial } from './returns-client';
 import { getRental, RentalResponse } from '../rentals/rentals-client';
+import { listIncidents, type IncidentResponse } from '../incidents/incidents-client';
+import {
+  INCIDENT_SEVERITY_LABELS,
+  INCIDENT_TYPE_LABELS,
+  INCIDENT_STATUS_LABELS,
+} from '../incidents/incident-domain';
 import {
   describeReturnError,
   isFuelPenaltyPerLineRequiredError,
@@ -48,6 +54,7 @@ export function GuaranteeScreen() {
   const [autoFuelPenalty, setAutoFuelPenalty] = useState<number | null>(null);
   const [fuelPenaltyMissing, setFuelPenaltyMissing] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const [unresolvedIncidents, setUnresolvedIncidents] = useState<IncidentResponse[]>([]);
   const tariff = useCosmeticTariff(
     context,
     getIdToken,
@@ -67,6 +74,17 @@ export function GuaranteeScreen() {
         if (!cancelled) setRental(result);
       } catch {
         if (!cancelled) setRentalError(true);
+      }
+
+      try {
+        const idToken = await getIdToken();
+        const incidentsRes = await listIncidents(idToken, context.companyId, context.branchId, { rentalId });
+        if (!cancelled) {
+          const open = incidentsRes.filter((i) => i.status !== 'CERRADA');
+          setUnresolvedIncidents(open);
+        }
+      } catch {
+        // Incidents check is best-effort; server enforces on close-financial
       }
     })();
     return () => {
@@ -105,7 +123,14 @@ export function GuaranteeScreen() {
   const remaining = elapsed === null ? null : Math.ceil(GUARANTEE_WINDOW_HOURS - elapsed);
   const noRecordedDamages = ret.status === 'CON_DANOS' && !hasRecordedCharges;
   const retainedSufficient = noDeposit || depositSettled || retainedRaw >= Math.min(requiredCharges, depositAmount ?? 0);
-  const canConfirm = actionable && (depositAmount !== null || noDeposit) && retainedValid && retainedSufficient && can('CLOSE_FINANCIAL') && !blocked;
+  const canConfirm =
+    actionable &&
+    (depositAmount !== null || noDeposit) &&
+    retainedValid &&
+    retainedSufficient &&
+    can('CLOSE_FINANCIAL') &&
+    !blocked &&
+    (unresolvedIncidents.length === 0 || refund === 0);
   const money = (n: number) => (currency === 'PEN' ? formatPen(n) : `${n.toFixed(2)} ${currency}`);
 
   async function handleConfirm() {
@@ -143,8 +168,23 @@ export function GuaranteeScreen() {
       step={5}
       title="Garantía"
       onContinue={actionable ? () => setConfirmOpen(true) : undefined}
-      continueLabel={noDeposit ? 'Continuar al cierre (sin garantía)' : 'Confirmar liberación de garantía'}
+      continueLabel={
+        noDeposit
+          ? 'Continuar al cierre (sin garantía)'
+          : depositAmount === null
+            ? 'Confirmar liberación de garantía'
+            : unresolvedIncidents.length > 0 && refund === 0
+              ? 'Continuar al cierre (garantía en custodia)'
+              : depositSettled || refund === 0
+                ? 'Continuar al cierre'
+                : 'Confirmar liberación de garantía'
+      }
       continueDisabled={!canConfirm}
+      continueHint={
+        unresolvedIncidents.length > 0 && refund > 0
+          ? 'No se puede liberar la garantía mientras existan incidencias sin resolver o derivadas a vía legal. La garantía debe permanecer en custodia.'
+          : undefined
+      }
       continueBusy={busy}
       errorMessage={error}
       alerts={ret.alerts}
@@ -176,6 +216,36 @@ export function GuaranteeScreen() {
         <p className={`${styles.banner} ${styles.banner_error}`} role="alert" data-testid="insufficient-retained-banner">
           Retención insuficiente: el monto a retener ({money(retained)}) no cubre los cargos requeridos ({money(requiredCharges)}).
         </p>
+      )}
+
+      {unresolvedIncidents.length > 0 && (
+        <div className={`${styles.banner} ${styles.banner_error}`} role="alert" data-testid="unresolved-incidents-banner">
+          <p>
+            <strong>Garantía retenida por incidencias no resueltas:</strong> Existen {unresolvedIncidents.length} incidencia(s) abierta(s) o derivadas a vía legal vinculadas a este alquiler. No se puede devolver dinero al cliente hasta cerrar las incidencias; la garantía debe permanecer en custodia.
+          </p>
+          <ul style={{ margin: '0.5rem 0 0 1.25rem' }}>
+            {unresolvedIncidents.map((inc) => (
+              <li key={inc.id}>
+                <Link to={`/incidencias/${inc.id}`} className={styles.textLink}>
+                  {INCIDENT_TYPE_LABELS[inc.type] ?? inc.type} — Severidad: {INCIDENT_SEVERITY_LABELS[inc.severity] ?? inc.severity} (Estado: {INCIDENT_STATUS_LABELS[inc.status] ?? inc.status})
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {depositAmount !== null && refund > 0 && (
+            <div style={{ marginTop: '0.75rem' }}>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setRetainedInput(String(depositAmount))}
+                data-testid="retain-custody-btn"
+              >
+                Retener garantía en custodia (S/ 0.00 a devolver) y continuar
+              </Button>
+            </div>
+          )}
+        </div>
       )}
 
       {blocked && (

@@ -1,7 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getFirebaseAuth } from '../providers/firebase';
+import { getRental } from '../rentals/rentals-client';
 import {
   addIncidentAction,
   closeIncident,
@@ -23,6 +24,8 @@ export function useIncidentDetail() {
   const [commandError, setCommandError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [rentalSummary, setRentalSummary] = useState<string | null>(null);
+  const [responsibleName, setResponsibleName] = useState<string | null>(null);
 
   const getIdToken = useCallback(async () => {
     const user = getFirebaseAuth().currentUser;
@@ -49,6 +52,36 @@ export function useIncidentDetail() {
     enabled: !contextLoading && !!context && !!id,
     retry: false,
   });
+
+  useEffect(() => {
+    if (!context || !incident) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const idToken = await getIdToken();
+        if (incident.rentalId) {
+          const r = await getRental(idToken, incident.rentalId, context.companyId, context.branchId);
+          if (!cancelled && r.vehiclePlate && r.customerName) {
+            setRentalSummary(`${r.vehiclePlate} · ${r.customerName}`);
+          }
+        }
+      } catch {
+        // best-effort
+      }
+
+      try {
+        const user = getFirebaseAuth().currentUser;
+        if (!cancelled && user && user.uid === incident.responsibleUserId) {
+          setResponsibleName(user.displayName || user.email || null);
+        }
+      } catch {
+        // best-effort
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [context, incident, getIdToken]);
 
   const state: IncidentDetailState = saving
     ? 'SAVING'
@@ -135,6 +168,8 @@ export function useIncidentDetail() {
     id,
     state,
     incident: incident ?? null,
+    rentalSummary,
+    responsibleName,
     context,
     error: commandError,
     notice,
