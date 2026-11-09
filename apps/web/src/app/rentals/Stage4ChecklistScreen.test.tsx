@@ -231,7 +231,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
   it('renderiza el formulario de checklist en estado READY y carga la evidencia existente', async () => {
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
-    expect(screen.getByText(/Fotos/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Fotos/)[0]).toBeInTheDocument();
     expect(screen.getByText(/Videos/)).toBeInTheDocument();
     expect(screen.getByText(/Temporizador/)).toBeInTheDocument();
     await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1'));

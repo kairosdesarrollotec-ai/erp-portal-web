@@ -29,11 +29,13 @@ export function VehiclePricingSection({
             min="0"
             className={styles.input}
             {...register('depositMinimum')}
-            placeholder="500.00"
+            placeholder="Ej. 500.00"
             disabled={isSubmitting}
             aria-invalid={!!errors.depositMinimum}
           />
-          <span className={styles.fieldHint}>Si no lo sabe, se le avisará al reservar o alquilar este vehículo.</span>
+          {(!isEditMode || vehicle?.depositMinimum == null) && (
+            <span className={styles.fieldHint}>Si no lo sabe, se le avisará al reservar o alquilar este vehículo.</span>
+          )}
         </label>
 
         <label className={styles.field}>
@@ -45,7 +47,7 @@ export function VehiclePricingSection({
             max="60"
             className={styles.input}
             {...register('passengerCapacity')}
-            placeholder="5"
+            placeholder="Ej. 5"
             disabled={isSubmitting}
             required
             aria-invalid={!!errors.passengerCapacity}
@@ -65,11 +67,13 @@ export function VehiclePricingSection({
             min="0"
             className={styles.input}
             {...register('fuelPrice')}
-            placeholder="4.50"
+            placeholder="Ej. 4.50"
             disabled={isSubmitting}
             aria-invalid={!!errors.fuelPrice}
           />
-          <span className={styles.fieldHint}>Si no lo sabe, se le avisará al reservar o alquilar este vehículo.</span>
+          {(!isEditMode || vehicle?.fuelPrice == null) && (
+            <span className={styles.fieldHint}>Si no lo sabe, se le avisará al reservar o alquilar este vehículo.</span>
+          )}
         </label>
       </div>
 
@@ -82,7 +86,7 @@ export function VehiclePricingSection({
             min="0"
             className={styles.input}
             {...register('rateNormal')}
-            placeholder="250.00"
+            placeholder="Ej. 250.00"
             disabled={isSubmitting}
             aria-invalid={!!errors.rateNormal}
           />
@@ -96,7 +100,7 @@ export function VehiclePricingSection({
             min="0"
             className={styles.input}
             {...register('ratePlus')}
-            placeholder="280.00"
+            placeholder="Ej. 280.00"
             disabled={isSubmitting}
             aria-invalid={!!errors.ratePlus}
           />
@@ -110,7 +114,7 @@ export function VehiclePricingSection({
             min="0"
             className={styles.input}
             {...register('rateLibre')}
-            placeholder="320.00"
+            placeholder="Ej. 320.00"
             disabled={isSubmitting}
             aria-invalid={!!errors.rateLibre}
           />
@@ -119,22 +123,22 @@ export function VehiclePricingSection({
 
       <div className={styles.gridTwo}>
         <label className={styles.field}>
-          Multa combustible por línea (S/)
+          Multa combustible por línea (S/) *
           <input
             type="number"
             step="0.01"
             min="0"
             className={styles.input}
             {...register('fuelPenaltyPerLine')}
-            placeholder="35.00"
+            placeholder="Ej. 35.00"
             disabled={isSubmitting}
             aria-invalid={!!errors.fuelPenaltyPerLine}
           />
           <span className={styles.fieldHint}>
-            Precio por cada línea de combustible faltante (línea del RNC, 0 a 16): la multa de devolución es líneas faltantes entre entrega y devolución x este precio.
+            Precio por cada línea de combustible faltante (línea del RNC, 0 a 16): la multa de devolución es líneas faltantes entre entrega y devolución × este precio.
           </span>
           {errors.fuelPenaltyPerLine?.message && (
-            <span role="alert" className={styles.fieldHint}>
+            <span role="alert" className={styles.errorText}>
               {String(errors.fuelPenaltyPerLine.message)}
             </span>
           )}

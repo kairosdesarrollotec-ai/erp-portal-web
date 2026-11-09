@@ -319,6 +319,21 @@ export function Stage4ChecklistScreen() {
   if (state === "RECOVERABLE_ERROR" || state === "NOT_FOUND" || !rental) {
     return <p className={styles.statusText}>No pudimos cargar el expediente. Intenta de nuevo.</p>;
   }
+  if (!context?.branchId) {
+    return (
+      <div className={styles.statusText} style={{ textAlign: "center", padding: "2rem" }}>
+        <p>No se identificó la sede activa. Selecciona tu sede para continuar.</p>
+        <button
+          type="button"
+          className={styles.retryButton}
+          onClick={() => navigate("/seleccion-empresa-sede")}
+          style={{ marginTop: "1rem" }}
+        >
+          Seleccionar sede
+        </button>
+      </div>
+    );
+  }
   // Bloqueo por SOAT o Revisión Técnica marcados en 'M' (A3)
   const legalDocsBlocked = draft.fiv_soat_vigente === "M" || draft.fiv_revision_tecnica_vigente === "M";
   // El botón Continuar se deshabilita si: el checklist no está completo,
@@ -328,8 +343,37 @@ export function Stage4ChecklistScreen() {
   const rawKm = draft.odometerKm ?? draft.rnc_kilometraje;
   const rncComplete = typeof draft.rnc_nivel_combustible_lineas === "number" && typeof rawKm === "number";
   const continueDisabled = !checklistComplete || !isOnline || syncing || pendingCount > 0 || legalDocsBlocked || !rncComplete;
+
+  let disabledReason: string | null = null;
+  if (legalDocsBlocked) {
+    disabledReason = "SOAT o Revisión Técnica marcada en mal estado (M): no se puede entregar el vehículo.";
+  } else if (!isOnline) {
+    disabledReason = "Se requiere conexión a internet para finalizar la entrega.";
+  } else if (syncing) {
+    disabledReason = "Sincronizando evidencias locales con el servidor…";
+  } else if (pendingCount > 0) {
+    disabledReason = `Hay ${pendingCount} archivo(s) pendiente(s) de sincronizar.`;
+  } else if (!rncComplete) {
+    disabledReason = "Falta el registro RNC: indica el nivel de combustible (líneas) y el kilometraje.";
+  } else if (!checklistComplete) {
+    const missingPhotos = Math.max(0, REQUIRED_PHOTOS - photosCount);
+    const missingVideos = Math.max(0, REQUIRED_VIDEOS - videosCount);
+    const parts = [
+      missingPhotos > 0 ? `${missingPhotos} foto(s)` : null,
+      missingVideos > 0 ? `${missingVideos} video(s)` : null,
+    ].filter(Boolean);
+    disabledReason = `Faltan evidencias obligatorias: ${parts.join(" y ")}.`;
+  }
+
   return (
-    <RentalWizardShell stage={4} title="Checklist y evidencias" cancelControl={<CancelRentalControl rental={rental} context={context} getIdToken={getIdToken} />} onContinue={handleContinue} continueDisabled={continueDisabled}>
+    <RentalWizardShell
+      stage={4}
+      title="Checklist y evidencias"
+      cancelControl={<CancelRentalControl rental={rental} context={context} getIdToken={getIdToken} />}
+      onContinue={handleContinue}
+      continueDisabled={continueDisabled}
+      continueHint={continueDisabled ? disabledReason : null}
+    >
       {!rncComplete && (
         <p className={styles.statusText} role="alert" data-testid="rnc-required-notice">
           Falta el registro RNC: indica el nivel de combustible (líneas) y el kilometraje para poder continuar.

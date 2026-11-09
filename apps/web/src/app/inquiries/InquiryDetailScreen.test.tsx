@@ -149,6 +149,31 @@ describe('InquiryDetailScreen (CON-04)', () => {
     expect(screen.queryByText('veh-mock-hilux')).not.toBeInTheDocument();
   });
 
+  it('O-26: historial de cotización con tildes, sin UUID y con espaciado correcto antes de la coma', async () => {
+    getVehicleMock.mockResolvedValue({ id: 'veh-ford', brand: 'Ford', model: 'Territory', plate: 'ABC123' });
+    getInquiryMock.mockResolvedValue(
+      buildInquiry({
+        quotations: [
+          {
+            id: 'quo-1',
+            vehicleId: 'veh-ford',
+            amount: 300,
+            currency: 'PEN',
+            plan: 'NORMAL',
+            estimatedDays: 1,
+            destination: 'Ayacucho',
+            createdAt: '2026-09-16T01:00:00Z',
+          },
+        ],
+      }),
+    );
+    renderScreen();
+
+    expect(
+      (await screen.findAllByText('Cotización S/ 300.00 (Normal) por 1 día, vehículo Ford Territory ABC123')).length,
+    ).toBeGreaterThan(0);
+  });
+
   // Hallazgo Russbel (ronda 2): el vehiculo cotizado no se veia (solo
   // texto) y no habia forma de corregir una seleccion equivocada.
   it('muestra una foto del vehiculo cotizado y permite cambiarlo antes de reservar', async () => {
@@ -332,5 +357,18 @@ describe('InquiryDetailScreen (CON-04)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(closeInquiryMock).not.toHaveBeenCalled();
+  });
+
+  it('O-39: muestra la consulta cancelada con badge "Cancelada", mensaje terminal y sin acciones de conversión', async () => {
+    getInquiryMock.mockResolvedValue(buildInquiry({ status: 'CANCELADA' }));
+    renderScreen();
+    await screen.findByText('Maria Quispe');
+
+    expect(screen.getByText('Cancelada')).toBeInTheDocument();
+    expect(screen.getByText('Esta consulta fue cancelada.')).toBeInTheDocument();
+    expect(screen.queryByText('Reservar este vehículo')).not.toBeInTheDocument();
+    expect(screen.queryByText('Convertir a Alquiler')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cerrar sin conversión')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cambiar vehículo')).not.toBeInTheDocument();
   });
 });

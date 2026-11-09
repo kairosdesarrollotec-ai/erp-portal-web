@@ -140,7 +140,7 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
     fireEvent.change(fileInput, { target: { files: [file] } });
     fireEvent.click(screen.getByRole('button', { name: 'Enviar comprobante' }));
 
-    expect(await screen.findByText(/confirma automáticamente/)).toBeInTheDocument();
+    expect(await screen.findByText(/habilitará el botón para confirmar/)).toBeInTheDocument();
     expect(recordReservationDocumentMock).toHaveBeenCalledWith('fake-id-token', 'res-1', 'c1', 'b1', 'PAYMENT_VOUCHER', 'gs://bucket/voucher.png');
     // El monto requerido y la version de politica ya no viajan desde el cliente; si viajan metodo, operacion y pagador.
     expect(registerPaymentMock).toHaveBeenCalledWith('fake-id-token', 'res-1', 'c1', 'b1', 1, {

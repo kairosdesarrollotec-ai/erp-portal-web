@@ -82,7 +82,7 @@ export function Stage3NotarySection({
         )}
         {(!evaluation || (needsException && !evaluation.approvedBy)) && (
           <div data-testid="notary-evaluate-step">
-            <label className={styles.fieldLabel}>
+            <label className={styles.checkboxRow}>
               <input
                 type="checkbox"
                 checked={biometricVerified}

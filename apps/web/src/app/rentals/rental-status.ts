@@ -17,7 +17,7 @@ export type AlcoholTestResult = 'FAVORABLE' | 'DESFAVORABLE' | 'RECHAZADO';
 /** PANTALLAS-V3-B-ALQUILER.md ALQ-01 - badges de la bandeja. */
 export const RENTAL_STATUS_LABELS: Record<RentalStatus, string> = {
   DRAFT: 'Borrador',
-  VALIDATION: 'Entrega — Etapa 1 de 5',
+  VALIDATION: 'Entrega — Etapa 2 de 5',
   NOTARY_EVALUATION: 'Entrega — Etapa 3 de 5',
   CONTRACTING: 'Entrega — Etapa 3 de 5',
   PENDING_DELIVERY: 'Entrega — Etapa 4 de 5',

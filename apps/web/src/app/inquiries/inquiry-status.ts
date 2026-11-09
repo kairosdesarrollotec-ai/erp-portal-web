@@ -1,4 +1,4 @@
-export type InquiryStatus = 'REGISTRADA' | 'COTIZADA' | 'CONVERTIDA' | 'CERRADA_SIN_CONVERSION';
+export type InquiryStatus = 'REGISTRADA' | 'COTIZADA' | 'CONVERTIDA' | 'CERRADA_SIN_CONVERSION' | 'CANCELADA';
 
 /**
  * Canal de contacto que recibe `POST /inquiries` (campo `channel`, string
@@ -39,9 +39,19 @@ export const REQUIRED_DOCUMENT_LABELS: Record<string, string> = {
   CARNE_EXTRANJERIA: 'Carné de extranjería (CE)',
   RECIBO_AGUA_LUZ: 'Recibo de agua o luz',
   FECHA_INGRESO: 'Fecha de ingreso al país',
+  FICHA_RUC: 'Ficha RUC o vigencia de poder',
+  DNI_CONDUCTOR: 'DNI del conductor',
+  ADENDA: 'Adenda de persona jurídica',
 };
 
-export function fallbackRequiredDocuments(nationality: InquiryNationality): string[] {
+export function isLegalEntityDocumentType(docType?: string | null): boolean {
+  return (docType ?? '').trim().toUpperCase() === 'RUC';
+}
+
+export function fallbackRequiredDocuments(nationality: InquiryNationality, isLegalEntity = false): string[] {
+  if (isLegalEntity) {
+    return ['FICHA_RUC', 'DNI_CONDUCTOR', 'LICENCIA_CONDUCIR', 'ADENDA'];
+  }
   return nationality === 'EXTRANJERO'
     ? ['PASAPORTE', 'LICENCIA_CONDUCIR', 'CONSTANCIA_HOSPEDAJE']
     : ['DNI', 'LICENCIA_CONDUCIR', 'RECIBO_AGUA_O_LUZ'];
@@ -62,6 +72,7 @@ export const INQUIRY_STATUS_GROUP: Record<InquiryStatus, InquiryStatusGroup> = {
   COTIZADA: 'ABIERTA',
   CONVERTIDA: 'CONVERTIDA',
   CERRADA_SIN_CONVERSION: 'CERRADA',
+  CANCELADA: 'CERRADA',
 };
 
 export const INQUIRY_STATUS_GROUP_LABELS: Record<InquiryStatusGroup, string> = {
@@ -75,6 +86,7 @@ export const INQUIRY_STATUS_LABELS: Record<InquiryStatus, string> = {
   COTIZADA: 'Cotizada',
   CONVERTIDA: 'Convertida',
   CERRADA_SIN_CONVERSION: 'Cerrada sin conversión',
+  CANCELADA: 'Cancelada',
 };
 
 export const INTERACTION_OUTCOME_LABELS: Record<string, string> = {
@@ -83,6 +95,7 @@ export const INTERACTION_OUTCOME_LABELS: Record<string, string> = {
   CONVERTIDA_A_RESERVA: 'Convertida a reserva',
   CONVERTIDA_A_ALQUILER: 'Convertida a alquiler',
   CERRADA_SIN_CONVERSION: 'Cerrada sin conversión',
+  CANCELADA: 'Cancelada',
 };
 
 export function interactionOutcomeLabel(outcome: string | null | undefined): string {

@@ -144,6 +144,11 @@ export function ActiveRentalScreen() {
               Estado: {EXTENSION_STATUS_LABELS[lastExtension.status] ?? lastExtension.status}
               {lastExtension.requestedEndAt ? ` — nueva devolución ${formatDate(lastExtension.requestedEndAt)}` : ''}
             </p>
+            {lastExtension.status === 'REJECTED' && lastExtension.reason && (
+              <p className={styles.statusText} data-testid="extension-rejection-reason">
+                Motivo del rechazo: {lastExtension.reason}
+              </p>
+            )}
             <ul>
               <li>Aviso con 12 h: {lastExtension.requirements.noticeGiven == null ? (lastExtension.requirements.authorized ? 'verificado al autorizar (el vencimiento cambió)' : 'sin dato') : lastExtension.requirements.noticeGiven ? 'cumplido' : 'no cumplido'}</li>
               <li>Autorización de Gerencia: {lastExtension.requirements.authorized ? 'cumplido' : 'pendiente'}</li>
@@ -178,7 +183,7 @@ export function ActiveRentalScreen() {
           <div className={styles.actions}>
             {hasExtensionBreach ? (
               <p className={styles.notice} data-testid="extension-blocked-breach">
-                No se puede ampliar: el alquiler tiene una falta grave registrada y el cliente está en rojo (BR-ALQ-013). Solo corresponde la devolución.
+                No se puede ampliar: el alquiler tiene una falta grave registrada y el cliente está en observación. Solo corresponde la devolución.
               </p>
             ) : (
               <button type="button" className={styles.primary} onClick={() => setExtOpen(true)} disabled={isExtensionPending}>

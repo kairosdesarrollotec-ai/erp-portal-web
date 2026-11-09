@@ -1,5 +1,5 @@
 import { lazy, type ComponentType } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { LoginScreen } from '../auth/LoginScreen';
 import { PasswordResetScreen } from '../auth/PasswordResetScreen';
 import { ActivationScreen } from '../auth/ActivationScreen';
@@ -40,6 +40,7 @@ import { DepositDetailScreen } from '../payments/DepositDetailScreen';
 import { UserProfileScreen } from '../profile/UserProfileScreen';
 import { EvidenceDeletionRequestsScreen } from '../evidence/EvidenceDeletionRequestsScreen';
 import { RouteErrorBoundary } from './RouteErrorBoundary';
+import { NotFoundScreen } from '../shared/NotFoundScreen';
 
 function lazyNamed<TModule extends Record<string, unknown>, TName extends keyof TModule>(
   load: () => Promise<TModule>,
@@ -250,8 +251,13 @@ export const router = createBrowserRouter([
               { path: '/reportes', element: <ReportsDashboardScreen /> },
               // Pagos y Garantias PAG-01 (bandeja) / PAG-02 (detalle).
               // Baselines: PROTO-PAG-01-BANDEJA-GARANTIAS-DESKTOP / PROTO-PAG-02-DETALLE-GARANTIA-DESKTOP (APPROVED 2026-10-11).
+              { path: '/pagos', element: <Navigate to="/pagos/garantias" replace /> },
               { path: '/pagos/garantias', element: <DepositsListScreen /> },
               { path: '/pagos/garantias/:depositId', element: <DepositDetailScreen /> },
+              // Redirección O-57 / O-23
+              { path: '/admin', element: <Navigate to="/admin/usuarios" replace /> },
+              // Cascarón 404 autenticado O-57 / O-23 (usa la pantalla compartida de develop)
+              { path: '*', element: <NotFoundScreen /> },
             ],
           },
         ],
@@ -262,5 +268,9 @@ export const router = createBrowserRouter([
     path: '/health',
     element: <HealthCheckScreen />,
     errorElement: <RouteErrorBoundary />,
+  },
+  {
+    path: '*',
+    element: <NotFoundScreen />,
   },
 ]);

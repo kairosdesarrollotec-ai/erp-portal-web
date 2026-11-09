@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ChevronDown, ChevronUp } from 'lucide-react';
 import { AppHeader } from '../shared/AppHeader';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { getFirebaseAuth } from '../providers/firebase';
 import { useIncidentDetail } from './useIncidentDetail';
 import { useIncidentPermissions } from './incident-permissions';
 import {
@@ -33,7 +34,18 @@ function formatDateTime(value: string): string {
  * Timeline colapsable en movil.
  */
 export function IncidentDetailScreen() {
-  const { state, incident, context, error, notice, addAction, close, referLegal } = useIncidentDetail();
+  const {
+    state,
+    incident,
+    rentalSummary,
+    responsibleName,
+    context,
+    error,
+    notice,
+    addAction,
+    close,
+    referLegal,
+  } = useIncidentDetail();
   const navigate = useNavigate();
   const { can: canBase } = useIncidentPermissions();
   const can = (action: Parameters<typeof canBase>[0]) => canBase(action, incident);
@@ -52,6 +64,7 @@ export function IncidentDetailScreen() {
   const saving = state === 'SAVING';
   const isOpen = incident?.status === 'ABIERTA';
   const timelineOpen = timelineExpanded ?? !isMobile;
+  const currentUserId = getFirebaseAuth().currentUser?.uid;
   const managedDecision = incident ? requiresManagementDecision(incident.type) : false;
   const decisionOutcome = managedDecision ? { retainGuarantee, terminateContract } : undefined;
 
@@ -120,7 +133,7 @@ export function IncidentDetailScreen() {
           <>
             <h1 className={styles.title}>
               Incidencia — {INCIDENT_TYPE_LABELS[incident.type]}
-              <span className={styles.titleSub}> · {rentalLabel(incident)}</span>
+              <span className={styles.titleSub}> · {rentalSummary || rentalLabel(incident)}</span>
             </h1>
 
             <div aria-live="polite">
@@ -155,11 +168,24 @@ export function IncidentDetailScreen() {
                 </div>
                 <div>
                   <dt>Expediente relacionado</dt>
-                  <dd>{rentalLabel(incident)}</dd>
+                  <dd>
+                    <div>{rentalSummary || rentalLabel(incident)}</div>
+                    {incident.returnId && (
+                      <div style={{ marginTop: '0.25rem' }}>
+                        <Link
+                          to={`/devoluciones/${incident.returnId}`}
+                          state={context}
+                          style={{ color: 'var(--color-primary, #1e40af)', textDecoration: 'underline' }}
+                        >
+                          Devolución {incident.returnId.slice(0, 8)}
+                        </Link>
+                      </div>
+                    )}
+                  </dd>
                 </div>
                 <div>
                   <dt>Responsable</dt>
-                  <dd>{shortUserId(incident.responsibleUserId)}</dd>
+                  <dd>{responsibleName || shortUserId(incident.responsibleUserId, currentUserId)}</dd>
                 </div>
                 <div>
                   <dt>Fecha de reporte</dt>
@@ -212,7 +238,7 @@ export function IncidentDetailScreen() {
                       {' · '}
                       <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt)}</time>
                       {' · '}
-                      <span>{shortUserId(entry.authorUserId)}</span>
+                      <span>{shortUserId(entry.authorUserId, currentUserId)}</span>
                     </p>
                     <p className={styles.entryText}>{entry.description}</p>
                   </li>

@@ -28,6 +28,8 @@ export function ExtensionDecisionPanel({ rental, context, getIdToken, onDone }: 
   const [paymentId, setPaymentId] = useState('');
   const [busy, setBusy] = useState<'AUTHORIZE' | 'REJECT' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showRejectModal, setShowRejectModal] = useState(false);
+  const [rejectReason, setRejectReason] = useState('');
 
   if (rental.status !== 'EXTENSION_PENDING') return null;
   const extensions = rental.extensions ?? [];
@@ -56,7 +58,7 @@ export function ExtensionDecisionPanel({ rental, context, getIdToken, onDone }: 
           paymentIdTrim, addendumRef.trim(),
         );
       } else {
-        await rejectExtension(idToken, rental.id, context.companyId, context.branchId, rental.version);
+        await rejectExtension(idToken, rental.id, context.companyId, context.branchId, rental.version, rejectReason.trim());
       }
       onDone();
     } catch (err) {
@@ -95,11 +97,81 @@ export function ExtensionDecisionPanel({ rental, context, getIdToken, onDone }: 
           </button>
         )}
         {canReject && (
-          <button type="button" className={styles.danger} disabled={busy !== null} onClick={() => void run('REJECT')}>
-            {busy === 'REJECT' ? 'Rechazando…' : 'Rechazar ampliación'}
+          <button type="button" className={styles.danger} disabled={busy !== null} onClick={() => setShowRejectModal(true)}>
+            Rechazar ampliación
           </button>
         )}
       </div>
+
+      {showRejectModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reject-ext-title"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+            padding: '1rem',
+          }}
+        >
+          <div
+            className={styles.card}
+            style={{ maxWidth: '480px', width: '100%', backgroundColor: 'var(--color-surface, #fff)' }}
+          >
+            <h3 id="reject-ext-title" className={styles.cardTitle}>
+              ¿Rechazar solicitud de ampliación?
+            </h3>
+            <p className={styles.statusText}>
+              Indica el motivo del rechazo antes de continuar. El alquiler permanecerá en estado activo con su fecha de fin original.
+            </p>
+            <label className={styles.statusText} style={{ display: 'grid', gap: 4, marginTop: '0.75rem' }}>
+              Motivo del rechazo (obligatorio, mín. 5 caracteres)
+              <textarea
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                rows={3}
+                aria-required="true"
+                placeholder="Ej. Vehículo comprometido o cliente no acepta la tarifa."
+                style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--color-border, #cbd5e1)' }}
+              />
+              {rejectReason.trim().length > 0 && rejectReason.trim().length < 5 && (
+                <span role="alert" style={{ color: 'var(--color-danger, #dc2626)', fontSize: '0.875rem' }}>
+                  El motivo debe tener al menos 5 caracteres.
+                </span>
+              )}
+            </label>
+            <div className={styles.actions} style={{ marginTop: '1rem' }}>
+              <button
+                type="button"
+                className={styles.primary}
+                disabled={busy !== null}
+                onClick={() => {
+                  setShowRejectModal(false);
+                  setRejectReason('');
+                }}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className={styles.danger}
+                disabled={busy !== null || rejectReason.trim().length < 5}
+                onClick={async () => {
+                  await run('REJECT');
+                  setShowRejectModal(false);
+                }}
+              >
+                {busy === 'REJECT' ? 'Rechazando…' : 'Confirmar rechazo'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

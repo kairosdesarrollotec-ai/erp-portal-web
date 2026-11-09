@@ -85,4 +85,46 @@ describe('ChecklistResponsibilitySection (PROP-015b / Admin -> Plantillas)', () 
     expect(alert.textContent).toContain(apiError);
     expect(screen.queryByText(/Abrir documento/i)).not.toBeInTheDocument();
   });
+
+  it('H-04: no duplica la versión si el título de la plantilla ya incluye v1 o versión 1', () => {
+    const { rerender } = render(
+      <ChecklistResponsibilitySection
+        doc={baseDoc}
+        docComplete={false}
+        updateDoc={vi.fn()}
+        template={{
+          type: 'RETURN_RESPONSIBILITY',
+          name: 'Plantilla de responsabilidad v1',
+          version: 1,
+          documentUrl: null,
+          documentFormat: null,
+          content: 'Texto',
+        }}
+        templateError={null}
+      />,
+    );
+
+    expect(screen.getByText('Plantilla de responsabilidad v1')).toBeInTheDocument();
+    expect(screen.queryByText(/v1 \(v1\)/)).not.toBeInTheDocument();
+
+    rerender(
+      <ChecklistResponsibilitySection
+        doc={baseDoc}
+        docComplete={false}
+        updateDoc={vi.fn()}
+        template={{
+          type: 'RETURN_RESPONSIBILITY',
+          name: 'Plantilla de responsabilidad (v1)',
+          version: 1,
+          documentUrl: null,
+          documentFormat: null,
+          content: 'Texto',
+        }}
+        templateError={null}
+      />,
+    );
+
+    expect(screen.getByText('Plantilla de responsabilidad (v1)')).toBeInTheDocument();
+    expect(screen.queryByText(/\(v1\) \(v1\)/)).not.toBeInTheDocument();
+  });
 });

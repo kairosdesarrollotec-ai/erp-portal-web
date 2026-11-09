@@ -48,12 +48,13 @@ const naturalRental = {
   status: 'DRAFT',
   customerName: 'Maria Quispe',
   customerDocNumber: '12345678',
+  customerDocumentType: 'DNI',
   vehicleBrand: 'Toyota',
   vehicleModel: 'Hilux',
   vehiclePlate: 'D0Y-704',
   version: 1,
 };
-const legalRental = { ...naturalRental, customerName: 'Transportes SAC', customerDocNumber: '20123456789' };
+const legalRental = { ...naturalRental, customerName: 'Transportes SAC', customerDocNumber: '20123456789', customerDocumentType: 'RUC' };
 
 function renderScreen() {
   return render(

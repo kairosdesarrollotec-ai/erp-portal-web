@@ -199,7 +199,7 @@ export interface components {
             ratePlus?: number;
             /** @description Tarifa diaria para el plan Libre (km libre/24 h) en PEN. */
             rateLibre?: number;
-            /** @description Monto de penalidad por línea faltante de combustible (PEN) según tarifario VR.01. */
+            /** @description Obligatorio en el alta (decisión 28-oct-2026 */
             fuelPenaltyPerLine: number;
             /**
              * Format: uri
@@ -235,8 +235,8 @@ export interface components {
             ratePlus?: number | null;
             /** @description Tarifa diaria Plan Libre. */
             rateLibre?: number | null;
-            /** @description Monto por línea faltante de combustible (PEN). */
-            fuelPenaltyPerLine?: number | null;
+            /** @description Obligatorio (decisión 07-nov-2026). Monto por línea faltante de combustible (PEN). */
+            fuelPenaltyPerLine: number;
             /** @description Capacidad de pasajeros (1..60). Si se omite, el valor existente no cambia. No puede vaciarse (enviar null responde 400 PASSENGER_CAPACITY_REQUIRED). */
             passengerCapacity?: number;
             /** @description Precio del combustible por unidad (PEN). Si se omite, el valor existente no cambia. */
@@ -623,6 +623,15 @@ export interface operations {
                     "application/json": components["schemas"]["KairosErrorResponse"];
                 };
             };
+            /** @description FUEL_PENALTY_PER_LINE_REQUIRED - fuelPenaltyPerLine ausente, menor o igual a 0. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KairosErrorResponse"];
+                };
+            };
         };
     };
     getVehicle: {
@@ -742,6 +751,15 @@ export interface operations {
             };
             /** @description VEHICLE_NOT_FOUND - el vehículo no existe en el scope de la empresa. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KairosErrorResponse"];
+                };
+            };
+            /** @description FUEL_PENALTY_PER_LINE_REQUIRED - fuelPenaltyPerLine ausente, menor o igual a 0. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

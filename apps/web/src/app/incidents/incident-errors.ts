@@ -20,6 +20,7 @@ const DOMAIN_MESSAGES: Record<string, string> = {
 
 const STATUS_MESSAGES: Record<number, string> = {
   400: 'Revisa los datos ingresados: alguno no es válido.',
+  401: 'Tu sesión expiró. Vuelve a iniciar sesión.',
   403: 'No tienes permiso para realizar esta acción en esta empresa o sede.',
   404: 'No encontramos la incidencia o el alquiler en tu empresa y sede.',
   409: 'Esta incidencia cambió mientras la editabas. Recargamos los datos; revisa y vuelve a intentar.',

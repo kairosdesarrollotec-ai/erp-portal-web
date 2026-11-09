@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ReturnFlowShell } from './ReturnFlowShell';
 import { returnFlowGuard } from './ReturnGuards';
@@ -7,6 +7,8 @@ import { DamageLog } from './DamageLog';
 import { useCosmeticTariff } from './useCosmeticTariff';
 import { formatPen } from './return-financial';
 import { closeReturn, recordMechanicReport, escalateLegal, recordHolderNotification } from './returns-client';
+import { getRental, type RentalResponse } from '../rentals/rentals-client';
+import { listIncidents, type IncidentResponse } from '../incidents/incidents-client';
 import { describeReturnError, isIncidentOpenError, isStaleReturnError } from './return-errors';
 import { clearReturnDrafts } from './return-session-draft';
 import { ALCOHOL_RESULT_LABELS, FUEL_LEVEL_LABELS, RETURN_STATUS_LABELS } from './return-status';
@@ -15,6 +17,14 @@ import { LegalEscalationModal, HolderNotificationModal } from './ClosureModals';
 import { Button } from '../../design-system';
 import styles from './ReturnForms.module.css';
 import { formatLimaDateTime } from '../shared/lima-time';
+
+const NOTIFICATION_CHANNEL_LABELS: Record<string, string> = {
+  WHATSAPP: 'WhatsApp',
+  CORREO: 'Correo electrónico',
+  TELEFONO: 'Llamada telefónica',
+  CARTA_NOTARIAL: 'Carta notarial',
+  PRESENCIAL: 'Presencial',
+};
 
 /**
  * DEV-10 - Cierre y expediente. Resumen final del expediente de origen
@@ -37,11 +47,38 @@ export function ClosureScreen() {
   const [blocked, setBlocked] = useState(false);
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [notifyModalOpen, setNotifyModalOpen] = useState(false);
+  const [rental, setRental] = useState<RentalResponse | null>(null);
+  const [unresolvedIncidents, setUnresolvedIncidents] = useState<IncidentResponse[]>([]);
   const tariff = useCosmeticTariff(
     context,
     getIdToken,
     Boolean(ret?.damages?.some((d) => d.origin === 'AESTHETIC')),
   );
+
+  const rentalId = ret?.rentalId;
+  useEffect(() => {
+    if (!context || !rentalId) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const idToken = await getIdToken();
+        const [rentalRes, incidentsRes] = await Promise.all([
+          getRental(idToken, rentalId, context.companyId, context.branchId).catch(() => null),
+          listIncidents(idToken, context.companyId, context.branchId, { rentalId }).catch(() => []),
+        ]);
+        if (!cancelled) {
+          if (rentalRes) setRental(rentalRes);
+          const open = (incidentsRes ?? []).filter((i: IncidentResponse) => i.status !== 'CERRADA');
+          setUnresolvedIncidents(open);
+        }
+      } catch {
+        // best effort
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [context, rentalId, getIdToken]);
 
   const guard = returnFlowGuard({ state, hasReturn: Boolean(ret) });
   if (guard || !ret) return guard;
@@ -160,6 +197,12 @@ export function ClosureScreen() {
         </p>
       )}
 
+      {unresolvedIncidents.length > 0 && (
+        <p className={`${styles.banner} ${styles.banner_warning}`} role="alert" data-testid="guarantee-held-incidents-banner">
+          Garantía retenida por incidencia sin resolver ({unresolvedIncidents.length} incidencia(s) abierta(s) o en vía legal).
+        </p>
+      )}
+
       {ret.legalEscalatedAt && (
         <p className={`${styles.banner} ${styles.banner_info}`} data-testid="legal-escalated-banner">
           Expediente escalado a Legal ({formatLimaDateTime(ret.legalEscalatedAt)})
@@ -191,7 +234,11 @@ export function ClosureScreen() {
 
       {ret.holderNotification?.sent && (
         <p className={`${styles.banner} ${styles.banner_success}`} data-testid="holder-notification-sent-banner">
-          ✓ Notificación formal al titular registrada el {formatLimaDateTime(ret.holderNotification.sentAt!)} vía {ret.holderNotification.channel} (por {ret.holderNotification.sentBy})
+          ✓ Notificación formal al titular registrada el {formatLimaDateTime(ret.holderNotification.sentAt!)} vía{' '}
+          {ret.holderNotification.channel
+            ? (NOTIFICATION_CHANNEL_LABELS[ret.holderNotification.channel] ?? ret.holderNotification.channel)
+            : '—'}{' '}
+          (por {ret.holderNotification.sentBy})
           {ret.holderNotification.observations ? ` · ${ret.holderNotification.observations}` : ''}
         </p>
       )}
@@ -231,7 +278,7 @@ export function ClosureScreen() {
         </p>
         <p className={styles.summaryLine}>
           Alquiler de origen:{' '}
-          <Link to="/alquileres" state={context ?? undefined}>
+          <Link to={ret.rentalId ? `/alquileres/${ret.rentalId}` : '/alquileres'} state={context ?? undefined}>
             ver en Alquileres
           </Link>
         </p>
@@ -272,8 +319,61 @@ export function ClosureScreen() {
         <p className={styles.reviewSectionTitle}>Liquidación</p>
         <p className={styles.summaryLine}>
           Liquidación final:{' '}
-          {ret.finalSettlementAmount != null ? formatPen(ret.finalSettlementAmount) : 'pendiente'}
+          <strong>{ret.finalSettlementAmount != null ? formatPen(ret.finalSettlementAmount) : 'pendiente'}</strong>
         </p>
+        <p className={styles.summaryLine} style={{ color: 'var(--color-ink-muted, #64748b)', fontSize: '0.9rem' }}>
+          La liquidación final representa el importe total retenido de la garantía del cliente para cubrir los conceptos detallados.
+        </p>
+        <table className={styles.amountTable} style={{ marginTop: '0.75rem' }}>
+          <tbody>
+            {rental?.deposit?.originalAmount != null && (
+              <tr>
+                <td>Garantía total</td>
+                <td>{formatPen(Number(rental.deposit.originalAmount))}</td>
+              </tr>
+            )}
+            {ret.damages && ret.damages.length > 0 && (
+              <tr>
+                <td>Descuentos por daños valorados</td>
+                <td>− {formatPen(ret.damages.reduce((sum, d) => sum + (d.estimatedAmount ?? 0), 0))}</td>
+              </tr>
+            )}
+            {ret.manualLateCharge && (
+              <tr>
+                <td>Cargo por retraso / mora</td>
+                <td>− {formatPen(ret.manualLateCharge.amount)}</td>
+              </tr>
+            )}
+            {ret.fuelPenalty && (
+              <tr>
+                <td>Penalización por combustible faltante</td>
+                <td>− {formatPen(ret.fuelPenalty.amount)}</td>
+              </tr>
+            )}
+            {ret.immobilizationCharges && ret.immobilizationCharges.length > 0 && (
+              <tr>
+                <td>Cargos por días de inmovilización</td>
+                <td>− {formatPen(ret.immobilizationCharges.reduce((sum, c) => sum + c.totalAmount, 0))}</td>
+              </tr>
+            )}
+            {ret.finalSettlementAmount != null && (
+              <tr>
+                <td><strong>Total retenido</strong></td>
+                <td><strong>{formatPen(ret.finalSettlementAmount)}</strong></td>
+              </tr>
+            )}
+            {rental?.deposit?.originalAmount != null && ret.finalSettlementAmount != null && (
+              <tr>
+                <td><strong>Monto a devolver</strong></td>
+                <td>
+                  <strong>
+                    {formatPen(Math.max(0, Number(rental.deposit.originalAmount) - ret.finalSettlementAmount))}
+                  </strong>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
       </section>
 
       <section className={styles.reviewSection}>

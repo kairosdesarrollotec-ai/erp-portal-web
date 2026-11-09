@@ -698,7 +698,7 @@ export interface components {
          * @description Código del tarifario de daños estéticos (ver GET /returns/cosmetic-tariff). El backend normaliza mayúsculas/guiones.
          * @enum {string}
          */
-        CosmeticZone: "PULIDO_Y_ENCERADO" | "ESPEJOS" | "CAPOT" | "MALETERA" | "PUERTA_CONDUCTOR" | "PUERTA_PASAJERO_DELANTERA" | "PUERTA_LATERAL_IZQUIERDA" | "PUERTA_LATERAL_DERECHA" | "LATERAL_DELANTERA_IZQUIERDA" | "LATERAL_DELANTERA_DERECHA" | "LATERAL_POSTERIOR_IZQUIERDA" | "LATERAL_POSTERIOR_DERECHA" | "TECHO" | "COMBUSTIBLE_POR_LINEA";
+        CosmeticZone: "PULIDO_Y_ENCERADO" | "ESPEJOS" | "CAPOT" | "MALETERA" | "PUERTA_CONDUCTOR" | "PUERTA_PASAJERO_DELANTERA" | "PUERTA_LATERAL_IZQUIERDA" | "PUERTA_LATERAL_DERECHA" | "LATERAL_DELANTERA_IZQUIERDA" | "LATERAL_DELANTERA_DERECHA" | "LATERAL_POSTERIOR_IZQUIERDA" | "LATERAL_POSTERIOR_DERECHA" | "TECHO";
         ScheduleReturnRequest: {
             /** Format: uuid */
             companyId: string;

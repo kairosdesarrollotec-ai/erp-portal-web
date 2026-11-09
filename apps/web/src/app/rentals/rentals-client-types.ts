@@ -122,6 +122,7 @@ export interface RentalExtensionResponse {
   status: string;
   requestedEndAt?: string | null;
   requestedAt?: string | null;
+  reason?: string | null;
   requirements: ExtensionRequirementsResponse;
   [k: string]: unknown;
 }
@@ -164,6 +165,7 @@ export interface RentalResponse {
   customerId: string;
   customerName: string;
   customerDocNumber: string;
+  customerDocumentType?: string | null;
   vehicleId: string;
   vehiclePlate: string;
   vehicleBrand: string;
@@ -218,6 +220,9 @@ export interface ValidateDocumentsPayload {
   foreignerCardValid?: boolean;
   driverLicenseValid?: boolean;
   addressOrStayProofValid?: boolean;
+  rucSheetValid?: boolean;
+  driverIdentityValid?: boolean;
+  addendumValid?: boolean;
   notes?: string;
 }
 

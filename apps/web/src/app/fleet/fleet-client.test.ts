@@ -303,6 +303,7 @@ describe('fleet-client', () => {
         branchId: 'branch-1',
         brand: 'Toyota',
         model: 'Fortuner',
+        fuelPenaltyPerLine: 35,
       });
 
       expect(capturedRequest?.headers.get('Authorization')).toBe('Bearer token-123');

@@ -1,7 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { HelpCircle, Search, Plus } from 'lucide-react';
 import { useInquiriesList } from './useInquiriesList';
-import { INQUIRY_CHANNEL_LABELS, inquiryChannelLabel, INQUIRY_STATUS_GROUP, INQUIRY_STATUS_GROUP_LABELS } from './inquiry-status';
+import {
+  INQUIRY_CHANNEL_LABELS,
+  inquiryChannelLabel,
+  INQUIRY_STATUS_GROUP,
+  INQUIRY_STATUS_LABELS,
+} from './inquiry-status';
 import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
 import { LoadingState, Button, EmptyState } from '../../design-system';
@@ -76,6 +81,7 @@ export function InquiriesListScreen() {
             <option value="COTIZADA">Cotizada</option>
             <option value="CONVERTIDA">Convertida</option>
             <option value="CERRADA_SIN_CONVERSION">Cerrada sin conversión</option>
+            <option value="CANCELADA">Cancelada</option>
           </select>
         </div>
 
@@ -152,7 +158,7 @@ export function InquiriesListScreen() {
                     <td data-label="Canal">{inquiryChannelLabel(inquiry.channel)}</td>
                     <td data-label="Estado">
                       <span className={`${styles.badge} ${styles[`badge_${group}`]}`}>
-                        {INQUIRY_STATUS_GROUP_LABELS[group]}
+                        {INQUIRY_STATUS_LABELS[inquiry.status] ?? inquiry.status}
                       </span>
                     </td>
                     <td data-label="Fecha">{formatLimaDate(inquiry.createdAt)}</td>

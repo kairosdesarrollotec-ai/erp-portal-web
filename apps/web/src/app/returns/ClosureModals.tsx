@@ -102,7 +102,7 @@ export function HolderNotificationModal({ isOpen, busy, onClose, onSubmit }: Not
           Registrar notificación formal al titular ausente
         </p>
         <p className={styles.summaryLine}>
-          (SC-DEV-004.01, EX-DEV-001) El vehículo fue recibido por un tercero. Registra los datos de la comunicación formal realizada al titular.
+          El vehículo fue recibido por un tercero. Registra los datos de la comunicación formal realizada al titular.
         </p>
         <label className={styles.fieldLabel}>
           Canal de comunicación *

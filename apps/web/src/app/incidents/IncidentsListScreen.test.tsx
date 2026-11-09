@@ -80,7 +80,7 @@ describe('IncidentsListScreen (INC-01)', () => {
     expect(within(table).getByText('Leve')).toBeInTheDocument();
     expect(within(table).getByText('Grave')).toBeInTheDocument();
     expect(within(table).getAllByText('Abierta')).toHaveLength(2);
-    expect(within(table).getAllByText('user-000')).toHaveLength(2);
+    expect(within(table).getAllByText('Personal asignado')).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Registrar incidencia' })).toBeInTheDocument();
   });
 

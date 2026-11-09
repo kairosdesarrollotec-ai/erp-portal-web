@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getFirebaseAuth } from '../providers/firebase';
 import { listIncidents, type IncidentResponse } from './incidents-client';
+import { getRental } from '../rentals/rentals-client';
 import type { IncidentSeverity, IncidentStatus, IncidentType } from './incident-domain';
 import { useWorkContextForIncidents } from './useWorkContextForIncidents';
 
@@ -45,6 +46,8 @@ export function useIncidentsList() {
 
   const [state, setState] = useState<IncidentsListState>('LOADING');
   const [incidents, setIncidents] = useState<IncidentResponse[]>([]);
+  const [rentalSummaries, setRentalSummaries] = useState<Record<string, string>>({});
+  const [userNames, setUserNames] = useState<Record<string, string>>({});
   const [filters, setFiltersState] = useState<IncidentFilters>(loadFilters);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -93,6 +96,33 @@ export function useIncidentsList() {
       setIncidents(scoped);
       setHasMore(results.length >= PAGE_SIZE);
       setState(scoped.length === 0 ? 'EMPTY' : 'READY');
+
+      if (scoped.length > 0) {
+        const rentalIds = Array.from(new Set(scoped.map((i) => i.rentalId).filter(Boolean)));
+        const rMap: Record<string, string> = {};
+        await Promise.all(
+          rentalIds.map(async (rid) => {
+            try {
+              const r = await getRental(idToken, rid, context.companyId, context.branchId);
+              if (r.vehiclePlate && r.customerName) {
+                rMap[rid] = `${r.vehiclePlate} · ${r.customerName}`;
+              } else if (r.vehiclePlate) {
+                rMap[rid] = r.vehiclePlate;
+              }
+            } catch {
+              // best-effort
+            }
+          }),
+        );
+        setRentalSummaries((prev) => ({ ...prev, ...rMap }));
+
+        if (user.uid) {
+          setUserNames((prev) => ({
+            ...prev,
+            [user.uid]: user.displayName || user.email || 'Operador',
+          }));
+        }
+      }
     } catch {
       setState('RECOVERABLE_ERROR');
     }
@@ -141,6 +171,8 @@ export function useIncidentsList() {
   return {
     state,
     incidents,
+    rentalSummaries,
+    userNames,
     context,
     reload,
     filters,
