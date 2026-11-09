@@ -358,4 +358,17 @@ describe('InquiryDetailScreen (CON-04)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(closeInquiryMock).not.toHaveBeenCalled();
   });
+
+  it('O-39: muestra la consulta cancelada con badge "Cancelada", mensaje terminal y sin acciones de conversión', async () => {
+    getInquiryMock.mockResolvedValue(buildInquiry({ status: 'CANCELADA' }));
+    renderScreen();
+    await screen.findByText('Maria Quispe');
+
+    expect(screen.getByText('Cancelada')).toBeInTheDocument();
+    expect(screen.getByText('Esta consulta fue cancelada.')).toBeInTheDocument();
+    expect(screen.queryByText('Reservar este vehículo')).not.toBeInTheDocument();
+    expect(screen.queryByText('Convertir a Alquiler')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cerrar sin conversión')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cambiar vehículo')).not.toBeInTheDocument();
+  });
 });

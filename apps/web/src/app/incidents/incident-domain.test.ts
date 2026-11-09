@@ -1,16 +1,24 @@
 import { describe, it, expect } from 'vitest';
-import { canResolveDirect, rentalLabel, forcedSeverityForType, requiresManagementDecision, INCIDENT_TYPES, INCIDENT_TYPE_LABELS } from './incident-domain';
+import { canResolveDirect, rentalLabel, shortUserId, forcedSeverityForType, requiresManagementDecision, INCIDENT_TYPES, INCIDENT_TYPE_LABELS } from './incident-domain';
 import { canIncidentAction } from './incident-permissions';
 import { describeIncidentError, isStaleIncidentError } from './incident-errors';
 import { IncidentCommandError } from './incidents-client';
 
-describe('canResolveDirect (INC-01)', () => {
-  it('solo severidad LEVE y estado ABIERTA ofrecen Resolver directo', () => {
-    expect(canResolveDirect({ severity: 'LEVE', status: 'ABIERTA' })).toBe(true);
-    expect(canResolveDirect({ severity: 'MODERADA', status: 'ABIERTA' })).toBe(false);
-    expect(canResolveDirect({ severity: 'GRAVE', status: 'ABIERTA' })).toBe(false);
-    expect(canResolveDirect({ severity: 'LEVE', status: 'CERRADA' })).toBe(false);
-    expect(canResolveDirect({ severity: 'LEVE', status: 'VIA_LEGAL' })).toBe(false);
+describe('canResolveDirect (INC-01 / O-40)', () => {
+  it('solo KEY_LOSS y estado ABIERTA ofrecen Resolver directo', () => {
+    expect(canResolveDirect({ type: 'KEY_LOSS', severity: 'LEVE', status: 'ABIERTA' })).toBe(true);
+    expect(canResolveDirect({ type: 'CRASH_OR_DAMAGE', severity: 'LEVE', status: 'ABIERTA' })).toBe(false);
+    expect(canResolveDirect({ type: 'TOWING', severity: 'LEVE', status: 'ABIERTA' })).toBe(false);
+    expect(canResolveDirect({ type: 'KEY_LOSS', severity: 'LEVE', status: 'CERRADA' })).toBe(false);
+    expect(canResolveDirect({ type: 'KEY_LOSS', severity: 'LEVE', status: 'VIA_LEGAL' })).toBe(false);
+  });
+});
+
+describe('shortUserId (O-40)', () => {
+  it('muestra Tú si coincide con el usuario en sesión y Personal asignado si es otro usuario', () => {
+    expect(shortUserId('uid-123', 'uid-123')).toBe('Tú');
+    expect(shortUserId('uid-456', 'uid-123')).toBe('Personal asignado');
+    expect(shortUserId('uid-456', null)).toBe('Personal asignado');
   });
 });
 

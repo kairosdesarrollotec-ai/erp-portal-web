@@ -209,4 +209,26 @@ describe('InquiriesListScreen (CON-01)', () => {
     expect(filters).toMatchObject({ cursorId: 'con-49', cursorCreatedAt: page1[49].createdAt });
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Cargar más consultas' })).not.toBeInTheDocument());
   });
+
+  it('O-39: permite filtrar por estado CANCELADA y muestra el badge de grupo correspondiente', async () => {
+    listInquiriesMock.mockResolvedValue([
+      { id: 'con-cancelada', status: 'CANCELADA', channel: 'WHATSAPP', version: 1, companyId: 'c1', branchId: 'b1', customerId: 'cust-1', touristUse: true, createdAt: '2026-10-01T10:00:00Z' },
+    ]);
+    getCustomerMock.mockResolvedValue({ id: 'cust-1', fullName: 'Carlos Ramos' });
+    renderScreen();
+
+    const statusSelect = await screen.findByLabelText('Filtrar por estado');
+    expect(screen.getByRole('option', { name: 'Cancelada' })).toBeInTheDocument();
+
+    fireEvent.change(statusSelect, { target: { value: 'CANCELADA' } });
+
+    await waitFor(() => {
+      expect(listInquiriesMock).toHaveBeenCalledWith('fake-id-token', 'c1', 'b1', expect.objectContaining({
+        status: 'CANCELADA',
+      }));
+    });
+    expect(await screen.findByText('Carlos Ramos')).toBeInTheDocument();
+    // La bandeja muestra el estado específico (decisión: consulta de alquiler/reserva cancelada -> "Cancelada").
+    expect(screen.getByRole('cell', { name: 'Cancelada' })).toBeInTheDocument();
+  });
 });

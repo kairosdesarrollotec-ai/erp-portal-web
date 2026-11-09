@@ -46,7 +46,10 @@ export function useCosmeticTariff(
     };
   }, [context, key, getIdToken, attempt]);
 
-  const items = cached ?? (fetched && fetched.key === key ? fetched.items : []);
+  const rawItems = cached ?? (fetched && fetched.key === key ? fetched.items : []);
+  // O-50: El combustible se cobra únicamente por líneas del RNC según vehicle.fuelPenaltyPerLine de Flota.
+  // El catálogo de paños/daños estéticos de carrocería se consume directamente del backend como fuente única.
+  const items = rawItems;
   const loading = key !== null && cached === undefined && !(fetched && fetched.key === key) && failedKey !== key;
   const error = key !== null && failedKey === key && cached === undefined;
   const retry = useCallback(() => {

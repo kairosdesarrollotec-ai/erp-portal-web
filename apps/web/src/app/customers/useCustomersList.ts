@@ -8,6 +8,7 @@ import {
   listCustomers,
   updateCustomer,
 } from './customers-client';
+import { handleSessionExpired } from '../shared/session-expired';
 import { useWorkContextForCustomers } from './useWorkContextForCustomers';
 
 export type CustomersListState = 'LOADING' | 'READY' | 'EMPTY' | 'RECOVERABLE_ERROR' | 'FORBIDDEN';
@@ -65,7 +66,11 @@ export function useCustomersList() {
       setState(result.items.length === 0 ? 'EMPTY' : 'READY');
     } catch (error) {
       if (requestId !== requestIdRef.current) return;
-      if (error instanceof CustomerApiError && (error.status === 401 || error.status === 403)) {
+      if (error instanceof CustomerApiError && error.status === 401) {
+        handleSessionExpired();
+        return;
+      }
+      if (error instanceof CustomerApiError && error.status === 403) {
         setState('FORBIDDEN');
       } else {
         setState('RECOVERABLE_ERROR');

@@ -254,7 +254,9 @@ export const router = createBrowserRouter([
               { path: '/pagos', element: <Navigate to="/pagos/garantias" replace /> },
               { path: '/pagos/garantias', element: <DepositsListScreen /> },
               { path: '/pagos/garantias/:depositId', element: <DepositDetailScreen /> },
+              // Redirección O-57 / O-23
               { path: '/admin', element: <Navigate to="/admin/usuarios" replace /> },
+              // Cascarón 404 autenticado O-57 / O-23 (usa la pantalla compartida de develop)
               { path: '*', element: <NotFoundScreen /> },
             ],
           },

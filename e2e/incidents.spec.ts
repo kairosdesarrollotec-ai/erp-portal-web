@@ -30,7 +30,8 @@ test.describe('INC-01 Bandeja de incidencias', () => {
     await expect(table.getByText('Grave')).toBeVisible();
     await expect(table.getByText('Abierta')).toHaveCount(2);
     await expect(table.getByText('Cerrada')).toBeVisible();
-    await expect(table.getByText('user-e2e').first()).toBeVisible();
+    // El responsable no expone IDs internos: se muestra "Personal asignado" (o el nombre si se resuelve).
+    await expect(table.getByText('Personal asignado').first()).toBeVisible();
 
     const listUrl = intercepted.listRequests.at(-1) ?? '';
     expect(listUrl).toContain(`companyId=${SINGLE_ASSIGNMENT.companyId}`);

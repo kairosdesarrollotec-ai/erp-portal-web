@@ -173,8 +173,15 @@ export function Stage3ContractScreen() {
   const depositMinimum = rental?.vehicleDepositMinimum ?? null;
   // Garantía exigida: tarifa de Flota x multiplicador notarial (el back la devuelve ya calculada en requiredGuarantee).
   const requiredGuarantee = rental?.requiredGuarantee ?? null;
-  const requiredAmountNum = requiredGuarantee ? parseFloat(requiredGuarantee.amount) : depositMinimum;
-  const paymentAmount = paymentAmountInput ?? (requiredGuarantee?.amount ?? '');
+  const multiplier =
+    evaluation?.result === 'DOUBLE_DEPOSIT' || evaluation?.depositMultiplier === 2
+      ? 2
+      : (requiredGuarantee ? (requiredGuarantee.multiplier ?? 1) : 1);
+  const baseOrMultipliedMin = depositMinimum != null ? depositMinimum * multiplier : null;
+  const requiredAmountNum = requiredGuarantee ? parseFloat(requiredGuarantee.amount) : baseOrMultipliedMin;
+  const defaultAmountStr =
+    requiredGuarantee?.amount ?? (baseOrMultipliedMin != null ? baseOrMultipliedMin.toFixed(2) : '');
+  const paymentAmount = paymentAmountInput ?? defaultAmountStr;
   const paymentAmountNum = paymentAmount ? parseFloat(paymentAmount) : null;
   const depositBelowMinimum = requiredAmountNum != null && paymentAmountNum != null && paymentAmountNum < requiredAmountNum;
   const breakdown = computeGuaranteeBreakdown(paymentAmountNum, rental?.reservationCredit ?? null);

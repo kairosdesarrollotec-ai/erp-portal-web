@@ -37,6 +37,7 @@ const baseRental = {
   status: 'DRAFT',
   customerName: 'Maria Quispe',
   customerDocNumber: '12345678',
+  customerDocumentType: 'DNI',
   vehicleBrand: 'Toyota',
   vehicleModel: 'Hilux',
   vehiclePlate: 'D0Y-704',
@@ -63,15 +64,16 @@ vi.mock('../customers/customers-client', async () => {
   return { ...actual, listCustomers: (...args: unknown[]) => listCustomersMock(...args) };
 });
 
-const legalRental = { ...baseRental, customerName: 'Transportes SAC', customerDocNumber: '20123456789' };
+const legalRental = { ...baseRental, customerName: 'Transportes SAC', customerDocNumber: '20123456789', customerDocumentType: 'RUC' };
 
 async function uploadRequiredDocs(container: HTMLElement) {
-  // BR-CON-004 (22-oct): peruano = licencia + DNI + comprobante de domicilio, los tres obligatorios.
   const file = new File(['c'], 'doc.pdf', { type: 'application/pdf' });
-  for (let n = 1; n <= 3; n += 1) {
+  let count = 0;
+  while (screen.queryAllByRole('button', { name: 'Subir' }).length > 0) {
+    count += 1;
     fireEvent.click(screen.getAllByRole('button', { name: 'Subir' })[0]);
     fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
-    await waitFor(() => expect(recordRentalDocumentMock).toHaveBeenCalledTimes(n));
+    await waitFor(() => expect(recordRentalDocumentMock).toHaveBeenCalledTimes(count));
   }
 }
 

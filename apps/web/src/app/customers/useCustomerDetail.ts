@@ -2,6 +2,7 @@ import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { getFirebaseAuth } from '../providers/firebase';
 import { getCustomer, updateCustomer, CustomerApiError } from './customers-client';
+import { handleSessionExpired } from '../shared/session-expired';
 import { useWorkContextForCustomers } from './useWorkContextForCustomers';
 import type { CustomerFormData } from './useCustomersList';
 
@@ -59,7 +60,10 @@ export function useCustomerDetail() {
     state = 'LOADING';
   } else if (query.isError) {
     const err = query.error;
-    if (err instanceof CustomerApiError && (err.status === 403 || err.status === 401)) {
+    if (err instanceof CustomerApiError && err.status === 401) {
+      handleSessionExpired();
+      state = 'FORBIDDEN';
+    } else if (err instanceof CustomerApiError && err.status === 403) {
       state = 'FORBIDDEN';
     } else {
       state = 'RECOVERABLE_ERROR';

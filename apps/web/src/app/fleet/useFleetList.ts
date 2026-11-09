@@ -14,6 +14,7 @@ import {
   updateVehicleStatus,
   uploadPhotoToGcs,
 } from './fleet-client';
+import { handleSessionExpired } from '../shared/session-expired';
 import { useWorkContextForFleet } from './useWorkContextForFleet';
 
 export type FleetListState = 'LOADING' | 'READY' | 'EMPTY' | 'RECOVERABLE_ERROR' | 'FORBIDDEN';
@@ -40,7 +41,7 @@ export interface VehicleFormData {
   rateNormal?: number;
   ratePlus?: number;
   rateLibre?: number;
-  fuelPenaltyPerLine?: number;
+  fuelPenaltyPerLine: number;
   photoUrl?: string;
   photoFile?: File;
 }
@@ -61,7 +62,7 @@ export interface VehicleEditFormData {
   rateNormal?: number;
   ratePlus?: number;
   rateLibre?: number;
-  fuelPenaltyPerLine?: number;
+  fuelPenaltyPerLine: number;
   photoUrl?: string;
   photoFile?: File;
 }
@@ -144,7 +145,11 @@ export function useFleetList() {
     if (!context) return 'RECOVERABLE_ERROR';
     if (query.isError) {
       const err = query.error;
-      if (err instanceof FleetApiError && (err.status === 401 || err.status === 403)) {
+      if (err instanceof FleetApiError && err.status === 401) {
+        handleSessionExpired();
+        return 'FORBIDDEN';
+      }
+      if (err instanceof FleetApiError && err.status === 403) {
         return 'FORBIDDEN';
       }
       return 'RECOVERABLE_ERROR';

@@ -253,7 +253,7 @@ export function AlcoholTestScreen() {
                 <input type="checkbox" checked={markRed} onChange={(e) => setMarkRed(e.target.checked)} />
                 Marcar cliente como rojo
               </label>
-              <p className={styles.summaryLine}>Sugerido por la regla BR-DEV-005 ante un alcolímetro desfavorable.</p>
+              <p className={styles.summaryLine}>Sugerido por política ante un alcoholímetro desfavorable.</p>
               <label className={styles.fieldLabel}>
                 Motivo de la decisión (obligatorio, mínimo {MIN_DECISION_NOTES} caracteres)
                 <textarea

@@ -7,16 +7,27 @@ interface RememberedContext {
   branchId: string;
 }
 
-/** Recuerda la empresa/sede elegida en esta pestaña para que recargar o abrir una URL directa no pierda el contexto. */
+/** Recuerda la empresa/sede elegida para que recargar o abrir una URL directa no pierda el contexto. Usa localStorage con fallback a sessionStorage. */
 export function rememberWorkContext(ctx: RememberedContext): void {
+  const val = JSON.stringify({ companyId: ctx.companyId, branchId: ctx.branchId });
   try {
-    sessionStorage.setItem(KEY, JSON.stringify({ companyId: ctx.companyId, branchId: ctx.branchId }));
+    localStorage.setItem(KEY, val);
   } catch {
-    // sessionStorage no disponible: se vuelve a pedir la selección.
+    // localStorage no disponible
+  }
+  try {
+    sessionStorage.setItem(KEY, val);
+  } catch {
+    // sessionStorage no disponible
   }
 }
 
 export function forgetWorkContext(): void {
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    // sin efecto
+  }
   try {
     sessionStorage.removeItem(KEY);
   } catch {
@@ -27,7 +38,19 @@ export function forgetWorkContext(): void {
 /** Devuelve la asignación recordada solo si el usuario actual sigue teniéndola; si no, null. */
 export function recallWorkContext(assignments: WorkContextAssignment[]): WorkContextAssignment | null {
   try {
-    const raw = sessionStorage.getItem(KEY);
+    let raw: string | null = null;
+    try {
+      raw = localStorage.getItem(KEY);
+    } catch {
+      // ignore storage errors
+    }
+    if (!raw) {
+      try {
+        raw = sessionStorage.getItem(KEY);
+      } catch {
+        // ignore storage errors
+      }
+    }
     if (!raw) return null;
     const saved = JSON.parse(raw) as Partial<RememberedContext>;
     return assignments.find((a) => a.companyId === saved.companyId && a.branchId === saved.branchId) ?? null;

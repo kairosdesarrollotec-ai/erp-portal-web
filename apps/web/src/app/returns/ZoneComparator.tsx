@@ -31,6 +31,8 @@ export function ZoneComparator({ zone, delivery, returned }: Props) {
   const activeDelivery = deliveryPhotos[deliveryIdx] ?? deliveryPhotos[0];
   const activeReturn = returnPhotos[returnIdx] ?? returnPhotos[0];
   const label = zoneLabel(zone);
+  const [deliveryError, setDeliveryError] = useState(false);
+  const [returnError, setReturnError] = useState(false);
 
   return (
     <div className={styles.compareGrid}>
@@ -39,9 +41,14 @@ export function ZoneComparator({ zone, delivery, returned }: Props) {
           Entrega ({deliveryPhotos.length} foto{deliveryPhotos.length !== 1 ? 's' : ''})
           {activeDelivery ? ` · Foto ${(deliveryPhotos.indexOf(activeDelivery) + 1)} de ${deliveryPhotos.length} (${shortDate(activeDelivery.uploadedAt)})` : ''}
         </figcaption>
-        {activeDelivery ? (
+        {activeDelivery && !deliveryError ? (
           <>
-            <img className={styles.compareImage} src={activeDelivery.objectUrl} alt={`Entrega — zona ${label}`} />
+            <img
+              className={styles.compareImage}
+              src={activeDelivery.objectUrl}
+              alt={`Entrega — zona ${label}`}
+              onError={() => setDeliveryError(true)}
+            />
             {deliveryPhotos.length > 1 && (
               <div className={styles.galleryThumbnails} aria-label="Fotos de entrega de esta zona">
                 {deliveryPhotos.map((photo, idx) => (
@@ -49,7 +56,10 @@ export function ZoneComparator({ zone, delivery, returned }: Props) {
                     key={photo.id}
                     type="button"
                     className={`${styles.thumbButton} ${photo.id === activeDelivery.id ? styles.thumbActive : ''}`}
-                    onClick={() => setDeliveryIdx(idx)}
+                    onClick={() => {
+                      setDeliveryError(false);
+                      setDeliveryIdx(idx);
+                    }}
                     aria-label={`Ver foto ${idx + 1} de entrega`}
                   >
                     <img className={styles.thumbImage} src={photo.objectUrl} alt={`Miniatura entrega ${idx + 1}`} />
@@ -59,7 +69,9 @@ export function ZoneComparator({ zone, delivery, returned }: Props) {
             )}
           </>
         ) : (
-          <div className={styles.compareEmpty}>Sin foto de entrega para esta zona</div>
+          <div className={styles.compareEmpty}>
+            {deliveryError ? 'No se pudo cargar la imagen de entrega' : 'Sin foto de entrega para esta zona'}
+          </div>
         )}
       </figure>
 
@@ -68,9 +80,14 @@ export function ZoneComparator({ zone, delivery, returned }: Props) {
           Devolución ({returnPhotos.length} foto{returnPhotos.length !== 1 ? 's' : ''})
           {activeReturn ? ` · Foto ${(returnPhotos.indexOf(activeReturn) + 1)} de ${returnPhotos.length} (${shortDate(activeReturn.createdAt)})` : ''}
         </figcaption>
-        {activeReturn ? (
+        {activeReturn && !returnError ? (
           <>
-            <img className={styles.compareImage} src={activeReturn.objectUrl} alt={`Devolución — zona ${label}`} />
+            <img
+              className={styles.compareImage}
+              src={activeReturn.objectUrl}
+              alt={`Devolución — zona ${label}`}
+              onError={() => setReturnError(true)}
+            />
             {returnPhotos.length > 1 && (
               <div className={styles.galleryThumbnails} aria-label="Fotos de devolución de esta zona">
                 {returnPhotos.map((photo, idx) => (
@@ -78,7 +95,10 @@ export function ZoneComparator({ zone, delivery, returned }: Props) {
                     key={photo.id}
                     type="button"
                     className={`${styles.thumbButton} ${photo.id === activeReturn.id ? styles.thumbActive : ''}`}
-                    onClick={() => setReturnIdx(idx)}
+                    onClick={() => {
+                      setReturnError(false);
+                      setReturnIdx(idx);
+                    }}
                     aria-label={`Ver foto ${idx + 1} de devolución`}
                   >
                     <img className={styles.thumbImage} src={photo.objectUrl} alt={`Miniatura devolución ${idx + 1}`} />
@@ -88,7 +108,9 @@ export function ZoneComparator({ zone, delivery, returned }: Props) {
             )}
           </>
         ) : (
-          <div className={styles.compareEmpty}>Sin foto de devolución para esta zona</div>
+          <div className={styles.compareEmpty}>
+            {returnError ? 'No se pudo cargar la imagen de devolución' : 'Sin foto de devolución para esta zona'}
+          </div>
         )}
       </figure>
     </div>

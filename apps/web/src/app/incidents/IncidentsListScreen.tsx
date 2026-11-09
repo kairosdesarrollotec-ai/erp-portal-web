@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, Plus } from 'lucide-react';
 import { AppHeader } from '../shared/AppHeader';
 import { getFirebaseAuth } from '../providers/firebase';
@@ -63,6 +63,7 @@ export function IncidentsListScreen() {
   const [resolveBusy, setResolveBusy] = useState(false);
   const [resolveError, setResolveError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const currentUserId = getFirebaseAuth().currentUser?.uid;
 
   const hasFilters = Boolean(filters.type || filters.severity || filters.status || rentalId || returnId);
 
@@ -242,7 +243,7 @@ export function IncidentsListScreen() {
                 <tbody>
                   {incidents.map((item) => {
                     const label = rentalSummaries[item.rentalId] || rentalLabel(item);
-                    const responsible = userNames[item.responsibleUserId] || shortUserId(item.responsibleUserId);
+                    const responsible = userNames[item.responsibleUserId] || shortUserId(item.responsibleUserId, currentUserId);
                     return (
                       <tr
                         key={item.id}
@@ -253,7 +254,21 @@ export function IncidentsListScreen() {
                         <td data-label="Severidad">
                           <SeverityBadge severity={item.severity} />
                         </td>
-                        <td data-label="Expediente relacionado">{label}</td>
+                        <td data-label="Expediente relacionado">
+                          <div>{label}</div>
+                          {item.returnId && (
+                            <div style={{ fontSize: '0.8125rem', marginTop: '0.25rem' }}>
+                              <Link
+                                to={`/devoluciones/${item.returnId}`}
+                                state={context}
+                                onClick={(event) => event.stopPropagation()}
+                                style={{ color: 'var(--color-primary, #1e40af)', textDecoration: 'underline' }}
+                              >
+                                Devolución {item.returnId.slice(0, 8)}
+                              </Link>
+                            </div>
+                          )}
+                        </td>
                         <td data-label="Estado">
                           <IncidentStatusBadge status={item.status} />
                         </td>

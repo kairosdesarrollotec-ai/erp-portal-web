@@ -52,10 +52,13 @@ const DOMAIN_MESSAGES: Record<string, string> = {
     'Hay cambios pendientes de sincronización local. Espera a que se sincronicen antes de cerrar el expediente.',
   ACTIVE_INCIDENTS_BLOCK_CLOSE:
     'No se puede cerrar la devolución mientras existan incidencias técnicas activas sin monto evaluado.',
+  FUEL_PENALTY_PER_LINE_REQUIRED:
+    'Configura el precio por línea de combustible en Flota para este vehículo.',
 };
 
 const STATUS_MESSAGES: Record<number, string> = {
   400: 'Revisa los datos ingresados: alguno no es válido.',
+  401: 'Tu sesión expiró. Vuelve a iniciar sesión.',
   403: 'No tienes permiso para realizar esta acción en esta empresa o sede.',
   404: 'No encontramos el registro en tu empresa y sede.',
   409: 'Esta acción ya no corresponde al estado actual de la devolución. Recargamos los datos.',
@@ -72,6 +75,10 @@ export function isIncidentOpenError(error: unknown): boolean {
 
 export function isMechanicReportNotAcceptedError(error: unknown): boolean {
   return error instanceof ReturnCommandError && error.problem?.code === 'MECHANIC_REPORT_NOT_ACCEPTED';
+}
+
+export function isFuelPenaltyPerLineRequiredError(error: unknown): boolean {
+  return error instanceof ReturnCommandError && error.problem?.code === 'FUEL_PENALTY_PER_LINE_REQUIRED';
 }
 
 export function isOfflineChangesPendingError(error: unknown): boolean {

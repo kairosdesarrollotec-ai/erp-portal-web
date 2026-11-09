@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { getFirebaseAuth } from '../providers/firebase';
 import { getWorkContextAssignments } from '../auth/work-context-client';
 import { isNetworkFailure, recallContext, rememberContext } from '../../offline/session/offline-session';
-import { recallWorkContext } from '../auth/work-context-memory';
+import { recallWorkContext, rememberWorkContext } from '../auth/work-context-memory';
 
 export interface RentalsWorkContext {
   companyId: string;
@@ -32,6 +32,10 @@ export function useWorkContextForRentals(): {
           setContext(navState);
           setLoading(false);
         }
+        rememberWorkContext({
+          companyId: navState.companyId,
+          branchId: navState.branchId,
+        });
         void rememberContext({
           companyId: navState.companyId,
           companyName: navState.companyName,

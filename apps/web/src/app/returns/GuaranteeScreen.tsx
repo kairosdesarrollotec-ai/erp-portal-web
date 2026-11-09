@@ -16,7 +16,12 @@ import {
   INCIDENT_TYPE_LABELS,
   INCIDENT_STATUS_LABELS,
 } from '../incidents/incident-domain';
-import { describeReturnError, isIncidentOpenError, isStaleReturnError } from './return-errors';
+import {
+  describeReturnError,
+  isFuelPenaltyPerLineRequiredError,
+  isIncidentOpenError,
+  isStaleReturnError,
+} from './return-errors';
 import { FUEL_LEVEL_LABELS, GUARANTEE_WINDOW_HOURS, hoursSince } from './return-status';
 import { useReturnPermissions } from './return-permissions';
 import { Button } from '../../design-system';
@@ -47,6 +52,7 @@ export function GuaranteeScreen() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   // Multa de combustible calculada por líneas del RNC (si no hay una registrada a mano); la informa ManualFuelPenaltyPanel.
   const [autoFuelPenalty, setAutoFuelPenalty] = useState<number | null>(null);
+  const [fuelPenaltyMissing, setFuelPenaltyMissing] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [unresolvedIncidents, setUnresolvedIncidents] = useState<IncidentResponse[]>([]);
   const tariff = useCosmeticTariff(
@@ -149,6 +155,7 @@ export function GuaranteeScreen() {
     } catch (err) {
       setConfirmOpen(false);
       if (isIncidentOpenError(err)) setBlocked(true);
+      if (isFuelPenaltyPerLineRequiredError(err)) setFuelPenaltyMissing(true);
       setError(describeReturnError(err, 'No pudimos resolver la garantía. Intenta de nuevo.'));
       if (isStaleReturnError(err)) await reload();
     } finally {
@@ -185,6 +192,22 @@ export function GuaranteeScreen() {
       latenessCharge={ret.latenessCharge}
     >
       <h1 className={styles.pageHeading}>Resolución de garantía — {ret.vehiclePlate ?? 'Vehículo'}</h1>
+
+      {fuelPenaltyMissing && (
+        <div className={`${styles.banner} ${styles.banner_error}`} role="alert" data-testid="fuel-penalty-missing-banner">
+          <span>
+            El vehículo no tiene configurado el precio por línea de combustible en Flota.{' '}
+            {ret.vehicleId && (
+              <Link
+                to={`/flota/${ret.vehicleId}`}
+                style={{ color: 'inherit', fontWeight: 600, textDecoration: 'underline' }}
+              >
+                Ir a la ficha del vehículo en Flota para configurarlo
+              </Link>
+            )}
+          </span>
+        </div>
+      )}
 
       <ManualLateChargePanel ret={ret} context={context} getIdToken={getIdToken} setRet={setRet} reload={reload} />
       <ManualFuelPenaltyPanel onAutoPenalty={setAutoFuelPenalty} ret={ret} context={context} getIdToken={getIdToken} setRet={setRet} reload={reload} />
@@ -344,9 +367,9 @@ export function GuaranteeScreen() {
             ? ' (la multa por líneas faltantes del RNC ya está incluida en el monto retenido).'
             : ret.vehicleFuelPenaltyPerLine
               ? autoFuelPenalty === null
-                ? ' (la multa por líneas no se pudo calcular: falta la lectura del RNC de la entrega o de la devolución; regístrala manualmente arriba si corresponde).'
+                ? ' (la multa por líneas no se pudo calcular: falta la lectura del RNC de la entrega o de la devolución).'
                 : ' (sin multa por combustible: no hay líneas faltantes).'
-              : ' (el vehículo no tiene precio por línea en Flota: la multa no se calculó; defínelo en Flota o regístrala manualmente arriba).'}
+              : ' (el vehículo no tiene precio por línea en Flota: la multa no se calculó; defínelo en Flota).'}
         </p>
       )}
 

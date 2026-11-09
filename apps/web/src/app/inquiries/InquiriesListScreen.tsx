@@ -81,6 +81,7 @@ export function InquiriesListScreen() {
             <option value="COTIZADA">Cotizada</option>
             <option value="CONVERTIDA">Convertida</option>
             <option value="CERRADA_SIN_CONVERSION">Cerrada sin conversión</option>
+            <option value="CANCELADA">Cancelada</option>
           </select>
         </div>
 

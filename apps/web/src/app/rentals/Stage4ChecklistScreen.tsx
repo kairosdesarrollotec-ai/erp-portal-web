@@ -319,6 +319,21 @@ export function Stage4ChecklistScreen() {
   if (state === "RECOVERABLE_ERROR" || state === "NOT_FOUND" || !rental) {
     return <p className={styles.statusText}>No pudimos cargar el expediente. Intenta de nuevo.</p>;
   }
+  if (!context?.branchId) {
+    return (
+      <div className={styles.statusText} style={{ textAlign: "center", padding: "2rem" }}>
+        <p>No se identificó la sede activa. Selecciona tu sede para continuar.</p>
+        <button
+          type="button"
+          className={styles.retryButton}
+          onClick={() => navigate("/seleccion-empresa-sede")}
+          style={{ marginTop: "1rem" }}
+        >
+          Seleccionar sede
+        </button>
+      </div>
+    );
+  }
   // Bloqueo por SOAT o Revisión Técnica marcados en 'M' (A3)
   const legalDocsBlocked = draft.fiv_soat_vigente === "M" || draft.fiv_revision_tecnica_vigente === "M";
   // El botón Continuar se deshabilita si: el checklist no está completo,

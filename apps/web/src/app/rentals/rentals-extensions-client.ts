@@ -57,11 +57,12 @@ export async function rejectExtension(
   companyId: string,
   branchId: string,
   version: number,
+  reason: string,
 ): Promise<RentalResponse> {
   const { data, error, response } = await rentalsApiClient.POST('/rentals/{id}/commands/reject-extension', {
     params: { path: { id }, header: { 'If-Match': `"${version}"` } },
     headers: { Authorization: `Bearer ${idToken}`, 'Idempotency-Key': crypto.randomUUID() },
-    body: { companyId, branchId } as never,
+    body: { companyId, branchId, reason } as never,
   });
   if (error || !data) {
     const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
