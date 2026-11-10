@@ -217,7 +217,7 @@ describe('formatEventSummary - acciones sin caso propio (O-59)', () => {
     expect(formatEventSummary({ action: 'EXTENSION_REQUESTED' })).toBe('Ampliación solicitada');
   });
 
-  it('con un codigo no catalogado muestra un texto neutro en espanol con el codigo entre parentesis', () => {
-    expect(formatEventSummary({ action: 'SOMETHING_NEW' })).toBe('Evento registrado (SOMETHING_NEW)');
+  it('con un codigo no catalogado muestra un texto neutro en espanol sin exponer el codigo', () => {
+    expect(formatEventSummary({ action: 'SOMETHING_NEW' })).toBe('Evento registrado');
   });
 });
