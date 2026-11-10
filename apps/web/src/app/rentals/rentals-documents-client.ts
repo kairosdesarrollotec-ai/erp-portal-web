@@ -84,11 +84,13 @@ export async function recordEvidence(
   type: RentalEvidenceType,
   zone: RentalEvidenceZone,
   objectUrl: string,
+  /** O-67: clave estable por archivo; un reintento con la misma clave no registra la evidencia dos veces. */
+  idempotencyKey?: string,
 ): Promise<RentalEvidenceResponse> {
   const { data, error, response } = await rentalsApiClient.POST('/rentals/{id}/evidence', {
     params: {
       path: { id: rentalId },
-      header: { 'Idempotency-Key': crypto.randomUUID() },
+      header: { 'Idempotency-Key': idempotencyKey ?? crypto.randomUUID() },
     },
     headers: { Authorization: `Bearer ${idToken}` },
     body: { companyId, branchId, type, zone, objectUrl } as unknown as RecordEvidenceBody,

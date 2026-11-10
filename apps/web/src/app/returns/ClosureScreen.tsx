@@ -5,7 +5,7 @@ import { returnFlowGuard } from './ReturnGuards';
 import { useReturnFlow } from './useReturnFlow';
 import { DamageLog } from './DamageLog';
 import { useCosmeticTariff } from './useCosmeticTariff';
-import { formatPen } from './return-financial';
+import { formatPen, deriveFuelPenaltyLines } from './return-financial';
 import { closeReturn, recordMechanicReport, escalateLegal, recordHolderNotification } from './returns-client';
 import { getRental, type RentalResponse } from '../rentals/rentals-client';
 import { listIncidents, type IncidentResponse } from '../incidents/incidents-client';
@@ -90,7 +90,14 @@ export function ClosureScreen() {
   const hasDamages = Boolean(ret.damages && ret.damages.some((d) => d.origin === 'TECHNICAL'));
   const mechanicReportGate = !hasDamages || ret.mechanicReportAccepted === true;
   const offlineGate = !ret.hasPendingOfflineChanges;
-  const canSubmit = actionable && !blocked && offlineGate && mechanicReportGate && can('CLOSE') && (!wantsAct || signature.trim().length > 0);
+  // O-65: con incidencias abiertas el botón queda deshabilitado y se explica el motivo (el servidor sigue siendo la barrera real).
+  const openIncidentsCount = unresolvedIncidents.filter((i) => i.status === 'ABIERTA').length;
+  const incidentsGate = openIncidentsCount === 0;
+  const incidentsHint = incidentsGate
+    ? null
+    : `Hay ${openIncidentsCount} incidencia(s) abierta(s): ciérralas antes de archivar.`;
+  const fuelPenaltyLines = ret.fuelPenalty ? deriveFuelPenaltyLines(ret.fuelPenalty.amount, ret.vehicleFuelPenaltyPerLine) : null;
+  const canSubmit = actionable && !blocked && offlineGate && incidentsGate && mechanicReportGate && can('CLOSE') && (!wantsAct || signature.trim().length > 0);
 
   async function handleClose() {
     if (!context || !ret) return;
@@ -184,6 +191,7 @@ export function ClosureScreen() {
       onContinue={actionable ? () => setConfirmOpen(true) : undefined}
       continueLabel="Cerrar y archivar expediente"
       continueDisabled={!canSubmit}
+      continueHint={incidentsHint}
       continueBusy={busy}
       errorMessage={error}
       lateness={ret.lateness}
@@ -346,7 +354,11 @@ export function ClosureScreen() {
             )}
             {ret.fuelPenalty && (
               <tr>
-                <td>Penalización por combustible faltante</td>
+                <td data-testid="closure-fuel-penalty-label">
+                  {fuelPenaltyLines != null
+                    ? `Multa de combustible: ${fuelPenaltyLines} ${fuelPenaltyLines === 1 ? 'línea' : 'líneas'} × ${formatPen(ret.vehicleFuelPenaltyPerLine ?? 0)} = ${formatPen(ret.fuelPenalty.amount)}`
+                    : 'Penalización por combustible faltante'}
+                </td>
                 <td>− {formatPen(ret.fuelPenalty.amount)}</td>
               </tr>
             )}

@@ -24,10 +24,10 @@ function authHeaders(idToken: string): Record<string, string> {
   return { Authorization: `Bearer ${idToken}` };
 }
 
-function commandHeaders(idToken: string): Record<string, string> {
+function commandHeaders(idToken: string, idempotencyKey?: string): Record<string, string> {
   return {
     Authorization: `Bearer ${idToken}`,
-    'Idempotency-Key': crypto.randomUUID(),
+    'Idempotency-Key': idempotencyKey ?? crypto.randomUUID(),
   };
 }
 
@@ -76,10 +76,12 @@ export async function recordReturnEvidence(
   type: ReturnEvidenceType,
   zone: string,
   objectUrl: string,
+  /** O-67: clave estable por archivo; un reintento con la misma clave no registra la evidencia dos veces. */
+  idempotencyKey?: string,
 ): Promise<ReturnEvidenceResponse> {
   const { data, error, response } = await returnsApiClient.POST('/returns/{id}/evidence', {
     params: { path: { id } } as unknown as never,
-    headers: commandHeaders(idToken),
+    headers: commandHeaders(idToken, idempotencyKey),
     body: { companyId, branchId, type, zone, objectUrl } as unknown as never,
   });
   if (error || !data) {

@@ -416,6 +416,47 @@ describe('ClosureScreen (DEV-10)', () => {
     expect(screen.getByRole('button', { name: 'Cerrar y archivar expediente' })).toBeDisabled();
   });
 
+  it('O-65: con una incidencia abierta el botón de archivar queda deshabilitado y explica el motivo', async () => {
+    listIncidentsMock.mockResolvedValue([{ id: 'inc-1', type: 'CRASH_OR_DAMAGE', severity: 'LEVE', status: 'ABIERTA' }]);
+    flowMock.mockReturnValue(makeFlow({ ret: financial() }));
+    mount();
+    expect(await screen.findByTestId('continue-hint')).toHaveTextContent(
+      'Hay 1 incidencia(s) abierta(s): ciérralas antes de archivar',
+    );
+    expect(screen.getByRole('button', { name: 'Cerrar y archivar expediente' })).toBeDisabled();
+  });
+
+  it('O-65: con incidencias cerradas el botón sigue habilitado y sin aviso', async () => {
+    listIncidentsMock.mockResolvedValue([{ id: 'inc-1', type: 'CRASH_OR_DAMAGE', severity: 'LEVE', status: 'CERRADA' }]);
+    flowMock.mockReturnValue(makeFlow({ ret: financial() }));
+    mount();
+    await waitFor(() => expect(listIncidentsMock).toHaveBeenCalled());
+    expect(screen.queryByTestId('continue-hint')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cerrar y archivar expediente' })).toBeEnabled();
+  });
+
+  it('O-69: desglosa la multa de combustible en líneas x precio cuando el dato permite deducirlo', () => {
+    flowMock.mockReturnValue(
+      makeFlow({
+        ret: { ...financial(), vehicleFuelPenaltyPerLine: 25, fuelPenalty: { amount: 200 } },
+      }),
+    );
+    mount();
+    expect(screen.getByTestId('closure-fuel-penalty-label')).toHaveTextContent(
+      'Multa de combustible: 8 líneas × S/ 25.00 = S/ 200.00',
+    );
+  });
+
+  it('O-69: si el monto no es múltiplo del precio por línea muestra solo el monto', () => {
+    flowMock.mockReturnValue(
+      makeFlow({
+        ret: { ...financial(), vehicleFuelPenaltyPerLine: 30, fuelPenalty: { amount: 200 } },
+      }),
+    );
+    mount();
+    expect(screen.getByTestId('closure-fuel-penalty-label')).toHaveTextContent('Penalización por combustible faltante');
+  });
+
   it('sin garantia no ofrece el acta de devolucion de garantia', () => {
     flowMock.mockReturnValue(makeFlow({ ret: { ...financial(), depositRequired: false } }));
     mount();

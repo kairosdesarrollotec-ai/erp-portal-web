@@ -248,7 +248,7 @@ describe('ChecklistScreen (DEV-04)', () => {
     await waitFor(() => expect(recordEvidenceMock).toHaveBeenCalled());
     expect(requestSessionMock).toHaveBeenCalledWith('tok', 'ret-1', 'c1', 'b1', 'PHOTO', 'POSTERIOR', 'image/jpeg', 1);
     expect(uploadGcsMock).toHaveBeenCalledWith('https://gcs/upload', file);
-    expect(recordEvidenceMock).toHaveBeenCalledWith('tok', 'ret-1', 'c1', 'b1', 'PHOTO', 'POSTERIOR', 'https://gcs/obj');
+    expect(recordEvidenceMock).toHaveBeenCalledWith('tok', 'ret-1', 'c1', 'b1', 'PHOTO', 'POSTERIOR', 'https://gcs/obj', expect.any(String));
     expect(listReturnEvidenceMock.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
