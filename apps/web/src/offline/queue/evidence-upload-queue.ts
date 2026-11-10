@@ -123,6 +123,11 @@ export async function getPendingEvidenceForReturn(returnId: string): Promise<Evi
   return unsealMany(rows, unsealEvidenceRow);
 }
 
+/** O-67: guarda el objectUrl ya subido a GCS para que un reintento no vuelva a pedir sesion ni a subir el archivo. */
+export async function markEvidenceUploaded(id: number, objectUrl: string): Promise<void> {
+  await kairosDb.evidence_queue.update(id, { objectUrl });
+}
+
 /** Marca un item como sincronizado con el servidor. */
 export async function markEvidenceSynced(id: number): Promise<void> {
   await kairosDb.evidence_queue.update(id, { status: 'synced' });

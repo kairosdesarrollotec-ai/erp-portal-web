@@ -162,7 +162,10 @@ export function InquiryDetailScreen() {
     ...(inquiry.interactions ?? []).map((item) => ({
       id: item.id,
       label: interactionOutcomeLabel(item.outcome),
-      detail: item.note ?? undefined,
+      // O-70: las consultas cotizadas antes de la correccion guardaron una nota
+      // tecnica con el UUID del vehiculo (sin tildes). La cotizacion ya se
+      // muestra legible mas abajo, asi que esa nota heredada no se enseña.
+      detail: item.note && !/^Cotizacion \d.*vehiculo [0-9a-f-]{36}/i.test(item.note) ? item.note : undefined,
       at: item.occurredAt,
     })),
     ...(inquiry.quotations ?? []).map((item) => {
