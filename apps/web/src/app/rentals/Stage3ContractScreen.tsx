@@ -37,6 +37,7 @@ import { Stage3ConfirmModal } from './Stage3ConfirmModal';
 import { Stage3NotarySection } from './Stage3NotarySection';
 import { Stage3GuaranteeSection } from './Stage3GuaranteeSection';
 import { Stage3TemplateSelectionSection } from './Stage3TemplateSelectionSection';
+import { isLegalEntityDocumentType } from './stage1-documents';
 import styles from './RentalStageForms.module.css';
 
 /** DEC-ALQ-DRIVERRATE-001: monto > 0, maximo 2 decimales y hasta 8 enteros (DECIMAL(10,2)); mismo patron que el backend. */
@@ -81,6 +82,13 @@ export function Stage3ContractScreen() {
   const { request: requestMfaStepUp, challenge: mfaChallenge } = useMfaStepUp();
   const [holderType, setHolderType] = useState<ContractHolderType>(initialDraft?.holderType ?? 'NATURAL');
   const [withCompanyDriver, setWithCompanyDriver] = useState(initialDraft?.withCompanyDriver ?? false);
+  // O-61: sin borrador guardado, el tipo de titular se preselecciona segun el documento del cliente
+  // (RUC -> persona juridica). Si el usuario ya eligio o hay borrador, no se pisa su eleccion.
+  const [holderTypeTouched, setHolderTypeTouched] = useState(Boolean(initialDraft?.holderType));
+  useEffect(() => {
+    if (holderTypeTouched || !rental) return;
+    setHolderType(isLegalEntityDocumentType(rental.customerDocumentType) ? 'LEGAL' : 'NATURAL');
+  }, [rental, holderTypeTouched]);
   const [driverRate, setDriverRate] = useState('');
   const [rateBusy, setRateBusy] = useState(false);
   const [rateError, setRateError] = useState<string | null>(null);
@@ -402,7 +410,7 @@ export function Stage3ContractScreen() {
 
       <Stage3TemplateSelectionSection
         holderType={holderType}
-        setHolderType={setHolderType}
+        setHolderType={(val) => { setHolderTypeTouched(true); setHolderType(val); }}
         withCompanyDriver={withCompanyDriver}
         setWithCompanyDriver={setWithCompanyDriver}
         templateState={templateState}

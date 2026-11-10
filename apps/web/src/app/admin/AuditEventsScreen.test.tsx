@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('../shared/GlobalSearch/GlobalSearch', () => ({ GlobalSearch: () => null }));
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import { AuditEventsScreen } from './AuditEventsScreen';
+import { AuditEventsScreen, formatEventSummary } from './AuditEventsScreen';
 
 const listAuditEventsMock = vi.fn();
 
@@ -208,5 +208,15 @@ describe('AuditEventsScreen (ADM-04)', () => {
         dateTo: '2026-10-15T04:59:59.999Z',
       });
     });
+  });
+});
+
+describe('formatEventSummary - acciones sin caso propio (O-59)', () => {
+  it('usa la etiqueta en espanol del catalogo en vez del codigo en minusculas', () => {
+    expect(formatEventSummary({ action: 'EXTENSION_REQUESTED' })).toBe('Ampliación solicitada');
+  });
+
+  it('con un codigo no catalogado muestra un texto neutro en espanol con el codigo entre parentesis', () => {
+    expect(formatEventSummary({ action: 'SOMETHING_NEW' })).toBe('Evento registrado (SOMETHING_NEW)');
   });
 });
