@@ -58,7 +58,8 @@ describe('AuditEventsScreen (ADM-04)', () => {
 
     expect(await screen.findByText('admin@veloxrent.pe')).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'Usuarios y asignaciones' })).toBeInTheDocument();
-    expect(screen.getByText('Asignación creada o reactivada')).toBeInTheDocument();
+    // La etiqueta aparece en la columna Acción y como resumen del detalle (O-59: ya no cae al código en minúsculas).
+    expect(screen.getAllByText('Asignación creada o reactivada').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/Ver cambios/)).toBeInTheDocument();
     expect(screen.getByText('Correo del usuario:')).toBeInTheDocument();
     // 2026-09-23T12:00Z = 07:00 en Lima, sin depender de la zona del navegador.

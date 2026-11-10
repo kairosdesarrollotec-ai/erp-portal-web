@@ -80,15 +80,12 @@ export function Stage3ContractScreen() {
   /** V-07: si el back volviera a exigir MFA reciente (MFA_RECENT_REQUIRED) para formalizar, se ofrece «Verificar MFA». Desde el 29-oct el back ya no lo exige (decision del usuario); este manejo queda como defensa. */
   const [mfaNeeded, setMfaNeeded] = useState(false);
   const { request: requestMfaStepUp, challenge: mfaChallenge } = useMfaStepUp();
-  const [holderType, setHolderType] = useState<ContractHolderType>(initialDraft?.holderType ?? 'NATURAL');
+  // O-61: el tipo de titular lo elige el personal; mientras no elija (y no haya borrador) se deriva del documento del
+  // cliente (RUC -> persona juridica). Se deriva en el render, sin efecto, para no pisar nunca una eleccion manual.
+  const [holderTypeChoice, setHolderType] = useState<ContractHolderType | null>(initialDraft?.holderType ?? null);
+  const holderType: ContractHolderType =
+    holderTypeChoice ?? (isLegalEntityDocumentType(rental?.customerDocumentType) ? 'LEGAL' : 'NATURAL');
   const [withCompanyDriver, setWithCompanyDriver] = useState(initialDraft?.withCompanyDriver ?? false);
-  // O-61: sin borrador guardado, el tipo de titular se preselecciona segun el documento del cliente
-  // (RUC -> persona juridica). Si el usuario ya eligio o hay borrador, no se pisa su eleccion.
-  const [holderTypeTouched, setHolderTypeTouched] = useState(Boolean(initialDraft?.holderType));
-  useEffect(() => {
-    if (holderTypeTouched || !rental) return;
-    setHolderType(isLegalEntityDocumentType(rental.customerDocumentType) ? 'LEGAL' : 'NATURAL');
-  }, [rental, holderTypeTouched]);
   const [driverRate, setDriverRate] = useState('');
   const [rateBusy, setRateBusy] = useState(false);
   const [rateError, setRateError] = useState<string | null>(null);
@@ -97,6 +94,8 @@ export function Stage3ContractScreen() {
   const [templateState, setTemplateState] = useState<'LOADING' | 'READY' | 'ERROR'>('LOADING');
 
   useEffect(() => {
+    // Sin alquiler cargado el tipo de titular aun no esta derivado: no se guarda un valor provisional.
+    if (!rental) return;
     saveStage3Draft(id, {
       holderType,
       withCompanyDriver,
@@ -110,7 +109,7 @@ export function Stage3ContractScreen() {
         payerDocumentNumber: paymentDraft.payerDocumentNumber,
       },
     });
-  }, [id, holderType, withCompanyDriver, justification, paymentAmountInput, paymentDraft]);
+  }, [id, rental, holderType, withCompanyDriver, justification, paymentAmountInput, paymentDraft]);
 
   /**
    * La evaluación ya no es automática: la casilla de verificación biométrica debe registrarse ANTES de evaluar
@@ -410,7 +409,7 @@ export function Stage3ContractScreen() {
 
       <Stage3TemplateSelectionSection
         holderType={holderType}
-        setHolderType={(val) => { setHolderTypeTouched(true); setHolderType(val); }}
+        setHolderType={setHolderType}
         withCompanyDriver={withCompanyDriver}
         setWithCompanyDriver={setWithCompanyDriver}
         templateState={templateState}
