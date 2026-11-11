@@ -567,6 +567,9 @@ export interface components {
             foreignerCardValid?: boolean;
             driverLicenseValid?: boolean;
             addressOrStayProofValid?: boolean;
+            rucSheetValid?: boolean;
+            driverIdentityValid?: boolean;
+            addendumValid?: boolean;
             notes?: string;
         };
         RegisterAlcoholTestRequest: {
@@ -852,6 +855,8 @@ export interface components {
             companyId: string;
             /** Format: uuid */
             branchId: string;
+            /** @description Motivo del rechazo de la ampliación (obligatorio, mín. 5 caracteres) */
+            reason: string;
         };
         ReportExtensionBreachRequest: {
             /** Format: uuid */
@@ -1010,6 +1015,8 @@ export interface components {
             resolvedAt: string | null;
             paymentId: string | null;
             addendumDocumentRef: string | null;
+            /** @description Motivo del rechazo de la ampliación (si aplica) */
+            reason?: string | null;
             requirements: components["schemas"]["ExtensionRequirements"];
         };
         RentalResponse: {
@@ -1029,6 +1036,7 @@ export interface components {
             customerId: string;
             customerName: string;
             customerDocNumber: string;
+            customerDocumentType?: string | null;
             /** Format: uuid */
             vehicleId: string;
             vehiclePlate: string;

@@ -148,7 +148,7 @@ describe('ChecklistScreen (DEV-04)', () => {
     setPermissions(RETURN_FULL);
     flowMock.mockReturnValue(makeFlow({ ret: makeReturn({ status: 'INSPECCION' }) }));
     listReturnEvidenceMock.mockResolvedValue([]);
-    getResponsibilityTemplateMock.mockResolvedValue({ type: 'STANDARD', name: 'Documento de Responsabilidad', content: '', version: 1 });
+    getResponsibilityTemplateMock.mockResolvedValue({ type: 'RETURN_RESPONSIBILITY', name: 'Documento de Responsabilidad', content: '', version: 1, documentUrl: 'https://storage.googleapis.com/test-bucket/doc.pdf', documentFormat: 'pdf' });
   });
 
   it('con evidencia incompleta no permite continuar y avisa lo que falta', async () => {
@@ -248,7 +248,7 @@ describe('ChecklistScreen (DEV-04)', () => {
     await waitFor(() => expect(recordEvidenceMock).toHaveBeenCalled());
     expect(requestSessionMock).toHaveBeenCalledWith('tok', 'ret-1', 'c1', 'b1', 'PHOTO', 'POSTERIOR', 'image/jpeg', 1);
     expect(uploadGcsMock).toHaveBeenCalledWith('https://gcs/upload', file);
-    expect(recordEvidenceMock).toHaveBeenCalledWith('tok', 'ret-1', 'c1', 'b1', 'PHOTO', 'POSTERIOR', 'https://gcs/obj');
+    expect(recordEvidenceMock).toHaveBeenCalledWith('tok', 'ret-1', 'c1', 'b1', 'PHOTO', 'POSTERIOR', 'https://gcs/obj', expect.any(String));
     expect(listReturnEvidenceMock.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 

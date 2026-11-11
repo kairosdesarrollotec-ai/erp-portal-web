@@ -69,3 +69,14 @@ export function calculateFuelPenaltyByLines(
   if (deliveryLines == null || returnLines == null || !pricePerLine || pricePerLine <= 0) return null;
   return round2(Math.max(0, deliveryLines - returnLines) * pricePerLine);
 }
+
+/**
+ * O-69: la respuesta del cierre trae el monto de la multa de combustible y el precio por línea del vehículo, pero no las líneas
+ * faltantes. Se deducen (monto / precio por línea) solo si la división es exacta; si no, null y se muestra solo el monto.
+ */
+export function deriveFuelPenaltyLines(amount: number, pricePerLine: number | null | undefined): number | null {
+  if (!pricePerLine || pricePerLine <= 0 || !(amount > 0)) return null;
+  const lines = Math.round(amount / pricePerLine);
+  if (lines < 1 || Math.abs(round2(lines * pricePerLine) - round2(amount)) > 0.001) return null;
+  return lines;
+}

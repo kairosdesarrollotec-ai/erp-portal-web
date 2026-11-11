@@ -6,6 +6,7 @@ import { GuardLoadingScreen, OfflineRestrictedScreen } from './GuardScreens';
 import { isOfflineAllowedPath, useOfflineMode } from '../../offline/session/offline-mode';
 import { useExpiredDraftPurge } from '../../offline/queue/use-expired-draft-purge';
 import { useLocalDataProtection } from '../../offline/crypto/use-local-data-protection';
+import { UpdateAvailableBanner } from '../shared/UpdateAvailableBanner';
 import styles from './AuthenticatedLayout.module.css';
 
 /**
@@ -32,6 +33,7 @@ export function AuthenticatedLayout() {
     <div className={styles.shell}>
       <AppSidebar />
       <div className={styles.rightPanel}>
+        <UpdateAvailableBanner />
         {notice && (
           <div className={styles.draftNotice} role="status">
             <span>{notice}</span>

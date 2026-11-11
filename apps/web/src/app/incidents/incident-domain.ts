@@ -49,21 +49,22 @@ export const INCIDENT_ACTION_LABELS: Record<IncidentActionKind, string> = {
 export const MAX_TEXT_LENGTH = 2000;
 
 /**
- * INC-01: "Resolver" directo en la fila SOLO para severidad LEVE y estado
- * ABIERTA (UX/UI v3.1 §5.8 INC-01 criterio 14 + incidents.yaml v0.1.0).
+ * INC-01 / O-40 / O-66: "Resolver" directo en la fila SOLO para pérdida de llaves (KEY_LOSS) LEVE en estado ABIERTA.
+ * El servidor rechaza resolver desde la bandeja las incidencias que no son leves: esas se cierran desde el detalle.
  */
-export function canResolveDirect(incident: { severity: IncidentSeverity; status: IncidentStatus }): boolean {
-  return incident.severity === 'LEVE' && incident.status === 'ABIERTA';
+export function canResolveDirect(incident: { type?: IncidentType; severity?: IncidentSeverity; status: IncidentStatus }): boolean {
+  return incident.type === 'KEY_LOSS' && incident.severity === 'LEVE' && incident.status === 'ABIERTA';
 }
 
-/** Codigo legible del expediente: `rentalCode` del backend o, si falta, un id abreviado. */
+/** Codigo legible del expediente: `rentalCode` del backend o, si falta, solo "Alquiler" (nunca un fragmento de UUID). */
 export function rentalLabel(incident: { rentalId: string; rentalCode?: string | null }): string {
-  return incident.rentalCode ?? `Alquiler ${incident.rentalId.slice(0, 8)}`;
+  return incident.rentalCode ?? 'Alquiler';
 }
 
-/** El contrato solo expone el UUID del responsable (sin nombre): se muestra abreviado. */
-export function shortUserId(userId: string): string {
-  return userId.slice(0, 8);
+/** O-40: Evita mostrar UUIDs/UIDs crudos al usuario; muestra 'Tú' si es el usuario en sesión o 'Personal asignado'. */
+export function shortUserId(userId: string, currentUserId?: string | null): string {
+  if (currentUserId && userId === currentUserId) return 'Tú';
+  return 'Personal asignado';
 }
 
 /** UNAUTHORIZED_DRIVER solo admite severidad GRAVE (422 INCIDENT_SEVERITY_NOT_ALLOWED_FOR_TYPE). */

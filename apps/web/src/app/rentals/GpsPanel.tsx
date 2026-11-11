@@ -27,7 +27,7 @@ export function GpsPanel({ status, plate, lastPosition, onRegisterIncident }: Gp
       )}
       {status === 'UNAVAILABLE' && (
         <div className={styles.alert} role="alert">
-          <strong>GPS no disponible</strong> — {plate} no está reportando ubicación (BR-ALQ-010). Confirma con el cliente su
+          <strong>GPS no disponible</strong> — {plate} no está reportando ubicación. Confirma con el cliente su
           posición y registra una incidencia si el equipo está desconectado.
           {onRegisterIncident && (
             <div className={styles.actions}>

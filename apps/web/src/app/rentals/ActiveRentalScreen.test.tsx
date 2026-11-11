@@ -335,6 +335,27 @@ describe('ActiveRentalScreen (ALQ-10)', () => {
     });
   });
 
+  it('O-45: muestra el motivo del rechazo en el detalle de la ampliación rechazada', () => {
+    wizardMock.mockReturnValue(
+      wizard({
+        ...baseRental,
+        status: 'ACTIVE',
+        extensions: [
+          {
+            id: 'ext-rej-1',
+            status: 'REJECTED',
+            reason: 'Vehículo ya comprometido para otra reserva',
+            requirements: { noticeGiven: true, authorized: false, paid: false, addendumSigned: false },
+          },
+        ],
+      }),
+    );
+    renderScreen();
+    expect(screen.getByTestId('extension-rejection-reason')).toHaveTextContent(
+      'Motivo del rechazo: Vehículo ya comprometido para otra reserva',
+    );
+  });
+
   it('no tiene violaciones de accesibilidad', async () => {
     wizardMock.mockReturnValue(wizard());
     const { container } = renderScreen();

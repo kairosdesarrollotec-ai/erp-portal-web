@@ -93,6 +93,20 @@ export function ReceptionScreen() {
     Boolean(thirdPartyComplete) &&
     identityComplete;
 
+  const missingParts: string[] = [];
+  if (!can('RECEIVE_PROVISIONAL')) missingParts.push('permiso de recepción');
+  if (!mileageValid) missingParts.push('kilometraje válido al recibir');
+  if (fuel === '') missingParts.push('nivel de combustible');
+  if (!thirdPartyComplete) missingParts.push('datos completos de quien devuelve');
+  if (!identityVerified) missingParts.push('marcar la verificación de identidad');
+  else {
+    if (!identityDocType.trim()) missingParts.push('tipo de documento');
+    if (!identityDocNumber.trim()) missingParts.push('número de documento');
+    if (identityMatchesHolder === null) missingParts.push('indicar si coincide con el titular');
+    if (!identityResult) missingParts.push('resultado de verificación de identidad');
+  }
+  const continueHint = !canSubmit && missingParts.length > 0 ? `Falta para continuar: ${missingParts.join(', ')}.` : null;
+
   async function handleReceive() {
     if (!context || !rental || fuel === '' || !identityComplete) return;
     setBusy(true);
@@ -141,6 +155,7 @@ export function ReceptionScreen() {
       continueLabel="Recibir vehículo"
       continueDisabled={!canSubmit}
       continueBusy={busy}
+      continueHint={continueHint}
       errorMessage={error}
     >
       <h1 className={styles.pageHeading}>Recepción — {rental.vehiclePlate}</h1>

@@ -288,6 +288,18 @@ export interface components {
              * @example 18200
              */
             heldAmount: number;
+            /**
+             * Format: float
+             * @description Monto ya liberado al cliente (ajustes RELEASE y garantías aprobadas como devueltas sin ajustes)
+             * @example 860
+             */
+            returnedAmount: number;
+            /**
+             * Format: float
+             * @description Monto retenido por descuentos, retenciones totales y cargos de inmovilización
+             * @example 140
+             */
+            retainedAmount: number;
         };
         PaginationMeta: {
             /** @example 42 */

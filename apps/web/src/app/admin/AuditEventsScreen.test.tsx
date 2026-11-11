@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('../shared/GlobalSearch/GlobalSearch', () => ({ GlobalSearch: () => null }));
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import { AuditEventsScreen } from './AuditEventsScreen';
+import { AuditEventsScreen, formatEventSummary } from './AuditEventsScreen';
 
 const listAuditEventsMock = vi.fn();
 
@@ -58,9 +58,85 @@ describe('AuditEventsScreen (ADM-04)', () => {
 
     expect(await screen.findByText('admin@veloxrent.pe')).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'Usuarios y asignaciones' })).toBeInTheDocument();
-    expect(screen.getByText('USER_ASSIGNMENT_CREATED_OR_REACTIVATED')).toBeInTheDocument();
+    // La etiqueta aparece en la columna Acción y como resumen del detalle (O-59: ya no cae al código en minúsculas).
+    expect(screen.getAllByText('Asignación creada o reactivada').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Ver cambios/)).toBeInTheDocument();
+    expect(screen.getByText('Correo del usuario:')).toBeInTheDocument();
     // 2026-09-23T12:00Z = 07:00 en Lima, sin depender de la zona del navegador.
     expect(screen.getByText('23/09/2026 07:00')).toBeInTheDocument();
+  });
+
+  it('muestra el actor con nombre y correo cuando actorName esta disponible', async () => {
+    listAuditEventsMock.mockResolvedValue([
+      {
+        id: 'event-actor-name',
+        actorFirebaseUid: 'uid-2',
+        actorEmail: 'admin@veloxrent.pe',
+        actorName: 'Administrador Velox',
+        entityType: 'vehicle',
+        entityId: 'veh-1',
+        action: 'VEHICLE_UPDATED',
+        changes: { fuelPenaltyPerLine: { from: 35, to: 45 } },
+        createdAt: '2026-09-23T12:00:00.000Z',
+      },
+    ]);
+    renderScreen();
+
+    expect(await screen.findByText('Administrador Velox (admin@veloxrent.pe)')).toBeInTheDocument();
+    expect(screen.getAllByText('Vehículo actualizado').length).toBeGreaterThan(0);
+    expect(screen.getByText(/Multa de combustible por línea:/)).toBeInTheDocument();
+    expect(screen.getByText(/de 35 a 45/)).toBeInTheDocument();
+  });
+
+  it('muestra el nombre del actor y correo cuando actorName está disponible', async () => {
+    listAuditEventsMock.mockResolvedValue([
+      {
+        id: 'event-actor',
+        actorFirebaseUid: 'uid-actor',
+        actorName: 'Carlos Administrador',
+        actorEmail: 'carlos@veloxrent.pe',
+        entityType: 'rental',
+        entityId: 'rent-1',
+        action: 'RENTAL_CREATED',
+        changes: null,
+        createdAt: '2026-09-23T12:00:00.000Z',
+      },
+    ]);
+    renderScreen();
+
+    expect(await screen.findByText('Carlos Administrador (carlos@veloxrent.pe)')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Alquileres y devoluciones' })).toBeInTheDocument();
+    expect(screen.getByText('Alquiler registrado')).toBeInTheDocument();
+  });
+
+  it('O-34: muestra resúmenes en español por tipo de evento en vez de solo JSON crudo', async () => {
+    listAuditEventsMock.mockResolvedValue([
+      {
+        id: 'event-close',
+        actorFirebaseUid: 'uid-1',
+        actorEmail: 'admin@veloxrent.pe',
+        entityType: 'rental',
+        entityId: 'ret-1',
+        action: 'RETURN_CLOSED',
+        changes: { returnId: 'ret-1', vehiclePlate: 'ABC-123' },
+        createdAt: '2026-09-23T12:00:00.000Z',
+      },
+      {
+        id: 'event-breach',
+        actorFirebaseUid: 'uid-2',
+        actorEmail: 'gerencia@veloxrent.pe',
+        entityType: 'rental',
+        entityId: 'rent-2',
+        action: 'SERIOUS_BREACH_REGISTERED',
+        changes: { penaltyAmount: 1000 },
+        createdAt: '2026-09-23T13:00:00.000Z',
+      },
+    ]);
+    renderScreen();
+
+    expect(await screen.findByText('Devolución cerrada · vehículo disponible')).toBeInTheDocument();
+    expect(screen.getByText('Falta grave registrada · garantía retenida S/ 1000.00')).toBeInTheDocument();
+    expect(screen.getAllByText('Ver detalle técnico')).toHaveLength(2);
   });
 
   it('no tiene ninguna columna ni boton de accion de escritura', async () => {
@@ -133,5 +209,15 @@ describe('AuditEventsScreen (ADM-04)', () => {
         dateTo: '2026-10-15T04:59:59.999Z',
       });
     });
+  });
+});
+
+describe('formatEventSummary - acciones sin caso propio (O-59)', () => {
+  it('usa la etiqueta en espanol del catalogo en vez del codigo en minusculas', () => {
+    expect(formatEventSummary({ action: 'EXTENSION_REQUESTED' })).toBe('Ampliación solicitada');
+  });
+
+  it('con un codigo no catalogado muestra un texto neutro en espanol sin exponer el codigo', () => {
+    expect(formatEventSummary({ action: 'SOMETHING_NEW' })).toBe('Evento registrado');
   });
 });

@@ -14,6 +14,7 @@ import {
   type FleetVehicle,
   type VehicleStatus,
 } from './fleet-client';
+import { handleSessionExpired } from '../shared/session-expired';
 import { useWorkContextForFleet } from './useWorkContextForFleet';
 import type { VehicleEditFormData } from './useFleetList';
 
@@ -43,7 +44,11 @@ export function useVehicleDetail() {
     if (!context || !id) return 'RECOVERABLE_ERROR';
     if (query.isError) {
       const err = query.error;
-      if (err instanceof FleetApiError && (err.status === 401 || err.status === 403)) {
+      if (err instanceof FleetApiError && err.status === 401) {
+        handleSessionExpired();
+        return 'FORBIDDEN';
+      }
+      if (err instanceof FleetApiError && err.status === 403) {
         return 'FORBIDDEN';
       }
       return 'RECOVERABLE_ERROR';

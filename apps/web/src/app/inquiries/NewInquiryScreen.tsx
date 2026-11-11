@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useNewInquiry } from './useNewInquiry';
-import { INQUIRY_CHANNEL_LABELS, fallbackRequiredDocuments, requiredDocumentLabel } from './inquiry-status';
+import { INQUIRY_CHANNEL_LABELS, fallbackRequiredDocuments, requiredDocumentLabel, isLegalEntityDocumentType } from './inquiry-status';
 import { AppHeader } from '../shared/AppHeader';
 import { NewCustomerModal } from '../customers/NewCustomerModal';
 import { Button, Spinner } from '../../design-system';
@@ -214,18 +214,27 @@ export function NewInquiryScreen() {
             </span>
           )}
 
-          {form.customerId && (
-            <div className={`${styles.field} ${styles.revealed}`} data-testid="required-documents">
-              <span>
-                Documentos que se pedirán al alquilar ({form.nationality === 'EXTRANJERO' ? 'cliente extranjero' : 'cliente peruano'})
-              </span>
-              <ul>
-                {fallbackRequiredDocuments(form.nationality).map((code) => (
-                  <li key={code}>{requiredDocumentLabel(code)}</li>
-                ))}
-              </ul>
-            </div>
-          )}
+          {form.customerId && (() => {
+            const isLegal = isLegalEntityDocumentType(form.documentType);
+            return (
+              <div className={`${styles.field} ${styles.revealed}`} data-testid="required-documents">
+                <span>
+                  Documentos que se pedirán al alquilar (
+                  {isLegal
+                    ? 'persona jurídica'
+                    : form.nationality === 'EXTRANJERO'
+                      ? 'cliente extranjero'
+                      : 'cliente peruano'}
+                  )
+                </span>
+                <ul>
+                  {fallbackRequiredDocuments(form.nationality, isLegal).map((code) => (
+                    <li key={code}>{requiredDocumentLabel(code)}</li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })()}
         </section>
 
         <section className={styles.section}>

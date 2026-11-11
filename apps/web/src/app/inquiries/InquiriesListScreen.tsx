@@ -1,7 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { HelpCircle, Search, Plus } from 'lucide-react';
 import { useInquiriesList } from './useInquiriesList';
-import { INQUIRY_CHANNEL_LABELS, inquiryChannelLabel, INQUIRY_STATUS_GROUP, INQUIRY_STATUS_GROUP_LABELS } from './inquiry-status';
+import {
+  INQUIRY_CHANNEL_LABELS,
+  inquiryChannelLabel,
+  INQUIRY_STATUS_GROUP,
+  INQUIRY_STATUS_LABELS,
+} from './inquiry-status';
 import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
 import { LoadingState, Button, EmptyState } from '../../design-system';
@@ -23,6 +28,9 @@ export function InquiriesListScreen() {
   const { state, inquiries, customerNames, context, filters, setFilters, hasMore, loadingMore, loadMore } = useInquiriesList();
   const navigate = useNavigate();
   const { can } = useRolePermissions();
+  // O-68: con filtros activos, una lista vacía significa "ningún resultado", no "aún no hay consultas".
+  const hasActiveFilters = filters.customerQuery.trim() !== '' || filters.channel !== '' || filters.status !== '';
+  const clearFilters = () => setFilters({ customerQuery: '', channel: '', status: '' });
 
   return (
     <main className={styles.wrapper}>
@@ -76,6 +84,7 @@ export function InquiriesListScreen() {
             <option value="COTIZADA">Cotizada</option>
             <option value="CONVERTIDA">Convertida</option>
             <option value="CERRADA_SIN_CONVERSION">Cerrada sin conversión</option>
+            <option value="CANCELADA">Cancelada</option>
           </select>
         </div>
 
@@ -91,7 +100,7 @@ export function InquiriesListScreen() {
           </p>
         )}
 
-        {state === 'EMPTY' && (
+        {state === 'EMPTY' && !hasActiveFilters && (
           <EmptyState
             icon={<HelpCircle size={28} />}
             title="Sin consultas registradas"
@@ -107,14 +116,14 @@ export function InquiriesListScreen() {
           />
         )}
 
-        {state === 'READY' && inquiries.length === 0 && (
+        {(state === 'EMPTY' || (state === 'READY' && inquiries.length === 0)) && hasActiveFilters && (
           <EmptyState
             icon={<Search size={28} />}
             title="Sin resultados"
-            description="No hay consultas que coincidan con el cliente buscado."
+            description="No hay consultas que coincidan con los filtros."
             action={
-              <Button type="button" variant="outline" size="sm" onClick={() => setFilters({ ...filters, customerQuery: '' })}>
-                Limpiar búsqueda
+              <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
+                Limpiar filtros
               </Button>
             }
           />
@@ -152,7 +161,7 @@ export function InquiriesListScreen() {
                     <td data-label="Canal">{inquiryChannelLabel(inquiry.channel)}</td>
                     <td data-label="Estado">
                       <span className={`${styles.badge} ${styles[`badge_${group}`]}`}>
-                        {INQUIRY_STATUS_GROUP_LABELS[group]}
+                        {INQUIRY_STATUS_LABELS[inquiry.status] ?? inquiry.status}
                       </span>
                     </td>
                     <td data-label="Fecha">{formatLimaDate(inquiry.createdAt)}</td>

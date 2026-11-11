@@ -16,6 +16,13 @@ interface ChecklistResponsibilitySectionProps {
   templateError: string | null;
 }
 
+export function formatTemplateTitle(name: string, version?: number | null): string {
+  if (version === undefined || version === null) return name;
+  const versionRegex = new RegExp(`(\\bv|v\\.|version|versión|\\(v)\\s*${version}\\b`, 'i');
+  if (versionRegex.test(name)) return name;
+  return `${name} (v${version})`;
+}
+
 export function ChecklistResponsibilitySection({
   signedDoc,
   doc,
@@ -90,8 +97,23 @@ export function ChecklistResponsibilitySection({
           )}
           {template && (
             <div className={styles.templateContent}>
-              <p className={styles.templateTitle}>{template.name}</p>
-              <pre className={styles.templateText}>{template.content}</pre>
+              <p className={styles.templateTitle}>
+                {formatTemplateTitle(template.name, template.version)}
+              </p>
+              {template.documentUrl ? (
+                <div>
+                  <a
+                    href={template.documentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={styles.templateLink}
+                  >
+                    Abrir documento (PDF)
+                  </a>
+                </div>
+              ) : template.content ? (
+                <pre className={styles.templateText}>{template.content}</pre>
+              ) : null}
             </div>
           )}
           {templateError && !template && (

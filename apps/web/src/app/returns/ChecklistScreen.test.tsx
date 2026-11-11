@@ -164,7 +164,7 @@ beforeEach(() => {
   setOnline(true);
   flowMock.mockReturnValue(makeFlow({ ret: makeReturn({ status: 'INSPECCION' }) }));
   listReturnEvidenceMock.mockResolvedValue([]);
-  getResponsibilityTemplateMock.mockResolvedValue({ type: 'STANDARD', name: 'Documento de Responsabilidad', content: '', version: 1 });
+  getResponsibilityTemplateMock.mockResolvedValue({ type: 'RETURN_RESPONSIBILITY', name: 'Documento de Responsabilidad', content: '', version: 1, documentUrl: 'https://storage.googleapis.com/test-bucket/doc.pdf', documentFormat: 'pdf' });
   syncManagerMock.mockReturnValue(syncManagerIdle());
   addEvidenceToQueueMock.mockResolvedValue(1);
 });
@@ -578,6 +578,16 @@ describe('ChecklistScreen — solicitar eliminación de evidencia', () => {
 
     fireEvent.change(select, { target: { value: 'POSTERIOR' } });
     expect(screen.getByTestId('zone-photo-guide')).toHaveTextContent(/Parachoques posterior, compuerta/);
+  });
+
+  it('PROP-015b: cuando getResponsibilityTemplate falla con error del API, muestra el mensaje específico del API', async () => {
+    const apiError = 'No hay plantilla vigente de responsabilidad por devolución para esta empresa.';
+    getResponsibilityTemplateMock.mockRejectedValue(new Error(apiError));
+
+    renderChecklist();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(apiError);
+    expect(screen.queryByText('No se pudo cargar el documento de responsabilidad.')).not.toBeInTheDocument();
   });
 });
 

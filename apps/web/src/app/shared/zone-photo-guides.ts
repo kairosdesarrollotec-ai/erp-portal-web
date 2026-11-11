@@ -14,3 +14,5 @@ export const ZONE_PHOTO_GUIDES: Record<string, string> = {
   INTERIOR:
     'Salón completo, tapicería de asientos, tablero con odómetro e indicadores encendidos, timón, climatizador y techo.',
 };
+
+

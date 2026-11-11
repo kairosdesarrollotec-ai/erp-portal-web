@@ -166,4 +166,80 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(await screen.findByText(/Faltan documentos requeridos: Recibo de agua o luz/)).toBeInTheDocument();
   });
+
+  it('O-49: para persona natural, el chip de Persona jurídica está deshabilitado y muestra tooltip y explicación', async () => {
+    getRentalMock.mockResolvedValue({
+      ...baseRental,
+      customerDocumentType: 'DNI',
+    });
+    renderScreen();
+    await screen.findByText(/Maria Quispe/);
+    const juridicaChip = screen.getByTestId('driver-type-juridica');
+    expect(juridicaChip).toBeDisabled();
+    expect(juridicaChip).toHaveAttribute('title', 'Solo para clientes con RUC (persona jurídica)');
+    expect(screen.getByTestId('natural-no-own-driver')).toHaveTextContent(/Solo para clientes con RUC/i);
+  });
+
+  it('O-54: para persona jurídica (RUC), no pisa la elección del operador y muestra el set jurídico', async () => {
+    const legalRental = {
+      ...baseRental,
+      customerName: 'Empresa Prueba SAC',
+      customerDocNumber: '20999999991',
+      customerDocumentType: 'RUC',
+      requiredDocuments: [
+        { code: 'FICHA_RUC', label: 'Ficha RUC o vigencia de poder', kind: 'DOCUMENT', field: 'rucSheetValid' },
+        { code: 'DNI_CONDUCTOR', label: 'DNI del conductor', kind: 'DOCUMENT', field: 'driverIdentityValid' },
+        { code: 'LICENCIA_CONDUCIR', label: 'Licencia del conductor', kind: 'DOCUMENT', field: 'driverLicenseValid' },
+        { code: 'ADENDA', label: 'Adenda de persona jurídica', kind: 'DOCUMENT', field: 'addendumValid' },
+      ],
+    };
+    getRentalMock.mockResolvedValue(legalRental);
+    renderScreen();
+    await screen.findByText(/Empresa Prueba SAC/);
+    const juridicaChip = screen.getByTestId('driver-type-juridica');
+    expect(juridicaChip).not.toBeDisabled();
+    const titularChip = screen.getByTestId('driver-type-titular');
+    expect(titularChip).not.toBeDisabled();
+
+    // El operador puede hacer click en Titular sin que un useEffect lo fuerce a JURIDICA
+    fireEvent.click(titularChip);
+    expect(titularChip).toHaveAttribute('aria-pressed', 'true');
+    expect(juridicaChip).toHaveAttribute('aria-pressed', 'false');
+
+    // El operador puede elegir Persona jurídica
+    fireEvent.click(juridicaChip);
+    expect(juridicaChip).toHaveAttribute('aria-pressed', 'true');
+    expect(titularChip).toHaveAttribute('aria-pressed', 'false');
+
+    // Muestra los 4 documentos del set jurídico
+    expect(screen.getByText(/Ficha RUC o vigencia de poder/i)).toBeInTheDocument();
+    expect(screen.getByText(/DNI del conductor/i)).toBeInTheDocument();
+    expect(screen.getByText(/Licencia del conductor/i)).toBeInTheDocument();
+    expect(screen.getByText(/Adenda de persona jurídica/i)).toBeInTheDocument();
+  });
+
+  it('B1 / O-17: fallo de red al continuar no avanza a etapa 2, muestra mensaje con reintento y conserva los documentos subidos', async () => {
+    getRentalMock.mockResolvedValue(baseRental);
+    validateDocumentsMock.mockRejectedValue(new Error('Network error'));
+
+    const { container } = renderScreen();
+    await screen.findByText(/Maria Quispe/);
+    await upload(container, /Licencia de conducir/, 1);
+    await upload(container, /^DNI$/, 2);
+    await upload(container, /Recibo de agua o luz/, 3);
+
+    const continueBtn = screen.getByRole('button', { name: 'Continuar' });
+    expect(continueBtn).not.toBeDisabled();
+    fireEvent.click(continueBtn);
+
+    // No navega a la siguiente etapa
+    expect(screen.queryByText('etapa 2')).not.toBeInTheDocument();
+
+    // Muestra mensaje de error y botón de reintento
+    expect(await screen.findByText('No se pudo guardar, intenta de nuevo.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+
+    // Conserva los documentos subidos
+    expect(container.querySelectorAll('svg[class*="checkDone"]')).toHaveLength(3);
+  });
 });

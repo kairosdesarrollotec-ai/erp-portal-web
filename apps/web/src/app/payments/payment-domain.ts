@@ -14,14 +14,14 @@ export const DEPOSIT_STATUSES: readonly DepositStatus[] = [
 ];
 
 export const DEPOSIT_STATUS_LABELS: Record<DepositStatus, string> = {
-  HELD: 'En custodia',
+  HELD: 'En custodia (incidencia abierta)',
   RETURNED: 'Devuelta',
   RETAINED: 'Retenida',
   PARTIALLY_RETAINED: 'Parcialmente retenida',
 };
 
 export const ADJUSTMENT_TYPE_LABELS: Record<AdjustmentType, string> = {
-  DISCOUNT: 'Descuento por daño estético',
+  DISCOUNT: 'Descuento sobre la garantía',
   FULL_RETENTION: 'Retención total',
   RELEASE: 'Liberación de fondos',
   IMMOBILIZATION_CHARGE: 'Cargo por inmovilización',
@@ -36,7 +36,7 @@ export const ADJUSTMENT_TYPES: readonly AdjustmentType[] = [
 
 /** Estados terminales: no admiten más ajustes ni comandos. BR-PAG fuente: payments.yaml v0.1.0. */
 export function isTerminalStatus(status: DepositStatus): boolean {
-  return status === 'RETURNED' || status === 'RETAINED';
+  return status === 'RETURNED' || status === 'RETAINED' || status === 'PARTIALLY_RETAINED';
 }
 
 /** Formato de moneda local (S/ para Perú). */

@@ -149,28 +149,28 @@ export function DepositsListScreen() {
             <div className={styles.summaryCard}>
               <p className={styles.summaryLabel}>En custodia</p>
               <p className={styles.summaryCount}>{serverSummary.held}</p>
-              <p className={styles.summaryAmount}>{formatCurrency(serverSummary.heldAmount)} retenidos</p>
+              <p className={styles.summaryAmount}>{formatCurrency(serverSummary.heldAmount)} en custodia</p>
             </div>
             <div className={styles.summaryCard}>
               <p className={styles.summaryLabel}>Parcialmente retenidas</p>
               <p className={`${styles.summaryCount} ${styles.summaryCountWarning}`}>
                 {serverSummary.partiallyRetained}
               </p>
-              <p className={styles.summaryAmount}>Con ajustes registrados</p>
+              <p className={styles.summaryAmount}>{formatCurrency(serverSummary.retainedAmount)} retenidos por descuentos</p>
             </div>
             <div className={styles.summaryCard}>
               <p className={styles.summaryLabel}>Devueltas</p>
               <p className={`${styles.summaryCount} ${styles.summaryCountSuccess}`}>
                 {serverSummary.returned}
               </p>
-              <p className={styles.summaryAmount}>Liberadas al cliente</p>
+              <p className={styles.summaryAmount}>{formatCurrency(serverSummary.returnedAmount)} devueltos al cliente</p>
             </div>
             <div className={styles.summaryCard}>
               <p className={styles.summaryLabel}>Retenidas definitivas</p>
               <p className={`${styles.summaryCount} ${styles.summaryCountRetained}`}>
                 {serverSummary.retained}
               </p>
-              <p className={styles.summaryAmount}>{formatCurrency(serverSummary.totalAmount - serverSummary.heldAmount)} total retenido</p>
+              <p className={styles.summaryAmount}>Retención íntegra por falta grave</p>
             </div>
           </div>
         )}

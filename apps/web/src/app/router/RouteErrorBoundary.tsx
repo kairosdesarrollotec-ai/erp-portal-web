@@ -29,15 +29,36 @@ export function RouteErrorBoundary() {
     return <main aria-live="polite">Actualizando la aplicación…</main>;
   }
 
-  const message = isRouteErrorResponse(error)
-    ? error.statusText
-    : 'No se pudo abrir esta pantalla. Actualiza la página e inténtalo nuevamente.';
+  const is404 = isRouteErrorResponse(error) && (error.status === 404 || error.statusText === 'Not Found');
+  const title = is404 ? 'Página no encontrada' : 'No pudimos cargar la pantalla';
+  const message = is404
+    ? 'La página que buscas no existe o fue movida.'
+    : isRouteErrorResponse(error)
+      ? (error.statusText === 'Not Found' ? 'Página no encontrada' : error.statusText)
+      : 'No se pudo abrir esta pantalla. Actualiza la página e inténtalo nuevamente.';
 
   return (
-    <main role="alert" style={{ margin: '4rem auto', maxWidth: '40rem', padding: '0 1.5rem' }}>
-      <h1>No pudimos cargar la pantalla</h1>
-      <p>{message}</p>
-      <button type="button" onClick={() => window.location.reload()}>Actualizar aplicación</button>
+    <main role="alert" style={{ margin: '4rem auto', maxWidth: '40rem', padding: '0 1.5rem', textAlign: is404 ? 'center' : 'left' }}>
+      <h1>{title}</h1>
+      <p style={{ marginTop: '0.75rem', marginBottom: '1.5rem', color: '#64748b' }}>{message}</p>
+      {is404 ? (
+        <a
+          href="/tablero"
+          style={{
+            display: 'inline-block',
+            padding: '0.625rem 1.25rem',
+            background: 'var(--color-primary, #0284c7)',
+            color: '#fff',
+            borderRadius: '0.375rem',
+            textDecoration: 'none',
+            fontWeight: 600,
+          }}
+        >
+          Ir al tablero
+        </a>
+      ) : (
+        <button type="button" onClick={() => window.location.reload()}>Actualizar aplicación</button>
+      )}
     </main>
   );
 }

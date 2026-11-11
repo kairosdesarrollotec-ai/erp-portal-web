@@ -183,7 +183,7 @@ export function ReservationRequirementsChecklist({
         <p className={styles.helperText}>
           {isRemote
             ? 'Para confirmar una reserva remota se requiere completar el pago, documentos, video 360° y documento de aceptación firmado (BR-RES-005).'
-            : 'La reserva se confirma automáticamente al completar los 2 requisitos.'}
+            : 'Al completar los requisitos se habilitará el botón para confirmar la reserva.'}
         </p>
       )}
     </>

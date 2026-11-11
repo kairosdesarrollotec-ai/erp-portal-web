@@ -93,7 +93,7 @@ describe('InquiriesListScreen (CON-01)', () => {
     expect(await screen.findByText('Maria Quispe')).toBeInTheDocument();
     expect(getCustomerMock).toHaveBeenCalledWith('fake-id-token', 'cust-1', 'c1', 'b1');
     expect(screen.queryByText('Sin cliente registrado')).not.toBeInTheDocument();
-    expect(screen.getByText('Abierta')).toBeInTheDocument();
+    expect(screen.getAllByText('Registrada').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Nueva Consulta')).toBeInTheDocument();
     expect(listInquiriesMock).toHaveBeenCalledWith('fake-id-token', 'c1', 'b1', {
       channel: undefined,
@@ -128,6 +128,22 @@ describe('InquiriesListScreen (CON-01)', () => {
     renderScreen();
 
     expect(await screen.findByText('Todavía no hay consultas registradas.')).toBeInTheDocument();
+  });
+
+  it('O-68: con filtros activos y sin resultados no dice "Todavía no hay consultas" y permite limpiar filtros', async () => {
+    sessionStorage.setItem(
+      'kairos.consultas.filtros',
+      JSON.stringify({ customerQuery: '', channel: 'WHATSAPP', status: '' }),
+    );
+    listInquiriesMock.mockResolvedValue([]);
+    renderScreen();
+
+    expect(await screen.findByText('No hay consultas que coincidan con los filtros.')).toBeInTheDocument();
+    expect(screen.queryByText('Todavía no hay consultas registradas.')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    expect(screen.getByLabelText('Filtrar por canal')).toHaveValue('');
+    expect(JSON.parse(sessionStorage.getItem('kairos.consultas.filtros') ?? '{}')).toMatchObject({ channel: '', status: '', customerQuery: '' });
   });
 
   it('muestra el error recuperable si la carga falla', async () => {
@@ -208,5 +224,27 @@ describe('InquiriesListScreen (CON-01)', () => {
     const filters = listInquiriesMock.mock.calls[1][3];
     expect(filters).toMatchObject({ cursorId: 'con-49', cursorCreatedAt: page1[49].createdAt });
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Cargar más consultas' })).not.toBeInTheDocument());
+  });
+
+  it('O-39: permite filtrar por estado CANCELADA y muestra el badge de grupo correspondiente', async () => {
+    listInquiriesMock.mockResolvedValue([
+      { id: 'con-cancelada', status: 'CANCELADA', channel: 'WHATSAPP', version: 1, companyId: 'c1', branchId: 'b1', customerId: 'cust-1', touristUse: true, createdAt: '2026-10-01T10:00:00Z' },
+    ]);
+    getCustomerMock.mockResolvedValue({ id: 'cust-1', fullName: 'Carlos Ramos' });
+    renderScreen();
+
+    const statusSelect = await screen.findByLabelText('Filtrar por estado');
+    expect(screen.getByRole('option', { name: 'Cancelada' })).toBeInTheDocument();
+
+    fireEvent.change(statusSelect, { target: { value: 'CANCELADA' } });
+
+    await waitFor(() => {
+      expect(listInquiriesMock).toHaveBeenCalledWith('fake-id-token', 'c1', 'b1', expect.objectContaining({
+        status: 'CANCELADA',
+      }));
+    });
+    expect(await screen.findByText('Carlos Ramos')).toBeInTheDocument();
+    // La bandeja muestra el estado específico (decisión: consulta de alquiler/reserva cancelada -> "Cancelada").
+    expect(screen.getByRole('cell', { name: 'Cancelada' })).toBeInTheDocument();
   });
 });

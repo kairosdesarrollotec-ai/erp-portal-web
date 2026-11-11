@@ -61,6 +61,8 @@ const mockSummary = {
   partiallyRetained: 2,
   heldAmount: 5000,
   totalAmount: 8000,
+  returnedAmount: 2500,
+  retainedAmount: 500,
 };
 const mockDeposit = {
   id: 'dep-1',
@@ -117,6 +119,10 @@ describe('DepositsListScreen (PAG-01)', () => {
     // El valor "3" debe aparecer en la región de resumen
     expect(summaryRegion).toHaveTextContent('En custodia');
     expect(summaryRegion).toHaveTextContent('3');
+    // Tres montos separados: en custodia, devuelto y retenido por descuentos
+    expect(summaryRegion).toHaveTextContent('5,000.00 en custodia');
+    expect(summaryRegion).toHaveTextContent('2,500.00 devueltos al cliente');
+    expect(summaryRegion).toHaveTextContent('500.00 retenidos por descuentos');
   });
 
   it('EMPTY — muestra mensaje vacío cuando no hay depósitos', async () => {
@@ -156,5 +162,13 @@ describe('DepositsListScreen (PAG-01)', () => {
     fireEvent.click(btn);
 
     expect(mockNavigate).toHaveBeenCalledWith('/pagos/garantias/dep-1', expect.anything());
+  });
+});
+
+describe('isTerminalStatus', () => {
+  it('trata PARTIALLY_RETAINED como terminal', async () => {
+    const { isTerminalStatus } = await import('./payment-domain');
+    expect(isTerminalStatus('PARTIALLY_RETAINED')).toBe(true);
+    expect(isTerminalStatus('HELD')).toBe(false);
   });
 });

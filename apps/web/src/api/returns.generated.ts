@@ -721,10 +721,14 @@ export interface components {
              * @example Documento de Responsabilidad - Devolución VeloxRent
              */
             name: string;
-            /** @description Contenido de la plantilla que el cliente debe firmar */
+            /** @description Contenido de la plantilla que el cliente debe firmar (string vacío cuando se provee documentUrl) */
             content: string;
             /** @description Versión activa de la plantilla */
             version: number;
+            /** @description URL del documento en formato original (firmada si es GCS privado) */
+            documentUrl?: string | null;
+            /** @description Formato del documento (pdf, docx) */
+            documentFormat?: string | null;
         };
         /** @enum {string} */
         ReturnStatus: "PROGRAMADA" | "RECEPCION_PROVISIONAL" | "INSPECCION" | "SIN_DANOS" | "CON_DANOS" | "CIERRE_FINANCIERO" | "CERRADA" | "CANCELADA";
@@ -754,7 +758,7 @@ export interface components {
          * @description Código del tarifario de daños estéticos (ver GET /returns/cosmetic-tariff). El backend normaliza mayúsculas/guiones.
          * @enum {string}
          */
-        CosmeticZone: "PULIDO_Y_ENCERADO" | "ESPEJOS" | "CAPOT" | "MALETERA" | "PUERTA_CONDUCTOR" | "PUERTA_PASAJERO_DELANTERA" | "PUERTA_LATERAL_IZQUIERDA" | "PUERTA_LATERAL_DERECHA" | "LATERAL_DELANTERA_IZQUIERDA" | "LATERAL_DELANTERA_DERECHA" | "LATERAL_POSTERIOR_IZQUIERDA" | "LATERAL_POSTERIOR_DERECHA" | "TECHO" | "COMBUSTIBLE_POR_LINEA";
+        CosmeticZone: "PULIDO_Y_ENCERADO" | "ESPEJOS" | "CAPOT" | "MALETERA" | "PUERTA_CONDUCTOR" | "PUERTA_PASAJERO_DELANTERA" | "PUERTA_LATERAL_IZQUIERDA" | "PUERTA_LATERAL_DERECHA" | "LATERAL_DELANTERA_IZQUIERDA" | "LATERAL_DELANTERA_DERECHA" | "LATERAL_POSTERIOR_IZQUIERDA" | "LATERAL_POSTERIOR_DERECHA" | "TECHO";
         ScheduleReturnRequest: {
             /** Format: uuid */
             companyId: string;
