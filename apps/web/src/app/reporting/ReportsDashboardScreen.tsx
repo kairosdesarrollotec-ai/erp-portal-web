@@ -11,6 +11,7 @@
  * Requiere aprobación visual de PRODUCTO antes de release.
  */
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Download } from 'lucide-react';
 import { Button } from '../../design-system';
 import { AppHeader } from '../shared/AppHeader';
@@ -35,6 +36,7 @@ function defaultDateFrom(): string {
 }
 
 export function ReportsDashboardScreen() {
+  const navigate = useNavigate();
   const { can } = usePermissions();
   const { context, loading: contextLoading } = useWorkContextForIncidents();
 
@@ -120,6 +122,18 @@ export function ReportsDashboardScreen() {
               >
                 Financiero
               </button>
+              {canOperational && (
+                <button
+                  type="button"
+                  id="tab-controles"
+                  role="tab"
+                  aria-selected={false}
+                  className={styles.tab}
+                  onClick={() => navigate('/reportes/controles')}
+                >
+                  Controles
+                </button>
+              )}
             </div>
 
             {canExport && (
@@ -210,6 +224,7 @@ export function ReportsDashboardScreen() {
                 isError={financialQuery.isError}
                 errorMessage={reportingDateErrorMessage(financialQuery.error)}
                 finKpis={financialQuery.data?.kpis}
+                expenses={financialQuery.data?.expenses}
               />
             </div>
           </>

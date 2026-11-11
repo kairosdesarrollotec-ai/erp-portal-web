@@ -11,6 +11,7 @@ import { describeReturnError, isIncidentOpenError, isStaleReturnError } from './
 import { clearReturnDrafts } from './return-session-draft';
 import { ALCOHOL_RESULT_LABELS, FUEL_LEVEL_LABELS, RETURN_STATUS_LABELS } from './return-status';
 import { useReturnPermissions } from './return-permissions';
+import { usePermissions } from '../shared/usePermissions';
 import { LegalEscalationModal, HolderNotificationModal } from './ClosureModals';
 import { Button } from '../../design-system';
 import styles from './ReturnForms.module.css';
@@ -28,6 +29,8 @@ export function ClosureScreen() {
   const { id, state, ret, context, getIdToken, setRet, reload } = useReturnFlow();
   const navigate = useNavigate();
   const { can } = useReturnPermissions();
+  const { can: canApp } = usePermissions();
+  const canViewFile = canApp('RENTAL', 'VIEW_FILE');
   const [wantsAct, setWantsAct] = useState(false);
   const [signature, setSignature] = useState('');
   const [notes, setNotes] = useState('');
@@ -378,6 +381,15 @@ export function ClosureScreen() {
 
       {closed && (
         <div className={styles.actionRow}>
+          {canViewFile && (
+            <Button
+              variant="secondary"
+              onClick={() => navigate(`/alquileres/${ret.rentalId}/expediente`, { state: context })}
+              data-testid="return-view-file-btn"
+            >
+              Ver expediente
+            </Button>
+          )}
           <Button variant="primary" onClick={() => navigate('/devoluciones', { state: context })}>
             Volver a la bandeja
           </Button>

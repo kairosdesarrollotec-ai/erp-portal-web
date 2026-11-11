@@ -11,6 +11,11 @@ import { toReportingApiError } from '../reporting-errors';
 
 export type OperationalKpisResponse = components['schemas']['OperationalKpisResponse'];
 export type FinancialKpisResponse = components['schemas']['FinancialKpisResponse'];
+export type RentalControlResponse = components['schemas']['RentalControlResponse'];
+export type RentalControlItem = components['schemas']['RentalControlItem'];
+export type VehicleMonthlySummaryResponse = components['schemas']['VehicleMonthlySummaryResponse'];
+export type VehicleMonthlyItem = components['schemas']['VehicleMonthlyItem'];
+export type VehicleMonthlyRentalItem = components['schemas']['VehicleMonthlyRentalItem'];
 
 export interface ReportingParams {
   companyId: string;
@@ -26,12 +31,19 @@ export interface FinancialReportingParams {
   dateTo: string;
 }
 
+export interface RentalControlParams {
+  companyId: string;
+  branchId?: string;
+  month: string;
+}
+
 export interface ExportParams {
   companyId: string;
   branchId?: string;
-  dateFrom: string;
-  dateTo: string;
-  type?: 'operational' | 'financial' | 'combined';
+  dateFrom?: string;
+  dateTo?: string;
+  month?: string;
+  type?: 'operational' | 'financial' | 'combined' | 'rental_control' | 'vehicle_monthly';
 }
 
 async function getIdToken(): Promise<string> {
@@ -101,7 +113,65 @@ export function useFinancialKpis(params: FinancialReportingParams | null) {
 }
 
 /**
- * REP-01 — Exportar CSV (GET /reporting/export → text/csv → descarga).
+ * EXP-02 — Control interno de alquileres del mes (GET /reporting/rental-control).
+ * Requiere permiso REPORT.READ_OPERATIONAL.
+ */
+export function useRentalControl(params: RentalControlParams | null) {
+  return useQuery({
+    queryKey: ['reporting', 'rental-control', params] as const,
+    queryFn: async (): Promise<RentalControlResponse> => {
+      if (!params) throw new Error('Params requeridos');
+      const idToken = await getIdToken();
+      const { data, error, response } = await reportingApiClient.GET('/reporting/rental-control', {
+        params: {
+          query: {
+            companyId: params.companyId,
+            ...(params.branchId ? { branchId: params.branchId } : {}),
+            month: params.month,
+          },
+        },
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
+      if (error || !data) throw toReportingApiError('Error al cargar control interno de alquileres', response.status, error);
+      return data;
+    },
+    enabled: !!params,
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * EXP-02 — Resumen mensual por vehículo (GET /reporting/vehicle-monthly).
+ * Requiere permiso REPORT.READ_OPERATIONAL.
+ */
+export function useVehicleMonthly(params: RentalControlParams | null) {
+  return useQuery({
+    queryKey: ['reporting', 'vehicle-monthly', params] as const,
+    queryFn: async (): Promise<VehicleMonthlySummaryResponse> => {
+      if (!params) throw new Error('Params requeridos');
+      const idToken = await getIdToken();
+      const { data, error, response } = await reportingApiClient.GET('/reporting/vehicle-monthly', {
+        params: {
+          query: {
+            companyId: params.companyId,
+            ...(params.branchId ? { branchId: params.branchId } : {}),
+            month: params.month,
+          },
+        },
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
+      if (error || !data) throw toReportingApiError('Error al cargar resumen mensual por vehículo', response.status, error);
+      return data;
+    },
+    enabled: !!params,
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * REP-01 / EXP-02 — Exportar CSV (GET /reporting/export → text/csv → descarga).
  * Requiere permiso REPORT.EXPORT.
  */
 export function useExportReport() {
@@ -114,8 +184,9 @@ export function useExportReport() {
       );
       url.searchParams.set('companyId', params.companyId);
       if (params.branchId) url.searchParams.set('branchId', params.branchId);
-      url.searchParams.set('dateFrom', params.dateFrom);
-      url.searchParams.set('dateTo', params.dateTo);
+      if (params.dateFrom) url.searchParams.set('dateFrom', params.dateFrom);
+      if (params.dateTo) url.searchParams.set('dateTo', params.dateTo);
+      if (params.month) url.searchParams.set('month', params.month);
       if (params.type) url.searchParams.set('type', params.type);
 
       const response = await fetch(url.toString(), {
@@ -130,9 +201,12 @@ export function useExportReport() {
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
       const anchor = document.createElement('a');
+      const defaultFilename = params.month
+        ? `reporte-${params.type ?? 'export'}-${params.month}.csv`
+        : `reporte-${params.dateFrom ?? ''}_${params.dateTo ?? ''}.csv`;
       const filename =
         response.headers.get('Content-Disposition')?.match(/filename="?([^"]+)"?/)?.[1] ??
-        `reporte-${params.dateFrom}_${params.dateTo}.csv`;
+        defaultFilename;
       anchor.href = objectUrl;
       anchor.download = filename;
       document.body.appendChild(anchor);

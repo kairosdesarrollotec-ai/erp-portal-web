@@ -39,6 +39,7 @@ export function ActiveRentalScreen() {
   const { state, rental, context, reload, getIdToken } = useRentalWizard();
   const navigate = useNavigate();
   const { can } = usePermissions();
+  const canViewFile = can('RENTAL', 'VIEW_FILE');
   const canReportBreach = can('RENTAL', 'REPORT_EXTENSION_BREACH');
   const canRequestAirport = can('RENTAL', 'REQUEST_AIRPORT_SERVICE');
   const [extOpen, setExtOpen] = useState(false);
@@ -93,6 +94,18 @@ export function ActiveRentalScreen() {
           <p className={styles.notice} role="status">
             Este alquiler está en estado «{RENTAL_STATUS_LABELS[rental.status]}» y ya no admite acciones de alquiler activo.
           </p>
+        )}
+        {!inProgress && canViewFile && (
+          <div className={styles.actions}>
+            <Link
+              to={`/alquileres/${rental.id}/expediente`}
+              state={context}
+              className={styles.secondary}
+              data-testid="view-rental-file-btn"
+            >
+              Ver expediente
+            </Link>
+          </div>
         )}
 
         <section className={styles.card} aria-labelledby="alq10-resumen">
@@ -176,6 +189,16 @@ export function ActiveRentalScreen() {
 
         {inProgress && (
           <div className={styles.actions}>
+            {canViewFile && (
+              <Link
+                to={`/alquileres/${rental.id}/expediente`}
+                state={context}
+                className={styles.secondary}
+                data-testid="view-rental-file-btn"
+              >
+                Ver expediente
+              </Link>
+            )}
             {hasExtensionBreach ? (
               <p className={styles.notice} data-testid="extension-blocked-breach">
                 No se puede ampliar: el alquiler tiene una falta grave registrada y el cliente está en rojo (BR-ALQ-013). Solo corresponde la devolución.

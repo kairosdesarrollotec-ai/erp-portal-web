@@ -387,6 +387,17 @@ describe('ClosureScreen (DEV-10)', () => {
     expect(screen.queryByRole('button', { name: 'Cerrar y archivar expediente' })).not.toBeInTheDocument();
   });
 
+  it('una devolucion CERRADA muestra el botón «Ver expediente» si tiene permiso RENTAL.VIEW_FILE', () => {
+    setPermissions([...RETURN_CLOSE, 'RENTAL.VIEW_FILE']);
+    flowMock.mockReturnValue(
+      makeFlow({ ret: makeReturn({ status: 'CERRADA', rentalId: 'rent-999', closedAt: '2026-10-05T10:00:00Z', finalSettlementAmount: 900 }) }),
+    );
+    mount();
+    const btn = screen.getByTestId('return-view-file-btn');
+    expect(btn).toBeInTheDocument();
+    expect(btn).toHaveTextContent('Ver expediente');
+  });
+
   it('bloquea el cierre si hay cambios offline pendientes', () => {
     flowMock.mockReturnValue(makeFlow({ ret: makeReturn({ ...financial(), hasPendingOfflineChanges: true }) }));
     mount();

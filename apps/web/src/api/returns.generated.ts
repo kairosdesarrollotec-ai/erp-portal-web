@@ -325,6 +325,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/returns/{id}/deposit-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Consulta del estado de la revisión previa de garantía (BR-DEV-GAR-003 / 007)
+         * @description Requiere permiso RETURN.READ. Retorna la evaluación de los puntos automáticos (recepción, comprobantes validados, evidencia completa, sin incidencias abiertas, daños resueltos), el estado de los puntos manuales (combustible, retraso, limpieza, llanta, otros), plazo restante de 24 horas naturales (BR-DEV-GAR-007), garantía depositada y tope de reembolso (BR-DEV-GAR-001/002).
+         */
+        get: operations["getDepositReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/returns/{id}/commands/complete-deposit-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar y completar la revisión previa de garantía (BR-DEV-GAR-004 / BR-DEV-GAR-005)
+         * @description Registra la revisión previa de la garantía (quién, cuándo y respuestas a los puntos manuales). Requiere que los puntos automáticos estén conformes y todos los manuales respondidos para habilitar la liberación de garantía. Si se marca "Aplica" en limpieza, llanta u otros, debe existir al menos una línea de deducción manual registrada correspondiente (MANUAL_DEDUCTION_REQUIRED). Exige permiso RETURN.REVIEW_DEPOSIT_RELEASE.
+         */
+        post: operations["completeDepositReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/returns/{id}/commands/register-manual-deduction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Registrar descuento manual de garantía (limpieza, llanta, otros) (BR-DEV-GAR-006)
+         * @description Registra un concepto de descuento manual sobre la garantía (LIMPIEZA, LLANTA, OTROS) con monto y motivo obligatorios. Queda registrado y auditado para descontarse de la garantía en la liquidación final (close-financial). Exige el permiso de liquidación financiera RETURN.CLOSE_FINANCIAL.
+         */
+        post: operations["registerManualDeduction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/returns/{id}/commands/close-financial": {
         parameters: {
             query?: never;
@@ -335,8 +395,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Realizar cierre y balance financiero de garantía y penalidades (DEV-08 / BR-DEV-001)
-         * @description refundAmount + retainedAmount debe ser igual a la garantía constituida del alquiler y retainedAmount debe cubrir los cargos de paralización y retraso ya imputados. finalSettlementAmount del expediente queda con el valor de retainedAmount. No procede con incidencias abiertas (INCIDENT_STILL_OPEN -> 422, DR-DEV-001).
+         * Realizar cierre y balance financiero de garantía y penalidades (DEV-08 / BR-DEV-001 / BR-DEV-GAR-002..004)
+         * @description refundAmount + retainedAmount debe ser igual a la garantía constituida del alquiler y retainedAmount debe cubrir los cargos de paralización, retraso y deducciones manuales ya imputados. finalSettlementAmount del expediente queda con el valor de retainedAmount. Exige que la revisión previa de garantía esté completada y conforme (DEPOSIT_REVIEW_REQUIRED, BR-DEV-GAR-004). El monto de reembolso nunca puede superar la garantía efectivamente depositada (BR-DEV-GAR-002). No procede con incidencias abiertas (INCIDENT_STILL_OPEN -> 422, DR-DEV-001).
          */
         post: operations["closeFinancial"];
         delete?: never;
@@ -1062,6 +1122,8 @@ export interface components {
             customerPresent: boolean;
             mileageAtReturn?: number | null;
             fuelLevelAtReturn?: components["schemas"]["ReturnFuelLevel"];
+            /** @description Precio por línea de combustible fijado en Flota para el vehículo; null si aún no se definió. */
+            vehicleFuelPenaltyPerLine?: number | null;
             alcoholTestResult?: components["schemas"]["AlcoholTestResult"];
             alcoholTestNotes?: string | null;
             /** @description Cargo por retraso registrado manualmente (DEC-DEV-LATE-CHARGE-002); null si no hay */
@@ -1115,6 +1177,10 @@ export interface components {
             identityVerification?: components["schemas"]["ReturnIdentityVerificationResponse"] | null;
             /** @description Multa por combustible faltante registrada o ajustada (DEC-DEV-FUEL-PENALTY-001) */
             fuelPenalty?: components["schemas"]["ReturnFuelPenaltyResponse"] | null;
+            /** @description Revisión previa de la garantía antes de liberación (BR-DEV-GAR-003 / 004 / 005) */
+            depositReview?: components["schemas"]["DepositReviewResponse"] | null;
+            /** @description Deducciones manuales aplicadas sobre la garantía (BR-DEV-GAR-006) */
+            manualDeductions?: components["schemas"]["DepositManualDeductionItem"][];
         };
         ReturnIdentityVerificationResponse: {
             verified: boolean;
@@ -1127,6 +1193,111 @@ export interface components {
             /** Format: date-time */
             verifiedAt?: string | null;
             verifiedBy?: string | null;
+        };
+        DepositAutomaticChecksResponse: {
+            /** @description Recepción física completa (kilometraje, combustible, identidad, alcoholímetro) */
+            receptionComplete: boolean;
+            /** @description Comprobantes de alquiler y garantía registrados y validados */
+            receiptsValidated: boolean;
+            /** @description Evidencias de devolución completas */
+            evidenceComplete: boolean;
+            /** @description Sin incidencias abiertas */
+            noOpenIncidents: boolean;
+            /** @description Daños resueltos */
+            damagesResolved: boolean;
+            /** @description true si todos los puntos automáticos requeridos están conformes */
+            allPassed: boolean;
+            details?: {
+                receptionNotes?: string | null;
+                receiptsNotes?: string | null;
+                evidenceNotes?: string | null;
+                incidentsNotes?: string | null;
+                damagesNotes?: string | null;
+            };
+        };
+        DepositManualCheckResponse: {
+            /** @enum {string} */
+            checkKey: "FUEL" | "LATE_RETURN" | "CLEANING" | "TIRE" | "OTHER";
+            label: string;
+            /** @enum {string} */
+            status: "PENDING" | "APPLIES" | "NOT_APPLIES";
+            amount?: number | null;
+            reason?: string | null;
+        };
+        DepositManualDeductionItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            returnId: string;
+            /** @enum {string} */
+            type: "LIMPIEZA" | "LLANTA" | "OTROS";
+            amount: number;
+            reason: string;
+            /** Format: date-time */
+            registeredAt: string;
+            registeredBy: string;
+        };
+        DepositReviewResponse: {
+            /** Format: uuid */
+            returnId: string;
+            /** Format: uuid */
+            rentalId: string;
+            /** @description false si es alquiler con conductor de la empresa (sin garantía) */
+            depositRequired: boolean;
+            /** @description Monto de garantía pactado en el contrato */
+            contractDepositAmount: number;
+            /** @description Suma de pagos de garantía validados del alquiler (BR-DEV-GAR-001) */
+            depositedAmount: number;
+            /** @description Monto faltante si garantía del contrato > depositada (BR-DEV-GAR-002) */
+            depositShortfall: number;
+            automaticChecks: components["schemas"]["DepositAutomaticChecksResponse"];
+            manualChecks: components["schemas"]["DepositManualCheckResponse"][];
+            manualDeductions: components["schemas"]["DepositManualDeductionItem"][];
+            /** @description Penalidad de combustible registrada (returns.fuel_penalty_amount). */
+            fuelPenaltyAmount?: number | null;
+            /** @description Cargo por retraso registrado (returns.late_charge_amount). */
+            manualLateChargeAmount?: number | null;
+            /** @description Suma total de deducciones (combustible + retraso + manuales). Corresponde al monto retenido de la garantía que se persiste en returns.final_settlement_amount (BR-DEV-GAR-008). */
+            totalDeductionsAmount?: number;
+            /** @description Monto sugerido a devolver al cliente: depositedAmount - totalDeductionsAmount (con piso en 0, no supera la garantía depositada, BR-DEV-GAR-002/008). */
+            suggestedRefundAmount?: number;
+            /** @description Tiempo restante del plazo de 24 horas naturales (BR-DEV-GAR-007) */
+            remainingHours?: number | null;
+            /** Format: date-time */
+            deadlineAt?: string | null;
+            /** @description true si un usuario ya completó formalmente la revisión */
+            reviewed: boolean;
+            /** Format: date-time */
+            reviewedAt?: string | null;
+            reviewedBy?: string | null;
+            reviewerName?: string | null;
+            /** @description Calculado en vivo en cada consulta evaluando que los puntos automáticos estén en orden y todos los manuales respondidos (BR-DEV-GAR-004). El valor persistido en base de datos constituye la foto de auditoría inmutable al momento formal de completar la revisión. */
+            canRelease: boolean;
+            version?: number;
+        };
+        CompleteDepositReviewRequest: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            manualAnswers: {
+                /** @enum {string} */
+                checkKey: "FUEL" | "LATE_RETURN" | "CLEANING" | "TIRE" | "OTHER";
+                applies: boolean;
+                amount?: number | null;
+                reason?: string | null;
+            }[];
+            notes?: string;
+        };
+        RegisterManualDeductionRequest: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            /** @enum {string} */
+            type: "LIMPIEZA" | "LLANTA" | "OTROS";
+            amount: number;
+            reason: string;
         };
     };
     responses: never;
@@ -2406,6 +2577,229 @@ export interface operations {
             };
         };
     };
+    getDepositReview: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Estado de revisión de garantía obtenido exitosamente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepositReviewResponse"];
+                };
+            };
+            /** @description Token de autenticación ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No autorizado para el contexto o permiso RETURN.READ ausente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Devolución no encontrada en la empresa/sede */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error interno del servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    completeDepositReview: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteDepositReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Revisión previa de garantía completada exitosamente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepositReviewResponse"];
+                };
+            };
+            /** @description Datos inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token de autenticación ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No autorizado o permiso RETURN.REVIEW_DEPOSIT_RELEASE ausente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Devolución no encontrada en la empresa/sede */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Versión no coincide (If-Match) */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Puntos automáticos no conformes, puntos manuales incompletos (DEPOSIT_REVIEW_INCOMPLETE), o falta deducción registrada para un punto manual marcado como aplicable (MANUAL_DEDUCTION_REQUIRED) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Falta header If-Match */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error interno del servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    registerManualDeduction: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterManualDeductionRequest"];
+            };
+        };
+        responses: {
+            /** @description Deducción manual registrada exitosamente */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DepositManualDeductionItem"];
+                };
+            };
+            /** @description Datos inválidos o motivo obligatorio ausente (mínimo 3 caracteres) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token de autenticación ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No autorizado o permiso RETURN.CLOSE_FINANCIAL ausente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Devolución no encontrada en la empresa/sede */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Versión no coincide (If-Match) */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El monto excede la garantía depositada o deducción inválida */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Falta header If-Match */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error interno del servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     closeFinancial: {
         parameters: {
             query?: never;
@@ -2467,7 +2861,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Existen incidencias abiertas (INCIDENT_STILL_OPEN, TDD §11.4) o la liquidación no cuadra con la garantía / no cubre los cargos de paralización (INVALID_FINANCIAL_SETTLEMENT), o el alquiler no tiene garantía (conductor de la empresa) y se envían montos > 0 (RETURN_NO_DEPOSIT_TO_SETTLE) */
+            /** @description Revisión previa de garantía no completada (DEPOSIT_REVIEW_REQUIRED), existen incidencias abiertas (INCIDENT_STILL_OPEN), el reembolso supera la garantía depositada (REFUND_EXCEEDS_DEPOSIT, BR-DEV-GAR-002), la liquidación no cuadra con la garantía depositada / no cubre cargos (INVALID_FINANCIAL_SETTLEMENT), o el alquiler no tiene garantía (conductor de la empresa) y se envían montos > 0 (RETURN_NO_DEPOSIT_TO_SETTLE) */
             422: {
                 headers: {
                     [name: string]: unknown;

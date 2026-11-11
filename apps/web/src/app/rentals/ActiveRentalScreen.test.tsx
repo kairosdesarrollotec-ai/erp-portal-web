@@ -255,6 +255,22 @@ describe('ActiveRentalScreen (ALQ-10)', () => {
     expect(screen.queryByRole('button', { name: 'Iniciar devolución' })).not.toBeInTheDocument();
   });
 
+  it('con permiso RENTAL.VIEW_FILE muestra el botón «Ver expediente» con enlace al expediente', () => {
+    setPermissions(['RENTAL.VIEW_FILE']);
+    wizardMock.mockReturnValue(wizard());
+    renderScreen();
+    const btn = screen.getByTestId('view-rental-file-btn');
+    expect(btn).toBeInTheDocument();
+    expect(btn).toHaveAttribute('href', '/alquileres/rent-1/expediente');
+  });
+
+  it('sin permiso RENTAL.VIEW_FILE no muestra el botón «Ver expediente»', () => {
+    clearPermissions();
+    wizardMock.mockReturnValue(wizard());
+    renderScreen();
+    expect(screen.queryByTestId('view-rental-file-btn')).not.toBeInTheDocument();
+  });
+
   describe('C1: BR-ALQ-014 Servicio de Aeropuerto en Alquiler Activo', () => {
     it('muestra el boton si tiene permiso RENTAL.REQUEST_AIRPORT_SERVICE y abre el modal', async () => {
       setPermissions(['RENTAL.REQUEST_AIRPORT_SERVICE']);

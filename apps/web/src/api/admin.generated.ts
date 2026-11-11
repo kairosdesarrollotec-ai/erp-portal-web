@@ -128,7 +128,7 @@ export interface paths {
         put?: never;
         /**
          * ADM-02 - Guardar una foto completa nueva de la matriz (siempre INSERTA, nunca edita filas existentes)
-         * @description Valida que la matriz enviada sea completa (una entrada por cada combinacion rol x accion del catalogo) y que no habilite a la vez un par de acciones incompatibles (segregacion de funciones, INCOMPATIBLE_ACTION_PAIRS). A partir de esta version, esta matriz SI se consulta en tiempo real para autorizar las 5 acciones de Administracion (antes solo se guardaba/visualizaba).
+         * @description Valida que la matriz enviada sea completa (una entrada por cada combinacion rol x accion del catalogo) y que no habilite a la vez un par de acciones incompatibles (segregacion de funciones, INCOMPATIBLE_ACTION_PAIRS; hoy el negocio no ha definido pares, asi que la lista esta vacia). A partir de esta version, esta matriz SI se consulta en tiempo real para autorizar las 5 acciones de Administracion (antes solo se guardaba/visualizaba).
          */
         post: operations["saveRolePermissionMatrix"];
         delete?: never;
@@ -375,7 +375,7 @@ export interface components {
          * @description Modulos cuyas acciones administra la matriz ADM-02 (PERMISSION_MODULES del dominio). 0.3.0: se declaran RETURN, FLEET, CUSTOMER, TEMPLATE, PAYMENT y REPORT, que el backend ya devolvia en el catalogo. Acciones de Reserva incluidas en el catalogo: READ_LIST, READ_DETAIL, CREATE, REGISTER_PAYMENT, REGISTER_DOCUMENTS, CONFIRM, CANCEL_CUSTOMER_REQUESTED_CHANGE, CANCEL_NO_SHOW, FLAG_SALE, RESOLVE_SALE y CHANGE_VEHICLE. Una version ya guardada que no incluya una accion nueva la deniega hasta que se guarde la matriz (deny-by-default).
          * @enum {string}
          */
-        PermissionModule: "RESERVATION" | "INQUIRY" | "ADMIN" | "RENTAL" | "INCIDENT" | "RETURN" | "FLEET" | "CUSTOMER" | "RECRUITMENT" | "TEMPLATE" | "HR_ADMINISTRATION" | "PAYMENT" | "REPORT" | "NOTIFICATIONS" | "EVIDENCE" | "SYNC";
+        PermissionModule: "RESERVATION" | "INQUIRY" | "ADMIN" | "RENTAL" | "INCIDENT" | "RETURN" | "FLEET" | "CUSTOMER" | "RECRUITMENT" | "TEMPLATE" | "HR_ADMINISTRATION" | "PAYMENT" | "REPORT" | "NOTIFICATIONS" | "EVIDENCE" | "SYNC" | "EXPENSE";
         RolePermissionEntry: {
             /** Format: uuid */
             roleId: string;
