@@ -266,6 +266,17 @@ export interface ReturnResponse {
     registeredById?: string | null;
     registeredAt?: string | null;
   } | null;
+  /** O-69: desglose de la multa de combustible (solo en GET /returns/{id}). */
+  fuelPenaltyBreakdown?: FuelPenaltyBreakdown;
+}
+
+export interface FuelPenaltyBreakdown {
+  source: 'MANUAL' | 'RNC_LINES' | 'RECEPTION_LEVEL' | 'NONE';
+  deliveryLines: number | null;
+  returnLines: number | null;
+  missingLines: number | null;
+  pricePerLine: number | null;
+  totalAmount: number | null;
 }
 
 export interface ReturnIdentityVerification {

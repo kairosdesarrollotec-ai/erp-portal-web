@@ -754,6 +754,15 @@ export interface components {
             /** Format: date-time */
             registeredAt?: string | null;
         };
+        ReturnFuelPenaltyBreakdown: {
+            /** @enum {string} */
+            source: "MANUAL" | "RNC_LINES" | "RECEPTION_LEVEL" | "NONE";
+            deliveryLines: number | null;
+            returnLines: number | null;
+            missingLines: number | null;
+            pricePerLine: number | null;
+            totalAmount: number | null;
+        };
         RegisterReturnAlcoholTestRequest: {
             /** Format: uuid */
             companyId: string;
@@ -1121,6 +1130,8 @@ export interface components {
             identityVerification?: components["schemas"]["ReturnIdentityVerificationResponse"] | null;
             /** @description Multa por combustible faltante registrada o ajustada (DEC-DEV-FUEL-PENALTY-001) */
             fuelPenalty?: components["schemas"]["ReturnFuelPenaltyResponse"] | null;
+            /** @description Desglose de la multa de combustible para el Cierre (O-69). Solo en GET /returns/{id}. */
+            fuelPenaltyBreakdown?: components["schemas"]["ReturnFuelPenaltyBreakdown"];
         };
         ReturnIdentityVerificationResponse: {
             verified: boolean;

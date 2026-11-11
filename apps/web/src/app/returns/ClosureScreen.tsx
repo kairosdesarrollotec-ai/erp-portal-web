@@ -96,7 +96,21 @@ export function ClosureScreen() {
   const incidentsHint = incidentsGate
     ? null
     : `Hay ${openIncidentsCount} incidencia(s) abierta(s): ciérralas antes de archivar.`;
-  const fuelPenaltyLines = ret.fuelPenalty ? deriveFuelPenaltyLines(ret.fuelPenalty.amount, ret.vehicleFuelPenaltyPerLine) : null;
+  // O-69: el desglose del servidor (líneas faltantes x precio por línea) también cubre la multa calculada por el RNC, que no
+  // llega en `ret.fuelPenalty` (solo existe cuando se registró a mano).
+  const fuelBreakdown = ret.fuelPenaltyBreakdown;
+  const breakdownAmount = fuelBreakdown && fuelBreakdown.source !== 'NONE' && (fuelBreakdown.totalAmount ?? 0) > 0 ? fuelBreakdown.totalAmount : null;
+  const fuelPenaltyAmount = ret.fuelPenalty?.amount ?? breakdownAmount;
+  const fuelFromBreakdown =
+    fuelBreakdown && fuelBreakdown.source !== 'MANUAL' && fuelBreakdown.missingLines != null && fuelBreakdown.pricePerLine != null
+      ? { lines: fuelBreakdown.missingLines, price: fuelBreakdown.pricePerLine }
+      : null;
+  const fuelPenaltyLines = fuelFromBreakdown
+    ? fuelFromBreakdown.lines
+    : ret.fuelPenalty
+      ? deriveFuelPenaltyLines(ret.fuelPenalty.amount, ret.vehicleFuelPenaltyPerLine)
+      : null;
+  const fuelPricePerLine = fuelFromBreakdown ? fuelFromBreakdown.price : (ret.vehicleFuelPenaltyPerLine ?? 0);
   const canSubmit = actionable && !blocked && offlineGate && incidentsGate && mechanicReportGate && can('CLOSE') && (!wantsAct || signature.trim().length > 0);
 
   async function handleClose() {
@@ -352,14 +366,14 @@ export function ClosureScreen() {
                 <td>− {formatPen(ret.manualLateCharge.amount)}</td>
               </tr>
             )}
-            {ret.fuelPenalty && (
+            {fuelPenaltyAmount != null && (
               <tr>
                 <td data-testid="closure-fuel-penalty-label">
                   {fuelPenaltyLines != null
-                    ? `Multa de combustible: ${fuelPenaltyLines} ${fuelPenaltyLines === 1 ? 'línea' : 'líneas'} × ${formatPen(ret.vehicleFuelPenaltyPerLine ?? 0)} = ${formatPen(ret.fuelPenalty.amount)}`
+                    ? `Multa de combustible: ${fuelPenaltyLines} ${fuelPenaltyLines === 1 ? 'línea' : 'líneas'} × ${formatPen(fuelPricePerLine)} = ${formatPen(fuelPenaltyAmount)}`
                     : 'Penalización por combustible faltante'}
                 </td>
-                <td>− {formatPen(ret.fuelPenalty.amount)}</td>
+                <td>− {formatPen(fuelPenaltyAmount)}</td>
               </tr>
             )}
             {ret.immobilizationCharges && ret.immobilizationCharges.length > 0 && (
