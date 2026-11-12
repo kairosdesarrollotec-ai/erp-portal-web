@@ -1185,6 +1185,25 @@ export interface components {
             depositReview?: components["schemas"]["DepositReviewResponse"] | null;
             /** @description Deducciones manuales aplicadas sobre la garantía (BR-DEV-GAR-006) */
             manualDeductions?: components["schemas"]["DepositManualDeductionItem"][];
+            /** @description Desglose de la multa de combustible para el Cierre (líneas faltantes x precio por línea). Solo en GET /returns/{id}; ausente en las respuestas de comandos. Informativo: el monto liquidado lo calcula close-financial. */
+            fuelPenaltyBreakdown?: components["schemas"]["ReturnFuelPenaltyBreakdown"];
+        };
+        ReturnFuelPenaltyBreakdown: {
+            /**
+             * @description Origen del monto (multa registrada a mano, líneas del RNC, nivel de recepción o sin multa).
+             * @enum {string}
+             */
+            source: "MANUAL" | "RNC_LINES" | "RECEPTION_LEVEL" | "NONE";
+            /** @description Líneas del RNC en la entrega */
+            deliveryLines: number | null;
+            /** @description Líneas del RNC al devolver */
+            returnLines: number | null;
+            /** @description Líneas faltantes (entrega - devolución */
+            missingLines: number | null;
+            /** @description Precio por línea fijado en Flota */
+            pricePerLine: number | null;
+            /** @description Total de la multa (S/); null si falta el precio por línea */
+            totalAmount: number | null;
         };
         ReturnIdentityVerificationResponse: {
             verified: boolean;

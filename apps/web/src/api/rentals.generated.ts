@@ -1546,6 +1546,8 @@ export interface components {
                     details?: string | null;
                 }[];
             };
+            /** @description Presente (true) solo si el expediente tenía más enlaces de archivos que el tope por lote (100) y los excedentes se devuelven sin firmar. Ausente cuando todos los enlaces fueron firmados (campo aditivo opcional; O-1). */
+            signedLinksLimited?: boolean;
         };
     };
     responses: never;
