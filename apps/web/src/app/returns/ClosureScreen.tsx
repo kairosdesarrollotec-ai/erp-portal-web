@@ -6,7 +6,8 @@ import { useReturnFlow } from './useReturnFlow';
 import { DamageLog } from './DamageLog';
 import { useCosmeticTariff } from './useCosmeticTariff';
 import { formatPen, deriveFuelPenaltyLines } from './return-financial';
-import { closeReturn, recordMechanicReport, escalateLegal, recordHolderNotification } from './returns-client';
+import { closeReturn, recordMechanicReport, escalateLegal, recordHolderNotification, getDepositReview } from './returns-client';
+import type { DepositReview } from './returns-types';
 import { getRental, type RentalResponse } from '../rentals/rentals-client';
 import { listIncidents, type IncidentResponse } from '../incidents/incidents-client';
 import { describeReturnError, isIncidentOpenError, isStaleReturnError } from './return-errors';
@@ -51,6 +52,7 @@ export function ClosureScreen() {
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [notifyModalOpen, setNotifyModalOpen] = useState(false);
   const [rental, setRental] = useState<RentalResponse | null>(null);
+  const [depositReview, setDepositReview] = useState<DepositReview | null>(null);
   const [unresolvedIncidents, setUnresolvedIncidents] = useState<IncidentResponse[]>([]);
   const tariff = useCosmeticTariff(
     context,
@@ -59,18 +61,23 @@ export function ClosureScreen() {
   );
 
   const rentalId = ret?.rentalId;
+  const returnId = ret?.id;
   useEffect(() => {
     if (!context || !rentalId) return;
     let cancelled = false;
     (async () => {
       try {
         const idToken = await getIdToken();
-        const [rentalRes, incidentsRes] = await Promise.all([
+        const [rentalRes, incidentsRes, reviewRes] = await Promise.all([
           getRental(idToken, rentalId, context.companyId, context.branchId).catch(() => null),
           listIncidents(idToken, context.companyId, context.branchId, { rentalId }).catch(() => []),
+          returnId
+            ? getDepositReview(idToken, returnId, context.companyId, context.branchId).catch(() => null)
+            : Promise.resolve(null),
         ]);
         if (!cancelled) {
           if (rentalRes) setRental(rentalRes);
+          if (reviewRes) setDepositReview(reviewRes);
           const open = (incidentsRes ?? []).filter((i: IncidentResponse) => i.status !== 'CERRADA');
           setUnresolvedIncidents(open);
         }
@@ -81,7 +88,7 @@ export function ClosureScreen() {
     return () => {
       cancelled = true;
     };
-  }, [context, rentalId, getIdToken]);
+  }, [context, rentalId, returnId, getIdToken]);
 
   const guard = returnFlowGuard({ state, hasReturn: Boolean(ret) });
   if (guard || !ret) return guard;
@@ -355,6 +362,20 @@ export function ClosureScreen() {
                 <td>− {formatPen(ret.manualLateCharge.amount)}</td>
               </tr>
             )}
+            {!ret.fuelPenalty && (depositReview?.fuelPenaltyAmount ?? 0) > 0 && (
+              <tr>
+                <td data-testid="closure-fuel-penalty-label">Penalización por combustible faltante (por líneas del RNC)</td>
+                <td>− {formatPen(depositReview?.fuelPenaltyAmount ?? 0)}</td>
+              </tr>
+            )}
+            {(depositReview?.manualDeductions ?? []).map((d) => (
+              <tr key={d.id} data-testid="closure-manual-deduction">
+                <td>
+                  Descuento manual — {d.type === 'LIMPIEZA' ? 'Limpieza' : d.type === 'LLANTA' ? 'Llanta' : 'Otros'}: {d.reason}
+                </td>
+                <td>− {formatPen(d.amount)}</td>
+              </tr>
+            ))}
             {ret.fuelPenalty && (
               <tr>
                 <td data-testid="closure-fuel-penalty-label">

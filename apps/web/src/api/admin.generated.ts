@@ -75,6 +75,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/assignments/{id}/change-role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * ADM-01 - Cambiar el rol de un usuario (asignacion empresa/sede) y cerrar su sesion abierta
+         * @description Requiere el permiso ADMIN.CHANGE_USER_ROLE (por defecto Gerencia y PLATFORM_ADMIN). El cambio y su auditoria (USER_ROLE_CHANGED: quien, a quien, rol anterior y nuevo) ocurren en una sola transaccion; despues se revocan las sesiones del usuario afectado, que debe volver a iniciar sesion.
+         */
+        post: operations["changeUserRole"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/audit-events": {
         parameters: {
             query?: never;
@@ -608,6 +628,74 @@ export interface operations {
                 content?: never;
             };
             /** @description LAST_ADMINISTRATOR_CANNOT_BE_DEACTIVATED - es la unica asignacion con rol ADMINISTRACION activa en la organizacion; dejarla sin ninguna dejaria la organizacion sin nadie que pueda gestionar usuarios/permisos (hallazgo ALTO de revalidacion PR#7, "ultimo administrador"). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changeUserRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description Empresa del contexto de trabajo del administrador
+                     */
+                    companyId: string;
+                    /**
+                     * Format: uuid
+                     * @description Sede del contexto de trabajo del administrador
+                     */
+                    branchId: string;
+                    /**
+                     * Format: uuid
+                     * @description Rol activo de la organizacion que se asigna
+                     */
+                    roleId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Rol cambiado; la sesion del usuario afectado queda cerrada */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ROLE_NOT_ASSIGNABLE - el rol no existe, esta inactivo o no es de la organizacion */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin contexto vigente o sin ADMIN.CHANGE_USER_ROLE; CANNOT_CHANGE_OWN_ROLE; ROLE_CHANGE_OUT_OF_SCOPE (Gerencia fuera de su sede); PLATFORM_ADMIN_ROLE_RESTRICTED (asignar o quitar PLATFORM_ADMIN sin ser PLATFORM_ADMIN) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ASSIGNMENT_NOT_FOUND - la asignacion no existe o no pertenece a la organizacion (IDOR) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ROLE_UNCHANGED; ASSIGNMENT_INACTIVE; LAST_PLATFORM_ADMIN (ultimo PLATFORM_ADMIN de la organizacion); LAST_ADMINISTRATOR_ROLE (dejaria a la organizacion sin administrador por permisos) */
             409: {
                 headers: {
                     [name: string]: unknown;

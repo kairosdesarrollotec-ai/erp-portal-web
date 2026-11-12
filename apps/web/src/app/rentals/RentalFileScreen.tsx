@@ -64,6 +64,8 @@ export function RentalFileScreen() {
     let cancelled = false;
 
     if (!context || !id || !permissionsReady || !canViewFile) return;
+    const { companyId, branchId } = context;
+    const rentalId = id;
 
     async function fetchFile() {
       try {
@@ -76,7 +78,7 @@ export function RentalFileScreen() {
           return;
         }
         const idToken = await user.getIdToken();
-        const res = await getRentalFile(idToken, id, context.companyId, context.branchId);
+        const res = await getRentalFile(idToken, rentalId, companyId, branchId);
         if (!cancelled) {
           setFile(res);
           setLoading(false);

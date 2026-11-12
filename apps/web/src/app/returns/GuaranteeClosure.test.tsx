@@ -8,7 +8,8 @@ import { renderReturnScreen } from './test-harness';
 import { ReturnCommandError } from './returns-client';
 import { clearCosmeticTariffCache } from './useCosmeticTariff';
 import type { ReturnDamageResponse } from './returns-client';
-import { setPermissions } from '../../test/permissions';
+import { setPermissions as setPermissionsBase } from '../../test/permissions';
+import { usePermissionsStore } from '../shared/usePermissions';
 
 // AppHeader monta GlobalSearch (react-query); estas pruebas no usan QueryClientProvider.
 vi.mock('../shared/GlobalSearch/GlobalSearch', () => ({ GlobalSearch: () => null }));
@@ -16,6 +17,12 @@ vi.mock('../shared/GlobalSearch/GlobalSearch', () => ({ GlobalSearch: () => null
 const RETURN_CLOSE = [
   'RETURN.READ', 'RETURN.CLOSE_FINANCIAL', 'RETURN.CLOSE',
 ] as const;
+
+// El contexto de estas pantallas es c1:b1: si la clave no coincide, el encabezado recarga los permisos y los vacía en pleno test.
+function setPermissions(permissions: readonly string[]): void {
+  setPermissionsBase(permissions);
+  usePermissionsStore.setState({ contextKey: 'c1:b1' });
+}
 
 const flowMock = vi.fn();
 const closeFinancialMock = vi.fn();
@@ -25,7 +32,10 @@ const recordMechanicReportMock = vi.fn();
 const escalateLegalMock = vi.fn();
 const recordHolderNotificationMock = vi.fn();
 const listIncidentsMock = vi.fn().mockResolvedValue([]);
+const getDepositReviewMock = vi.fn();
 
+// Las llamadas sin mockear llegan al API local (si está corriendo) con un token falso: el 401 vaciaba los permisos en pleno test.
+vi.mock('../shared/session-expired', () => ({ handleSessionExpired: vi.fn(), SESSION_EXPIRED_PATH: '/' }));
 vi.mock('../providers/firebase', () => ({
   getFirebaseAuth: () => ({
     currentUser: { email: 'user@veloxrent.pe', getIdToken: vi.fn().mockResolvedValue('fake-id-token') },
@@ -48,6 +58,7 @@ vi.mock('./returns-client', async () => {
   return {
     ...actual,
     closeFinancial: (...args: unknown[]) => closeFinancialMock(...args),
+    getDepositReview: (...args: unknown[]) => getDepositReviewMock(...args),
     closeReturn: (...args: unknown[]) => closeReturnMock(...args),
     recordMechanicReport: (...args: unknown[]) => recordMechanicReportMock(...args),
     escalateLegal: (...args: unknown[]) => escalateLegalMock(...args),
@@ -66,12 +77,42 @@ const dmg = (over: Partial<ReturnDamageResponse> = {}): ReturnDamageResponse => 
   createdAt: 'x',
   ...over,
 });
+const depositReview = (over: Record<string, unknown> = {}) => ({
+  returnId: 'ret-1',
+  rentalId: 'rent-1',
+  depositRequired: true,
+  contractDepositAmount: 1000,
+  depositedAmount: 1000,
+  depositShortfall: 0,
+  automaticChecks: {
+    receptionComplete: true,
+    receiptsValidated: true,
+    evidenceComplete: true,
+    noOpenIncidents: true,
+    damagesResolved: true,
+    allPassed: true,
+  },
+  manualChecks: [
+    { checkKey: 'FUEL', label: 'Combustible', status: 'NOT_APPLIES' },
+    { checkKey: 'LATE_RETURN', label: 'Retraso', status: 'NOT_APPLIES' },
+    { checkKey: 'CLEANING', label: 'Limpieza', status: 'NOT_APPLIES' },
+    { checkKey: 'TIRE', label: 'Llanta', status: 'NOT_APPLIES' },
+    { checkKey: 'OTHER', label: 'Otros', status: 'NOT_APPLIES' },
+  ],
+  manualDeductions: [],
+  reviewed: true,
+  reviewedAt: '2026-11-11T15:00:00.000Z',
+  reviewerName: 'Finanzas',
+  canRelease: true,
+  ...over,
+});
 const conDanos = (damages: ReturnDamageResponse[] = [], extra = {}) => makeReturn({ status: 'CON_DANOS', damages, ...extra });
 const sinDanos = () => makeReturn({ status: 'SIN_DANOS', receivedAt: new Date().toISOString() });
 
 beforeEach(() => {
-  [flowMock, closeFinancialMock, closeReturnMock, getRentalMock, recordMechanicReportMock, escalateLegalMock, listIncidentsMock].forEach((m) => m.mockReset());
+  [flowMock, closeFinancialMock, closeReturnMock, getRentalMock, recordMechanicReportMock, escalateLegalMock, listIncidentsMock, getDepositReviewMock].forEach((m) => m.mockReset());
   listIncidentsMock.mockResolvedValue([]);
+  getDepositReviewMock.mockResolvedValue(depositReview());
   sessionStorage.clear();
   clearCosmeticTariffCache();
   setPermissions(RETURN_CLOSE);
@@ -82,6 +123,7 @@ describe('GuaranteeScreen (DEV-09)', () => {
   const mount = () => renderReturnScreen('/devoluciones/ret-1/garantia', <GuaranteeScreen />, '/devoluciones/:id/garantia');
 
   async function confirmDialog() {
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmar liberación de garantía' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar liberación de garantía' }));
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Confirmar S\// }));
   }
@@ -238,7 +280,7 @@ describe('GuaranteeScreen (DEV-09)', () => {
 
     // Al tener refund = 0, el botón cambia a continuar al cierre en custodia y se habilita
     const custodyBtn = await screen.findByRole('button', { name: 'Continuar al cierre (garantía en custodia)' });
-    expect(custodyBtn).toBeEnabled();
+    await waitFor(() => expect(custodyBtn).toBeEnabled());
   });
 
   it('RETURN_NO_DEPOSIT_TO_SETTLE se traduce a lenguaje de negocio', async () => {
@@ -342,6 +384,72 @@ describe('GuaranteeScreen (DEV-09)', () => {
     expect(link).toHaveAttribute('href', '/flota/veh-bmw-1');
   });
 
+  describe('REQ-VR-13 - revisión previa de garantía', () => {
+    it('sin revisión completada: bloquea la resolución de la garantía y muestra el panel', async () => {
+      getDepositReviewMock.mockResolvedValue(depositReview({ reviewed: false, canRelease: false }));
+      flowMock.mockReturnValue(makeFlow({ ret: sinDanos() }));
+      mount();
+
+      expect(await screen.findByTestId('deposit-review-panel')).toBeInTheDocument();
+      expect(screen.getByTestId('deposit-review-status')).toHaveTextContent('Revisión pendiente');
+      expect(screen.getByRole('button', { name: 'Confirmar liberación de garantía' })).toBeDisabled();
+    });
+
+    it('revisión con puntos automáticos pendientes: los muestra y no permite completarla', async () => {
+      getDepositReviewMock.mockResolvedValue(
+        depositReview({
+          reviewed: false,
+          canRelease: false,
+          automaticChecks: {
+            receptionComplete: true,
+            receiptsValidated: false,
+            evidenceComplete: true,
+            noOpenIncidents: true,
+            damagesResolved: true,
+            allPassed: false,
+          },
+        }),
+      );
+      flowMock.mockReturnValue(makeFlow({ ret: sinDanos() }));
+      setPermissions([...RETURN_CLOSE, 'RETURN.REVIEW_DEPOSIT_RELEASE']);
+      mount();
+
+      expect(await screen.findByTestId('auto-receiptsValidated')).toHaveAttribute('data-ok', 'false');
+      expect(screen.getByTestId('complete-deposit-review')).toBeDisabled();
+    });
+
+    it('revisión conforme con descuentos manuales: los resta y la retención los cubre', async () => {
+      getDepositReviewMock.mockResolvedValue(
+        depositReview({
+          manualDeductions: [
+            { id: 'm1', returnId: 'ret-1', type: 'LIMPIEZA', amount: 60, reason: 'Interior muy sucio', registeredAt: 'x', registeredBy: 'u' },
+          ],
+        }),
+      );
+      flowMock.mockReturnValue(makeFlow({ ret: sinDanos() }));
+      closeFinancialMock.mockResolvedValue(makeReturn({ status: 'CIERRE_FINANCIERO' }));
+      mount();
+
+      expect(await screen.findByText('Descuentos manuales (limpieza, llanta, otros)')).toBeInTheDocument();
+      expect(screen.getByLabelText('Resumen de garantía')).toHaveTextContent('S/ 60.00');
+
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Confirmar liberación de garantía' })).toBeEnabled());
+      fireEvent.click(screen.getByRole('button', { name: 'Confirmar liberación de garantía' }));
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Confirmar S\// }));
+
+      await waitFor(() => expect(closeFinancialMock).toHaveBeenCalledWith('tok', 'ret-1', 'c1', 'b1', 2, 940, 60, undefined));
+    });
+
+    it('alquiler sin garantía (conductor de la empresa): no muestra la revisión previa', async () => {
+      getRentalMock.mockResolvedValue({ id: 'rent-1', branchId: 'b1', deposit: null, depositRequired: false });
+      flowMock.mockReturnValue(makeFlow({ ret: sinDanos() }));
+      mount();
+
+      await screen.findByTestId('no-deposit-banner');
+      expect(screen.queryByTestId('deposit-review-panel')).not.toBeInTheDocument();
+    });
+  });
+
   it('no tiene violaciones de accesibilidad (axe)', async () => {
     flowMock.mockReturnValue(makeFlow({ ret: sinDanos() }));
     const { container } = mount();
@@ -358,6 +466,27 @@ describe('ClosureScreen (DEV-10)', () => {
       finalSettlementAmount: 1000,
       responsibilityDocument: { signerName: 'Maria Quispe', signerIsHolder: true },
     });
+
+  it('liquidacion: lista la multa de combustible del RNC y los descuentos manuales para que el desglose cuadre con el total retenido', async () => {
+    flowMock.mockReturnValue(
+      makeFlow({
+        ret: makeReturn({ status: 'CIERRE_FINANCIERO', finalSettlementAmount: 510, damages: [dmg()] }),
+      }),
+    );
+    getDepositReviewMock.mockResolvedValue(
+      depositReview({
+        fuelPenaltyAmount: 280,
+        manualDeductions: [
+          { id: 'md1', returnId: 'ret-1', type: 'LIMPIEZA', amount: 30, reason: 'Limpieza interior', registeredAt: 'x', registeredBy: 'u1' },
+        ],
+      }),
+    );
+    mount();
+
+    expect(await screen.findByText(/Penalización por combustible faltante/)).toBeInTheDocument();
+    expect(await screen.findByTestId('closure-manual-deduction')).toHaveTextContent('Limpieza: Limpieza interior');
+    expect(screen.getByTestId('closure-manual-deduction')).toHaveTextContent('30.00');
+  });
 
   it('cierra y archiva el expediente con confirmacion irreversible', async () => {
     const setRet = vi.fn();

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // AppHeader monta GlobalSearch (react-query); estas pruebas no usan QueryClientProvider.
 vi.mock('../shared/GlobalSearch/GlobalSearch', () => ({ GlobalSearch: () => null }));
@@ -6,16 +6,19 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { AdminUsersScreen } from './AdminUsersScreen';
 import { AdminCommandError } from './admin-users-client';
+import { clearPermissions, roleRef, setPermissions } from '../../test/permissions';
+import { useWorkSession } from '../shared/useWorkSession';
 
 const listOrganizationUsersMock = vi.fn();
 const assignUserToCompanyMock = vi.fn();
 const deactivateAssignmentMock = vi.fn();
+const changeUserRoleMock = vi.fn();
 const getOrganizationCompaniesMock = vi.fn();
 const listRolesMock = vi.fn();
 
 vi.mock('../providers/firebase', () => ({
   getFirebaseAuth: () => ({
-    currentUser: { email: 'admin@veloxrent.pe', getIdToken: vi.fn().mockResolvedValue('fake-id-token') },
+    currentUser: { uid: 'uid-admin', email: 'admin@veloxrent.pe', getIdToken: vi.fn().mockResolvedValue('fake-id-token') },
   }),
 }));
 
@@ -26,6 +29,7 @@ vi.mock('./admin-users-client', async () => {
     listOrganizationUsers: (...args: unknown[]) => listOrganizationUsersMock(...args),
     assignUserToCompany: (...args: unknown[]) => assignUserToCompanyMock(...args),
     deactivateAssignment: (...args: unknown[]) => deactivateAssignmentMock(...args),
+    changeUserRole: (...args: unknown[]) => changeUserRoleMock(...args),
     getOrganizationCompanies: (...args: unknown[]) => getOrganizationCompaniesMock(...args),
   };
 });
@@ -406,5 +410,179 @@ describe('AdminUsersScreen (ADM-01)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agregar usuario' }));
 
     expect(await screen.findByText(/El rol elegido ya no está disponible/)).toBeInTheDocument();
+  });
+});
+
+describe('AdminUsersScreen - cambiar rol de usuario', () => {
+  const ROLE_PLATFORM = { id: 'role-pa', name: 'Administrador de Plataforma', key: 'PLATFORM_ADMIN', isSystem: true, active: true, version: 1, assignmentCount: 1 };
+  const ROLE_ADMINISTRACION = { id: 'role-adm', name: 'Administración', key: 'ADMINISTRACION', isSystem: true, active: true, version: 1, assignmentCount: 1 };
+
+  const row = (over: Record<string, unknown> = {}) => ({
+    id: 'assign-1',
+    firebaseUid: 'uid-1',
+    email: 'usuario@veloxrent.pe',
+    companyId: 'c1',
+    companyName: 'VeloxRent',
+    branchId: 'b1',
+    branchName: 'Sede Central',
+    role: { id: 'role-fo', name: 'Front Office', key: 'FRONT_OFFICE' },
+    active: true,
+    mfaEnrolled: true,
+    ...over,
+  });
+
+  beforeEach(() => {
+    listOrganizationUsersMock.mockReset();
+    changeUserRoleMock.mockReset();
+    getOrganizationCompaniesMock.mockReset();
+    getOrganizationCompaniesMock.mockResolvedValue(GROUP_COMPANIES);
+    listRolesMock.mockReset();
+    listRolesMock.mockResolvedValue([ROLE_FRONT_OFFICE, ROLE_CUSTOM, ROLE_ADMINISTRACION, ROLE_PLATFORM]);
+    setPermissions(['ADMIN.MANAGE_USERS', 'ADMIN.CHANGE_USER_ROLE']);
+    useWorkSession.setState({ role: roleRef('GERENCIA', 'Gerencia') });
+  });
+
+  afterEach(() => {
+    clearPermissions();
+  });
+
+  it('sin el permiso ADMIN.CHANGE_USER_ROLE no aparece el boton "Cambiar rol"', async () => {
+    setPermissions(['ADMIN.MANAGE_USERS']);
+    listOrganizationUsersMock.mockResolvedValue([row()]);
+    renderScreen();
+
+    expect(await screen.findByText('usuario@veloxrent.pe')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Cambiar rol' })).not.toBeInTheDocument();
+  });
+
+  it('Gerencia ve el boton solo en usuarios de su sede, y no en su propia fila ni en Administradores de Plataforma', async () => {
+    listOrganizationUsersMock.mockResolvedValue([
+      row({ id: 'a-propia', firebaseUid: 'uid-admin', email: 'yo@veloxrent.pe' }),
+      row({ id: 'a-otra-sede', firebaseUid: 'uid-2', email: 'norte@veloxrent.pe', companyId: 'c2', companyName: 'VeloxRent Norte', branchId: 'b2', branchName: 'Sede Norte' }),
+      row({ id: 'a-pa', firebaseUid: 'uid-3', email: 'pa@veloxrent.pe', role: { id: 'role-pa', name: 'Administrador de Plataforma', key: 'PLATFORM_ADMIN' } }),
+      row({ id: 'a-ok', firebaseUid: 'uid-4', email: 'ok@veloxrent.pe' }),
+    ]);
+    renderScreen();
+
+    await screen.findByText('ok@veloxrent.pe');
+    expect(screen.getAllByRole('button', { name: 'Cambiar rol' })).toHaveLength(1);
+    const okRow = screen.getByText('ok@veloxrent.pe').closest('tr') as HTMLElement;
+    expect(within(okRow).getByRole('button', { name: 'Cambiar rol' })).toBeInTheDocument();
+  });
+
+  it('Gerencia con varias sedes activas ve el boton en usuarios de CUALQUIERA de sus sedes, y no en sedes donde no tiene asignacion', async () => {
+    listOrganizationUsersMock.mockResolvedValue([
+      row({ id: 'a-propia-1', firebaseUid: 'uid-admin', email: 'yo-central@veloxrent.pe' }),
+      row({ id: 'a-propia-2', firebaseUid: 'uid-admin', email: 'yo-norte@veloxrent.pe', companyId: 'c2', companyName: 'VeloxRent Norte', branchId: 'b2', branchName: 'Sede Norte' }),
+      row({ id: 'a-norte', firebaseUid: 'uid-2', email: 'norte@veloxrent.pe', companyId: 'c2', companyName: 'VeloxRent Norte', branchId: 'b2', branchName: 'Sede Norte' }),
+      row({ id: 'a-sur', firebaseUid: 'uid-3', email: 'sur@veloxrent.pe', companyId: 'c3', companyName: 'VeloxRent Sur', branchId: 'b3', branchName: 'Sede Sur' }),
+      row({ id: 'a-central', firebaseUid: 'uid-4', email: 'central@veloxrent.pe' }),
+    ]);
+    renderScreen();
+
+    await screen.findByText('central@veloxrent.pe');
+    const norte = screen.getByText('norte@veloxrent.pe').closest('tr') as HTMLElement;
+    const central = screen.getByText('central@veloxrent.pe').closest('tr') as HTMLElement;
+    const sur = screen.getByText('sur@veloxrent.pe').closest('tr') as HTMLElement;
+    expect(within(norte).getByRole('button', { name: 'Cambiar rol' })).toBeInTheDocument();
+    expect(within(central).getByRole('button', { name: 'Cambiar rol' })).toBeInTheDocument();
+    expect(within(sur).queryByRole('button', { name: 'Cambiar rol' })).not.toBeInTheDocument();
+  });
+
+  it('una asignacion propia dada de baja NO amplia el alcance de Gerencia', async () => {
+    listOrganizationUsersMock.mockResolvedValue([
+      row({ id: 'a-propia-baja', firebaseUid: 'uid-admin', email: 'yo-norte@veloxrent.pe', companyId: 'c2', companyName: 'VeloxRent Norte', branchId: 'b2', branchName: 'Sede Norte', active: false }),
+      row({ id: 'a-norte', firebaseUid: 'uid-2', email: 'norte@veloxrent.pe', companyId: 'c2', companyName: 'VeloxRent Norte', branchId: 'b2', branchName: 'Sede Norte' }),
+      row({ id: 'a-central', firebaseUid: 'uid-4', email: 'central@veloxrent.pe' }),
+    ]);
+    renderScreen();
+
+    await screen.findByText('central@veloxrent.pe');
+    const norte = screen.getByText('norte@veloxrent.pe').closest('tr') as HTMLElement;
+    expect(within(norte).queryByRole('button', { name: 'Cambiar rol' })).not.toBeInTheDocument();
+  });
+
+  it('el Administrador de Plataforma ve el boton tambien en otras sedes', async () => {
+    useWorkSession.setState({ role: roleRef('PLATFORM_ADMIN', 'Administrador de Plataforma') });
+    listOrganizationUsersMock.mockResolvedValue([
+      row({ id: 'a-otra-sede', firebaseUid: 'uid-2', email: 'norte@veloxrent.pe', companyId: 'c2', companyName: 'VeloxRent Norte', branchId: 'b2', branchName: 'Sede Norte' }),
+    ]);
+    renderScreen();
+
+    await screen.findByText('norte@veloxrent.pe');
+    expect(screen.getByRole('button', { name: 'Cambiar rol' })).toBeInTheDocument();
+  });
+
+  it('cambia el rol: muestra el aviso de cierre de sesion, llama al servidor y recarga la lista', async () => {
+    listOrganizationUsersMock.mockResolvedValue([row()]);
+    changeUserRoleMock.mockResolvedValue(undefined);
+    renderScreen();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar rol' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/se cerrará la sesión de este usuario/i)).toBeInTheDocument();
+    expect(within(dialog).getByRole('button', { name: 'Confirmar cambio de rol' })).toBeDisabled();
+
+    const select = within(dialog).getByLabelText('Nuevo rol') as HTMLSelectElement;
+    const option = (await within(select).findByRole('option', { name: 'Administración' })) as HTMLOptionElement;
+    fireEvent.change(select, { target: { value: option.value } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar cambio de rol' }));
+
+    await waitFor(() =>
+      expect(changeUserRoleMock).toHaveBeenCalledWith('fake-id-token', 'assign-1', 'c1', 'b1', 'role-adm'),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(listOrganizationUsersMock.mock.calls.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('el selector no ofrece el rol actual y Gerencia no ve el rol de Administrador de Plataforma', async () => {
+    listOrganizationUsersMock.mockResolvedValue([row()]);
+    renderScreen();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar rol' }));
+    const select = (await screen.findByLabelText('Nuevo rol')) as HTMLSelectElement;
+    await within(select).findByRole('option', { name: 'Administración' });
+    const names = within(select).getAllByRole('option').map((o) => o.textContent);
+    expect(names).not.toContain('Front Office');
+    expect(names).not.toContain('Administrador de Plataforma');
+  });
+
+  it('el Administrador de Plataforma si puede elegir el rol de Administrador de Plataforma', async () => {
+    useWorkSession.setState({ role: roleRef('PLATFORM_ADMIN', 'Administrador de Plataforma') });
+    listOrganizationUsersMock.mockResolvedValue([row()]);
+    renderScreen();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar rol' }));
+    const select = (await screen.findByLabelText('Nuevo rol')) as HTMLSelectElement;
+    expect(await within(select).findByRole('option', { name: 'Administrador de Plataforma' })).toBeInTheDocument();
+  });
+
+  it('si el servidor rechaza el cambio muestra el motivo en lenguaje de negocio y mantiene el modal abierto', async () => {
+    listOrganizationUsersMock.mockResolvedValue([row()]);
+    changeUserRoleMock.mockRejectedValue(new AdminCommandError(409, { code: 'LAST_ADMINISTRATOR_ROLE' }));
+    renderScreen();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar rol' }));
+    const dialog = await screen.findByRole('dialog');
+    const select = within(dialog).getByLabelText('Nuevo rol') as HTMLSelectElement;
+    const option = (await within(select).findByRole('option', { name: 'Administración' })) as HTMLOptionElement;
+    fireEvent.change(select, { target: { value: option.value } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar cambio de rol' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'la organización se quedaría sin nadie que pueda gestionar usuarios y permisos',
+    );
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('Cancelar cierra el modal sin llamar al servidor', async () => {
+    listOrganizationUsersMock.mockResolvedValue([row()]);
+    renderScreen();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Cambiar rol' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(changeUserRoleMock).not.toHaveBeenCalled();
   });
 });

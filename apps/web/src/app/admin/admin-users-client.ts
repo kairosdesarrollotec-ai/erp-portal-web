@@ -19,11 +19,14 @@ export interface OrganizationUserAssignment {
  * (assign-user-to-company.handler.ts / deactivate-assignment.handler.ts).
  */
 export class AdminCommandError extends Error {
+  readonly code: string | null;
+
   constructor(
     public readonly status: number,
     public readonly problem: { code?: string; detail?: string } | null,
   ) {
     super(AdminCommandError.friendlyMessage(problem) ?? `La operacion no se pudo completar (${status})`);
+    this.code = problem?.code ?? null;
   }
 
   private static friendlyMessage(problem: { code?: string; detail?: string } | null): string | null {
@@ -40,6 +43,22 @@ export class AdminCommandError extends Error {
     if (problem.code === 'ROLE_NOT_FOUND' || problem.code === 'ROLE_INACTIVE') {
       return 'El rol elegido ya no está disponible. Recarga la lista de roles.';
     }
+    const roleChangeMessages: Record<string, string> = {
+      CANNOT_CHANGE_OWN_ROLE: 'No puedes cambiar tu propio rol. Pide a otra persona autorizada que lo haga.',
+      ROLE_CHANGE_OUT_OF_SCOPE: 'Solo puedes cambiar el rol de usuarios de las sedes donde tienes una asignación activa.',
+      MFA_RECENT_REQUIRED:
+        'No se pudo confirmar tu identidad con un segundo factor reciente (últimos 5 minutos). Intenta de nuevo.',
+      PLATFORM_ADMIN_ROLE_RESTRICTED:
+        'Solo un Administrador de Plataforma puede asignar o quitar el rol de Administrador de Plataforma.',
+      ASSIGNMENT_NOT_FOUND: 'La asignación del usuario ya no existe. Recarga la lista.',
+      ASSIGNMENT_INACTIVE: 'La asignación está dada de baja. Reactívala antes de cambiar su rol.',
+      ROLE_UNCHANGED: 'El usuario ya tiene ese rol.',
+      ROLE_NOT_ASSIGNABLE: 'El rol elegido ya no está disponible. Recarga la lista de roles.',
+      LAST_PLATFORM_ADMIN: 'No se puede cambiar el rol: es el último Administrador de Plataforma de la organización.',
+      LAST_ADMINISTRATOR_ROLE:
+        'No se puede cambiar el rol: la organización se quedaría sin nadie que pueda gestionar usuarios y permisos.',
+    };
+    if (problem.code && roleChangeMessages[problem.code]) return roleChangeMessages[problem.code];
     return problem.detail ?? null;
   }
 }
@@ -130,6 +149,25 @@ export async function deactivateAssignment(
     params: { path: { id: assignmentId } },
     headers: { Authorization: `Bearer ${idToken}` },
     body: { companyId, branchId },
+  });
+  if (error) {
+    const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
+    throw new AdminCommandError(response.status, problem);
+  }
+}
+
+/** ADM-01 - "Cambiar rol" (POST /admin/assignments/:id/change-role). Cierra la sesión del usuario afectado. */
+export async function changeUserRole(
+  idToken: string,
+  assignmentId: string,
+  companyId: string,
+  branchId: string,
+  roleId: string,
+): Promise<void> {
+  const { error, response } = await adminApiClient.POST('/admin/assignments/{id}/change-role', {
+    params: { path: { id: assignmentId } },
+    headers: { Authorization: `Bearer ${idToken}` },
+    body: { companyId, branchId, roleId },
   });
   if (error) {
     const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
