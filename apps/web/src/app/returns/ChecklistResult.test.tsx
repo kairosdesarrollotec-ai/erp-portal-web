@@ -62,6 +62,8 @@ const recordEvidenceMock = vi.fn();
 const completeInspectionMock = vi.fn();
 const getResponsibilityTemplateMock = vi.fn();
 
+// Las llamadas sin mockear llegan al API local (si está corriendo) con un token falso: el 401 vaciaba los permisos en pleno test.
+vi.mock('../shared/session-expired', () => ({ handleSessionExpired: vi.fn(), SESSION_EXPIRED_PATH: '/' }));
 vi.mock('../providers/firebase', () => ({
   getFirebaseAuth: () => ({
     currentUser: { email: 'user@veloxrent.pe', getIdToken: vi.fn().mockResolvedValue('fake-id-token') },

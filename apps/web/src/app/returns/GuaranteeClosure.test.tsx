@@ -470,12 +470,16 @@ describe('ClosureScreen (DEV-10)', () => {
   it('liquidacion: lista la multa de combustible del RNC y los descuentos manuales para que el desglose cuadre con el total retenido', async () => {
     flowMock.mockReturnValue(
       makeFlow({
-        ret: makeReturn({ status: 'CIERRE_FINANCIERO', finalSettlementAmount: 510, damages: [dmg()] }),
+        ret: makeReturn({
+          status: 'CIERRE_FINANCIERO',
+          finalSettlementAmount: 510,
+          damages: [dmg()],
+          fuelPenaltyBreakdown: { source: 'RNC_LINES', deliveryLines: 4, returnLines: 2, missingLines: 2, pricePerLine: 140, totalAmount: 280 },
+        }),
       }),
     );
     getDepositReviewMock.mockResolvedValue(
       depositReview({
-        fuelPenaltyAmount: 280,
         manualDeductions: [
           { id: 'md1', returnId: 'ret-1', type: 'LIMPIEZA', amount: 30, reason: 'Limpieza interior', registeredAt: 'x', registeredBy: 'u1' },
         ],
@@ -483,7 +487,7 @@ describe('ClosureScreen (DEV-10)', () => {
     );
     mount();
 
-    expect(await screen.findByText(/Penalización por combustible faltante/)).toBeInTheDocument();
+    expect(await screen.findByText(/Multa de combustible: 2 líneas/)).toBeInTheDocument();
     expect(await screen.findByTestId('closure-manual-deduction')).toHaveTextContent('Limpieza: Limpieza interior');
     expect(screen.getByTestId('closure-manual-deduction')).toHaveTextContent('30.00');
   });
@@ -584,6 +588,50 @@ describe('ClosureScreen (DEV-10)', () => {
     );
     mount();
     expect(screen.getByTestId('closure-fuel-penalty-label')).toHaveTextContent('Penalización por combustible faltante');
+  });
+
+  it('O-69: con multa calculada por el RNC (sin fuelPenalty manual) el Cierre usa fuelPenaltyBreakdown', () => {
+    flowMock.mockReturnValue(
+      makeFlow({
+        ret: {
+          ...financial(),
+          fuelPenalty: null,
+          fuelPenaltyBreakdown: {
+            source: 'RNC_LINES',
+            deliveryLines: 16,
+            returnLines: 8,
+            missingLines: 8,
+            pricePerLine: 25,
+            totalAmount: 200,
+          },
+        },
+      }),
+    );
+    mount();
+    expect(screen.getByTestId('closure-fuel-penalty-label')).toHaveTextContent(
+      'Multa de combustible: 8 líneas × S/ 25.00 = S/ 200.00',
+    );
+  });
+
+  it('O-69: sin faltante de combustible (source NONE) no muestra la línea de multa', () => {
+    flowMock.mockReturnValue(
+      makeFlow({
+        ret: {
+          ...financial(),
+          fuelPenalty: null,
+          fuelPenaltyBreakdown: {
+            source: 'NONE',
+            deliveryLines: 16,
+            returnLines: 16,
+            missingLines: 0,
+            pricePerLine: 25,
+            totalAmount: 0,
+          },
+        },
+      }),
+    );
+    mount();
+    expect(screen.queryByTestId('closure-fuel-penalty-label')).not.toBeInTheDocument();
   });
 
   it('sin garantia no ofrece el acta de devolucion de garantia', () => {
