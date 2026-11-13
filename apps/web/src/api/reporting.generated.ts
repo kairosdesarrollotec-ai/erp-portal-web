@@ -52,10 +52,50 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Exportar datos del período en CSV (REP-01)
-         * @description Requiere permiso REPORT.EXPORT. Genera un archivo CSV con los datos operativos y financieros del período. Rango máximo 90 días (BR-REP-005). El Content-Type de la respuesta es text/csv.
+         * Exportar datos en CSV (REP-01, spec 1.6 y 2.6)
+         * @description Requiere permiso REPORT.EXPORT. Genera un archivo CSV con los datos operativos, financieros (incluyendo gastos activos, categorías y vehículos, BR-GAS-009/010), control interno de alquileres o resumen mensual de vehículos. Rango máximo 90 días (BR-REP-005). El Content-Type de la respuesta es text/csv.
          */
         get: operations["exportReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reporting/rental-control": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Control interno mensual de alquileres (EXP-02, BR-EXP-006, SC-EXP-002.01)
+         * @description Requiere permiso REPORT.READ_OPERATIONAL. Genera la lista mensual de alquileres en JSON con: código, vehículo, cliente, documento, contacto, días, fecha/hora salida y retorno, costos, medio de pago, comprobantes, plan y observaciones. La exportación a CSV se realiza vía /reporting/export?type=rental_control con REPORT.EXPORT.
+         */
+        get: operations["getRentalControlReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reporting/vehicle-monthly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resumen mensual por vehículo (EXP-02, BR-EXP-007, SC-EXP-002.02)
+         * @description Requiere permiso REPORT.READ_OPERATIONAL. Agrupa por cada vehículo de la flota sus alquileres del mes en JSON con fechas de salida y devolución, cliente, plan y observaciones. Los vehículos sin alquiler aparecen en la lista con rentals vacío. La exportación a CSV se realiza vía /reporting/export?type=vehicle_monthly con REPORT.EXPORT.
+         */
+        get: operations["getVehicleMonthlyReport"];
         put?: never;
         post?: never;
         delete?: never;
@@ -182,8 +222,178 @@ export interface components {
                  */
                 netDepositsRetained: number;
             };
+            expenses: components["schemas"]["FinancialExpensesBlock"];
             /** Format: date-time */
             generatedAt: string;
+        };
+        /** @description Bloque de gastos operativos del período y balance referencial (BR-GAS-009/010) */
+        FinancialExpensesBlock: {
+            /**
+             * Format: float
+             * @description Total de gastos activos en el período (excluye anulados)
+             * @example 3450.5
+             */
+            totalExpenses: number;
+            /** @description Desglose de gastos activos por categoría. La categoría virtual «Trámite notarial» (proveniente de company_expenses según BR-GAS-010) se incluye aquí clasificada con group OTROS. */
+            byCategory: {
+                /** Format: uuid */
+                categoryId: string;
+                /** @example Combustible */
+                categoryName: string;
+                /** @enum {string} */
+                group: "SERVICIOS_BASICOS" | "MANTENIMIENTO_VEHICULO" | "OTROS";
+                /**
+                 * Format: float
+                 * @example 1250
+                 */
+                amount: number;
+                /** @example 5 */
+                count: number;
+            }[];
+            /** @description Desglose de gastos por vehículo */
+            byVehicle: {
+                /** Format: uuid */
+                vehicleId: string;
+                /** @example Z7A-434 */
+                vehiclePlate: string;
+                /**
+                 * Format: float
+                 * @example 850
+                 */
+                amount: number;
+                /** @example 3 */
+                count: number;
+            }[];
+            /**
+             * Format: float
+             * @description Ingresos por alquiler menos gastos activos del período (referencial)
+             * @example 15049.5
+             */
+            netIncomeReferential: number;
+        };
+        RentalControlItem: {
+            /** Format: uuid */
+            rentalId: string;
+            /** @example ALQ-1203 */
+            code: string;
+            /** Format: uuid */
+            vehicleId: string;
+            /** @example Z7A-434 */
+            vehiclePlate: string;
+            /** @example Chevrolet Spin */
+            vehicleModel: string;
+            /** Format: uuid */
+            customerId: string;
+            /** @example Juan Pérez */
+            customerName: string;
+            /** @example 44556677 */
+            customerDocumentNumber: string;
+            /** @example +51966123456 */
+            customerContact: string;
+            /** @example 3 */
+            daysCount: number;
+            /** Format: date-time */
+            startAt: string;
+            /** Format: date-time */
+            endAt: string;
+            /**
+             * Format: float
+             * @example 450
+             */
+            rentalAmount: number;
+            /**
+             * Format: float
+             * @example 1500
+             */
+            depositAmount: number;
+            /**
+             * Format: float
+             * @description Suma de pagos de garantía efectivamente validados del alquiler (BR-DEV-GAR-001)
+             * @example 1500
+             */
+            depositedAmount?: number | null;
+            /**
+             * Format: float
+             * @example 450
+             */
+            totalCost: number;
+            /** @example TRANSFERENCIA */
+            paymentMethod: string;
+            voucherUrls: string[];
+            /** @example Plan Diario Libre */
+            planName: string;
+            /**
+             * @description true si los comprobantes de alquiler y de garantía están registrados y validados (BR-DEV-GAR-003)
+             * @example true
+             */
+            receiptsValidated?: boolean | null;
+            /**
+             * @description true si las evidencias del alquiler están completas
+             * @example true
+             */
+            evidenceComplete?: boolean | null;
+            /**
+             * @description true si los daños de devolución están resueltos
+             * @example true
+             */
+            damagesResolved?: boolean | null;
+            observations?: string | null;
+        };
+        RentalControlResponse: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId?: string | null;
+            /** @example 2026-10 */
+            month: string;
+            /** Format: date-time */
+            generatedAt: string;
+            /** @example 25 */
+            totalCount: number;
+            items: components["schemas"]["RentalControlItem"][];
+        };
+        VehicleMonthlyRentalItem: {
+            /** Format: uuid */
+            rentalId: string;
+            /** @example ALQ-1203 */
+            code: string;
+            /** @example Juan Pérez */
+            customerName: string;
+            /** Format: date-time */
+            startAt: string;
+            /** Format: date-time */
+            endAt: string;
+            /** Format: date-time */
+            actualReturnAt?: string | null;
+            /** @example Plan Diario */
+            planName: string;
+            observations?: string | null;
+        };
+        VehicleMonthlyItem: {
+            /** Format: uuid */
+            vehicleId: string;
+            /** @example Z7A-434 */
+            plate: string;
+            /** @example Chevrolet */
+            brand: string;
+            /** @example Spin */
+            model: string;
+            /** @example 2 */
+            rentalsCount: number;
+            rentals: components["schemas"]["VehicleMonthlyRentalItem"][];
+        };
+        VehicleMonthlySummaryResponse: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId?: string | null;
+            /** @example 2026-10 */
+            month: string;
+            /** Format: date-time */
+            generatedAt: string;
+            /** @example 15 */
+            totalVehicles: number;
+            vehicles: components["schemas"]["VehicleMonthlyItem"][];
         };
     };
     responses: never;
@@ -317,7 +527,9 @@ export interface operations {
                 dateFrom: string;
                 /** @description Fin del período, inclusivo (YYYY-MM-DD = 23:59:59.999 America/Lima: el día completo). Máx. 90 días calendario inclusivos desde dateFrom (dateTo - dateFrom <= 89). */
                 dateTo: string;
-                type?: "operational" | "financial" | "combined";
+                /** @description Mes para exportación de rental_control o vehicle_monthly (YYYY-MM). */
+                month?: string;
+                type?: "operational" | "financial" | "combined" | "rental_control" | "vehicle_monthly";
             };
             header?: never;
             path?: never;
@@ -352,6 +564,116 @@ export interface operations {
                 content?: never;
             };
             /** @description Permiso REPORT.EXPORT requerido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error interno del servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getRentalControlReport: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId?: string;
+                /** @description Mes del reporte en formato YYYY-MM (America/Lima). */
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reporte de control interno mensual */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalControlResponse"];
+                };
+            };
+            /** @description Parámetros inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingError"];
+                };
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permiso REPORT.READ_OPERATIONAL requerido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error interno del servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getVehicleMonthlyReport: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId?: string;
+                /** @description Mes del reporte en formato YYYY-MM (America/Lima). */
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Resumen mensual por vehículo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleMonthlySummaryResponse"];
+                };
+            };
+            /** @description Parámetros inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingError"];
+                };
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permiso REPORT.READ_OPERATIONAL requerido */
             403: {
                 headers: {
                     [name: string]: unknown;

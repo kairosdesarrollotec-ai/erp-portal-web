@@ -3,6 +3,7 @@ import { getFirebaseAuth } from '../providers/firebase';
 import {
   AdminCommandError,
   assignUserToCompany,
+  changeUserRole,
   deactivateAssignment,
   getOrganizationCompanies,
   listOrganizationUsers,
@@ -11,6 +12,7 @@ import {
 } from './admin-users-client';
 import { useWorkContextForAdmin } from './useWorkContextForAdmin';
 import { listRoles, type AdminRole } from './roles-client';
+import { MfaStepUpCancelledError, useMfaStepUp } from '../auth/useMfaStepUp';
 
 /** ADM-01 - estados READY/LOADING/EMPTY/RECOVERABLE_ERROR (contrato punto 9). */
 export type AdminUsersState = 'LOADING' | 'READY' | 'EMPTY' | 'RECOVERABLE_ERROR';
@@ -42,6 +44,9 @@ export function useAdminUsers() {
   const [assignError, setAssignError] = useState<string | null>(null);
   const [deactivatingId, setDeactivatingId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [changingRole, setChangingRole] = useState(false);
+  const [changeRoleError, setChangeRoleError] = useState<string | null>(null);
+  const { request: requestMfaStepUp, challenge: mfaChallenge } = useMfaStepUp();
 
   const reload = useCallback(async () => {
     if (!context) return;
@@ -183,6 +188,37 @@ export function useAdminUsers() {
     }
   }
 
+  async function changeRole(assignmentId: string, roleId: string): Promise<boolean> {
+    if (!context) return false;
+    setChangingRole(true);
+    setChangeRoleError(null);
+    try {
+      const user = getFirebaseAuth().currentUser;
+      if (!user) throw new Error('Sesion no disponible.');
+      const idToken = await user.getIdToken();
+      try {
+        await changeUserRole(idToken, assignmentId, context.companyId, context.branchId, roleId);
+      } catch (error) {
+        // SEC-F4: cambiar un rol exige MFA de los ultimos 5 min. Se abre el reto TR-03 y se reintenta UNA vez con el token renovado;
+        // si se cancela, no se cambia nada.
+        if (!(error instanceof AdminCommandError) || error.code !== 'MFA_RECENT_REQUIRED') throw error;
+        const freshToken = await requestMfaStepUp();
+        await changeUserRole(freshToken, assignmentId, context.companyId, context.branchId, roleId);
+      }
+      await reload();
+      return true;
+    } catch (error) {
+      setChangeRoleError(
+        error instanceof AdminCommandError || error instanceof MfaStepUpCancelledError
+          ? error.message
+          : 'No se pudo cambiar el rol del usuario.',
+      );
+      return false;
+    } finally {
+      setChangingRole(false);
+    }
+  }
+
   return {
     state,
     users,
@@ -194,8 +230,13 @@ export function useAdminUsers() {
     assignError,
     deactivatingId,
     actionError,
+    changingRole,
+    changeRoleError,
+    mfaChallenge,
+    clearChangeRoleError: () => setChangeRoleError(null),
     assign,
     deactivate,
+    changeRole,
     reload,
   };
 }

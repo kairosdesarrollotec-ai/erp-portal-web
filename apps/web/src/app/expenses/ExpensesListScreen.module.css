@@ -1,0 +1,122 @@
+.wrapper {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  overflow-x: hidden;
+}
+
+.content {
+  flex: 1;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-2xl) var(--space-xl) 4rem;
+}
+
+.statusText {
+  font-size: 14px;
+  color: var(--color-ink-muted);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-base);
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: var(--space-base);
+}
+
+.toolbarActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+}
+
+.filter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+}
+
+.select {
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius-md, 8px);
+  padding: var(--space-sm) var(--space-md);
+  font-size: 13px;
+  height: 38px;
+  min-width: 150px;
+  font-family: inherit;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.select:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-accent-sm);
+}
+
+.rangeError {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-error);
+}
+
+.summary {
+  background: var(--color-surface);
+  border: 1px solid var(--color-surface-border);
+  border-radius: 10px;
+  padding: var(--space-base) var(--space-lg);
+  margin-bottom: var(--space-base);
+}
+
+.summaryLabel {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ink-muted);
+}
+
+.summaryValue {
+  margin: var(--space-xs) 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.summaryMeta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-ink-subtle);
+}
+
+.pager {
+  display: flex;
+  gap: var(--space-sm);
+  margin-top: var(--space-base);
+}
+
+@media (max-width: 640px) {
+  .content {
+    padding: var(--space-lg) var(--space-base) 3rem;
+  }
+  .toolbar {
+    align-items: stretch;
+  }
+  .toolbarActions > * {
+    flex: 1;
+  }
+}
