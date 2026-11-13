@@ -143,6 +143,28 @@ export function useActivation() {
 
       const alreadyEnrolled = hasTotpFactor(user);
       if (!alreadyEnrolled) {
+        try {
+          const idToken = await user.getIdToken();
+          const status = await getActivationStatus(idToken);
+          // REQ-VR-03 / SC-ADM-PROP-05: usuario cuyo autenticador fue reiniciado por un administrador
+          // (requiresPasswordChange = false y requiresMfaEnrollment = true) salta directo al paso 2 (MFA).
+          if (!status.requiresPasswordChange && status.requiresMfaEnrollment) {
+            const session = await multiFactor(user).getSession();
+            const secret = await TotpMultiFactorGenerator.generateSecret(session);
+            if (!cancelled) {
+              setTotpSecret(secret);
+              setStep('MFA');
+              setState('READY');
+            }
+            return;
+          }
+        } catch (error) {
+          const code = errorCode(error);
+          if (code && REAUTH_ERROR_CODES.has(code)) {
+            if (!cancelled) setState('REAUTH_REQUIRED');
+            return;
+          }
+        }
         if (!cancelled) setState('READY');
         return;
       }
