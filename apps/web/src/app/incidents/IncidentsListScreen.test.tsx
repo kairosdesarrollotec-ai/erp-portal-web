@@ -70,13 +70,17 @@ describe('IncidentsListScreen (INC-01)', () => {
     setPermissions(INCIDENT_ALL);
   });
 
-  it('muestra la tabla con tipo, severidad, expediente, estado y responsable', async () => {
-    listIncidentsMock.mockResolvedValue([leve, grave]);
+  it('muestra la tabla con tipo, severidad, expediente, estado y responsable, y enlaza la devolución vinculada a /devoluciones/:id/cierre', async () => {
+    listIncidentsMock.mockResolvedValue([{ ...leve, returnId: 'ret-12345678-abcd' }, grave]);
     renderScreen();
 
     const table = await screen.findByRole('table');
     expect(within(table).getByText('Pérdida de llave')).toBeInTheDocument();
     expect(within(table).getByText('ALQ-1001')).toBeInTheDocument();
+    expect(within(table).getByRole('link', { name: 'Devolución ret-1234' })).toHaveAttribute(
+      'href',
+      '/devoluciones/ret-12345678-abcd/cierre',
+    );
     expect(within(table).getByText('Leve')).toBeInTheDocument();
     expect(within(table).getByText('Grave')).toBeInTheDocument();
     expect(within(table).getAllByText('Abierta')).toHaveLength(2);
