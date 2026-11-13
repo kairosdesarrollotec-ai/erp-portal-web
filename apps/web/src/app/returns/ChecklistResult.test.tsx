@@ -62,6 +62,8 @@ const recordEvidenceMock = vi.fn();
 const completeInspectionMock = vi.fn();
 const getResponsibilityTemplateMock = vi.fn();
 
+// Las llamadas sin mockear llegan al API local (si está corriendo) con un token falso: el 401 vaciaba los permisos en pleno test.
+vi.mock('../shared/session-expired', () => ({ handleSessionExpired: vi.fn(), SESSION_EXPIRED_PATH: '/' }));
 vi.mock('../providers/firebase', () => ({
   getFirebaseAuth: () => ({
     currentUser: { email: 'user@veloxrent.pe', getIdToken: vi.fn().mockResolvedValue('fake-id-token') },
@@ -248,7 +250,7 @@ describe('ChecklistScreen (DEV-04)', () => {
     await waitFor(() => expect(recordEvidenceMock).toHaveBeenCalled());
     expect(requestSessionMock).toHaveBeenCalledWith('tok', 'ret-1', 'c1', 'b1', 'PHOTO', 'POSTERIOR', 'image/jpeg', 1);
     expect(uploadGcsMock).toHaveBeenCalledWith('https://gcs/upload', file);
-    expect(recordEvidenceMock).toHaveBeenCalledWith('tok', 'ret-1', 'c1', 'b1', 'PHOTO', 'POSTERIOR', 'https://gcs/obj');
+    expect(recordEvidenceMock).toHaveBeenCalledWith('tok', 'ret-1', 'c1', 'b1', 'PHOTO', 'POSTERIOR', 'https://gcs/obj', expect.any(String));
     expect(listReturnEvidenceMock.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 

@@ -28,6 +28,7 @@ import { VehicleDetailScreen } from '../fleet/VehicleDetailScreen';
 import { RentalsListScreen } from '../rentals/RentalsListScreen';
 import { NewRentalScreen } from '../rentals/NewRentalScreen';
 import { ActiveRentalScreen } from '../rentals/ActiveRentalScreen';
+import { RentalFileScreen } from '../rentals/RentalFileScreen';
 import { Stage1DocumentsScreen } from '../rentals/Stage1DocumentsScreen';
 import { Stage2ValidationsScreen } from '../rentals/Stage2ValidationsScreen';
 import { Stage3ContractScreen } from '../rentals/Stage3ContractScreen';
@@ -37,6 +38,10 @@ import { IncidentsListScreen } from '../incidents/IncidentsListScreen';
 import { IncidentDetailScreen } from '../incidents/IncidentDetailScreen';
 import { DepositsListScreen } from '../payments/DepositsListScreen';
 import { DepositDetailScreen } from '../payments/DepositDetailScreen';
+import { ExpensesListScreen } from '../expenses/ExpensesListScreen';
+import { NewExpenseScreen } from '../expenses/NewExpenseScreen';
+import { ExpenseDetailScreen } from '../expenses/ExpenseDetailScreen';
+import { ExpenseCategoriesScreen } from '../expenses/ExpenseCategoriesScreen';
 import { UserProfileScreen } from '../profile/UserProfileScreen';
 import { EvidenceDeletionRequestsScreen } from '../evidence/EvidenceDeletionRequestsScreen';
 import { RouteErrorBoundary } from './RouteErrorBoundary';
@@ -94,6 +99,7 @@ const ReservationDepositPolicyScreen = lazyNamed(() => import('../admin/Reservat
 const NotificationTemplatesScreen = lazyNamed(() => import('../admin/NotificationTemplatesScreen'), 'NotificationTemplatesScreen');
 const DocumentTemplatesScreen = lazyNamed(() => import('../admin/DocumentTemplatesScreen'), 'DocumentTemplatesScreen');
 const ReportsDashboardScreen = lazyNamed(() => import('../reporting/ReportsDashboardScreen'), 'ReportsDashboardScreen');
+const RentalControlsScreen = lazyNamed(() => import('../reporting/RentalControlsScreen'), 'RentalControlsScreen');
 const HrDocumentsScreen = lazyNamed(() => import('../hr-administration/HrDocumentsScreen'), 'HrDocumentsScreen');
 
 // Pantallas reales se registran aqui una a una, pantalla a pantalla,
@@ -152,6 +158,10 @@ export const router = createBrowserRouter([
               { path: '/flota/:id', element: <VehicleDetailScreen /> },
               { path: '/alquileres', element: <RentalsListScreen /> },
               { path: '/alquileres/nuevo', element: <NewRentalScreen /> },
+              {
+                element: <RequirePermission anyOf={[{ module: 'RENTAL', action: 'VIEW_FILE' }]} />,
+                children: [{ path: '/alquileres/:id/expediente', element: <RentalFileScreen /> }],
+              },
               { path: '/alquileres/:id', element: <ActiveRentalScreen /> },
               { path: '/alquileres/:id/entrega-01', element: <Stage1DocumentsScreen /> },
               { path: '/alquileres/:id/entrega-02', element: <Stage2ValidationsScreen /> },
@@ -247,6 +257,11 @@ export const router = createBrowserRouter([
               { path: '/admin/notificaciones', element: <NotificationTemplatesScreen /> },
               { path: '/admin/plantillas', element: <DocumentTemplatesScreen /> },
               { path: '/modulos', element: <ModuleHubScreen /> },
+              // Controles del mes EXP-02 (reporting.yaml 0.5.0). Guard por REPORT.READ_OPERATIONAL.
+              {
+                element: <RequirePermission anyOf={[{ module: 'REPORT', action: 'READ_OPERATIONAL' }]} />,
+                children: [{ path: '/reportes/controles', element: <RentalControlsScreen /> }],
+              },
               // Reportes REP-01 — PROTO-REP-01-DASHBOARD-OPERATIVO-DESKTOP (APPROVED 2026-10-11).
               { path: '/reportes', element: <ReportsDashboardScreen /> },
               // Pagos y Garantias PAG-01 (bandeja) / PAG-02 (detalle).
@@ -254,6 +269,30 @@ export const router = createBrowserRouter([
               { path: '/pagos', element: <Navigate to="/pagos/garantias" replace /> },
               { path: '/pagos/garantias', element: <DepositsListScreen /> },
               { path: '/pagos/garantias/:depositId', element: <DepositDetailScreen /> },
+              // Gastos GAS-01..GAS-04 (expenses.yaml 0.2.1). Deny-by-default por permiso EXPENSE.*; el backend sigue siendo la autoridad.
+              // `nuevo` y `categorias` van antes de `:id` para que no se interpreten como un gasto.
+              {
+                element: <RequirePermission anyOf={[{ module: 'EXPENSE', action: 'READ' }]} />,
+                children: [
+                  { path: '/gastos', element: <ExpensesListScreen /> },
+                  { path: '/gastos/:id', element: <ExpenseDetailScreen /> },
+                ],
+              },
+              {
+                element: <RequirePermission anyOf={[{ module: 'EXPENSE', action: 'CREATE' }]} />,
+                children: [{ path: '/gastos/nuevo', element: <NewExpenseScreen /> }],
+              },
+              {
+                element: (
+                  <RequirePermission
+                    anyOf={[
+                      { module: 'EXPENSE', action: 'READ' },
+                      { module: 'EXPENSE', action: 'MANAGE_CATEGORIES' },
+                    ]}
+                  />
+                ),
+                children: [{ path: '/gastos/categorias', element: <ExpenseCategoriesScreen /> }],
+              },
               // Redirección O-57 / O-23
               { path: '/admin', element: <Navigate to="/admin/usuarios" replace /> },
               // Cascarón 404 autenticado O-57 / O-23 (usa la pantalla compartida de develop)

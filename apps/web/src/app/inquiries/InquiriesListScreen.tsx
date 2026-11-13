@@ -28,6 +28,9 @@ export function InquiriesListScreen() {
   const { state, inquiries, customerNames, context, filters, setFilters, hasMore, loadingMore, loadMore } = useInquiriesList();
   const navigate = useNavigate();
   const { can } = useRolePermissions();
+  // O-68: con filtros activos, una lista vacía significa "ningún resultado", no "aún no hay consultas".
+  const hasActiveFilters = filters.customerQuery.trim() !== '' || filters.channel !== '' || filters.status !== '';
+  const clearFilters = () => setFilters({ customerQuery: '', channel: '', status: '' });
 
   return (
     <main className={styles.wrapper}>
@@ -97,7 +100,7 @@ export function InquiriesListScreen() {
           </p>
         )}
 
-        {state === 'EMPTY' && (
+        {state === 'EMPTY' && !hasActiveFilters && (
           <EmptyState
             icon={<HelpCircle size={28} />}
             title="Sin consultas registradas"
@@ -113,14 +116,14 @@ export function InquiriesListScreen() {
           />
         )}
 
-        {state === 'READY' && inquiries.length === 0 && (
+        {(state === 'EMPTY' || (state === 'READY' && inquiries.length === 0)) && hasActiveFilters && (
           <EmptyState
             icon={<Search size={28} />}
             title="Sin resultados"
-            description="No hay consultas que coincidan con el cliente buscado."
+            description="No hay consultas que coincidan con los filtros."
             action={
-              <Button type="button" variant="outline" size="sm" onClick={() => setFilters({ ...filters, customerQuery: '' })}>
-                Limpiar búsqueda
+              <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
+                Limpiar filtros
               </Button>
             }
           />

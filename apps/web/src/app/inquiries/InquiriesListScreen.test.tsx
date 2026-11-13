@@ -130,6 +130,22 @@ describe('InquiriesListScreen (CON-01)', () => {
     expect(await screen.findByText('Todavía no hay consultas registradas.')).toBeInTheDocument();
   });
 
+  it('O-68: con filtros activos y sin resultados no dice "Todavía no hay consultas" y permite limpiar filtros', async () => {
+    sessionStorage.setItem(
+      'kairos.consultas.filtros',
+      JSON.stringify({ customerQuery: '', channel: 'WHATSAPP', status: '' }),
+    );
+    listInquiriesMock.mockResolvedValue([]);
+    renderScreen();
+
+    expect(await screen.findByText('No hay consultas que coincidan con los filtros.')).toBeInTheDocument();
+    expect(screen.queryByText('Todavía no hay consultas registradas.')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }));
+    expect(screen.getByLabelText('Filtrar por canal')).toHaveValue('');
+    expect(JSON.parse(sessionStorage.getItem('kairos.consultas.filtros') ?? '{}')).toMatchObject({ channel: '', status: '', customerQuery: '' });
+  });
+
   it('muestra el error recuperable si la carga falla', async () => {
     listInquiriesMock.mockRejectedValue(new Error('network'));
     renderScreen();

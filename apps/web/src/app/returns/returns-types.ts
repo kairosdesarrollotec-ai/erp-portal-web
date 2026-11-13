@@ -266,6 +266,17 @@ export interface ReturnResponse {
     registeredById?: string | null;
     registeredAt?: string | null;
   } | null;
+  /** O-69: desglose de la multa de combustible (solo en GET /returns/{id}). */
+  fuelPenaltyBreakdown?: FuelPenaltyBreakdown;
+}
+
+export interface FuelPenaltyBreakdown {
+  source: 'MANUAL' | 'RNC_LINES' | 'RECEPTION_LEVEL' | 'NONE';
+  deliveryLines: number | null;
+  returnLines: number | null;
+  missingLines: number | null;
+  pricePerLine: number | null;
+  totalAmount: number | null;
 }
 
 export interface ReturnIdentityVerification {
@@ -354,4 +365,73 @@ export interface CosmeticTariffItem {
   code: string;
   name: string;
   pricePen: number;
+}
+
+/** REQ-VR-13 - Revisión previa de garantía (BR-DEV-GAR-001..008). Contrato: returns.yaml DepositReviewResponse. */
+export type ManualCheckKey = 'FUEL' | 'LATE_RETURN' | 'CLEANING' | 'TIRE' | 'OTHER';
+export type ManualDeductionType = 'LIMPIEZA' | 'LLANTA' | 'OTROS';
+
+export interface DepositAutomaticChecks {
+  receptionComplete: boolean;
+  receiptsValidated: boolean;
+  evidenceComplete: boolean;
+  noOpenIncidents: boolean;
+  damagesResolved: boolean;
+  allPassed: boolean;
+  details?: {
+    receptionNotes?: string | null;
+    receiptsNotes?: string | null;
+    evidenceNotes?: string | null;
+    incidentsNotes?: string | null;
+    damagesNotes?: string | null;
+  };
+}
+
+export interface DepositManualCheck {
+  checkKey: ManualCheckKey;
+  label: string;
+  status: 'PENDING' | 'APPLIES' | 'NOT_APPLIES';
+  amount?: number | null;
+  reason?: string | null;
+}
+
+export interface DepositManualDeduction {
+  id: string;
+  returnId: string;
+  type: ManualDeductionType;
+  amount: number;
+  reason: string;
+  registeredAt: string;
+  registeredBy: string;
+}
+
+export interface DepositReview {
+  returnId: string;
+  rentalId: string;
+  depositRequired: boolean;
+  contractDepositAmount: number;
+  depositedAmount: number;
+  depositShortfall: number;
+  automaticChecks: DepositAutomaticChecks;
+  manualChecks: DepositManualCheck[];
+  manualDeductions: DepositManualDeduction[];
+  fuelPenaltyAmount?: number | null;
+  manualLateChargeAmount?: number | null;
+  totalDeductionsAmount?: number;
+  suggestedRefundAmount?: number;
+  remainingHours?: number | null;
+  deadlineAt?: string | null;
+  reviewed: boolean;
+  reviewedAt?: string | null;
+  reviewedBy?: string | null;
+  reviewerName?: string | null;
+  canRelease: boolean;
+  version?: number;
+}
+
+export interface ManualCheckAnswerInput {
+  checkKey: ManualCheckKey;
+  applies: boolean;
+  amount?: number | null;
+  reason?: string | null;
 }

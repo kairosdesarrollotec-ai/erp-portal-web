@@ -1,4 +1,6 @@
 import { LoadingState } from '../../design-system';
+import type { components } from '../../api/reporting.generated';
+import { FinancialExpensesBlock } from './FinancialExpensesBlock';
 import styles from './ReportsDashboardScreen.module.css';
 
 interface FinancialKpis {
@@ -17,13 +19,15 @@ interface Props {
   /** Mensaje específico (p. ej. error de fechas del backend); si falta se usa el texto genérico. */
   errorMessage?: string | null;
   finKpis: FinancialKpis | undefined;
+  /** Bloque de gastos del periodo (BR-GAS-009/010); ausente en respuestas antiguas. */
+  expenses?: components['schemas']['FinancialExpensesBlock'];
 }
 
 function formatMoney(value: number): string {
   return new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN', minimumFractionDigits: 2 }).format(value);
 }
 
-export function FinancialTabPanel({ canFinancial, isPending, isError, errorMessage, finKpis }: Props) {
+export function FinancialTabPanel({ canFinancial, isPending, isError, errorMessage, finKpis, expenses }: Props) {
   if (!canFinancial) {
     return (
       <div className={styles.accessDenied} role="status">
@@ -40,6 +44,7 @@ export function FinancialTabPanel({ canFinancial, isPending, isError, errorMessa
   if (!finKpis) return null;
 
   return (
+    <>
     <div className={styles.financialGrid} aria-label="KPIs financieros">
       <div className={styles.kpiCard}>
         <div className={styles.kpiCardHead}>
@@ -101,5 +106,7 @@ export function FinancialTabPanel({ canFinancial, isPending, isError, errorMessa
         <p className={`${styles.financialValue} ${styles.kpiValueOrange}`}>{formatMoney(finKpis.netDepositsRetained)}</p>
       </div>
     </div>
+    {expenses && <FinancialExpensesBlock expenses={expenses} />}
+    </>
   );
 }

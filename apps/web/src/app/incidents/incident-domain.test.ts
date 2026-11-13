@@ -12,6 +12,11 @@ describe('canResolveDirect (INC-01 / O-40)', () => {
     expect(canResolveDirect({ type: 'KEY_LOSS', severity: 'LEVE', status: 'CERRADA' })).toBe(false);
     expect(canResolveDirect({ type: 'KEY_LOSS', severity: 'LEVE', status: 'VIA_LEGAL' })).toBe(false);
   });
+
+  it('O-66: una pérdida de llaves grave o moderada no ofrece Resolver directo', () => {
+    expect(canResolveDirect({ type: 'KEY_LOSS', severity: 'GRAVE', status: 'ABIERTA' })).toBe(false);
+    expect(canResolveDirect({ type: 'KEY_LOSS', severity: 'MODERADA', status: 'ABIERTA' })).toBe(false);
+  });
 });
 
 describe('shortUserId (O-40)', () => {
@@ -23,9 +28,9 @@ describe('shortUserId (O-40)', () => {
 });
 
 describe('rentalLabel', () => {
-  it('usa rentalCode y, si falta, un id abreviado', () => {
+  it('usa rentalCode y, si falta, solo "Alquiler" sin fragmento de id (O-66)', () => {
     expect(rentalLabel({ rentalId: 'abcdef123456', rentalCode: 'ALQ-1187' })).toBe('ALQ-1187');
-    expect(rentalLabel({ rentalId: 'abcdef123456', rentalCode: null })).toBe('Alquiler abcdef12');
+    expect(rentalLabel({ rentalId: 'abcdef123456', rentalCode: null })).toBe('Alquiler');
   });
 });
 

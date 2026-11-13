@@ -1,5 +1,9 @@
 import { returnsApiClient } from '../../api/returns-api-client';
 import type {
+  DepositManualDeduction,
+  DepositReview,
+  ManualCheckAnswerInput,
+  ManualDeductionType,
   AlcoholEscalation,
   AlcoholEscalationDecision,
   AssessDamageInput,
@@ -38,6 +42,10 @@ import type {
 } from './returns-types';
 
 export type {
+  DepositManualDeduction,
+  DepositReview,
+  ManualCheckAnswerInput,
+  ManualDeductionType,
   AlcoholEscalation,
   AlcoholEscalationDecision,
   AssessDamageInput,
@@ -489,3 +497,54 @@ export {
   listReturnEvidence,
   deleteReturnEvidence,
 } from './returns-evidence-client';
+
+/** REQ-VR-13 - estado de la revisión previa de garantía (GET /returns/{id}/deposit-review). */
+export async function getDepositReview(idToken: string, id: string, companyId: string, branchId: string): Promise<DepositReview> {
+  const { data, error, response } = await returnsApiClient.GET('/returns/{id}/deposit-review', {
+    params: { path: { id }, query: { companyId, branchId } } as unknown as never,
+    headers: authHeaders(idToken),
+  });
+  if (error || !data) throw new ReturnApiError(response.status);
+  return data as unknown as DepositReview;
+}
+
+/** BR-DEV-GAR-004/005 - completa y registra la revisión previa (respuestas a los puntos manuales). */
+export async function completeDepositReview(
+  idToken: string,
+  id: string,
+  companyId: string,
+  branchId: string,
+  version: number,
+  manualAnswers: ManualCheckAnswerInput[],
+  notes?: string,
+): Promise<DepositReview> {
+  const { data, error, response } = await returnsApiClient.POST('/returns/{id}/commands/complete-deposit-review', {
+    params: { path: { id } } as unknown as never,
+    headers: commandHeaders(idToken, version),
+    body: { companyId, branchId, manualAnswers, ...(notes ? { notes } : {}) } as unknown as never,
+  });
+  if (error || !data) {
+    throw new ReturnCommandError(response.status, (error as unknown as { code?: string; detail?: string } | null) ?? null);
+  }
+  return data as unknown as DepositReview;
+}
+
+/** BR-DEV-GAR-006 - registra un descuento manual de garantía (limpieza, llanta, otros). */
+export async function registerManualDeduction(
+  idToken: string,
+  id: string,
+  companyId: string,
+  branchId: string,
+  version: number,
+  input: { type: ManualDeductionType; amount: number; reason: string },
+): Promise<DepositManualDeduction> {
+  const { data, error, response } = await returnsApiClient.POST('/returns/{id}/commands/register-manual-deduction', {
+    params: { path: { id } } as unknown as never,
+    headers: commandHeaders(idToken, version),
+    body: { companyId, branchId, ...input } as unknown as never,
+  });
+  if (error || !data) {
+    throw new ReturnCommandError(response.status, (error as unknown as { code?: string; detail?: string } | null) ?? null);
+  }
+  return data as unknown as DepositManualDeduction;
+}

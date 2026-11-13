@@ -5,14 +5,16 @@ import { returnFlowGuard } from './ReturnGuards';
 import { useReturnFlow } from './useReturnFlow';
 import { DamageLog } from './DamageLog';
 import { useCosmeticTariff } from './useCosmeticTariff';
-import { formatPen } from './return-financial';
-import { closeReturn, recordMechanicReport, escalateLegal, recordHolderNotification } from './returns-client';
+import { formatPen, deriveFuelPenaltyLines } from './return-financial';
+import { closeReturn, recordMechanicReport, escalateLegal, recordHolderNotification, getDepositReview } from './returns-client';
+import type { DepositReview } from './returns-types';
 import { getRental, type RentalResponse } from '../rentals/rentals-client';
 import { listIncidents, type IncidentResponse } from '../incidents/incidents-client';
 import { describeReturnError, isIncidentOpenError, isStaleReturnError } from './return-errors';
 import { clearReturnDrafts } from './return-session-draft';
 import { ALCOHOL_RESULT_LABELS, FUEL_LEVEL_LABELS, RETURN_STATUS_LABELS } from './return-status';
 import { useReturnPermissions } from './return-permissions';
+import { usePermissions } from '../shared/usePermissions';
 import { LegalEscalationModal, HolderNotificationModal } from './ClosureModals';
 import { Button } from '../../design-system';
 import styles from './ReturnForms.module.css';
@@ -38,6 +40,8 @@ export function ClosureScreen() {
   const { id, state, ret, context, getIdToken, setRet, reload } = useReturnFlow();
   const navigate = useNavigate();
   const { can } = useReturnPermissions();
+  const { can: canApp } = usePermissions();
+  const canViewFile = canApp('RENTAL', 'VIEW_FILE');
   const [wantsAct, setWantsAct] = useState(false);
   const [signature, setSignature] = useState('');
   const [notes, setNotes] = useState('');
@@ -48,6 +52,7 @@ export function ClosureScreen() {
   const [legalModalOpen, setLegalModalOpen] = useState(false);
   const [notifyModalOpen, setNotifyModalOpen] = useState(false);
   const [rental, setRental] = useState<RentalResponse | null>(null);
+  const [depositReview, setDepositReview] = useState<DepositReview | null>(null);
   const [unresolvedIncidents, setUnresolvedIncidents] = useState<IncidentResponse[]>([]);
   const tariff = useCosmeticTariff(
     context,
@@ -56,18 +61,23 @@ export function ClosureScreen() {
   );
 
   const rentalId = ret?.rentalId;
+  const returnId = ret?.id;
   useEffect(() => {
     if (!context || !rentalId) return;
     let cancelled = false;
     (async () => {
       try {
         const idToken = await getIdToken();
-        const [rentalRes, incidentsRes] = await Promise.all([
+        const [rentalRes, incidentsRes, reviewRes] = await Promise.all([
           getRental(idToken, rentalId, context.companyId, context.branchId).catch(() => null),
           listIncidents(idToken, context.companyId, context.branchId, { rentalId }).catch(() => []),
+          returnId
+            ? getDepositReview(idToken, returnId, context.companyId, context.branchId).catch(() => null)
+            : Promise.resolve(null),
         ]);
         if (!cancelled) {
           if (rentalRes) setRental(rentalRes);
+          if (reviewRes) setDepositReview(reviewRes);
           const open = (incidentsRes ?? []).filter((i: IncidentResponse) => i.status !== 'CERRADA');
           setUnresolvedIncidents(open);
         }
@@ -78,7 +88,7 @@ export function ClosureScreen() {
     return () => {
       cancelled = true;
     };
-  }, [context, rentalId, getIdToken]);
+  }, [context, rentalId, returnId, getIdToken]);
 
   const guard = returnFlowGuard({ state, hasReturn: Boolean(ret) });
   if (guard || !ret) return guard;
@@ -90,7 +100,28 @@ export function ClosureScreen() {
   const hasDamages = Boolean(ret.damages && ret.damages.some((d) => d.origin === 'TECHNICAL'));
   const mechanicReportGate = !hasDamages || ret.mechanicReportAccepted === true;
   const offlineGate = !ret.hasPendingOfflineChanges;
-  const canSubmit = actionable && !blocked && offlineGate && mechanicReportGate && can('CLOSE') && (!wantsAct || signature.trim().length > 0);
+  // O-65: con incidencias abiertas el botón queda deshabilitado y se explica el motivo (el servidor sigue siendo la barrera real).
+  const openIncidentsCount = unresolvedIncidents.filter((i) => i.status === 'ABIERTA').length;
+  const incidentsGate = openIncidentsCount === 0;
+  const incidentsHint = incidentsGate
+    ? null
+    : `Hay ${openIncidentsCount} incidencia(s) abierta(s): ciérralas antes de archivar.`;
+  // O-69: el desglose del servidor (líneas faltantes x precio por línea) también cubre la multa calculada por el RNC, que no
+  // llega en `ret.fuelPenalty` (solo existe cuando se registró a mano).
+  const fuelBreakdown = ret.fuelPenaltyBreakdown;
+  const breakdownAmount = fuelBreakdown && fuelBreakdown.source !== 'NONE' && (fuelBreakdown.totalAmount ?? 0) > 0 ? fuelBreakdown.totalAmount : null;
+  const fuelPenaltyAmount = ret.fuelPenalty?.amount ?? breakdownAmount;
+  const fuelFromBreakdown =
+    fuelBreakdown && fuelBreakdown.source !== 'MANUAL' && fuelBreakdown.missingLines != null && fuelBreakdown.pricePerLine != null
+      ? { lines: fuelBreakdown.missingLines, price: fuelBreakdown.pricePerLine }
+      : null;
+  const fuelPenaltyLines = fuelFromBreakdown
+    ? fuelFromBreakdown.lines
+    : ret.fuelPenalty
+      ? deriveFuelPenaltyLines(ret.fuelPenalty.amount, ret.vehicleFuelPenaltyPerLine)
+      : null;
+  const fuelPricePerLine = fuelFromBreakdown ? fuelFromBreakdown.price : (ret.vehicleFuelPenaltyPerLine ?? 0);
+  const canSubmit = actionable && !blocked && offlineGate && incidentsGate && mechanicReportGate && can('CLOSE') && (!wantsAct || signature.trim().length > 0);
 
   async function handleClose() {
     if (!context || !ret) return;
@@ -184,6 +215,7 @@ export function ClosureScreen() {
       onContinue={actionable ? () => setConfirmOpen(true) : undefined}
       continueLabel="Cerrar y archivar expediente"
       continueDisabled={!canSubmit}
+      continueHint={incidentsHint}
       continueBusy={busy}
       errorMessage={error}
       lateness={ret.lateness}
@@ -344,10 +376,22 @@ export function ClosureScreen() {
                 <td>− {formatPen(ret.manualLateCharge.amount)}</td>
               </tr>
             )}
-            {ret.fuelPenalty && (
+            {(depositReview?.manualDeductions ?? []).map((d) => (
+              <tr key={d.id} data-testid="closure-manual-deduction">
+                <td>
+                  Descuento manual — {d.type === 'LIMPIEZA' ? 'Limpieza' : d.type === 'LLANTA' ? 'Llanta' : 'Otros'}: {d.reason}
+                </td>
+                <td>− {formatPen(d.amount)}</td>
+              </tr>
+            ))}
+            {fuelPenaltyAmount != null && (
               <tr>
-                <td>Penalización por combustible faltante</td>
-                <td>− {formatPen(ret.fuelPenalty.amount)}</td>
+                <td data-testid="closure-fuel-penalty-label">
+                  {fuelPenaltyLines != null
+                    ? `Multa de combustible: ${fuelPenaltyLines} ${fuelPenaltyLines === 1 ? 'línea' : 'líneas'} × ${formatPen(fuelPricePerLine)} = ${formatPen(fuelPenaltyAmount)}`
+                    : 'Penalización por combustible faltante'}
+                </td>
+                <td>− {formatPen(fuelPenaltyAmount)}</td>
               </tr>
             )}
             {ret.immobilizationCharges && ret.immobilizationCharges.length > 0 && (
@@ -478,6 +522,15 @@ export function ClosureScreen() {
 
       {closed && (
         <div className={styles.actionRow}>
+          {canViewFile && (
+            <Button
+              variant="secondary"
+              onClick={() => navigate(`/alquileres/${ret.rentalId}/expediente`, { state: context })}
+              data-testid="return-view-file-btn"
+            >
+              Ver expediente
+            </Button>
+          )}
           <Button variant="primary" onClick={() => navigate('/devoluciones', { state: context })}>
             Volver a la bandeja
           </Button>

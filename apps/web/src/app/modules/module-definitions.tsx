@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /**
- * Definiciones de los 13 módulos del hub de navegación (TR-11/HU-25).
+ * Definiciones de los 14 módulos del hub de navegación (TR-11/HU-25).
  *
  * Baseline: PROTO-TR-11-MENU-MODULOS (desktop) + PROTO-TR-11-MENU-MODULOS-MOVIL (mobile).
  * Aprobación PROVISIONAL (23-sep-2026) — ver docs/conflicts/MISSING_TR11_UXUI_CONTRACT.md.
@@ -127,6 +127,20 @@ export const MODULE_ITEMS: ModuleItem[] = [
         <rect x="2" y="5" width="20" height="14" rx="2" />
         <line x1="2" y1="10" x2="22" y2="10" />
         <path d="M15 15h3" />
+      </svg>
+    ),
+  },
+  {
+    id: 'gastos',
+    label: 'Gastos',
+    description: 'GAS-01',
+    path: '/gastos',
+    requiredPermissions: [{ module: 'EXPENSE', action: 'READ' }],
+    icon: (
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z" />
+        <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
+        <path d="M12 6v2m0 8v2" />
       </svg>
     ),
   },
