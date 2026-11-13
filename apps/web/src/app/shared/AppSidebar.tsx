@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { ArrowLeftRight, FileX2, LogOut, MapPinCheck, RefreshCw, X } from 'lucide-react';
+import { ArrowLeftRight, FileX2, ListTodo, LogOut, MapPinCheck, RefreshCw, X } from 'lucide-react';
 import { MODULE_ITEMS } from '../modules/module-definitions';
 import { isModuleVisible } from '../modules/module-visibility';
 import { useWorkSession } from './useWorkSession';
@@ -109,6 +109,19 @@ export function AppSidebar() {
             >
               <MapPinCheck size={16} />
               <span>Mi asistencia</span>
+            </Link>
+          )}
+          {/* Pendientes propios con checklist (ADP — H-1). */}
+          {can('HR_ADMINISTRATION', 'VIEW_OWN_TASKS') && (
+            <Link
+              to="/personal/mis-pendientes"
+              state={location.state}
+              className={styles.footerLink}
+              onClick={() => setSidebarOpen(false)}
+              title="Consultar, crear y marcar mis pendientes"
+            >
+              <ListTodo size={16} />
+              <span>Mis pendientes</span>
             </Link>
           )}
           {/* Doble aprobación para eliminar evidencia (evidence.yaml 1.0.0): quien solicita o aprueba. */}

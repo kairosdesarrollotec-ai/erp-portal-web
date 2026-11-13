@@ -3,6 +3,8 @@ import type {
   AttendanceRecord,
   EmployeeDetail,
   EmployeeResponse,
+  EmployeeTask,
+  EmployeeTaskStep,
   FieldTrip,
   LeaveRequest,
   VacationRequest,
@@ -115,6 +117,50 @@ export function makeTrip(overrides: Partial<FieldTrip> = {}): FieldTrip {
     status: 'PENDIENTE_NIVEL_1',
     lateMinutes: 0,
     createdAt: '2026-10-09T13:55:00Z',
+    ...overrides,
+  };
+}
+
+export function makeTaskStep(overrides: Partial<EmployeeTaskStep> = {}): EmployeeTaskStep {
+  return {
+    id: 'step-1',
+    taskId: 'task-1',
+    text: 'Revisar documentos del vehículo',
+    position: 1,
+    isDone: false,
+    doneAt: null,
+    doneBy: null,
+    createdAt: '2026-11-10T10:00:00Z',
+    ...overrides,
+  };
+}
+
+export function makeTask(overrides: Partial<EmployeeTask> = {}): EmployeeTask {
+  const steps = overrides.steps ?? [
+    makeTaskStep({ id: 'step-1', position: 1, text: 'Paso 1' }),
+    makeTaskStep({ id: 'step-2', position: 2, text: 'Paso 2' }),
+  ];
+  const completedSteps = overrides.completedSteps ?? steps.filter((s) => s.isDone).length;
+  const totalSteps = overrides.totalSteps ?? steps.length;
+  return {
+    id: 'task-1',
+    companyId: 'c1',
+    branchId: 'b1',
+    employeeId: 'emp-1',
+    title: 'Entregar inventario semanal',
+    status: completedSteps === totalSteps && totalSteps > 0 ? 'HECHO' : 'PENDIENTE',
+    dueDateLima: null,
+    isOverdue: false,
+    overdueNotifiedAt: null,
+    closedAt: null,
+    progress: `${completedSteps} de ${totalSteps}`,
+    totalSteps,
+    completedSteps,
+    createdBy: 'carlos@veloxrent.pe',
+    version: 1,
+    createdAt: '2026-11-10T10:00:00Z',
+    updatedAt: '2026-11-10T10:00:00Z',
+    steps,
     ...overrides,
   };
 }

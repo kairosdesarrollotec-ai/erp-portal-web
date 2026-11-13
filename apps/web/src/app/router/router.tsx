@@ -95,6 +95,9 @@ const NotificationTemplatesScreen = lazyNamed(() => import('../admin/Notificatio
 const DocumentTemplatesScreen = lazyNamed(() => import('../admin/DocumentTemplatesScreen'), 'DocumentTemplatesScreen');
 const ReportsDashboardScreen = lazyNamed(() => import('../reporting/ReportsDashboardScreen'), 'ReportsDashboardScreen');
 const HrDocumentsScreen = lazyNamed(() => import('../hr-administration/HrDocumentsScreen'), 'HrDocumentsScreen');
+const MyTasksScreen = lazyNamed(() => import('../hr-administration/EmployeeTasksSection'), 'MyTasksScreen');
+const TeamTasksScreen = lazyNamed(() => import('../hr-administration/TeamTasksScreen'), 'TeamTasksScreen');
+const TaskDetailScreen = lazyNamed(() => import('../hr-administration/TaskDetailScreen'), 'TaskDetailScreen');
 
 // Pantallas reales se registran aqui una a una, pantalla a pantalla,
 // cada una respaldada por su UX-ID + PROTO-ID aprobado
@@ -191,6 +194,7 @@ export const router = createBrowserRouter([
               },
               { path: '/personal/mis-solicitudes', element: <MyRequestsScreen /> },
               { path: '/mis-solicitudes', element: <MyRequestsScreen /> },
+              { path: '/personal/mis-pendientes', element: <MyTasksScreen /> },
               { path: '/personal/documentos', element: <HrDocumentsScreen /> },
               { path: '/documentos-institucionales', element: <HrDocumentsScreen /> },
               {
@@ -207,6 +211,8 @@ export const router = createBrowserRouter([
               { path: '/personal/capacitacion', element: <TrainingScreen /> },
               { path: '/personal/nuevo', element: <NewEmployeeScreen /> },
               { path: '/personal/salida-a-campo', element: <FieldTripRequestScreen /> },
+              { path: '/personal/pendientes', element: <TeamTasksScreen /> },
+              { path: '/personal/pendientes/:id', element: <TaskDetailScreen /> },
               { path: '/personal/:id', element: <EmployeeFileScreen /> },
               { path: '/personal/:id/asistencia', element: <PersonAttendanceScreen /> },
               { path: '/personal/:id/asistencia/falta', element: <AbsenceScreen /> },

@@ -122,6 +122,25 @@ describe('AppSidebar', () => {
     expect(screen.getByRole('link', { name: /Admin/ })).toHaveAttribute('href', '/admin/usuarios');
   });
 
+  it('H-1: la entrada «Mis pendientes» aparece solo con HR_ADMINISTRATION.VIEW_OWN_TASKS (incluso sin VIEW_EMPLOYEES)', () => {
+    const { unmount } = render(
+      <MemoryRouter>
+        <AppSidebar />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByRole('link', { name: /Mis pendientes/i })).not.toBeInTheDocument();
+    unmount();
+
+    setPermissions(['HR_ADMINISTRATION.VIEW_OWN_TASKS']);
+    render(
+      <MemoryRouter>
+        <AppSidebar />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: /Mis pendientes/i })).toHaveAttribute('href', '/personal/mis-pendientes');
+    expect(screen.queryByRole('link', { name: /^Personal$/i })).not.toBeInTheDocument();
+  });
+
   it('renderiza la estructura semántica nav y soporte de drawer móvil', () => {
     const { container } = render(
       <MemoryRouter>

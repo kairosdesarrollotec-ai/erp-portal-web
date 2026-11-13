@@ -775,6 +775,77 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/employees/{id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar pendientes de un colaborador (propios o vista de Gerencia) */
+        get: operations["listEmployeeTasks"];
+        put?: never;
+        /** Crear pendiente con checklist para un colaborador (propios o Gerencia para cualquiera) */
+        post: operations["createEmployeeTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar pendientes del equipo con avance y filtros (ADP-PROP-01, solo Gerencia) */
+        get: operations["listTeamTasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener detalle y checklist de un pendiente */
+        get: operations["getEmployeeTask"];
+        put?: never;
+        post?: never;
+        /** Borrar un pendiente sin dejar rastro en la lista del colaborador (solo Gerencia) */
+        delete: operations["deleteEmployeeTask"];
+        options?: never;
+        head?: never;
+        /** Editar un pendiente (solo Gerencia) */
+        patch: operations["updateEmployeeTask"];
+        trace?: never;
+    };
+    "/tasks/{id}/steps/{stepId}/commands/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marcar o desmarcar un paso del checklist (desmarcar solo Gerencia) */
+        post: operations["completeTaskStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1643,6 +1714,88 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        /** @enum {string} */
+        EmployeeTaskStatus: "PENDIENTE" | "HECHO";
+        EmployeeTaskStepResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            taskId: string;
+            text: string;
+            position: number;
+            isDone: boolean;
+            /** Format: date-time */
+            doneAt?: string | null;
+            doneBy?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        EmployeeTaskResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            employeeId: string;
+            title: string;
+            status: components["schemas"]["EmployeeTaskStatus"];
+            /** Format: date */
+            dueDateLima?: string | null;
+            isOverdue?: boolean;
+            /** Format: date-time */
+            overdueNotifiedAt?: string | null;
+            /** Format: date-time */
+            closedAt?: string | null;
+            /** @example 3 de 4 */
+            progress: string;
+            totalSteps: number;
+            completedSteps: number;
+            createdBy: string;
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            steps: components["schemas"]["EmployeeTaskStepResponse"][];
+        };
+        CreateEmployeeTaskRequest: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            title: string;
+            /** Format: date */
+            dueDateLima?: string | null;
+            steps: string[];
+        };
+        UpdateEmployeeTaskRequest: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            title?: string;
+            /** Format: date */
+            dueDateLima?: string | null;
+            stepsToAdd?: string[];
+            stepsToRemove?: string[];
+            stepsToUpdate?: {
+                /** Format: uuid */
+                id: string;
+                text?: string;
+                position?: number;
+                isDone?: boolean;
+            }[];
+        };
+        CompleteTaskStepRequest: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            /** @default true */
+            done: boolean;
         };
     };
     responses: never;
@@ -4643,6 +4796,367 @@ export interface operations {
             };
             /** @description Documento no encontrado o no está vigente */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listEmployeeTasks: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId: string;
+                status?: components["schemas"]["EmployeeTaskStatus"];
+                overdue?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lista de pendientes del colaborador */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeTaskResponse"][];
+                };
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin permiso para consultar pendientes de otro colaborador (TASK_CANNOT_ACCESS_OTHERS) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createEmployeeTask: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEmployeeTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description Pendiente creado exitosamente */
+            201: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeTaskResponse"];
+                };
+            };
+            /** @description Título, pasos o fecha límite inválidos (TASK_TITLE_REQUIRED, TASK_STEPS_REQUIRED, TASK_STEP_TEXT_REQUIRED, TASK_DUE_DATE_INVALID) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo Gerencia puede fijar fecha límite (TASK_DUE_DATE_GERENCIA_ONLY) o asignar a otro colaborador */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Colaborador no encontrado (EMPLOYEE_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listTeamTasks: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId: string;
+                employeeId?: string;
+                status?: components["schemas"]["EmployeeTaskStatus"];
+                overdue?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bandeja de pendientes del equipo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeTaskResponse"][];
+                };
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requiere permiso HR_ADMINISTRATION.VIEW_TEAM_TASKS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getEmployeeTask: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Detalle del pendiente */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeTaskResponse"];
+                };
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin permiso para ver este pendiente (TASK_CANNOT_ACCESS_OTHERS) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pendiente no encontrado (TASK_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteEmployeeTask: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId: string;
+            };
+            header?: {
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pendiente eliminado exitosamente */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requiere permiso HR_ADMINISTRATION.MANAGE_TASKS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pendiente no encontrado (TASK_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflicto de versión (TASK_VERSION_CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateEmployeeTask: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateEmployeeTaskRequest"];
+            };
+        };
+        responses: {
+            /** @description Pendiente actualizado exitosamente */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeTaskResponse"];
+                };
+            };
+            /** @description Datos inválidos (TASK_TITLE_REQUIRED, TASK_STEPS_REQUIRED, TASK_STEP_TEXT_REQUIRED, TASK_DUE_DATE_INVALID) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Requiere permiso HR_ADMINISTRATION.MANAGE_TASKS (TASK_CANNOT_EDIT_OR_DELETE) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pendiente no encontrado (TASK_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflicto de versión (TASK_VERSION_CONFLICT) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    completeTaskStep: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+                stepId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteTaskStepRequest"];
+            };
+        };
+        responses: {
+            /** @description Paso marcado o desmarcado con avance actualizado */
+            200: {
+                headers: {
+                    ETag?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmployeeTaskResponse"];
+                };
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Solo Gerencia puede desmarcar un paso (TASK_UNCOMPLETE_STEP_GERENCIA_ONLY) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pendiente o paso no encontrado (TASK_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflicto de versión (TASK_VERSION_CONFLICT) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

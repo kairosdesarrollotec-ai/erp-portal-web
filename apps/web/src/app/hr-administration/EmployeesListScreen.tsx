@@ -32,6 +32,16 @@ function EmployeesList() {
           <Link className={styles.smallButton} to="/personal/asistencia" state={context ?? undefined}>
             Asistencia del mes
           </Link>
+          {can('VIEW_OWN_TASKS') && (
+            <Link className={styles.smallButton} to="/personal/mis-pendientes" state={context ?? undefined}>
+              Mis pendientes
+            </Link>
+          )}
+          {can('VIEW_TEAM_TASKS') && (
+            <Link className={styles.smallButton} to="/personal/pendientes" state={context ?? undefined}>
+              Pendientes del equipo
+            </Link>
+          )}
           {(can('REQUEST_FIELD_TRIP') || can('AUTHORIZE_FIELD_TRIP') || can('EVALUATE_FIELD_TRIP_RETURN')) && (
             <Link className={styles.smallButton} to="/personal/campo" state={context ?? undefined}>
               Salidas a campo
@@ -175,6 +185,20 @@ export function EmployeesListScreen() {
           <p className={styles.statusText} role="alert">
             No tienes acceso a la información del personal.
           </p>
+          {can('VIEW_OWN_TASKS') && (
+            <p>
+              <Link className={styles.smallButton} to="/personal/mis-pendientes">
+                Mis pendientes
+              </Link>
+            </p>
+          )}
+          {can('VIEW_TEAM_TASKS') && (
+            <p>
+              <Link className={styles.smallButton} to="/personal/pendientes">
+                Pendientes del equipo
+              </Link>
+            </p>
+          )}
           {can('REQUEST_FIELD_TRIP') && (
             <p>
               <Link className={styles.smallButton} to="/personal/salida-a-campo">
