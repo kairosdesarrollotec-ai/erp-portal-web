@@ -11,6 +11,7 @@ vi.mock('../queue/evidence-upload-queue', () => ({
   markEvidenceReported: vi.fn(async () => undefined),
   ensureEvidenceHash: vi.fn(async () => 'a'.repeat(64)),
   markEvidenceSlots: vi.fn(async () => undefined),
+  markEvidenceUploaded: vi.fn(async () => undefined),
 }));
 vi.mock('../queue/sync-draft-store', () => ({
   clearSyncedDraft: vi.fn(async () => undefined),
@@ -42,7 +43,7 @@ vi.mock('../../app/returns/returns-evidence-client', () => ({
 }));
 
 import { useSyncManager } from './use-sync-manager';
-import { markEvidenceSynced } from '../queue/evidence-upload-queue';
+import { markEvidenceSynced, markEvidenceUploaded, markEvidenceFailed } from '../queue/evidence-upload-queue';
 
 const blob = new File(['x'], 'a.jpg', { type: 'image/jpeg' });
 const getIdToken = async () => 't';
@@ -56,7 +57,7 @@ describe('useSyncManager', () => {
     act(() => result.current.triggerSync());
     await waitFor(() => expect(markEvidenceSynced).toHaveBeenCalledWith(1));
     expect(ret.req).toHaveBeenCalledWith('t', 'ret-1', 'c', 'b', 'PHOTO', 'FRONTAL', 'image/jpeg', 1);
-    expect(ret.rec).toHaveBeenCalledWith('t', 'ret-1', 'c', 'b', 'PHOTO', 'FRONTAL', 'o');
+    expect(ret.rec.mock.calls[0].slice(0, 7)).toEqual(['t', 'ret-1', 'c', 'b', 'PHOTO', 'FRONTAL', 'o']);
     expect(rental.req).not.toHaveBeenCalled();
   });
 
@@ -67,5 +68,37 @@ describe('useSyncManager', () => {
     await waitFor(() => expect(markEvidenceSynced).toHaveBeenCalledWith(2));
     expect(rental.rec).toHaveBeenCalled();
     expect(ret.req).not.toHaveBeenCalled();
+  });
+
+  it('O-67: guarda el objectUrl tras el PUT y registra con una Idempotency-Key estable por captura', async () => {
+    q.items = [{ id: 5, returnId: 'ret-1', rentalId: null, type: 'PHOTO', zone: 'FRONTAL', mimeType: 'image/jpeg', blob, status: 'pending', clientCaptureId: 'cap-1' }];
+    const { result } = renderHook(() => useSyncManager({ returnId: 'ret-1', companyId: 'c', branchId: 'b', getIdToken }));
+    act(() => result.current.triggerSync());
+    await waitFor(() => expect(markEvidenceSynced).toHaveBeenCalledWith(5));
+    expect(markEvidenceUploaded).toHaveBeenCalledWith(5, 'o');
+    expect(ret.rec).toHaveBeenCalledWith('t', 'ret-1', 'c', 'b', 'PHOTO', 'FRONTAL', 'o', 'evidence-cap-1');
+  });
+
+  it('O-67: si el archivo ya se subio (objectUrl guardado) el reintento no pide otra sesion ni repite el PUT, solo el registro', async () => {
+    q.items = [
+      { id: 6, returnId: 'ret-1', rentalId: null, type: 'PHOTO', zone: 'FRONTAL', mimeType: 'image/jpeg', blob, status: 'error', clientCaptureId: 'cap-2', objectUrl: 'ya-subido' },
+    ];
+    const { result } = renderHook(() => useSyncManager({ returnId: 'ret-1', companyId: 'c', branchId: 'b', getIdToken }));
+    act(() => result.current.triggerSync());
+    await waitFor(() => expect(markEvidenceSynced).toHaveBeenCalledWith(6));
+    expect(ret.req).not.toHaveBeenCalled();
+    expect(ret.put).not.toHaveBeenCalled();
+    expect(ret.rec).toHaveBeenCalledWith('t', 'ret-1', 'c', 'b', 'PHOTO', 'FRONTAL', 'ya-subido', 'evidence-cap-2');
+  });
+
+  it('O-67: un fallo del registro conserva el objectUrl y refresca al terminar (onSyncComplete)', async () => {
+    q.items = [{ id: 7, returnId: 'ret-1', rentalId: null, type: 'PHOTO', zone: 'FRONTAL', mimeType: 'image/jpeg', blob, status: 'pending', clientCaptureId: 'cap-3' }];
+    ret.rec.mockRejectedValueOnce(new Error('timeout'));
+    const onSyncComplete = vi.fn();
+    const { result } = renderHook(() => useSyncManager({ returnId: 'ret-1', companyId: 'c', branchId: 'b', getIdToken, onSyncComplete }));
+    act(() => result.current.triggerSync());
+    await waitFor(() => expect(markEvidenceFailed).toHaveBeenCalledWith(7, 'timeout'));
+    expect(markEvidenceUploaded).toHaveBeenCalledWith(7, 'o');
+    await waitFor(() => expect(onSyncComplete).toHaveBeenCalled());
   });
 });

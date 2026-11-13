@@ -37,6 +37,7 @@ import { Stage3ConfirmModal } from './Stage3ConfirmModal';
 import { Stage3NotarySection } from './Stage3NotarySection';
 import { Stage3GuaranteeSection } from './Stage3GuaranteeSection';
 import { Stage3TemplateSelectionSection } from './Stage3TemplateSelectionSection';
+import { isLegalEntityDocumentType } from './stage1-documents';
 import styles from './RentalStageForms.module.css';
 
 /** DEC-ALQ-DRIVERRATE-001: monto > 0, maximo 2 decimales y hasta 8 enteros (DECIMAL(10,2)); mismo patron que el backend. */
@@ -79,7 +80,11 @@ export function Stage3ContractScreen() {
   /** V-07: si el back volviera a exigir MFA reciente (MFA_RECENT_REQUIRED) para formalizar, se ofrece «Verificar MFA». Desde el 29-oct el back ya no lo exige (decision del usuario); este manejo queda como defensa. */
   const [mfaNeeded, setMfaNeeded] = useState(false);
   const { request: requestMfaStepUp, challenge: mfaChallenge } = useMfaStepUp();
-  const [holderType, setHolderType] = useState<ContractHolderType>(initialDraft?.holderType ?? 'NATURAL');
+  // O-61: el tipo de titular lo elige el personal; mientras no elija (y no haya borrador) se deriva del documento del
+  // cliente (RUC -> persona juridica). Se deriva en el render, sin efecto, para no pisar nunca una eleccion manual.
+  const [holderTypeChoice, setHolderType] = useState<ContractHolderType | null>(initialDraft?.holderType ?? null);
+  const holderType: ContractHolderType =
+    holderTypeChoice ?? (isLegalEntityDocumentType(rental?.customerDocumentType) ? 'LEGAL' : 'NATURAL');
   const [withCompanyDriver, setWithCompanyDriver] = useState(initialDraft?.withCompanyDriver ?? false);
   const [driverRate, setDriverRate] = useState('');
   const [rateBusy, setRateBusy] = useState(false);
@@ -89,6 +94,8 @@ export function Stage3ContractScreen() {
   const [templateState, setTemplateState] = useState<'LOADING' | 'READY' | 'ERROR'>('LOADING');
 
   useEffect(() => {
+    // Sin alquiler cargado el tipo de titular aun no esta derivado: no se guarda un valor provisional.
+    if (!rental) return;
     saveStage3Draft(id, {
       holderType,
       withCompanyDriver,
@@ -102,7 +109,7 @@ export function Stage3ContractScreen() {
         payerDocumentNumber: paymentDraft.payerDocumentNumber,
       },
     });
-  }, [id, holderType, withCompanyDriver, justification, paymentAmountInput, paymentDraft]);
+  }, [id, rental, holderType, withCompanyDriver, justification, paymentAmountInput, paymentDraft]);
 
   /**
    * La evaluación ya no es automática: la casilla de verificación biométrica debe registrarse ANTES de evaluar

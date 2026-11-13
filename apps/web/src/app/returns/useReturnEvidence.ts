@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   listReturnEvidence,
   deleteReturnEvidence,
@@ -29,6 +29,15 @@ export function useReturnEvidence(
   const [loaded, setLoaded] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /**
+   * O-67: archivos que ya se subieron a GCS pero cuyo registro en backend no se confirmo (clave por archivo -> objectUrl).
+   * Un reintento con el mismo archivo no pide otra URL firmada: repite solo el registro con la misma Idempotency-Key,
+   * asi el servidor no guarda dos veces la misma evidencia.
+   */
+  const uploadedRef = useRef(new Map<string, string>());
+  const [sessionNonce] = useState(
+    () => globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`,
+  );
 
   const reload = useCallback(async () => {
     if (!context || !id) return;
@@ -66,18 +75,37 @@ export function useReturnEvidence(
           }
           try {
             const idToken = await getIdToken();
-            const session = await requestReturnEvidenceUploadSession(
+            const fileKey = `${id}|${type}|${zone}|${file.name}|${file.size}|${file.lastModified}`;
+            let objectUrl = uploadedRef.current.get(fileKey);
+            if (!objectUrl) {
+              const session = await requestReturnEvidenceUploadSession(
+                idToken,
+                id,
+                context.companyId,
+                context.branchId,
+                type,
+                zone,
+                file.type as ReturnEvidenceContentType,
+                file.size,
+              );
+              await uploadReturnEvidenceToGcs(session.uploadUrl, file);
+              objectUrl = session.objectUrl;
+              uploadedRef.current.set(fileKey, objectUrl);
+            }
+            const idempotencyKey = `ev-${sessionNonce}-${fileKey}`.replace(/[^A-Za-z0-9._-]/g, '_');
+            const recorded = await recordReturnEvidence(
               idToken,
               id,
               context.companyId,
               context.branchId,
               type,
               zone,
-              file.type as ReturnEvidenceContentType,
-              file.size,
+              objectUrl,
+              idempotencyKey,
             );
-            await uploadReturnEvidenceToGcs(session.uploadUrl, file);
-            await recordReturnEvidence(idToken, id, context.companyId, context.branchId, type, zone, session.objectUrl);
+            uploadedRef.current.delete(fileKey);
+            // El contador sale de lo que confirmo el servidor: se agrega lo registrado (sin duplicar por id) sin esperar al final del lote.
+            if (recorded?.id) setEvidence((prev) => (prev.some((e) => e.id === recorded.id) ? prev : [...prev, recorded]));
           } catch (err) {
             setError(
               describeReturnError(err, 'No pudimos subir el archivo. Verifica tu conexión e intenta de nuevo.'),
@@ -90,7 +118,7 @@ export function useReturnEvidence(
         setUploading(false);
       }
     },
-    [context, id, getIdToken, reload],
+    [context, id, getIdToken, reload, sessionNonce],
   );
 
   /** Elimina una evidencia ya registrada (solo mientras la devolucion admite evidencia). */

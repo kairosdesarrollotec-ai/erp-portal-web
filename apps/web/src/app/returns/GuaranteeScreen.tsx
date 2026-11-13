@@ -6,9 +6,10 @@ import { useReturnFlow } from './useReturnFlow';
 import { DamageLog } from './DamageLog';
 import { ManualLateChargePanel } from './ManualLateChargePanel';
 import { ManualFuelPenaltyPanel } from './ManualFuelPenaltyPanel';
+import { DepositReviewPanel } from './DepositReviewPanel';
 import { useCosmeticTariff } from './useCosmeticTariff';
 import { damagesWithoutAmount, formatPen, hasGraveDamage, totalCharges } from './return-financial';
-import { closeFinancial } from './returns-client';
+import { closeFinancial, type DepositReview } from './returns-client';
 import { getRental, RentalResponse } from '../rentals/rentals-client';
 import { listIncidents, type IncidentResponse } from '../incidents/incidents-client';
 import {
@@ -54,6 +55,8 @@ export function GuaranteeScreen() {
   const [autoFuelPenalty, setAutoFuelPenalty] = useState<number | null>(null);
   const [fuelPenaltyMissing, setFuelPenaltyMissing] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  // REQ-VR-13: estado vigente de la revisión previa de garantía (la informa DepositReviewPanel).
+  const [review, setReview] = useState<DepositReview | null>(null);
   const [unresolvedIncidents, setUnresolvedIncidents] = useState<IncidentResponse[]>([]);
   const tariff = useCosmeticTariff(
     context,
@@ -106,9 +109,11 @@ export function GuaranteeScreen() {
   const fuelPenaltyAmount = ret.fuelPenalty?.amount ?? autoFuelPenalty ?? 0;
   const lateChargeAmount = ret.manualLateCharge?.amount ?? 0;
   const baseDamageCharges = ret.status === 'SIN_DANOS' ? 0 : totalCharges(damages, charges);
-  const requiredCharges = round2(baseDamageCharges + lateChargeAmount + fuelPenaltyAmount);
-  const computedRetained = ret.status === 'SIN_DANOS' ? round2(lateChargeAmount + fuelPenaltyAmount) : requiredCharges;
-  const hasRecordedCharges = damages.length > 0 || charges.length > 0 || fuelPenaltyAmount > 0 || lateChargeAmount > 0;
+  // BR-DEV-GAR-006: descuentos manuales (limpieza, llanta, otros) registrados en la revisión previa.
+  const manualDeductionsAmount = round2((review?.manualDeductions ?? []).reduce((acc, d) => acc + d.amount, 0));
+  const requiredCharges = round2(baseDamageCharges + lateChargeAmount + fuelPenaltyAmount + manualDeductionsAmount);
+  const computedRetained = ret.status === 'SIN_DANOS' ? round2(lateChargeAmount + fuelPenaltyAmount + manualDeductionsAmount) : requiredCharges;
+  const hasRecordedCharges = damages.length > 0 || charges.length > 0 || fuelPenaltyAmount > 0 || lateChargeAmount > 0 || manualDeductionsAmount > 0;
   const pendingAmount = damagesWithoutAmount(damages).length;
   const retainedRaw = retainedInput === null ? computedRetained : Number(retainedInput);
   const retainedValid = Number.isFinite(retainedRaw) && retainedRaw >= 0;
@@ -123,8 +128,12 @@ export function GuaranteeScreen() {
   const remaining = elapsed === null ? null : Math.ceil(GUARANTEE_WINDOW_HOURS - elapsed);
   const noRecordedDamages = ret.status === 'CON_DANOS' && !hasRecordedCharges;
   const retainedSufficient = noDeposit || depositSettled || retainedRaw >= Math.min(requiredCharges, depositAmount ?? 0);
+  // BR-DEV-GAR-004: sin revisión previa completada y conforme no se resuelve la garantía (el servidor también lo exige).
+  const reviewApplies = !noDeposit && !depositSettled && depositAmount !== null;
+  const reviewReady = !reviewApplies || (review?.reviewed === true && review.canRelease);
   const canConfirm =
     actionable &&
+    reviewReady &&
     (depositAmount !== null || noDeposit) &&
     retainedValid &&
     retainedSufficient &&
@@ -183,7 +192,9 @@ export function GuaranteeScreen() {
       continueHint={
         unresolvedIncidents.length > 0 && refund > 0
           ? 'No se puede liberar la garantía mientras existan incidencias sin resolver o derivadas a vía legal. La garantía debe permanecer en custodia.'
-          : undefined
+          : actionable && !reviewReady
+            ? 'Completa la revisión previa de la garantía (todos los puntos conformes) para poder resolverla.'
+            : undefined
       }
       continueBusy={busy}
       errorMessage={error}
@@ -207,6 +218,10 @@ export function GuaranteeScreen() {
             )}
           </span>
         </div>
+      )}
+
+      {actionable && !noDeposit && !depositSettled && (
+        <DepositReviewPanel ret={ret} context={context} getIdToken={getIdToken} reload={reload} onReviewChange={setReview} />
       )}
 
       <ManualLateChargePanel ret={ret} context={context} getIdToken={getIdToken} setRet={setRet} reload={reload} />
@@ -315,6 +330,12 @@ export function GuaranteeScreen() {
                 <tr>
                   <td>Penalización por combustible faltante{ret.fuelPenalty ? '' : ' (por líneas del RNC)'}</td>
                   <td>− {money(fuelPenaltyAmount)}</td>
+                </tr>
+              )}
+              {manualDeductionsAmount > 0 && (
+                <tr>
+                  <td>Descuentos manuales (limpieza, llanta, otros)</td>
+                  <td>− {money(manualDeductionsAmount)}</td>
                 </tr>
               )}
               {requiredCharges === 0 && (

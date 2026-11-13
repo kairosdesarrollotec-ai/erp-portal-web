@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { UserPlus, Users } from 'lucide-react';
 import { useAdminUsers } from './useAdminUsers';
+import { getFirebaseAuth } from '../providers/firebase';
+import { usePermissions } from '../shared/usePermissions';
+import { useWorkSession } from '../shared/useWorkSession';
+import type { OrganizationUserAssignment } from './admin-users-client';
 import { AppHeader } from '../shared/AppHeader';
+import { MfaChallengeModal } from '../auth/MfaChallengeModal';
 import { Button, LoadingState, StatusBadge, EmptyState } from '../../design-system';
 import styles from './AdminUsersScreen.module.css';
 
@@ -17,8 +22,29 @@ import styles from './AdminUsersScreen.module.css';
  * cambiar la contraseña obligatoriamente y enrolar MFA.
  */
 export function AdminUsersScreen() {
-  const { state, users, context, companies, roles, rolesError, assigning, assignError, deactivatingId, actionError, assign, deactivate } =
-    useAdminUsers();
+  const {
+    state,
+    users,
+    context,
+    companies,
+    roles,
+    rolesError,
+    assigning,
+    assignError,
+    deactivatingId,
+    actionError,
+    changingRole,
+    changeRoleError,
+    clearChangeRoleError,
+    mfaChallenge,
+    assign,
+    deactivate,
+    changeRole,
+  } = useAdminUsers();
+  const { can } = usePermissions();
+  const actorRoleKey = useWorkSession((s) => s.role?.key ?? null);
+  const [roleChangeTarget, setRoleChangeTarget] = useState<OrganizationUserAssignment | null>(null);
+  const [newRoleId, setNewRoleId] = useState('');
   const [showAssignForm, setShowAssignForm] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [targetEmail, setTargetEmail] = useState('');
@@ -87,6 +113,47 @@ export function AdminUsersScreen() {
       }
       setShowAssignForm(false);
     }
+  }
+
+  const actorUid = getFirebaseAuth().currentUser?.uid ?? null;
+  const actorIsPlatformAdmin = actorRoleKey === 'PLATFORM_ADMIN';
+  const actorScopeKeys = new Set<string>(
+    users.filter((u) => u.active && actorUid !== null && u.firebaseUid === actorUid).map((u) => `${u.companyId}::${u.branchId}`),
+  );
+  if (context) actorScopeKeys.add(`${context.companyId}::${context.branchId}`);
+
+  /** UX: oculta "Cambiar rol" donde el servidor lo rechazaria (el servidor es quien decide de verdad). */
+  function canChangeRoleOf(user: OrganizationUserAssignment): boolean {
+    if (!user.active || !can('ADMIN', 'CHANGE_USER_ROLE')) return false;
+    if (actorUid !== null && user.firebaseUid === actorUid) return false;
+    if (actorIsPlatformAdmin) return true;
+    if (user.role.key === 'PLATFORM_ADMIN') return false;
+    // Gerencia: todas las sedes donde ella misma tiene una asignacion activa (mas la del contexto de trabajo).
+    return actorScopeKeys.has(`${user.companyId}::${user.branchId}`);
+  }
+
+  const assignableRolesForChange = roleChangeTarget
+    ? roles.filter(
+        (role) => role.id !== roleChangeTarget.role.id && (actorIsPlatformAdmin || role.key !== 'PLATFORM_ADMIN'),
+      )
+    : [];
+
+  function openRoleChange(user: OrganizationUserAssignment) {
+    clearChangeRoleError();
+    setNewRoleId('');
+    setRoleChangeTarget(user);
+  }
+
+  function closeRoleChange() {
+    clearChangeRoleError();
+    setRoleChangeTarget(null);
+    setNewRoleId('');
+  }
+
+  async function handleConfirmRoleChange() {
+    if (!roleChangeTarget || !newRoleId) return;
+    const ok = await changeRole(roleChangeTarget.id, newRoleId);
+    if (ok) closeRoleChange();
   }
 
   async function handleDeactivate(assignmentId: string) {
@@ -274,6 +341,11 @@ export function AdminUsersScreen() {
                   </td>
                   <td data-label="MFA">{user.mfaEnrolled ? '✓' : '—'}</td>
                   <td data-label="Acciones">
+                    {canChangeRoleOf(user) && (
+                      <Button type="button" variant="secondary" size="sm" onClick={() => openRoleChange(user)}>
+                        Cambiar rol
+                      </Button>
+                    )}{' '}
                     {user.active &&
                       (confirmingId === user.id ? (
                         <span className={styles.confirmGroup}>
@@ -314,6 +386,59 @@ export function AdminUsersScreen() {
           </div>
         )}
       </div>
+
+      {roleChangeTarget && (
+        <div className={styles.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="change-role-title">
+          <div className={styles.modalCard}>
+            <p id="change-role-title" className={styles.modalTitle}>
+              Cambiar rol de {roleChangeTarget.email ?? roleChangeTarget.firebaseUid}
+            </p>
+            <p className={styles.helperNote}>
+              Rol actual: <strong>{roleChangeTarget.role.name}</strong> ({roleChangeTarget.companyName} — {roleChangeTarget.branchName})
+            </p>
+            <label className={styles.field}>
+              <span>Nuevo rol</span>
+              <select
+                className={styles.input}
+                value={newRoleId}
+                onChange={(event) => setNewRoleId(event.target.value)}
+                disabled={changingRole}
+              >
+                <option value="">Selecciona un rol</option>
+                {assignableRolesForChange.map((role) => (
+                  <option key={role.id} value={role.id}>
+                    {role.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p className={styles.helperNote} role="note">
+              Al confirmar, se cerrará la sesión de este usuario y tendrá que volver a iniciar sesión con su nuevo rol.
+            </p>
+            {changeRoleError && (
+              <p className={styles.errorText} role="alert">
+                {changeRoleError}
+              </p>
+            )}
+            <div className={styles.formActions}>
+              <Button type="button" variant="ghost" onClick={closeRoleChange} disabled={changingRole}>
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                loading={changingRole}
+                disabled={changingRole || !newRoleId}
+                onClick={() => void handleConfirmRoleChange()}
+              >
+                Confirmar cambio de rol
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <MfaChallengeModal {...mfaChallenge} />
     </main>
   );
 }

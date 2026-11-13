@@ -231,18 +231,22 @@ export function IncidentDetailScreen() {
                 )}
               </div>
               <ol id="inc-timeline" className={styles.timeline} hidden={!timelineOpen} aria-label="Historial de acciones">
-                {incident.actions.map((entry) => (
+                {incident.actions.map((entry) => {
+                  // O-66: "Incidencia reportada" usa la misma hora que "Fecha de reporte" (reportedAt); el resto de acciones, su propio registro.
+                  const entryTime = entry.kind === 'REPORTED' ? incident.reportedAt : entry.createdAt;
+                  return (
                   <li key={entry.id} className={styles.entry}>
                     <p className={styles.entryMeta}>
                       <strong>{INCIDENT_ACTION_LABELS[entry.kind]}</strong>
                       {' · '}
-                      <time dateTime={entry.createdAt}>{formatDateTime(entry.createdAt)}</time>
+                      <time dateTime={entryTime}>{formatDateTime(entryTime)}</time>
                       {' · '}
                       <span>{shortUserId(entry.authorUserId, currentUserId)}</span>
                     </p>
                     <p className={styles.entryText}>{entry.description}</p>
                   </li>
-                ))}
+                  );
+                })}
               </ol>
 
               {isOpen && can('ADD_ACTION') && (

@@ -32,6 +32,11 @@ export interface EvidenceQueueItem {
   deviceId?: string;
   /** ISO UTC en que el servidor recibio los metadatos via /sync (evita reenviar y duplicar). */
   reportedAt?: string;
+  /**
+   * O-67: URL del objeto que ya se subio a GCS. Si existe, un reintento omite pedir sesion y el PUT
+   * y solo repite el registro (con la misma Idempotency-Key), para no registrar la evidencia dos veces.
+   */
+  objectUrl?: string;
 }
 
 export type SyncChecklistKind = 'ENTREGA' | 'RECEPCION';

@@ -1,7 +1,12 @@
 import type { RentalStatus, NotaryResult, AlcoholTestResult } from './rental-status';
 import { rentalsApiClient } from '../../api/rentals-api-client';
+import type { components } from '../../api/rentals.generated';
 import type { GuaranteePaymentBody } from '../shared/payment-proof';
 export type { RentalStatus, NotaryResult, AlcoholTestResult };
+
+export type RentalFileResponse = components['schemas']['RentalFileResponse'] & {
+  signedLinksLimited?: boolean;
+};
 
 /** Error HTTP de lectura (GET) - mismo patron que ReservationApiError. */
 export class RentalApiError extends Error {
@@ -85,6 +90,21 @@ export async function getRental(
   });
   if (error || !data) throw new RentalApiError(response.status);
   return data as unknown as RentalResponse;
+}
+
+/** EXP-01 - expediente consolidado de un alquiler (GET /rentals/{id}/file). */
+export async function getRentalFile(
+  idToken: string,
+  id: string,
+  companyId: string,
+  branchId: string,
+): Promise<RentalFileResponse> {
+  const { data, error, response } = await rentalsApiClient.GET('/rentals/{id}/file', {
+    params: { path: { id }, query: { companyId, branchId } },
+    headers: { Authorization: `Bearer ${idToken}` },
+  });
+  if (error || !data) throw new RentalApiError(response.status);
+  return data as unknown as RentalFileResponse;
 }
 
 /**
