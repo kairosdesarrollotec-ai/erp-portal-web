@@ -6,6 +6,14 @@ import { ReturnCommandError } from './returns-client';
  * muestra el codigo tecnico ni el status HTTP al usuario).
  */
 const DOMAIN_MESSAGES: Record<string, string> = {
+  DEPOSIT_REVIEW_REQUIRED:
+    'Antes de resolver la garantía debes completar la revisión previa y dejar conformes todos sus puntos.',
+  DEPOSIT_REVIEW_INCOMPLETE: 'Responde todos los puntos manuales de la revisión (combustible, retraso, limpieza, llanta y otros).',
+  DEPOSIT_REVIEW_AUTOMATIC_CHECKS_FAILED:
+    'Hay puntos automáticos sin cumplir en la revisión. Resuélvelos antes de completarla.',
+  MANUAL_DEDUCTION_REQUIRED:
+    'Marcaste un punto como aplicable sin registrar su descuento. Registra el monto y el motivo antes de completar la revisión.',
+  INVALID_MANUAL_DEDUCTION: 'El descuento no es válido o supera la garantía depositada disponible.',
   // Tolerancia: el backend ya no responde error ante un alcolimetro desfavorable (es 200), pero
   // si llegara este codigo se explica igual en lenguaje de negocio.
   ALCOHOL_TEST_DISAPPROVAL:

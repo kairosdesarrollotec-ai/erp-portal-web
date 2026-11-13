@@ -242,6 +242,8 @@ describe('Design System Tokens — Clarity Royal (colors.css)', () => {
       '../../app/recruitment/VacanciesListScreen.module.css',
       '../../app/recruitment/VacancyProfileScreen.module.css',
       '../../app/recruitment/NewVacancyDialog.module.css',
+      '../../app/rentals/RentalFileScreen.module.css',
+      '../../app/reporting/RentalControlsScreen.module.css',
       '../../app/reporting/ReportsDashboardScreen.module.css',
       '../../app/reporting/OperationalFeed.module.css',
     ];

@@ -93,7 +93,7 @@ export function IncidentsListScreen() {
         summary,
       );
       replaceIncident(updated);
-      setNotice(`Incidencia de ${rentalLabel(updated)} resuelta.`);
+      setNotice(`Incidencia de ${rentalSummaries[updated.rentalId] || rentalLabel(updated)} resuelta.`);
       setResolving(null);
     } catch (err) {
       setResolveError(describeIncidentError(err, 'No pudimos resolver la incidencia. Intenta de nuevo.'));
@@ -287,6 +287,11 @@ export function IncidentsListScreen() {
                           >
                             Abrir
                           </Button>
+                          {item.status === 'ABIERTA' && item.severity === 'GRAVE' && (
+                            <span className={styles.closeFromDetailHint} data-testid="close-from-detail-hint">
+                              Se cierra desde el detalle
+                            </span>
+                          )}
                           {canResolveDirect(item) && can('RESOLVE', item) && (
                             <Button
                               type="button"
@@ -343,7 +348,7 @@ export function IncidentsListScreen() {
       {resolving && (
         <ReasonDialog
           titleId="resolve-incident-title"
-          title={`Resolver incidencia — ${rentalLabel(resolving)}`}
+          title={`Resolver incidencia — ${rentalSummaries[resolving.rentalId] || rentalLabel(resolving)}`}
           fieldLabel="Resumen de la resolución"
           confirmLabel="Confirmar resolución"
           busy={resolveBusy}

@@ -49,15 +49,16 @@ export const INCIDENT_ACTION_LABELS: Record<IncidentActionKind, string> = {
 export const MAX_TEXT_LENGTH = 2000;
 
 /**
- * INC-01 / O-40: "Resolver" directo en la fila SOLO para pérdida de llaves (KEY_LOSS) en estado ABIERTA.
+ * INC-01 / O-40 / O-66: "Resolver" directo en la fila SOLO para pérdida de llaves (KEY_LOSS) LEVE en estado ABIERTA.
+ * El servidor rechaza resolver desde la bandeja las incidencias que no son leves: esas se cierran desde el detalle.
  */
 export function canResolveDirect(incident: { type?: IncidentType; severity?: IncidentSeverity; status: IncidentStatus }): boolean {
-  return incident.type === 'KEY_LOSS' && incident.status === 'ABIERTA';
+  return incident.type === 'KEY_LOSS' && incident.severity === 'LEVE' && incident.status === 'ABIERTA';
 }
 
-/** Codigo legible del expediente: `rentalCode` del backend o, si falta, un id abreviado. */
+/** Codigo legible del expediente: `rentalCode` del backend o, si falta, solo "Alquiler" (nunca un fragmento de UUID). */
 export function rentalLabel(incident: { rentalId: string; rentalCode?: string | null }): string {
-  return incident.rentalCode ?? `Alquiler ${incident.rentalId.slice(0, 8)}`;
+  return incident.rentalCode ?? 'Alquiler';
 }
 
 /** O-40: Evita mostrar UUIDs/UIDs crudos al usuario; muestra 'Tú' si es el usuario en sesión o 'Personal asignado'. */

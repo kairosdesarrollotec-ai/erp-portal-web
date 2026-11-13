@@ -201,6 +201,44 @@ export async function interceptReturns(page: Page, options: InterceptReturnsOpti
     return route.fulfill(json({ items: COSMETIC_TARIFF_FIXTURE }));
   });
 
+  // Revisión previa de la garantía (REQ-VR-13 / BR-DEV-GAR-004): por defecto conforme y lista
+  // para liberar. Sin esta ruta la pantalla de garantía no recibe la revisión y el botón de
+  // liberar queda deshabilitado.
+  await page.route(/\/returns\/[^/]+\/deposit-review(\?.*)?$/, (route) =>
+    route.fulfill(
+      json({
+        returnId: ret.id,
+        rentalId: ret.rentalId,
+        depositRequired: true,
+        contractDepositAmount: 1000,
+        depositedAmount: 1000,
+        depositShortfall: 0,
+        automaticChecks: {
+          receptionComplete: true,
+          receiptsValidated: true,
+          evidenceComplete: true,
+          noOpenIncidents: true,
+          damagesResolved: true,
+          allPassed: true,
+        },
+        manualChecks: [
+          { checkKey: 'FUEL', label: 'Combustible', status: 'NOT_APPLIES' },
+          { checkKey: 'LATE_RETURN', label: 'Devolución tardía', status: 'NOT_APPLIES' },
+          { checkKey: 'CLEANING', label: 'Limpieza', status: 'NOT_APPLIES' },
+          { checkKey: 'TIRE', label: 'Llanta', status: 'NOT_APPLIES' },
+          { checkKey: 'OTHER', label: 'Otros', status: 'NOT_APPLIES' },
+        ],
+        manualDeductions: [],
+        totalDeductionsAmount: 0,
+        suggestedRefundAmount: 1000,
+        reviewed: true,
+        reviewedAt: '2026-10-05T09:30:00Z',
+        canRelease: true,
+        version: 1,
+      }),
+    ),
+  );
+
   // Evidencia (URL firmada -> PUT a GCS -> registro -> listado).
   await page.route(/\/returns\/[^/]+\/evidence(\?.*)?$/, (route) => {
     if (route.request().method() === 'GET') return route.fulfill(json(evidence));

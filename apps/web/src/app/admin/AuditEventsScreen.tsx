@@ -190,7 +190,10 @@ export function formatEventSummary(event: { action: string; changes?: unknown })
     case 'LOGIN_ATTEMPT':
       return 'Inicio de sesión en el sistema';
     default:
-      return event.action.replace(/_/g, ' ').toLowerCase();
+      // O-59: antes se mostraba el codigo en minusculas ("rental created"), que lee como ingles.
+      // Se usa la etiqueta en espanol del catalogo de acciones; si el codigo aun no esta catalogado,
+      // un texto neutro en espanol, sin exponer el codigo tecnico (queda en el detalle tecnico colapsado).
+      return ACTION_LABELS[event.action] ?? 'Evento registrado';
   }
 }
 

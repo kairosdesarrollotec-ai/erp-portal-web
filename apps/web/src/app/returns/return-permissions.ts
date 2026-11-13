@@ -16,6 +16,7 @@ export type ReturnAction =
   | 'ASSESS_DAMAGE'
   | 'CHARGE_IMMOBILIZATION'
   | 'CLOSE_FINANCIAL'
+  | 'REVIEW_DEPOSIT_RELEASE'
   | 'CLOSE'
   | 'UPLOAD_EVIDENCE';
 

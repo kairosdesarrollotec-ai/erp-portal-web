@@ -8,6 +8,7 @@ import {
   markEvidenceReported,
   ensureEvidenceHash,
   markEvidenceSlots,
+  markEvidenceUploaded,
 } from '../queue/evidence-upload-queue';
 import {
   applyServerFieldRevisions,
@@ -32,6 +33,12 @@ import {
   recordReturnEvidence,
 } from '../../app/returns/returns-evidence-client';
 import type { EvidenceQueueItem } from '../database/kairos-db';
+
+/**
+ * O-67: items que algun sincronizador ya esta subiendo. Evita que dos disparos (al montar, evento `online`, otra
+ * instancia del hook) procesen la misma captura a la vez y la registren dos veces.
+ */
+const evidenceInFlight = new Set<number>();
 
 /** Parámetros para ALQ-09 (alquiler) */
 interface SyncManagerParamsRental {
@@ -208,45 +215,62 @@ export function useSyncManager(params: SyncManagerParams): SyncManagerResult {
         const items = await getPending();
         let syncedCount = 0;
 
+        let attempted = 0;
         for (const item of items) {
           if (item.id === undefined) continue;
+          if (evidenceInFlight.has(item.id)) continue;
           // DEV-04 usa el returnId (endpoints /returns/{id}/evidence); ALQ-09 el rentalId
           // (endpoints /rentals/{id}/evidence). Mismo flujo, distinto recurso.
           const resourceId = item.rentalId ?? item.returnId ?? rentalId ?? returnId;
           if (!resourceId) continue;
 
+          evidenceInFlight.add(item.id);
+          attempted++;
           try {
             const idToken = await getIdToken();
             const zone = item.zone;
             const file = item.blob as File;
+            // O-67: clave estable por captura; un reintento del registro no duplica la evidencia.
+            const idempotencyKey = item.clientCaptureId ? `evidence-${item.clientCaptureId}` : undefined;
             // item.blob es siempre un File (capturado desde <input type="file">);
             // el tipo EvidenceQueueItem declara Blob por compatibilidad con la interfaz de Dexie.
             if (item.returnId && !item.rentalId) {
               // DEV-04: mismo flujo de 3 pasos, pero contra /returns/{id}/evidence.
-              const session = await requestReturnEvidenceUploadSession(
-                idToken,
-                resourceId,
-                companyId,
-                branchId,
-                item.type,
-                zone,
-                item.mimeType as Parameters<typeof requestReturnEvidenceUploadSession>[6],
-                item.blob.size,
-              );
-              await uploadReturnEvidenceToGcs(session.uploadUrl, file);
-              await recordReturnEvidence(idToken, resourceId, companyId, branchId, item.type, zone, session.objectUrl);
+              // O-67: si el archivo ya se subio a GCS en un intento anterior se reutiliza su objectUrl y solo se repite el registro.
+              let objectUrl = item.objectUrl;
+              if (!objectUrl) {
+                const session = await requestReturnEvidenceUploadSession(
+                  idToken,
+                  resourceId,
+                  companyId,
+                  branchId,
+                  item.type,
+                  zone,
+                  item.mimeType as Parameters<typeof requestReturnEvidenceUploadSession>[6],
+                  item.blob.size,
+                );
+                await uploadReturnEvidenceToGcs(session.uploadUrl, file);
+                objectUrl = session.objectUrl;
+                await markEvidenceUploaded(item.id, objectUrl);
+              }
+              await recordReturnEvidence(idToken, resourceId, companyId, branchId, item.type, zone, objectUrl, idempotencyKey);
             } else {
-              const session = await requestEvidenceUploadSession(
-                idToken,
-                resourceId,
-                companyId,
-                branchId,
-                item.type,
-                zone as Parameters<typeof requestEvidenceUploadSession>[5],
-                item.mimeType as RentalEvidenceContentType,
-                item.blob.size,
-              );
-              await uploadEvidenceToGcs(session.uploadUrl, file);
+              let objectUrl = item.objectUrl;
+              if (!objectUrl) {
+                const session = await requestEvidenceUploadSession(
+                  idToken,
+                  resourceId,
+                  companyId,
+                  branchId,
+                  item.type,
+                  zone as Parameters<typeof requestEvidenceUploadSession>[5],
+                  item.mimeType as RentalEvidenceContentType,
+                  item.blob.size,
+                );
+                await uploadEvidenceToGcs(session.uploadUrl, file);
+                objectUrl = session.objectUrl;
+                await markEvidenceUploaded(item.id, objectUrl);
+              }
               await recordEvidence(
                 idToken,
                 resourceId,
@@ -254,7 +278,8 @@ export function useSyncManager(params: SyncManagerParams): SyncManagerResult {
                 branchId,
                 item.type,
                 zone as Parameters<typeof recordEvidence>[5],
-                session.objectUrl,
+                objectUrl,
+                idempotencyKey,
               );
             }
             await markEvidenceSynced(item.id);
@@ -266,12 +291,15 @@ export function useSyncManager(params: SyncManagerParams): SyncManagerResult {
                 err instanceof Error ? err.message : 'Error desconocido',
               );
             }
+          } finally {
+            evidenceInFlight.delete(item.id);
           }
         }
 
         const reported = await reportToServer();
         await refreshCounts();
-        if (syncedCount > 0 || reported) onComplete?.();
+        // O-67: tambien tras intentos fallidos se refresca el listado del servidor (el registro pudo haberse guardado aunque la respuesta fallara).
+        if (syncedCount > 0 || reported || attempted > 0) onComplete?.();
       } finally {
         syncingRef.current = false;
         setSyncing(false);

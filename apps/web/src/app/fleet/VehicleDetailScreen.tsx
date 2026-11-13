@@ -5,6 +5,9 @@ import { useVehicleDetail } from './useVehicleDetail';
 import { NewVehicleModal } from './NewVehicleModal';
 import { VehicleDigitalFileSection } from './operational-formats/VehicleDigitalFileSection';
 import { useRolePermissions } from '../shared/useRolePermissions';
+import { usePermissions } from '../shared/usePermissions';
+import { VehicleDetailTabs, type VehicleTab } from './VehicleDetailTabs';
+import { VehicleExpensesTab } from '../expenses/VehicleExpensesTab';
 import type { VehicleStatus } from './fleet-client';
 import type { VehicleFormData } from './useFleetList';
 import styles from './VehicleDetailScreen.module.css';
@@ -38,6 +41,9 @@ export function VehicleDetailScreen() {
   const { can } = useRolePermissions();
   const canWrite = can('FLEET', 'WRITE');
   const canManageThirdPath = can('FLEET', 'MANAGE_THIRD_PATH');
+  // Pestaña «Gastos» (GAS, ficha del vehículo): solo con EXPENSE.READ.
+  const canReadExpenses = usePermissions().can('EXPENSE', 'READ');
+  const [tab, setTab] = useState<VehicleTab>('ficha');
   const canRegisterOperationalFormat = can('FLEET', 'REGISTER_VEHICLE_OPERATIONAL_FORMAT') || canWrite;
   const canViewOperationalFormat = can('FLEET', 'VIEW_VEHICLE_OPERATIONAL_FORMAT') || can('FLEET', 'READ');
   const {
@@ -135,6 +141,12 @@ export function VehicleDetailScreen() {
       </div>
 
       <div className={styles.content}>
+        {canReadExpenses && <VehicleDetailTabs active={tab} onChange={setTab} />}
+        {canReadExpenses && tab === 'gastos' && context && (
+          <VehicleExpensesTab vehicleId={vehicle.id} vehiclePlate={vehicle.plate} context={context} />
+        )}
+        {(!canReadExpenses || tab === 'ficha') && (
+        <>
         {/* Vehicle info card */}
         <div className={styles.vehicleCard}>
           {/* Photo */}
@@ -316,6 +328,8 @@ export function VehicleDetailScreen() {
             Disponible cuando el módulo de Telemetría esté integrado al contrato OpenAPI.
           </p>
         </div>
+        </>
+        )}
       </div>
 
       {/* Edit modal */}

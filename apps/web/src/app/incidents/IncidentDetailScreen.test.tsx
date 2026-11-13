@@ -90,6 +90,27 @@ describe('IncidentDetailScreen (INC-02)', () => {
     expect(entries[1]).toHaveTextContent('Se llamó al cliente para que busque la llave.');
   });
 
+  it('O-66: "Incidencia reportada" del historial usa la misma hora que "Fecha de reporte"', async () => {
+    getIncidentMock.mockResolvedValue(
+      makeDetail({
+        reportedAt: '2026-10-05T22:16:00Z',
+        actions: [
+          { id: 'act-1', kind: 'REPORTED', description: 'Reporte inicial', authorUserId: 'user-0001-bbbb', createdAt: '2026-10-05T22:18:00Z' },
+          { id: 'act-2', kind: 'ACTION', description: 'Se llamó al cliente', authorUserId: 'user-0001-bbbb', createdAt: '2026-10-05T23:00:00Z' },
+        ],
+      }),
+    );
+    renderScreen();
+    await screen.findByRole('heading', { level: 1, name: /Pérdida de llave/ });
+    const entries = within(screen.getByRole('list', { name: 'Historial de acciones' })).getAllByRole('listitem');
+    const reportedTime = entries[0].querySelector('time');
+    expect(reportedTime).toHaveAttribute('datetime', '2026-10-05T22:16:00Z');
+    const actionTime = entries[1].querySelector('time');
+    expect(actionTime).toHaveAttribute('datetime', '2026-10-05T23:00:00Z');
+    const reportDate = screen.getByText('Fecha de reporte').nextElementSibling;
+    expect(reportedTime?.textContent).toBe(reportDate?.textContent);
+  });
+
   it('el historial es solo lectura: ninguna entrada tiene botones de editar o eliminar', async () => {
     getIncidentMock.mockResolvedValue(makeDetail());
     renderScreen();
