@@ -20,10 +20,12 @@ export { interceptAdmin } from './admin-routes';
 export async function interceptFirebaseAuth(
   page: Page,
   email = 'agente@veloxrent.pe',
-  options: { hasTotpFactor?: boolean } = {},
+  options: { hasTotpFactor?: boolean; enrollEmitsSecondFactor?: boolean } = {},
 ): Promise<void> {
-  const idToken = makeFakeJwt(email);
-  const hasTotp = options.hasTotpFactor !== false;
+  let hasTotp = options.hasTotpFactor !== false;
+  const enrollEmitsSecondFactor = options.enrollEmitsSecondFactor !== false;
+  let currentIdToken = makeFakeJwt(email, { secondFactor: hasTotp ? 'totp' : null });
+  const nowMs = String(Date.now());
 
   // 1. Catch-all para otras llamadas de inicializacion del SDK (baja prioridad).
   // accounts:lookup requiere users[] — el SDK falla si el array esta ausente.
@@ -39,7 +41,7 @@ export async function interceptFirebaseAuth(
             localId: 'fake-uid-e2e',
             email,
             emailVerified: true,
-            lastLoginAt: '1000000000000',
+            lastLoginAt: nowMs,
             createdAt: '1000000000000',
             validSince: '1000000000',
             ...(hasTotp
@@ -70,6 +72,29 @@ export async function interceptFirebaseAuth(
           },
         }),
       });
+    } else if (url.includes('mfaEnrollment:finalize')) {
+      hasTotp = true;
+      currentIdToken = makeFakeJwt(email, {
+        secondFactor: enrollEmitsSecondFactor ? 'totp' : null,
+      });
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          idToken: currentIdToken,
+          refreshToken: 'fake-refresh-token-enrolled',
+        }),
+      });
+    } else if (url.includes('mfaSignIn:finalize')) {
+      currentIdToken = makeFakeJwt(email, { secondFactor: 'totp' });
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          idToken: currentIdToken,
+          refreshToken: 'fake-refresh-token-mfa',
+        }),
+      });
     } else {
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({}) });
     }
@@ -80,7 +105,12 @@ export async function interceptFirebaseAuth(
     route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ id_token: idToken, refresh_token: 'fake-refresh-token', expires_in: '3600' }),
+      body: JSON.stringify({
+        access_token: currentIdToken,
+        id_token: currentIdToken,
+        refresh_token: 'fake-refresh-token',
+        expires_in: '3600',
+      }),
     }),
   );
 
@@ -93,7 +123,7 @@ export async function interceptFirebaseAuth(
         kind: 'identitytoolkit#VerifyPasswordResponse',
         localId: 'fake-uid-e2e',
         email,
-        idToken,
+        idToken: currentIdToken,
         registered: true,
         refreshToken: 'fake-refresh-token',
         expiresIn: '3600',
@@ -134,6 +164,13 @@ export async function interceptBackendAuth(
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({ requiresPasswordChange: false, requiresMfaEnrollment: false }),
+    }),
+  );
+
+  await page.route('**/users/me/complete-activation', (route) =>
+    route.fulfill({
+      status: 204,
+      body: '',
     }),
   );
 

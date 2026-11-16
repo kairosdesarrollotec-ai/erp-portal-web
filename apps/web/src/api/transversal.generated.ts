@@ -156,6 +156,14 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        MfaRequiredErrorResponse: {
+            /** @example 403 */
+            statusCode: number;
+            /** @enum {string} */
+            code: "MFA_REQUIRED";
+            /** @example Se requiere autenticación de segundo factor (MFA) para acceder a este recurso. */
+            detail: string;
+        };
         RecordLoginAttemptRequest: {
             /** Format: email */
             email: string;
@@ -237,7 +245,17 @@ export interface components {
             error: string;
         };
     };
-    responses: never;
+    responses: {
+        /** @description El token de Firebase no incluye segundo factor (`firebase.sign_in_second_factor`) y el usuario tiene MFA obligatorio (NFR-SEC-001). */
+        MfaRequired: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["MfaRequiredErrorResponse"];
+            };
+        };
+    };
     parameters: never;
     requestBodies: never;
     headers: never;
@@ -326,6 +344,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            403: components["responses"]["MfaRequired"];
         };
     };
     selectWorkContext: {
@@ -500,6 +519,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            403: components["responses"]["MfaRequired"];
         };
     };
 }
