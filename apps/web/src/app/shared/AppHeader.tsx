@@ -6,6 +6,7 @@ import { useNotifications } from '../notifications/useNotifications';
 import type { RoleRef } from './role-ref';
 import { APP_BRAND } from '../config/brand';
 import { useWorkSession } from './useWorkSession';
+import { useHeaderWorkContext } from './useHeaderWorkContext';
 import { UserMenuDropdown } from './UserMenuDropdown';
 import { GlobalSearch } from './GlobalSearch/GlobalSearch';
 import styles from './AppHeader.module.css';
@@ -19,23 +20,19 @@ interface AppHeaderProps {
   role?: RoleRef | null;
 }
 
-interface NavState {
-  companyId?: string;
-  companyName?: string;
-  branchId?: string;
-  branchName?: string;
-}
-
 /**
  * Header persistente de todas las pantallas autenticadas.
- * Lee companyName/branchName desde location.state (presente en toda navegación
- * autenticada que pasa por WorkContextScreen) sin requerir props adicionales.
+ * Lee empresa/sede desde location.state (presente en toda navegación autenticada que pasa
+ * por WorkContextScreen) y, si no viene (recarga o inicio de sesión), de la sede recordada
+ * o única asignación (useHeaderWorkContext, O-64).
  */
 export function AppHeader({ pageTitle, actions, role }: AppHeaderProps) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { companyId = null, companyName, branchName, branchId = null } =
-    (location.state ?? {}) as NavState;
+  const { companyId, companyName, branchName, branchId } = useHeaderWorkContext();
+  // Si el contexto se resolvió sin location.state (recarga), se propaga igual al navegar.
+  const navState =
+    location.state ?? (companyId && branchId ? { companyId, companyName, branchId, branchName } : undefined);
 
   const { setSidebarOpen } = useWorkSession();
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -59,7 +56,7 @@ export function AppHeader({ pageTitle, actions, role }: AppHeaderProps) {
           <button
             type="button"
             className={styles.brandGroup}
-            onClick={() => navigate('/modulos', { state: location.state })}
+            onClick={() => navigate('/modulos', { state: navState })}
             aria-label={`${APP_BRAND.name} — ir al inicio`}
           >
             <span className={styles.brandMark}>{APP_BRAND.initial}</span>
@@ -103,7 +100,7 @@ export function AppHeader({ pageTitle, actions, role }: AppHeaderProps) {
       {needsContext && (!companyId || !branchId) && (
         <p className={styles.contextNotice} role="status">
           Elige una empresa y sede para ver tus notificaciones.{' '}
-          <button type="button" className={styles.contextNoticeLink} onClick={() => navigate('/modulos', { state: location.state })}>
+          <button type="button" className={styles.contextNoticeLink} onClick={() => navigate('/modulos', { state: navState })}>
             Elegir sede
           </button>
         </p>
@@ -118,7 +115,7 @@ export function AppHeader({ pageTitle, actions, role }: AppHeaderProps) {
             setNotificationsOpen(false);
             // Las pantallas autenticadas leen empresa/sede de location.state;
             // sin propagarlo, el destino no tiene contexto y vuelve al inicio.
-            navigate(deepLink, { state: location.state });
+            navigate(deepLink, { state: navState });
           }}
         />
       )}

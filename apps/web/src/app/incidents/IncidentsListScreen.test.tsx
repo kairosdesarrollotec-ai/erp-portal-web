@@ -123,6 +123,26 @@ describe('IncidentsListScreen (INC-01)', () => {
     expect(screen.getAllByRole('button', { name: /^Abrir incidencia/ })).toHaveLength(3);
   });
 
+  it('O-66: una pérdida de llaves GRAVE no ofrece Resolver y avisa que se cierra desde el detalle', async () => {
+    const graveKey = makeIncident({ id: 'inc-gk', rentalCode: 'ALQ-1005', type: 'KEY_LOSS', severity: 'GRAVE', status: 'ABIERTA' });
+    listIncidentsMock.mockResolvedValue([graveKey]);
+    renderScreen();
+    await screen.findByRole('table');
+
+    expect(screen.queryByRole('button', { name: /Resolver incidencia de ALQ-1005/ })).toBeNull();
+    expect(screen.getByTestId('close-from-detail-hint')).toHaveTextContent('Se cierra desde el detalle');
+  });
+
+  it('O-66: el modal de resolver no muestra fragmentos de id cuando no hay código ni placa del alquiler', async () => {
+    const user = setupUser();
+    listIncidentsMock.mockResolvedValue([makeIncident({ id: 'inc-x', rentalId: 'd8aff49e-1111-2222-3333-444455556666', rentalCode: null })]);
+    renderScreen();
+    await user.click(await screen.findByRole('button', { name: /Resolver incidencia de Alquiler/ }));
+    const dialog = screen.getByRole('dialog', { name: /Resolver incidencia/ });
+    expect(dialog).toHaveTextContent('Resolver incidencia — Alquiler');
+    expect(dialog).not.toHaveTextContent('d8aff49e');
+  });
+
   it('distingue Abierta de Cerrada sin depender del color (icono + texto + estilo)', async () => {
     listIncidentsMock.mockResolvedValue([leve, cerrada, makeIncident({ id: 'inc-legal', status: 'VIA_LEGAL', rentalCode: 'ALQ-1004' })]);
     renderScreen();

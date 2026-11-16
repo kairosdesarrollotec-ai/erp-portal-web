@@ -4,6 +4,9 @@ import { HrCommandError } from './hr-client';
 export const VACATION_CONFLICT_MESSAGE =
   'Ya hay una persona de tu área de vacaciones en esas fechas — máximo 1 por área a la vez (BR-ADP-002), tiene prioridad quien solicitó primero';
 
+export const TASK_STEP_CONFLICT_MESSAGE =
+  'Este pendiente cambió mientras lo marcabas. Recargamos los datos actuales.';
+
 const DOMAIN_MESSAGES: Record<string, string> = {
   // 404
   EMPLOYEE_NOT_FOUND: 'No encontramos a esta persona en tu empresa y sede.',
@@ -11,7 +14,10 @@ const DOMAIN_MESSAGES: Record<string, string> = {
   FIELD_TRIP_NOT_FOUND: 'No encontramos esa salida a campo.',
   ATTENDANCE_NOT_FOUND: 'No encontramos ese registro de asistencia.',
   EMPLOYEE_NOT_LINKED: 'Tu usuario todavía no está vinculado a una ficha de colaborador. Pide a Personal que registre tu correo de acceso en tu ficha.',
+  TASK_NOT_FOUND: 'No encontramos ese pendiente en tu empresa y sede.',
+  TASK_STEP_NOT_FOUND: 'No encontramos ese paso dentro del pendiente.',
   // 409
+  TASK_VERSION_CONFLICT: 'Este pendiente fue modificado por otra persona mientras lo editabas. Recargamos los datos actuales.',
   HR_AREA_ALREADY_EXISTS: 'Ya existe un área con ese nombre en la empresa (activa o desactivada). Si está desactivada, reactívala desde la lista.',
   HR_AREA_IN_USE: 'No se puede desactivar el área: todavía tiene personal activo asignado. Reasigna a esas personas primero.',
   CANDIDATE_ALREADY_EMPLOYEE: 'Este candidato ya fue registrado como personal.',
@@ -65,7 +71,16 @@ const DOMAIN_MESSAGES: Record<string, string> = {
   // 403
   MFA_RECENT_REQUIRED: 'Para esta operación debes verificar tu identidad con MFA (válida por 5 minutos). Pulsa «Verificar MFA» y se reintentará.',
   EMPLOYEE_SALARY_GERENCIA_ONLY: 'El sueldo base solo lo cambia Gerencia. No se guardó ningún cambio de la ficha.',
+  TASK_DUE_DATE_GERENCIA_ONLY: 'Solo Gerencia puede fijar o cambiar la fecha límite de un pendiente.',
+  TASK_CANNOT_ACCESS_OTHERS: 'No tienes permiso para ver o modificar los pendientes de otra persona.',
+  TASK_UNCOMPLETE_STEP_GERENCIA_ONLY: 'Solo Gerencia puede desmarcar un paso que ya estaba completado.',
+  TASK_CANNOT_EDIT_OR_DELETE: 'Solo Gerencia puede editar o eliminar pendientes.',
+  FORBIDDEN_SCOPE: 'No tienes permiso para realizar esta acción en esta empresa o sede.',
   // 400
+  TASK_TITLE_REQUIRED: 'El título del pendiente es obligatorio.',
+  TASK_STEPS_REQUIRED: 'Todo pendiente debe tener al menos un paso en su checklist.',
+  TASK_STEP_TEXT_REQUIRED: 'El texto de cada paso del checklist es obligatorio.',
+  TASK_DUE_DATE_INVALID: 'La fecha límite no es válida: usa el formato AAAA-MM-DD.',
   INVALID_DATE_RANGE: 'La fecha de inicio debe ser anterior o igual a la fecha de término.',
   INVALID_LEAVE_STATUS: 'La resolución del permiso no es válida: solo se aprueba o se deniega.',
   INVALID_FIELD_TRIP_DATES: 'La hora de retorno debe ser posterior a la hora de salida.',
@@ -103,7 +118,10 @@ export function describeHrError(error: unknown, fallback: string): string {
   return fallback;
 }
 
-/** 412 EMPLOYEE_VERSION_CONFLICT (If-Match): la ficha cambio en el servidor; hay que recargarla y reaplicar los cambios. */
+/** 412 EMPLOYEE_VERSION_CONFLICT o 409 TASK_VERSION_CONFLICT (If-Match): el registro cambio en el servidor; hay que recargarlo. */
 export function isVersionConflict(error: unknown): boolean {
-  return error instanceof HrCommandError && error.status === 412;
+  return (
+    error instanceof HrCommandError &&
+    (error.status === 412 || (error.status === 409 && error.problem?.code === 'TASK_VERSION_CONFLICT'))
+  );
 }

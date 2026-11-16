@@ -105,6 +105,48 @@ export const FIELD_TRIP_FIXTURE = {
   createdAt: '2026-10-09T13:55:00Z',
 };
 
+export const TASK_FIXTURE = {
+  id: 'task-e2e-1',
+  companyId: 'company-001',
+  branchId: 'branch-001',
+  employeeId: 'emp-e2e-1',
+  title: 'Revisar kit de seguridad',
+  status: 'PENDIENTE',
+  dueDateLima: '2026-11-25',
+  isOverdue: false,
+  overdueNotifiedAt: null,
+  closedAt: null,
+  progress: '0 de 2',
+  totalSteps: 2,
+  completedSteps: 0,
+  createdBy: 'gerencia@veloxrent.pe',
+  version: 1,
+  createdAt: '2026-11-10T10:00:00Z',
+  updatedAt: '2026-11-10T10:00:00Z',
+  steps: [
+    {
+      id: 'step-e2e-1',
+      taskId: 'task-e2e-1',
+      text: 'Verificar botiquín',
+      position: 1,
+      isDone: false,
+      doneAt: null,
+      doneBy: null,
+      createdAt: '2026-11-10T10:00:00Z',
+    },
+    {
+      id: 'step-e2e-2',
+      taskId: 'task-e2e-1',
+      text: 'Verificar extintor',
+      position: 2,
+      isDone: false,
+      doneAt: null,
+      doneBy: null,
+      createdAt: '2026-11-10T10:00:00Z',
+    },
+  ],
+};
+
 // ---------- interceptor ----------------------------------------------------
 
 export interface InterceptHrOptions {
@@ -116,6 +158,8 @@ export interface InterceptHrOptions {
   vacations?: object[];
   fieldTrips?: object[];
   fieldTripDetail?: object;
+  tasks?: object[];
+  taskDetail?: object;
 }
 
 export async function interceptHrAdministration(
@@ -130,6 +174,8 @@ export async function interceptHrAdministration(
   const vacations = options.vacations ?? [VACATION_FIXTURE];
   const fieldTrips = options.fieldTrips ?? [FIELD_TRIP_FIXTURE];
   const fieldTripDetail = options.fieldTripDetail ?? FIELD_TRIP_FIXTURE;
+  const tasks = options.tasks ?? [TASK_FIXTURE];
+  const taskDetail = options.taskDetail ?? TASK_FIXTURE;
 
   // POST /employees/{id}/terminate
   await page.route(/\/employees\/[^/]+\/terminate$/, (route) => {
@@ -208,6 +254,88 @@ export async function interceptHrAdministration(
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify(leaves),
+    });
+  });
+
+  // GET /me/employee
+  await page.route(/\/me\/employee(\?.*)?$/, (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: EMPLOYEE_FIXTURE.id,
+        fullName: EMPLOYEE_FIXTURE.fullName,
+        areaId: EMPLOYEE_FIXTURE.areaId,
+        areaName: EMPLOYEE_FIXTURE.areaName,
+      }),
+    });
+  });
+
+  // GET & POST /employees/{id}/tasks
+  await page.route(/\/employees\/[^/]+\/tasks(\?.*)?$/, (route) => {
+    if (route.request().method() === 'POST') {
+      return route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        headers: { ETag: '"1"' },
+        body: JSON.stringify(taskDetail),
+      });
+    }
+    if (route.request().method() === 'GET') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(tasks),
+      });
+    }
+    return route.continue();
+  });
+
+  // POST /tasks/{id}/steps/{stepId}/commands/complete
+  await page.route(/\/tasks\/[^/]+\/steps\/[^/]+\/commands\/complete$/, (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { ETag: '"2"' },
+      body: JSON.stringify({
+        ...TASK_FIXTURE,
+        progress: '1 de 2',
+        completedSteps: 1,
+        version: 2,
+        steps: [
+          { ...TASK_FIXTURE.steps[0], isDone: true, doneBy: 'carlos@veloxrent.pe', doneAt: '2026-11-11T10:00:00Z' },
+          TASK_FIXTURE.steps[1],
+        ],
+      }),
+    });
+  });
+
+  // GET, PATCH, DELETE /tasks/{id}
+  await page.route(/\/tasks\/[^?/]+(\?.*)?$/, (route) => {
+    const method = route.request().method();
+    if (method === 'GET' || method === 'PATCH') {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: { ETag: '"1"' },
+        body: JSON.stringify(taskDetail),
+      });
+    }
+    if (method === 'DELETE') {
+      return route.fulfill({ status: 204 });
+    }
+    return route.continue();
+  });
+
+  // GET /tasks
+  await page.route(/\/tasks(\?.*)?$/, (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(tasks),
     });
   });
 

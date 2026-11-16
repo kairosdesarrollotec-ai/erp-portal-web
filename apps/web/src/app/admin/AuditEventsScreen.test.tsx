@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 vi.mock('../shared/GlobalSearch/GlobalSearch', () => ({ GlobalSearch: () => null }));
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
-import { AuditEventsScreen } from './AuditEventsScreen';
+import { AuditEventsScreen, formatEventSummary } from './AuditEventsScreen';
 
 const listAuditEventsMock = vi.fn();
 
@@ -58,7 +58,8 @@ describe('AuditEventsScreen (ADM-04)', () => {
 
     expect(await screen.findByText('admin@veloxrent.pe')).toBeInTheDocument();
     expect(screen.getByRole('cell', { name: 'Usuarios y asignaciones' })).toBeInTheDocument();
-    expect(screen.getByText('Asignación creada o reactivada')).toBeInTheDocument();
+    // La etiqueta aparece en la columna Acción y como resumen del detalle (O-59: ya no cae al código en minúsculas).
+    expect(screen.getAllByText('Asignación creada o reactivada').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/Ver cambios/)).toBeInTheDocument();
     expect(screen.getByText('Correo del usuario:')).toBeInTheDocument();
     // 2026-09-23T12:00Z = 07:00 en Lima, sin depender de la zona del navegador.
@@ -208,5 +209,15 @@ describe('AuditEventsScreen (ADM-04)', () => {
         dateTo: '2026-10-15T04:59:59.999Z',
       });
     });
+  });
+});
+
+describe('formatEventSummary - acciones sin caso propio (O-59)', () => {
+  it('usa la etiqueta en espanol del catalogo en vez del codigo en minusculas', () => {
+    expect(formatEventSummary({ action: 'EXTENSION_REQUESTED' })).toBe('Ampliación solicitada');
+  });
+
+  it('con un codigo no catalogado muestra un texto neutro en espanol sin exponer el codigo', () => {
+    expect(formatEventSummary({ action: 'SOMETHING_NEW' })).toBe('Evento registrado');
   });
 });

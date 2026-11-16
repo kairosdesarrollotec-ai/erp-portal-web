@@ -18,6 +18,11 @@ const HR_ALL_PERMISSIONS = [
   'HR_ADMINISTRATION.AUTHORIZE_FIELD_TRIP',
   'HR_ADMINISTRATION.EVALUATE_FIELD_TRIP_RETURN',
   'HR_ADMINISTRATION.TERMINATE_EMPLOYMENT',
+  'HR_ADMINISTRATION.VIEW_OWN_TASKS',
+  'HR_ADMINISTRATION.CREATE_OWN_TASK',
+  'HR_ADMINISTRATION.COMPLETE_OWN_TASK_STEP',
+  'HR_ADMINISTRATION.VIEW_TEAM_TASKS',
+  'HR_ADMINISTRATION.MANAGE_TASKS',
 ];
 
 const HR_RRHH_ROLE = {
@@ -236,5 +241,64 @@ test.describe('ADP — Visibilidad del módulo Personal según permisos', () => 
     await waitForPermissionsReady(page);
 
     await expect(page.getByRole('link', { name: /^Personal$/, exact: true })).toHaveCount(0);
+  });
+});
+
+test.describe('ADP-PROP-01 — Pendientes con checklist', () => {
+  test('muestra la bandeja de pendientes del equipo con VIEW_TEAM_TASKS y el detalle por ruta', async ({ page }) => {
+    await interceptHrAdministration(page);
+    await loginViaUI(page, { role: HR_RRHH_ROLE });
+    await page.waitForURL('**/tablero', { timeout: 10_000 });
+
+    await page.goto('/personal/pendientes');
+    await page.waitForLoadState('networkidle');
+
+    await expect(page.getByRole('heading', { name: 'Pendientes del equipo' })).toBeVisible();
+    await expect(page.getByText('Revisar kit de seguridad')).toBeVisible();
+    await expect(page.getByText('0 de 2')).toBeVisible();
+
+    await page.goto('/personal/pendientes/task-e2e-1');
+    await page.waitForLoadState('networkidle');
+
+    await expect(page.getByRole('heading', { name: 'Revisar kit de seguridad', level: 1 })).toBeVisible();
+    await expect(page.getByLabel('Verificar botiquín')).toBeVisible();
+  });
+
+  test('restringe el acceso a /personal/pendientes cuando falta VIEW_TEAM_TASKS', async ({ page }) => {
+    await interceptHrAdministration(page);
+    await loginViaUI(page, {
+      role: { name: 'Colaborador', permissions: ['HR_ADMINISTRATION.VIEW_OWN_TASKS'] },
+    });
+    await page.waitForURL('**/tablero', { timeout: 10_000 });
+
+    await page.goto('/personal/pendientes');
+    await page.waitForLoadState('networkidle');
+
+    await expect(page.getByTestId('team-tasks-access-denied')).toBeVisible();
+  });
+
+  test('colaborador sin VIEW_EMPLOYEES abre /personal/mis-pendientes y gestiona sus pendientes (H-1)', async ({ page }) => {
+    await interceptHrAdministration(page);
+    await loginViaUI(page, {
+      role: {
+        name: 'Colaborador',
+        permissions: [
+          'HR_ADMINISTRATION.VIEW_OWN_TASKS',
+          'HR_ADMINISTRATION.CREATE_OWN_TASK',
+          'HR_ADMINISTRATION.COMPLETE_OWN_TASK_STEP',
+        ],
+      },
+    });
+    await page.waitForURL('**/tablero', { timeout: 10_000 });
+
+    await page.goto('/personal/mis-pendientes');
+    await page.waitForLoadState('networkidle');
+
+    await expect(page.getByRole('heading', { name: 'Mis pendientes', level: 1 })).toBeVisible();
+    await expect(page.getByText('Revisar kit de seguridad')).toBeVisible();
+    await expect(page.getByTestId('open-create-task-btn')).toBeVisible();
+
+    await page.getByLabel('Verificar botiquín').click();
+    await expect(page.getByTestId('task-progress-task-e2e-1')).toHaveText('1 de 2');
   });
 });

@@ -131,6 +131,7 @@ export async function getEmployee(idToken: string, id: string, scope: HrScope): 
   return data;
 }
 export * from "./hr-workforce-client";
+export * from "./hr-tasks-client";
 // --- HU-31: Documentos de Talento Humano ----------------------------------------
 /** GET /hr-documents/active: listar documentos vigentes (con estado de lectura para el usuario). */
 export async function listActiveHrDocuments(idToken: string, scope: HrScope, category?: HrDocumentCategory, signal?: AbortSignal): Promise<HrDocument[]> {

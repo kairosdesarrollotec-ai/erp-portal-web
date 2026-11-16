@@ -1,0 +1,237 @@
+.taskList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-base);
+}
+
+.taskCard {
+  background: var(--color-surface);
+  border: var(--elevation-1-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.taskCardOverdue {
+  border-color: var(--color-error-border);
+  border-left: var(--space-xs) solid var(--color-error);
+  background: var(--color-error-bg);
+}
+
+.taskHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.taskTitleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2xs);
+}
+
+.taskTitle {
+  font-family: var(--font-code);
+  font-size: var(--text-body-lg);
+  font-weight: var(--fw-bold);
+  color: var(--color-ink);
+  margin: 0;
+}
+
+.taskTitleLink {
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.taskTitleLink:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.taskMeta {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  color: var(--color-ink-muted);
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  align-items: center;
+}
+
+.badgesRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.badgeDone {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2xs) var(--space-sm);
+  border-radius: var(--radius-full);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  font-weight: var(--fw-bold);
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  border: 1px solid var(--color-success-border);
+}
+
+.badgePending {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2xs) var(--space-sm);
+  border-radius: var(--radius-full);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  font-weight: var(--fw-bold);
+  background: var(--color-info-bg);
+  color: var(--color-info);
+  border: 1px solid var(--color-info-border);
+}
+
+.badgeOverdue {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-2xs) var(--space-sm);
+  border-radius: var(--radius-full);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  font-weight: var(--fw-bold);
+  background: var(--color-error);
+  color: var(--color-surface);
+}
+
+.progressRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.progressHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--color-ink-muted);
+}
+
+.progressBar {
+  width: 100%;
+  height: var(--space-sm);
+  appearance: none;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-container);
+  overflow: hidden;
+}
+
+.progressBar::-webkit-progress-bar {
+  background: var(--color-surface-container);
+  border-radius: var(--radius-full);
+}
+
+.progressBar::-webkit-progress-value {
+  background: var(--color-primary);
+  border-radius: var(--radius-full);
+}
+
+.progressBar::-moz-progress-bar {
+  background: var(--color-primary);
+  border-radius: var(--radius-full);
+}
+
+.progressBarDone::-webkit-progress-value {
+  background: var(--color-success);
+}
+
+.progressBarDone::-moz-progress-bar {
+  background: var(--color-success);
+}
+
+.stepList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+}
+
+.stepItem {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius);
+  background: var(--color-surface-low);
+  border: 1px solid var(--color-surface-border);
+}
+
+.stepLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-base);
+  color: var(--color-ink);
+  cursor: pointer;
+  flex: 1;
+}
+
+.stepCheckbox {
+  width: var(--space-base);
+  height: var(--space-base);
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+.stepCheckbox:disabled {
+  cursor: not-allowed;
+}
+
+.stepTextDone {
+  text-decoration: line-through;
+  color: var(--color-ink-muted);
+}
+
+.stepAudit {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  color: var(--color-ink-subtle);
+  white-space: nowrap;
+}
+
+.actionsRow {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  padding-top: var(--space-xs);
+  border-top: 1px solid var(--color-surface-border);
+}
+
+.stepEditorRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-xs);
+}
+
+.stepEditorInput {
+  flex: 1;
+}

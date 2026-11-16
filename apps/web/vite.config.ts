@@ -6,7 +6,10 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // O-60: 'prompt' evita recargar solos (podría interrumpir formularios o subidas de evidencia);
+      // la app muestra el aviso UpdateAvailableBanner y activa el SW en espera cuando la persona pulsa "Actualizar".
+      registerType: 'prompt',
+      injectRegister: false,
       devOptions: { enabled: true },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
