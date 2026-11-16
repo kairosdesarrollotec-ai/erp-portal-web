@@ -14,6 +14,7 @@ import {
   type ExpectationDocument,
 } from './hr-client';
 import { EditEmployeeDialog } from './EditEmployeeDialog';
+import { EmployeeTasksSection } from './EmployeeTasksSection';
 import { ExpectationDocDialog } from './ExpectationDocDialog';
 import {
   FIELD_TRIP_STATUS_LABEL,
@@ -359,6 +360,13 @@ export function EmployeeFileScreen() {
               {employee.terminationReason ? ` por ${TERMINATION_REASON_LABEL[employee.terminationReason].toLowerCase()}` : ''}.
             </p>
           )}
+
+          <EmployeeTasksSection
+            employeeId={employee.id}
+            terminated={terminated}
+            scope={context ? { companyId: context.companyId, branchId: context.branchId } : null}
+            linkState={state0}
+          />
 
           <section className={styles.card} aria-labelledby="emp-acciones">
             <h2 id="emp-acciones" className={styles.sectionTitle}>
