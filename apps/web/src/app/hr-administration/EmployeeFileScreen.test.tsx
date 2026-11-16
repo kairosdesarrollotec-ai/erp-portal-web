@@ -10,6 +10,7 @@ const getEmployeeMock = vi.fn();
 const linkMock = vi.fn();
 const getExpectationDocumentMock = vi.fn();
 const recordExpectationDocumentMock = vi.fn();
+const listHrAreasMock = vi.fn();
 
 vi.mock('../shared/GlobalSearch/GlobalSearch', () => ({ GlobalSearch: () => null }));
 vi.mock('../providers/firebase', () => ({
@@ -26,6 +27,7 @@ vi.mock('./hr-client', async () => {
     linkEmployeeAccount: (...a: unknown[]) => linkMock(...a),
     getExpectationDocument: (...a: unknown[]) => getExpectationDocumentMock(...a),
     recordExpectationDocument: (...a: unknown[]) => recordExpectationDocumentMock(...a),
+    listHrAreas: (...a: unknown[]) => listHrAreasMock(...a),
   };
 });
 
@@ -49,6 +51,16 @@ const ALL = [
 describe('EmployeeFileScreen (ADP-01 ficha)', () => {
   beforeEach(() => {
     getEmployeeMock.mockReset();
+    listHrAreasMock.mockReset().mockResolvedValue([
+      {
+        code: 'OPERACIONES',
+        name: 'Operaciones',
+        description: null,
+        permanentFunctions: 'Coordinar entregas y devoluciones de flota.',
+        sortOrder: 10,
+        isActive: true,
+      },
+    ]);
     setPermissions(ALL);
   });
 
@@ -379,6 +391,56 @@ describe('EmployeeFileScreen (ADP-01 ficha)', () => {
     fireEvent.click(screen.getByTestId('submit-expectation-doc-btn'));
     expect(await screen.findByText(/http:\/\/ o https:\/\//)).toBeInTheDocument();
     expect(recordExpectationDocumentMock).not.toHaveBeenCalled();
+  });
+
+  it('SC-REC-PROP-01 y 03: cruza el área primero por código/id, muestra las funciones permanentes como referencia y, si no hay coincidencia con el catálogo, no muestra nada ni rompe la pantalla', async () => {
+    getEmployeeMock.mockResolvedValue(makeDetail({ areaId: 'OPERACIONES', areaCode: 'OPERACIONES', areaName: 'Texto Libre Distinto' }));
+    const { unmount } = renderScreen();
+    await screen.findByRole('heading', { name: 'Carlos Pérez' });
+    await waitFor(() =>
+      expect(screen.getByTestId('employee-area-functions')).toHaveTextContent(
+        'Coordinar entregas y devoluciones de flota.',
+      ),
+    );
+    unmount();
+
+    // Área del catálogo sin funciones permanentes registradas (SC-REC-PROP-03)
+    listHrAreasMock.mockResolvedValueOnce([
+      {
+        code: 'MARKETING',
+        name: 'Marketing',
+        description: null,
+        permanentFunctions: null,
+        sortOrder: 20,
+        isActive: true,
+      },
+    ]);
+    getEmployeeMock.mockResolvedValue(makeDetail({ areaId: 'MARKETING', areaCode: 'MARKETING', areaName: 'Marketing' }));
+    const { unmount: unmount2 } = renderScreen();
+    await screen.findByRole('heading', { name: 'Carlos Pérez' });
+    await waitFor(() =>
+      expect(screen.getByTestId('employee-area-functions')).toHaveTextContent(
+        'Esta área aún no tiene funciones permanentes registradas en el catálogo.',
+      ),
+    );
+    unmount2();
+
+    // Caso sin coincidencia en el catálogo: no muestra nada y no rompe la pantalla
+    listHrAreasMock.mockResolvedValueOnce([
+      {
+        code: 'OPERACIONES',
+        name: 'Operaciones',
+        description: null,
+        permanentFunctions: 'Coordinar entregas y devoluciones de flota.',
+        sortOrder: 10,
+        isActive: true,
+      },
+    ]);
+    getEmployeeMock.mockResolvedValue(makeDetail({ areaId: 'TALLER_EXTERNO', areaCode: 'TALLER_EXTERNO', areaName: 'Taller Externo' }));
+    renderScreen();
+    await screen.findByRole('heading', { name: 'Carlos Pérez' });
+    await waitFor(() => expect(listHrAreasMock).toHaveBeenCalled());
+    expect(screen.queryByTestId('employee-area-functions')).toBeNull();
   });
 });
 

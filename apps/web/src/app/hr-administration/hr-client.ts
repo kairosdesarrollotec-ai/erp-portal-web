@@ -122,6 +122,21 @@ export async function reactivateHrArea(idToken: string, scope: HrScope, code: st
   if (error || !data) throw toCommandError(error, response.status);
   return data;
 }
+/** Actualiza las funciones permanentes de un área del catálogo (REQ-VR-14, permiso HR_ADMINISTRATION.MANAGE_AREA_FUNCTIONS). */
+export async function updateHrAreaFunctions(
+  idToken: string,
+  scope: HrScope,
+  code: string,
+  permanentFunctions: string | null,
+): Promise<HrArea> {
+  const { data, error, response } = await hrAdministrationApiClient.PATCH("/hr-areas/{code}/functions", {
+    params: { path: { code } },
+    headers: authHeaders(idToken),
+    body: { ...scope, permanentFunctions },
+  });
+  if (error || !data) throw toCommandError(error, response.status);
+  return data;
+}
 export async function getEmployee(idToken: string, id: string, scope: HrScope): Promise<EmployeeDetail> {
   const { data, error, response } = await hrAdministrationApiClient.GET("/employees/{id}", {
     params: { path: { id }, query: scope },

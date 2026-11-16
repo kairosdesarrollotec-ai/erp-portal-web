@@ -16,6 +16,8 @@ import { PauseVacancyControl } from './PauseVacancyControl';
 import { CancelVacancyControl } from './CancelVacancyControl';
 import { useVacancyDetail } from './useVacancyDetail';
 import type { RecruitmentWorkContext } from './useWorkContextForRecruitment';
+import { useHrAreaCatalog } from '../hr-administration/useHrAreaCatalog';
+import { findAreaInCatalog } from '../hr-administration/hr-domain';
 import styles from './VacancyProfileScreen.module.css';
 
 interface FormProps {
@@ -184,6 +186,9 @@ function VacancyProfile() {
   const { can: canRecruitment } = useRecruitmentPermissions();
   const canCancel = canRecruitment('CANCEL_VACANCY');
   const [notice, setNotice] = useState<string | null>(null);
+  const areaCatalog = useHrAreaCatalog(context?.companyId, context?.branchId);
+  const matchedArea = vacancy ? findAreaInCatalog(areaCatalog.areas, vacancy.department) : undefined;
+  const areaPermanentFunctions = matchedArea?.permanentFunctions?.trim() || null;
 
   return (
     <main className={styles.wrapper}>
@@ -216,6 +221,26 @@ function VacancyProfile() {
               <div><dt>Fuente</dt><dd>{VACANCY_SOURCE_LABEL[vacancy.source]}</dd></div>
               <div><dt>Estado</dt><dd>{VACANCY_STATUS_LABEL[vacancy.status]}</dd></div>
             </dl>
+
+            {matchedArea && (
+              <section className={styles.notice} aria-labelledby="vacancy-area-functions-title" data-testid="vacancy-area-functions">
+                <h2 id="vacancy-area-functions-title" className={styles.sectionTitle}>
+                  Funciones permanentes del área (referencia)
+                </h2>
+                {areaPermanentFunctions ? (
+                  <>
+                    <p className={styles.readonly}>{areaPermanentFunctions}</p>
+                    <p className={styles.hint}>
+                      Referencia de solo lectura del catálogo de áreas. No se copia automáticamente a las funciones propias del puesto.
+                    </p>
+                  </>
+                ) : (
+                  <p className={styles.hint}>
+                    Esta área aún no tiene funciones permanentes registradas en el catálogo. Puedes redactar y publicar las funciones propias del puesto sin restricción.
+                  </p>
+                )}
+              </section>
+            )}
 
             <div aria-live="polite">
               {notice && <p className={styles.notice} role="status">{notice}</p>}

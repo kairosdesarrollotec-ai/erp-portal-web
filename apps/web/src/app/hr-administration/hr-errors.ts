@@ -57,6 +57,7 @@ const DOMAIN_MESSAGES: Record<string, string> = {
   USER_ACCOUNT_NOT_FOUND: 'No existe una cuenta de usuario con el correo de esta ficha.',
   HR_AREA_NAME_INVALID: 'El nombre del área no es válido: usa letras o números (por ejemplo, «Logística»).',
   HR_AREA_NOT_FOUND: 'Esa área no existe en el catálogo de la empresa.',
+  HR_AREA_FUNCTIONS_TOO_LONG: 'Las funciones permanentes del área no pueden superar los 2000 caracteres.',
   EMPLOYEE_ACCOUNT_ALREADY_LINKED: 'Este correo ya está vinculado a otra ficha de personal.',
   // 412 (If-Match): la ficha cambio desde que se abrio la edicion.
   EMPLOYEE_VERSION_CONFLICT: 'Otra persona modificó esta ficha mientras la editabas. No se guardó ningún cambio.',

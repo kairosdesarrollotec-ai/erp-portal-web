@@ -47,7 +47,7 @@ function EmployeesList() {
               Solicitar mi salida a campo
             </Link>
           )}
-          {can('MANAGE_AREAS') && (
+          {(can('MANAGE_AREAS') || can('MANAGE_AREA_FUNCTIONS')) && (
             <Link className={styles.smallButton} to="/personal/areas" state={context ?? undefined}>
               Áreas de RR.HH.
             </Link>

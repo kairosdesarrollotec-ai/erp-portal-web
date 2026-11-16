@@ -239,6 +239,47 @@ export function areaIdFromName(name: string): string {
     .replace(/^_+|_+$/g, '');
 }
 
+export const HR_AREA_PERMANENT_FUNCTIONS_MAX_LENGTH = 2000;
+
+const AREA_CODE_ALIASES: Readonly<Record<string, string>> = {
+  RRHH: 'TALENTO_HUMANO',
+  RR_HH: 'TALENTO_HUMANO',
+  RECURSOS_HUMANOS: 'TALENTO_HUMANO',
+  GESTION_DE_TALENTO_HUMANO: 'TALENTO_HUMANO',
+  GERENCIA_GENERAL: 'GERENCIA_GENERAL',
+  GESTION_Y_PROCESOS: 'GESTION_Y_PROCESOS',
+};
+
+/**
+ * REQ-VR-14: Cruza un área primero por su código o id (`codeOrId`) y usa el nombre normalizado solo como último recurso.
+ * Si no hay coincidencia devuelve `undefined` sin bloquear ni fallar.
+ */
+export function findAreaInCatalog<T extends { code: string; name: string }>(
+  areas: readonly T[],
+  codeOrId: string | null | undefined,
+  fallbackName?: string | null,
+): T | undefined {
+  const primary = codeOrId?.trim() ?? '';
+  if (primary) {
+    const upper = primary.toUpperCase();
+    const codeKey = areaIdFromName(primary);
+    const aliasCode = AREA_CODE_ALIASES[codeKey];
+    const byCode =
+      areas.find((a) => a.code === primary || a.code === upper) ??
+      areas.find((a) => a.code === codeKey) ??
+      (aliasCode ? areas.find((a) => a.code === aliasCode) : undefined);
+    if (byCode) return byCode;
+  }
+  const nameCandidate = fallbackName?.trim() || primary;
+  if (!nameCandidate) return undefined;
+  const nameKey = areaIdFromName(nameCandidate);
+  const nameAlias = AREA_CODE_ALIASES[nameKey];
+  return (
+    (nameAlias ? areas.find((a) => a.code === nameAlias) : undefined) ??
+    areas.find((a) => areaIdFromName(a.name) === nameKey)
+  );
+}
+
 /**
  * Dias ocupados del area por vacaciones activas de OTRAS personas (BR-ADP-002: maximo 1 por area a la vez). Solo fechas:
  * nunca quien las ocupa. Las propias, canceladas y completadas no cuentan.

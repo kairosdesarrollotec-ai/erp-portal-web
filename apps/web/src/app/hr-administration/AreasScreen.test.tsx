@@ -10,6 +10,7 @@ const listMock = vi.fn();
 const createMock = vi.fn();
 const deactivateMock = vi.fn();
 const reactivateMock = vi.fn();
+const updateFunctionsMock = vi.fn();
 
 vi.mock('../shared/GlobalSearch/GlobalSearch', () => ({ GlobalSearch: () => null }));
 vi.mock('../providers/firebase', () => ({
@@ -26,11 +27,26 @@ vi.mock('./hr-client', async () => {
     createHrArea: (...a: unknown[]) => createMock(...a),
     deactivateHrArea: (...a: unknown[]) => deactivateMock(...a),
     reactivateHrArea: (...a: unknown[]) => reactivateMock(...a),
+    updateHrAreaFunctions: (...a: unknown[]) => updateFunctionsMock(...a),
   };
 });
 
-const operaciones = { code: 'OPERACIONES', name: 'Operaciones', description: null, sortOrder: 1, isActive: true };
-const marketing = { code: 'MARKETING', name: 'Marketing', description: null, sortOrder: 2, isActive: false };
+const operaciones = {
+  code: 'OPERACIONES',
+  name: 'Operaciones',
+  description: null,
+  permanentFunctions: 'Supervisar entregas y recepción de vehículos.',
+  sortOrder: 1,
+  isActive: true,
+};
+const marketing = {
+  code: 'MARKETING',
+  name: 'Marketing',
+  description: null,
+  permanentFunctions: null,
+  sortOrder: 2,
+  isActive: false,
+};
 
 function renderScreen() {
   return render(
@@ -46,7 +62,12 @@ describe('AreasScreen (gestión de áreas de RR.HH.)', () => {
     createMock.mockReset();
     deactivateMock.mockReset();
     reactivateMock.mockReset();
-    setPermissions(['HR_ADMINISTRATION.MANAGE_AREAS', 'HR_ADMINISTRATION.VIEW_EMPLOYEES']);
+    updateFunctionsMock.mockReset();
+    setPermissions([
+      'HR_ADMINISTRATION.MANAGE_AREAS',
+      'HR_ADMINISTRATION.MANAGE_AREA_FUNCTIONS',
+      'HR_ADMINISTRATION.VIEW_EMPLOYEES',
+    ]);
   });
 
   it('lista las áreas con las desactivadas (includeInactive) y su estado', async () => {
@@ -111,5 +132,49 @@ describe('AreasScreen (gestión de áreas de RR.HH.)', () => {
     renderScreen();
     fireEvent.click(await screen.findByRole('button', { name: 'Desactivar el área Operaciones' }));
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/todavía tiene personal activo/));
+  });
+
+  it('REQ-VR-14: muestra las funciones permanentes del área y permite editarlas con MANAGE_AREA_FUNCTIONS', async () => {
+    updateFunctionsMock.mockResolvedValue({
+      ...operaciones,
+      permanentFunctions: 'Coordinar entregas, mantenimiento y choferes.',
+    });
+    renderScreen();
+    expect(await screen.findByTestId('area-functions-OPERACIONES')).toHaveTextContent(
+      'Supervisar entregas y recepción de vehículos.',
+    );
+    expect(screen.getByTestId('area-functions-MARKETING')).toHaveTextContent('Sin funciones permanentes registradas.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar funciones del área Operaciones' }));
+    const textarea = screen.getByLabelText('Funciones permanentes de Operaciones');
+    expect(textarea).toHaveValue('Supervisar entregas y recepción de vehículos.');
+    fireEvent.change(textarea, { target: { value: '  Coordinar entregas, mantenimiento y choferes.  ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar funciones' }));
+
+    expect(await screen.findByText('Funciones permanentes del área «Operaciones» actualizadas.')).toBeInTheDocument();
+    expect(updateFunctionsMock).toHaveBeenCalledWith(
+      'tok',
+      { companyId: 'c1', branchId: 'b1' },
+      'OPERACIONES',
+      'Coordinar entregas, mantenimiento y choferes.',
+    );
+    expect(screen.getByTestId('area-functions-OPERACIONES')).toHaveTextContent(
+      'Coordinar entregas, mantenimiento y choferes.',
+    );
+  });
+
+  it('SC-REC-PROP-02: sin MANAGE_AREA_FUNCTIONS no ofrece editar las funciones permanentes', async () => {
+    setPermissions(['HR_ADMINISTRATION.MANAGE_AREAS', 'HR_ADMINISTRATION.VIEW_EMPLOYEES']);
+    renderScreen();
+    await screen.findByText('Operaciones');
+    expect(screen.queryByRole('button', { name: /Editar funciones del área/ })).not.toBeInTheDocument();
+  });
+
+  it('mapea 422 HR_AREA_FUNCTIONS_TOO_LONG al guardar funciones permanentes', async () => {
+    updateFunctionsMock.mockRejectedValue(new HrCommandError(422, { code: 'HR_AREA_FUNCTIONS_TOO_LONG' }));
+    renderScreen();
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar funciones del área Operaciones' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar funciones' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no pueden superar los 2000 caracteres/);
   });
 });

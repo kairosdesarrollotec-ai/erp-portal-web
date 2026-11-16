@@ -40,6 +40,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/hr-areas/{code}/functions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Actualizar las funciones permanentes de un área del catálogo (permiso HR_ADMINISTRATION.MANAGE_AREA_FUNCTIONS) */
+        patch: operations["updateHrAreaFunctions"];
+        trace?: never;
+    };
     "/hr-areas/{code}/deactivate": {
         parameters: {
             query?: never;
@@ -804,7 +821,16 @@ export interface components {
             /** @example Atención al cliente */
             name: string;
             description: string | null;
+            /** @description Funciones permanentes del área (REQ-VR-14, BR-REC-PROP-01). */
+            permanentFunctions: string | null;
             sortOrder: number;
+        };
+        UpdateHrAreaFunctionsRequest: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            permanentFunctions?: string | null;
         };
         CreateHrAreaRequest: {
             /** Format: uuid */
@@ -1860,6 +1886,60 @@ export interface operations {
                 content?: never;
             };
             /** @description El nombre no produce un código válido (HR_AREA_NAME_INVALID) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateHrAreaFunctions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateHrAreaFunctionsRequest"];
+            };
+        };
+        responses: {
+            /** @description Funciones permanentes del área actualizadas */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HrArea"];
+                };
+            };
+            /** @description Datos inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin permiso HR_ADMINISTRATION.MANAGE_AREA_FUNCTIONS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El área no existe (HR_AREA_NOT_FOUND) o supera 2000 caracteres (HR_AREA_FUNCTIONS_TOO_LONG) */
             422: {
                 headers: {
                     [name: string]: unknown;
