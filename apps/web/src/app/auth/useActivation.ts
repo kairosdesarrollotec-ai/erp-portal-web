@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { multiFactor, TotpMultiFactorGenerator, updatePassword, type TotpSecret, type User } from 'firebase/auth';
 import { getFirebaseAuth } from '../providers/firebase';
 import { completeActivation, getActivationStatus } from './activation-client';
@@ -85,6 +85,8 @@ export function useActivation() {
   const [passwordError, setPasswordError] = useState<PasswordStepErrorKind | null>(null);
   const [totpSecret, setTotpSecret] = useState<TotpSecret | null>(null);
   const navigate = useNavigate();
+  const location = useLocation();
+  const forceMfaStep = (location.state as { forceMfaStep?: boolean } | null)?.forceMfaStep === true;
 
   // Hallazgo alto de revalidacion PR#4 ("el reintento puede volver a omitir
   // el cambio obligatorio de contrasena"): antes, el catch de la reanudacion
@@ -147,8 +149,9 @@ export function useActivation() {
           const idToken = await user.getIdToken();
           const status = await getActivationStatus(idToken);
           // REQ-VR-03 / SC-ADM-PROP-05: usuario cuyo autenticador fue reiniciado por un administrador
-          // (requiresPasswordChange = false y requiresMfaEnrollment = true) salta directo al paso 2 (MFA).
-          if (!status.requiresPasswordChange && status.requiresMfaEnrollment) {
+          // (o redirigido desde login por no tener factor TOTP en Firebase y sin cambio de contraseña pendiente)
+          // salta directo al paso 2 (MFA).
+          if (!status.requiresPasswordChange && (status.requiresMfaEnrollment || forceMfaStep)) {
             const session = await multiFactor(user).getSession();
             const secret = await TotpMultiFactorGenerator.generateSecret(session);
             if (!cancelled) {
