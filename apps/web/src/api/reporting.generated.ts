@@ -104,6 +104,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reporting/role-indicators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Indicadores de desempeño por rol (atención al cliente, administrativo, operativo) (Fase 2 Ítem D)
+         * @description Devuelve métricas operativas y de rendimiento agrupadas por rol para el período consultado. Requiere permiso REPORT.READ_OWN_INDICATORS (para ver sus propios indicadores) o REPORT.READ_TEAM_INDICATORS (para ver indicadores agregados de equipo/sede). Rango máximo 90 días (BR-REP-005).
+         */
+        get: operations["getRoleIndicatorsReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -172,6 +192,133 @@ export interface components {
                     occurredAt: string;
                 }[];
             };
+            /** Format: date-time */
+            generatedAt: string;
+        };
+        RoleIndicatorsCustomerService: {
+            /**
+             * @description Total de reservas creadas en el período
+             * @example 15
+             */
+            reservationsCreated: number;
+            /**
+             * @description Total de cotizaciones o consultas convertidas a reserva o alquiler
+             * @example 8
+             */
+            convertedInquiries: number;
+            /**
+             * @description Total de consultas atendidas en el período
+             * @example 20
+             */
+            totalInquiries: number;
+            /**
+             * Format: float
+             * @description Tasa de conversión de consultas a reservas/alquileres (0 a 1)
+             * @example 0.4
+             */
+            conversionRate: number;
+            /**
+             * Format: float
+             * @description Tiempo promedio de respuesta inicial a consultas en minutos (null si no hubo respuestas)
+             * @example 24.5
+             */
+            averageResponseTimeMinutes?: number | null;
+        };
+        RoleIndicatorsAdministrative: {
+            /**
+             * @description Total de contratos de alquiler formalizados (SIGNED) en el período
+             * @example 12
+             */
+            contractsFormalized: number;
+            /**
+             * @description Reembolsos de garantía aprobados dentro del plazo normativo de 24 horas (BR-DEV-001 / BR-PAG-004)
+             * @example 5
+             */
+            refundsApprovedOnTime: number;
+            /**
+             * @description Total de reembolsos de garantía procesados en el período
+             * @example 6
+             */
+            totalRefundsProcessed: number;
+            /**
+             * Format: float
+             * @description Tasa de reembolsos aprobados en plazo (0 a 1)
+             * @example 0.8333
+             */
+            onTimeRefundRate: number;
+            /**
+             * @description Total de incidencias resueltas o cerradas en el período
+             * @example 4
+             */
+            incidentsProcessed: number;
+        };
+        RoleIndicatorsOperational: {
+            /**
+             * @description Entregas de vehículos realizadas a tiempo
+             * @example 10
+             */
+            onTimeDeliveries: number;
+            /**
+             * @description Total de entregas de vehículos realizadas en el período
+             * @example 11
+             */
+            totalDeliveries: number;
+            /**
+             * Format: float
+             * @description Tasa de entregas a tiempo (0 a 1)
+             * @example 0.9091
+             */
+            onTimeDeliveryRate: number;
+            /**
+             * @description Devoluciones recibidas con inspección y checklist completo
+             * @example 9
+             */
+            returnsWithCompleteChecklist: number;
+            /**
+             * @description Total de devoluciones recibidas en el período
+             * @example 9
+             */
+            totalReturns: number;
+            /**
+             * Format: float
+             * @description Tasa de devoluciones con checklist completo (0 a 1)
+             * @example 1
+             */
+            completeChecklistRate: number;
+            /**
+             * @description Total de incidencias reportadas en el período
+             * @example 3
+             */
+            incidentsReported: number;
+        };
+        RoleIndicatorsGroup: {
+            customerService?: components["schemas"]["RoleIndicatorsCustomerService"];
+            administrative?: components["schemas"]["RoleIndicatorsAdministrative"];
+            operational?: components["schemas"]["RoleIndicatorsOperational"];
+        };
+        RoleIndicatorsResponse: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId?: string | null;
+            /**
+             * Format: date
+             * @example 2026-10-01
+             */
+            dateFrom: string;
+            /**
+             * Format: date
+             * @example 2026-10-31
+             */
+            dateTo: string;
+            /**
+             * @description Ámbito de los indicadores devueltos (OWN = métricas individuales del usuario; TEAM = métricas agregadas de sede/empresa)
+             * @enum {string}
+             */
+            scope: "OWN" | "TEAM";
+            /** @description ID del usuario consultado (si se filtró individualmente) */
+            targetUserId?: string | null;
+            indicators: components["schemas"]["RoleIndicatorsGroup"];
             /** Format: date-time */
             generatedAt: string;
         };
@@ -780,6 +927,67 @@ export interface operations {
                 content?: never;
             };
             /** @description Permiso REPORT.READ_OPERATIONAL requerido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error interno del servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getRoleIndicatorsReport: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId?: string;
+                /** @description Inicio del período, inclusivo (YYYY-MM-DD = 00:00 America/Lima). */
+                dateFrom: string;
+                /** @description Fin del período, inclusivo (YYYY-MM-DD = 23:59:59.999 America/Lima: el día completo). Máx. 90 días calendario inclusivos desde dateFrom (dateTo - dateFrom <= 89). */
+                dateTo: string;
+                /** @description Filtrar por categoría de rol específica o consultar todas las categorías. */
+                role?: "CUSTOMER_SERVICE" | "ADMINISTRATIVE" | "OPERATIONAL" | "ALL";
+                /** @description Usuario específico cuyos indicadores se desean consultar (solo permitido con REPORT.READ_TEAM_INDICATORS si es distinto al actor autenticado). */
+                targetUserId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Indicadores de desempeño por rol */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleIndicatorsResponse"];
+                };
+            };
+            /** @description Parámetros inválidos o rango mayor a 90 días */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingError"];
+                };
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permiso REPORT.READ_OWN_INDICATORS o REPORT.READ_TEAM_INDICATORS requerido */
             403: {
                 headers: {
                     [name: string]: unknown;
