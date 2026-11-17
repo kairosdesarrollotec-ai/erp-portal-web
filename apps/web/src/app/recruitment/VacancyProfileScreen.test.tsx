@@ -10,6 +10,7 @@ const publishVacancyMock = vi.fn();
 const pauseVacancyMock = vi.fn();
 const resumeVacancyMock = vi.fn();
 const cancelVacancyMock = vi.fn();
+const listHrAreasMock = vi.fn();
 
 vi.mock('../providers/firebase', () => ({
   getFirebaseAuth: () => ({
@@ -21,6 +22,13 @@ vi.mock('../shared/GlobalSearch/GlobalSearch', () => ({ GlobalSearch: () => null
 vi.mock('../notifications/useNotifications', () => ({
   useNotifications: () => ({ unreadCount: 0, notifications: [], markRead: vi.fn(), reload: vi.fn() }),
 }));
+vi.mock('../hr-administration/hr-client', async () => {
+  const actual = await vi.importActual<typeof import('../hr-administration/hr-client')>('../hr-administration/hr-client');
+  return {
+    ...actual,
+    listHrAreas: (...args: unknown[]) => listHrAreasMock(...args),
+  };
+});
 vi.mock('./recruitment-client', async () => {
   const actual = await vi.importActual<typeof import('./recruitment-client')>('./recruitment-client');
   return {
@@ -67,6 +75,24 @@ describe('VacancyProfileScreen (REC-02)', () => {
     pauseVacancyMock.mockReset();
     resumeVacancyMock.mockReset();
     cancelVacancyMock.mockReset();
+    listHrAreasMock.mockReset().mockResolvedValue([
+      {
+        code: 'OPERACIONES',
+        name: 'Operaciones',
+        description: null,
+        permanentFunctions: 'Supervisar despacho de vehículos y mantenimiento preventivo.',
+        sortOrder: 10,
+        isActive: true,
+      },
+      {
+        code: 'ATENCION_AL_CLIENTE',
+        name: 'Atención al cliente',
+        description: null,
+        permanentFunctions: null,
+        sortOrder: 20,
+        isActive: true,
+      },
+    ]);
     setPermissions(['RECRUITMENT.VIEW_VACANCY', 'RECRUITMENT.PUBLISH_VACANCY']);
   });
 
@@ -226,5 +252,40 @@ describe('VacancyProfileScreen (REC-02)', () => {
     renderScreen();
     await screen.findByText('VAC-001');
     expect(screen.queryByRole('button', { name: /Cancelar vacante/ })).toBeNull();
+  });
+
+  it('SC-REC-PROP-01: muestra las funciones permanentes del área como referencia de solo lectura sin copiarlas al campo propio de la vacante', async () => {
+    getVacancyMock.mockResolvedValue(makeDetail({ department: 'Operaciones', profileDescription: null }));
+    renderScreen();
+    expect(await screen.findByText('VAC-001')).toBeInTheDocument();
+    const refBlock = await screen.findByTestId('vacancy-area-functions');
+    await waitFor(() =>
+      expect(refBlock).toHaveTextContent('Supervisar despacho de vehículos y mantenimiento preventivo.'),
+    );
+    expect(screen.getByLabelText('Funciones principales')).toHaveValue('');
+  });
+
+  it('SC-REC-PROP-03: si el área del catálogo no tiene funciones permanentes, muestra aviso informativo sin bloquear la publicación', async () => {
+    getVacancyMock.mockResolvedValue(makeDetail({ department: 'ATENCION_AL_CLIENTE', profileDescription: null }));
+    publishVacancyMock.mockResolvedValue(
+      makeDetail({ department: 'ATENCION_AL_CLIENTE', status: 'PUBLICADA', version: 5, publishedChannels: ['Facebook'] }),
+    );
+    renderScreen();
+    expect(await screen.findByText('VAC-001')).toBeInTheDocument();
+    const refBlock = await screen.findByTestId('vacancy-area-functions');
+    expect(refBlock).toHaveTextContent(/aún no tiene funciones permanentes registradas/);
+    fillBasics();
+    fireEvent.click(screen.getByLabelText('Facebook'));
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }));
+    await waitFor(() => expect(publishVacancyMock).toHaveBeenCalled());
+  });
+
+  it('REQ-VR-14 (sin coincidencia): si el área de la vacante no coincide con el catálogo, no muestra el bloque de referencia ni rompe la pantalla', async () => {
+    getVacancyMock.mockResolvedValue(makeDetail({ department: 'Área Externa No Catalogada', profileDescription: null }));
+    renderScreen();
+    expect(await screen.findByText('VAC-001')).toBeInTheDocument();
+    await waitFor(() => expect(listHrAreasMock).toHaveBeenCalled());
+    expect(screen.queryByTestId('vacancy-area-functions')).toBeNull();
+    expect(screen.getByLabelText('Funciones principales')).toBeInTheDocument();
   });
 });

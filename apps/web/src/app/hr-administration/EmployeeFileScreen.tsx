@@ -22,10 +22,12 @@ import {
   LEAVE_TYPE_LABEL,
   TERMINATION_REASON_LABEL,
   VACATION_STATUS_LABEL,
+  findAreaInCatalog,
   formatSoles,
 } from './hr-domain';
 import { useHrPermissions } from './hr-permissions';
 import { formatDate } from './hr-format';
+import { useHrAreaCatalog } from './useHrAreaCatalog';
 import { useHrResource } from './useHrResource';
 import styles from './HrFlow.module.css';
 
@@ -105,6 +107,11 @@ export function EmployeeFileScreen() {
 
   const terminated = employee?.status === 'TERMINADO';
   const state0 = context ?? undefined;
+  const areaCatalog = useHrAreaCatalog(context?.companyId, context?.branchId);
+  const matchedArea = employee
+    ? findAreaInCatalog(areaCatalog.areas, employee.areaCode || employee.areaId, employee.areaName)
+    : undefined;
+  const areaPermanentFunctions = matchedArea?.permanentFunctions?.trim() || null;
 
   return (
     <HrFrame
@@ -218,6 +225,16 @@ export function EmployeeFileScreen() {
                 </dd>
               </div>
             </dl>
+            {matchedArea && (
+              <div data-testid="employee-area-functions">
+                <h3 className={styles.sectionTitle}>Funciones permanentes del área (referencia)</h3>
+                {areaPermanentFunctions ? (
+                  <p className={styles.entryText}>{areaPermanentFunctions}</p>
+                ) : (
+                  <p className={styles.hint}>Esta área aún no tiene funciones permanentes registradas en el catálogo.</p>
+                )}
+              </div>
+            )}
             {employee.candidateId && (
               <p className={styles.hint}>
                 Esta persona pasó antes por un proceso de selección.{' '}

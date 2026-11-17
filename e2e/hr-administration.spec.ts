@@ -242,6 +242,37 @@ test.describe('ADP — Visibilidad del módulo Personal según permisos', () => 
 
     await expect(page.getByRole('link', { name: /^Personal$/, exact: true })).toHaveCount(0);
   });
+
+  test('REQ-VR-14: Gerencia edita las funciones permanentes de un área y se ven como referencia en la ficha de personal', async ({ page }) => {
+    await interceptHrAdministration(page);
+    await loginViaUI(page, {
+      role: {
+        name: 'Gerencia General',
+        key: 'GERENCIA',
+        permissions: [
+          ...HR_ALL_PERMISSIONS,
+          'HR_ADMINISTRATION.MANAGE_AREAS',
+          'HR_ADMINISTRATION.MANAGE_AREA_FUNCTIONS',
+        ],
+      },
+    });
+    await page.waitForURL('**/tablero', { timeout: 10_000 });
+
+    await page.goto('/personal/areas');
+    await page.waitForLoadState('networkidle');
+
+    await expect(page.getByTestId('area-functions-OPERACIONES')).toContainText('Supervisar entregas y flota de la sede.');
+    await page.getByRole('button', { name: 'Editar funciones del área Operaciones' }).click();
+    await page.getByLabel('Funciones permanentes de Operaciones').fill('Coordinar despacho de unidades y control de choferes.');
+    await page.getByRole('button', { name: 'Guardar funciones' }).click();
+
+    await expect(page.getByText('Funciones permanentes del área «Operaciones» actualizadas.')).toBeVisible();
+    await expect(page.getByTestId('area-functions-OPERACIONES')).toContainText('Coordinar despacho de unidades y control de choferes.');
+
+    await page.goto(`/personal/${EMPLOYEE_FIXTURE.id}`);
+    await page.waitForLoadState('networkidle');
+    await expect(page.getByTestId('employee-area-functions')).toContainText('Coordinar despacho de unidades y control de choferes.');
+  });
 });
 
 test.describe('ADP-PROP-01 — Pendientes con checklist', () => {

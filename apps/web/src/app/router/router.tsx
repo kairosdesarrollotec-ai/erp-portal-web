@@ -230,9 +230,16 @@ export const router = createBrowserRouter([
               { path: '/personal/:id/vacaciones', element: <VacationScreen /> },
               { path: '/personal/:id/salida-a-campo', element: <FieldTripRequestScreen /> },
               { path: '/personal/:id/termino', element: <TerminationScreen /> },
-              // Gestión de áreas de RR.HH.: solo Gerencia General (HR_ADMINISTRATION.MANAGE_AREAS).
+              // Gestión de áreas de RR.HH. y edición de funciones permanentes (MANAGE_AREAS o MANAGE_AREA_FUNCTIONS).
               {
-                element: <RequirePermission anyOf={[{ module: 'HR_ADMINISTRATION', action: 'MANAGE_AREAS' }]} />,
+                element: (
+                  <RequirePermission
+                    anyOf={[
+                      { module: 'HR_ADMINISTRATION', action: 'MANAGE_AREAS' },
+                      { module: 'HR_ADMINISTRATION', action: 'MANAGE_AREA_FUNCTIONS' },
+                    ]}
+                  />
+                ),
                 children: [{ path: '/personal/areas', element: <AreasScreen /> }],
               },
               { path: '/admin/usuarios', element: <AdminUsersScreen /> },
