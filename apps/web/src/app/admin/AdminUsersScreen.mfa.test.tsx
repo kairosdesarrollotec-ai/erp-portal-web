@@ -15,6 +15,7 @@ import { useWorkSession } from '../shared/useWorkSession';
  */
 const listOrganizationUsersMock = vi.fn();
 const changeUserRoleMock = vi.fn();
+const resetUserMfaMock = vi.fn();
 const listRolesMock = vi.fn();
 const reauthMock = vi.fn();
 const resolveSignInMock = vi.fn();
@@ -40,6 +41,7 @@ vi.mock('./admin-users-client', async () => {
     ...actual,
     listOrganizationUsers: (...args: unknown[]) => listOrganizationUsersMock(...args),
     changeUserRole: (...args: unknown[]) => changeUserRoleMock(...args),
+    resetUserMfa: (...args: unknown[]) => resetUserMfaMock(...args),
     getOrganizationCompanies: vi.fn().mockResolvedValue([]),
   };
 });
@@ -155,5 +157,54 @@ describe('ADM-01 - MFA reciente al cambiar el rol de un usuario (SEC-F4)', () =>
 
     await waitFor(() => expect(changeUserRoleMock).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole('heading', { name: 'Confirma tu identidad' })).toBeNull();
+  });
+});
+
+describe('ADM-01 - MFA reciente al reiniciar autenticador (REQ-VR-03, SC-ADM-PROP-02)', () => {
+  beforeEach(() => {
+    listOrganizationUsersMock.mockReset().mockResolvedValue([userRow]);
+    resetUserMfaMock.mockReset();
+    listRolesMock.mockReset().mockResolvedValue([ROLE_FRONT_OFFICE, ROLE_ADMINISTRACION]);
+    reauthMock.mockReset().mockRejectedValue({ code: 'auth/multi-factor-auth-required' });
+    resolveSignInMock.mockReset().mockResolvedValue({});
+    getIdTokenMock.mockReset().mockImplementation(async (force?: boolean) => (force ? 'fresh-token' : 'old-token'));
+    setPermissions(['ADMIN.MANAGE_USERS', 'ADMIN.RESET_USER_MFA']);
+    useWorkSession.setState({ role: roleRef('ADMINISTRACION', 'Administración') });
+  });
+
+  afterEach(() => {
+    clearPermissions();
+  });
+
+  it('SC-ADM-PROP-02: si el MFA tiene más de 5 minutos abre el reto, reautentica y reintenta resetUserMfa con el token nuevo', async () => {
+    resetUserMfaMock.mockRejectedValueOnce(mfaRequired()).mockResolvedValueOnce(undefined);
+    renderScreen();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Reiniciar autenticador' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar reinicio' }));
+
+    expect(await screen.findByRole('heading', { name: 'Confirma tu identidad' })).toBeInTheDocument();
+    fillChallenge('123456', 'secreto');
+
+    await waitFor(() => expect(resetUserMfaMock).toHaveBeenCalledTimes(2));
+    expect(resetUserMfaMock.mock.calls[0]).toEqual(['old-token', 'assign-1', 'c1', 'b1']);
+    expect(resetUserMfaMock.mock.calls[1]).toEqual(['fresh-token', 'assign-1', 'c1', 'b1']);
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Confirma tu identidad' })).toBeNull());
+  });
+
+  it('SC-ADM-PROP-02: si se cancela el reto de MFA reciente NO se ejecuta el reinicio', async () => {
+    resetUserMfaMock.mockRejectedValueOnce(mfaRequired());
+    renderScreen();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Reiniciar autenticador' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar reinicio' }));
+
+    await screen.findByRole('heading', { name: 'Confirma tu identidad' });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cerrar' })[0]);
+
+    expect(await screen.findByText(/Verificación cancelada/)).toBeInTheDocument();
+    expect(resetUserMfaMock).toHaveBeenCalledTimes(1);
   });
 });

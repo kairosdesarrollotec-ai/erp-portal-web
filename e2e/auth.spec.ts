@@ -97,4 +97,20 @@ test.describe('Login', () => {
     await page.waitForURL('**/tablero', { timeout: 10_000 });
     expect(page.url()).toContain('/tablero');
   });
+
+  test('REQ-VR-03 (login sin factor TOTP en Firebase): redirige a /activar-cuenta directo al paso de MFA sin permitir entrar al tablero', async ({ page }) => {
+    await interceptFirebaseAuth(page, 'agente@veloxrent.pe', { hasTotpFactor: false });
+    await interceptBackendAuth(page);
+
+    await page.goto('/');
+    await page.getByLabel('Correo o usuario').fill('agente@veloxrent.pe');
+    await page.getByLabel('Contraseña', { exact: true }).fill('Velox2026!');
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+
+    await page.waitForURL('**/activar-cuenta', { timeout: 10_000 });
+    await expect(page.getByText('Protege tu cuenta')).toBeVisible();
+    await expect(page.getByText(/Escanea este código/)).toBeVisible();
+    await expect(page.getByLabel('Nueva contraseña')).toHaveCount(0);
+    expect(page.url()).not.toContain('/tablero');
+  });
 });

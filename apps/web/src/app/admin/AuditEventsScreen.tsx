@@ -60,6 +60,8 @@ const ACTION_LABELS: Record<string, string> = {
   INQUIRY_CLOSED: 'Consulta cerrada',
   USER_ASSIGNMENT_CREATED_OR_REACTIVATED: 'Asignación creada o reactivada',
   USER_ASSIGNMENT_REVOKED: 'Asignación revocada',
+  USER_ROLE_CHANGED: 'Rol de usuario cambiado',
+  USER_MFA_RESET: 'Autenticador (MFA) reiniciado',
   LOGIN_ATTEMPT: 'Intento de inicio de sesión',
   LOGIN_SUCCESS: 'Inicio de sesión exitoso',
   LOGIN_FAILURE_ALERT: 'Alerta de fallos de acceso',

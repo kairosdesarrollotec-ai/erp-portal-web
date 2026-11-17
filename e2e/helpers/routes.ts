@@ -17,13 +17,19 @@ export {
 } from './e2e-fixtures';
 export { interceptAdmin } from './admin-routes';
 
-export async function interceptFirebaseAuth(page: Page, email = 'agente@veloxrent.pe'): Promise<void> {
+export async function interceptFirebaseAuth(
+  page: Page,
+  email = 'agente@veloxrent.pe',
+  options: { hasTotpFactor?: boolean } = {},
+): Promise<void> {
   const idToken = makeFakeJwt(email);
+  const hasTotp = options.hasTotpFactor !== false;
 
   // 1. Catch-all para otras llamadas de inicializacion del SDK (baja prioridad).
   // accounts:lookup requiere users[] — el SDK falla si el array esta ausente.
   await page.route('**/identitytoolkit.googleapis.com/**', (route) => {
-    if (route.request().url().includes('accounts:lookup')) {
+    const url = route.request().url();
+    if (url.includes('accounts:lookup')) {
       route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -36,7 +42,32 @@ export async function interceptFirebaseAuth(page: Page, email = 'agente@veloxren
             lastLoginAt: '1000000000000',
             createdAt: '1000000000000',
             validSince: '1000000000',
+            ...(hasTotp
+              ? {
+                  mfaInfo: [{
+                    mfaEnrollmentId: 'totp-e2e-1',
+                    displayName: 'Authenticator',
+                    enrolledAt: '2026-10-01T00:00:00Z',
+                    totpInfo: {},
+                  }],
+                }
+              : {}),
           }],
+        }),
+      });
+    } else if (url.includes('mfaEnrollment:start')) {
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          totpSessionInfo: {
+            sharedSecretKey: 'JBSWY3DPEHPK3PXP',
+            hashingAlgorithm: 'SHA1',
+            verificationCodeLength: 6,
+            periodSec: 30,
+            finalizeEnrollmentTime: '2026-12-31T00:00:00Z',
+            sessionInfo: 'mock-totp-session-e2e',
+          },
         }),
       });
     } else {

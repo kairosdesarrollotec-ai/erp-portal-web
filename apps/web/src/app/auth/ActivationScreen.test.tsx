@@ -332,4 +332,28 @@ describe('ActivationScreen (TR-02)', () => {
     await waitFor(() => expect(enrollMock).toHaveBeenCalledTimes(1));
     expect(completeActivationMock).toHaveBeenCalledTimes(1);
   });
+
+  it('SC-ADM-PROP-05: usuario con autenticador reiniciado (requiresPasswordChange=false y requiresMfaEnrollment=true) va directo al paso de MFA sin pedir cambio de contraseña', async () => {
+    enrolledFactors = [];
+    getActivationStatusMock.mockResolvedValue({
+      requiresPasswordChange: false,
+      requiresMfaEnrollment: true,
+    });
+    renderScreen();
+
+    expect(await screen.findByText('Protege tu cuenta')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Nueva contraseña')).not.toBeInTheDocument();
+    expect(updatePasswordMock).not.toHaveBeenCalled();
+    expect(generateSecretMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/Escanea este código/)).toBeInTheDocument();
+
+    const digitInputs = screen.getAllByRole('textbox');
+    digitInputs.forEach((input, i) => {
+      fireEvent.change(input, { target: { value: String((i + 1) % 10) } });
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Activar cuenta' }));
+
+    await waitFor(() => expect(enrollMock).toHaveBeenCalledTimes(1));
+    expect(completeActivationMock).toHaveBeenCalledTimes(1);
+  });
 });

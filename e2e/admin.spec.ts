@@ -52,6 +52,39 @@ test.describe('Módulo de Administración (ADM-01 / ADM-03 / ADM-04)', () => {
     expect(assignments[0]).toMatchObject({ targetEmail: 'flota@veloxrent.pe', targetRoleId: 'role-flota' });
   });
 
+  test('ADM-01: reiniciar autenticador con confirmación y ocultar para la cuenta propia', async ({ page }) => {
+    await interceptAdmin(page);
+    const resetCalls: { id: string; body: Record<string, unknown> }[] = [];
+    await page.route(/\/admin\/assignments\/[^/?]+\/reset-mfa(\?.*)?$/, (route) => {
+      const id = new URL(route.request().url()).pathname.split('/').slice(-2)[0];
+      resetCalls.push({ id, body: route.request().postDataJSON() });
+      return route.fulfill({ status: 204 });
+    });
+
+    await loginViaUI(page, { role: 'ADMINISTRACION' });
+    await page.waitForURL('**/tablero', { timeout: 10_000 });
+
+    await page.goto('/admin/usuarios');
+    await page.waitForLoadState('networkidle');
+
+    // Para otro usuario activo dentro del alcance se muestra «Reiniciar autenticador».
+    const targetRow = page.getByRole('row', { name: /agente@veloxrent\.pe/ });
+    const resetBtn = targetRow.getByRole('button', { name: 'Reiniciar autenticador' });
+    await expect(resetBtn).toBeVisible();
+    await resetBtn.click();
+
+    const dialog = page.getByRole('dialog', { name: 'Reiniciar autenticador de agente@veloxrent.pe' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByText(/deberá configurar un nuevo autenticador/i)).toBeVisible();
+
+    await dialog.getByRole('button', { name: 'Confirmar reinicio' }).click();
+    await expect.poll(() => resetCalls.length).toBe(1);
+    expect(resetCalls[0]).toEqual({
+      id: 'assign-001',
+      body: { companyId: 'company-001', branchId: 'branch-001' },
+    });
+  });
+
   test('ADM-04: historial de auditoría del sistema', async ({ page }) => {
     await interceptAdmin(page);
     await loginViaUI(page, { role: 'ADMINISTRACION' });

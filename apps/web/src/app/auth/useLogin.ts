@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   getMultiFactorResolver,
+  multiFactor,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   TotpMultiFactorGenerator,
@@ -91,6 +92,16 @@ function mapMfaErrorToState(code: string | undefined): MfaChallengeState {
   return 'VERIFICATION_UNAVAILABLE';
 }
 
+function hasTotpFactor(user: User): boolean {
+  try {
+    return multiFactor(user).enrolledFactors.some(
+      (factor) => factor.factorId === TotpMultiFactorGenerator.FACTOR_ID,
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function useLogin() {
   const [state, setState] = useState<LoginScreenState>('READY');
   const [pendingUser, setPendingUser] = useState<User | null>(null);
@@ -128,9 +139,14 @@ export function useLogin() {
         return;
       }
 
-      if (activationStatus.requiresPasswordChange || activationStatus.requiresMfaEnrollment) {
+      const enrolledInFirebase = hasTotpFactor(user);
+      if (activationStatus.requiresPasswordChange || activationStatus.requiresMfaEnrollment || !enrolledInFirebase) {
         setMfaResolver(null);
-        navigate('/activar-cuenta');
+        if (!activationStatus.requiresPasswordChange && !activationStatus.requiresMfaEnrollment && !enrolledInFirebase) {
+          navigate('/activar-cuenta', { state: { forceMfaStep: true } });
+        } else {
+          navigate('/activar-cuenta');
+        }
         return;
       }
 
