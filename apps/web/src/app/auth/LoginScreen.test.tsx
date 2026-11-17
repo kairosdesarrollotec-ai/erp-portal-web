@@ -522,6 +522,19 @@ describe('LoginScreen (TR-01)', () => {
     await waitFor(() =>
       expect(navigateMock).toHaveBeenCalledWith('/activar-cuenta', { state: { forceMfaStep: true } }),
     );
+    expect(getWorkContextAssignmentsMock).not.toHaveBeenCalled();
     expect(navigateMock).not.toHaveBeenCalledWith('/tablero');
+  });
+
+  it('H-SEC-01: muestra aviso «Autenticador configurado. Vuelve a iniciar sesión.» cuando llega con ?motivo=mfa-configurado', () => {
+    render(
+      <MemoryRouter initialEntries={['/?motivo=mfa-configurado']}>
+        <LoginScreen />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByText('Autenticador configurado. Vuelve a iniciar sesión.'),
+    ).toBeInTheDocument();
   });
 });

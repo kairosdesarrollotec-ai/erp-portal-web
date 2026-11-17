@@ -39,8 +39,10 @@ export function LoginScreen() {
   const [isResetting, setIsResetting] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
   // SEC-F3 / TR-10 SESSION_EXPIRED: useSessionTimeout redirige aqui con ?motivo=sesion-expirada.
+  // H-SEC-01: useActivation redirige aqui con ?motivo=mfa-configurado si el token tras enrolar no trae sign_in_second_factor.
   const [searchParams] = useSearchParams();
   const sessionExpired = searchParams.get('motivo') === 'sesion-expirada';
+  const mfaConfigured = searchParams.get('motivo') === 'mfa-configurado';
   const { state, submit, sendPasswordReset, retryActivationCheck, mfaChallenge } = useLogin();
   const {
     register,
@@ -185,6 +187,12 @@ export function LoginScreen() {
           {sessionExpired && (
             <p role="status" className={styles.sessionExpiredNotice}>
               Tu sesión expiró. Vuelve a iniciar sesión para continuar.
+            </p>
+          )}
+
+          {mfaConfigured && (
+            <p role="status" className={styles.sessionExpiredNotice}>
+              Autenticador configurado. Vuelve a iniciar sesión.
             </p>
           )}
 

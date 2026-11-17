@@ -6,18 +6,27 @@ import { ActivationScreen } from './ActivationScreen';
 const updatePasswordMock = vi.fn();
 const getSessionMock = vi.fn();
 const enrollMock = vi.fn();
+const signOutMock = vi.fn();
 const generateSecretMock = vi.fn();
 const assertionForEnrollmentMock = vi.fn();
 const generateQrCodeUrlMock = vi.fn(() => 'otpauth://totp/VeloxRent:user@veloxrent.pe');
 const completeActivationMock = vi.fn();
 const getActivationStatusMock = vi.fn();
+const getIdTokenResultMock = vi.fn();
+const navigateMock = vi.fn();
 
 // enrolledFactors es mutable entre tests para poder simular el escenario de
 // "reanudar" con MFA ya enrolado en Firebase (BACKEND_UNAVAILABLE).
 let enrolledFactors: unknown[] = [];
 
+vi.mock('react-router-dom', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-router-dom')>();
+  return { ...actual, useNavigate: () => navigateMock };
+});
+
 vi.mock('firebase/auth', () => ({
   updatePassword: (...args: unknown[]) => updatePasswordMock(...args),
+  signOut: (...args: unknown[]) => signOutMock(...args),
   multiFactor: () => ({
     getSession: getSessionMock,
     enroll: enrollMock,
@@ -40,6 +49,7 @@ vi.mock('../providers/firebase', () => ({
     currentUser: {
       email: 'user@veloxrent.pe',
       getIdToken: vi.fn().mockResolvedValue('fake-id-token'),
+      getIdTokenResult: (...args: unknown[]) => getIdTokenResultMock(...args),
     },
   }),
 }));
@@ -69,6 +79,11 @@ async function goToPasswordStep() {
 describe('ActivationScreen (TR-02)', () => {
   beforeEach(() => {
     enrolledFactors = [];
+    navigateMock.mockReset();
+    signOutMock.mockReset().mockResolvedValue(undefined);
+    getIdTokenResultMock.mockReset().mockResolvedValue({
+      claims: { firebase: { sign_in_second_factor: 'totp' } },
+    });
     updatePasswordMock.mockReset().mockResolvedValue(undefined);
     getSessionMock.mockReset().mockResolvedValue({});
     enrollMock.mockReset().mockResolvedValue(undefined);
@@ -355,5 +370,34 @@ describe('ActivationScreen (TR-02)', () => {
 
     await waitFor(() => expect(enrollMock).toHaveBeenCalledTimes(1));
     expect(completeActivationMock).toHaveBeenCalledTimes(1);
+    expect(getIdTokenResultMock).toHaveBeenCalledWith(true);
+    expect(signOutMock).not.toHaveBeenCalled();
+    expect(navigateMock).toHaveBeenCalledWith('/tablero');
+  });
+
+  it('H-SEC-01: si el token tras enrolar no incluye firebase.sign_in_second_factor, cierra sesión y redirige a /?motivo=mfa-configurado', async () => {
+    enrolledFactors = [];
+    getActivationStatusMock.mockResolvedValue({
+      requiresPasswordChange: false,
+      requiresMfaEnrollment: true,
+    });
+    getIdTokenResultMock.mockResolvedValue({
+      claims: { firebase: { sign_in_provider: 'password' } },
+    });
+    renderScreen();
+
+    expect(await screen.findByText('Protege tu cuenta')).toBeInTheDocument();
+
+    const digitInputs = screen.getAllByRole('textbox');
+    digitInputs.forEach((input, i) => {
+      fireEvent.change(input, { target: { value: String((i + 1) % 10) } });
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Activar cuenta' }));
+
+    await waitFor(() => expect(completeActivationMock).toHaveBeenCalledTimes(1));
+    expect(getIdTokenResultMock).toHaveBeenCalledWith(true);
+    expect(signOutMock).toHaveBeenCalledTimes(1);
+    expect(navigateMock).toHaveBeenCalledWith('/?motivo=mfa-configurado');
+    expect(navigateMock).not.toHaveBeenCalledWith('/tablero');
   });
 });

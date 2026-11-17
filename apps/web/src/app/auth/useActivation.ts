@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { multiFactor, TotpMultiFactorGenerator, updatePassword, type TotpSecret, type User } from 'firebase/auth';
+import {
+  multiFactor,
+  signOut,
+  TotpMultiFactorGenerator,
+  updatePassword,
+  type TotpSecret,
+  type User,
+} from 'firebase/auth';
 import { getFirebaseAuth } from '../providers/firebase';
 import { completeActivation, getActivationStatus } from './activation-client';
 import type { ActivationPasswordFormValues } from './activation.schema';
@@ -79,6 +86,21 @@ function hasTotpFactor(user: User): boolean {
   );
 }
 
+async function hasSecondFactorClaim(user: User): Promise<boolean> {
+  if (typeof user.getIdTokenResult !== 'function') {
+    return true;
+  }
+  try {
+    const tokenResult = await user.getIdTokenResult(true);
+    const firebaseClaim = tokenResult?.claims?.firebase as
+      | { sign_in_second_factor?: unknown }
+      | undefined;
+    return Boolean(tokenResult?.signInSecondFactor || firebaseClaim?.sign_in_second_factor);
+  } catch {
+    return false;
+  }
+}
+
 export function useActivation() {
   const [step, setStep] = useState<ActivationStep>('PASSWORD');
   const [state, setState] = useState<ActivationScreenState>('LOADING');
@@ -116,6 +138,12 @@ export function useActivation() {
         }
 
         await completeActivation(idToken);
+        const hasSecondFactor = await hasSecondFactorClaim(user);
+        if (!hasSecondFactor) {
+          if (!isCancelled()) navigate('/?motivo=mfa-configurado');
+          await signOut(getFirebaseAuth());
+          return;
+        }
         if (!isCancelled()) navigate('/tablero');
       } catch {
         if (!isCancelled()) {
@@ -254,6 +282,13 @@ export function useActivation() {
           // (desalinearia Firebase/backend todavia mas) - se distingue de
           // un codigo TOTP invalido.
           setState('BACKEND_UNAVAILABLE');
+          return;
+        }
+
+        const hasSecondFactor = await hasSecondFactorClaim(user);
+        if (!hasSecondFactor) {
+          navigate('/?motivo=mfa-configurado');
+          await signOut(auth);
           return;
         }
 

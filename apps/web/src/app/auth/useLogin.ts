@@ -116,18 +116,22 @@ export function useLogin() {
   // (TR-02/HU-21), y luego resolver el contexto de trabajo (TR-05/HU-23).
   const resolveActivation = useCallback(
     async (user: User) => {
+      const enrolledInFirebase = hasTotpFactor(user);
       let idToken: string;
       let activationStatus: ActivationStatus;
       let assignments: WorkContextAssignment[] | null;
       try {
         idToken = typeof user?.getIdToken === 'function' ? await user.getIdToken() : 'fake-id-token';
-        // Optimización de rendimiento (Hallazgo 1): consultar estado de activación y asignaciones en paralelo
+        // Optimización de rendimiento (Hallazgo 1): consultar estado de activación y asignaciones en paralelo.
+        // H-SEC-01: no se piden las asignaciones cuando !hasTotpFactor(user), ya que el usuario irá a /activar-cuenta.
         const [status, fetchedAssignments] = await Promise.all([
           getActivationStatus(idToken),
-          getWorkContextAssignments(idToken).then(
-            (res) => res,
-            () => null,
-          ),
+          enrolledInFirebase
+            ? getWorkContextAssignments(idToken).then(
+                (res) => res,
+                () => null,
+              )
+            : Promise.resolve(null),
         ]);
         activationStatus = status;
         assignments = fetchedAssignments;
@@ -139,7 +143,6 @@ export function useLogin() {
         return;
       }
 
-      const enrolledInFirebase = hasTotpFactor(user);
       if (activationStatus.requiresPasswordChange || activationStatus.requiresMfaEnrollment || !enrolledInFirebase) {
         setMfaResolver(null);
         if (!activationStatus.requiresPasswordChange && !activationStatus.requiresMfaEnrollment && !enrolledInFirebase) {
