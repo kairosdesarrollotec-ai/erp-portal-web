@@ -104,30 +104,19 @@ export function RoleIndicatorsTabPanel({
         <section className={panelStyles.roleSection} aria-label="Indicadores de Atención al Cliente">
           <div className={panelStyles.sectionHeader}>
             <h3 className={panelStyles.sectionTitle}>Atención al cliente</h3>
-            <span className={panelStyles.sectionBadge}>Comercial y cotizaciones</span>
+            <span className={panelStyles.sectionBadge}>Consultas y conversión</span>
           </div>
 
           <div className={panelStyles.grid}>
             <div className={styles.kpiCard}>
               <div className={styles.kpiCardHead}>
                 <span className={`${styles.kpiIcon} ${styles.kpiIconBlue}`} aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                </span>
-                <span className={styles.kpiLabel}>Reservas creadas</span>
-              </div>
-              <p className={styles.kpiValue}>{customerService.reservationsCreated}</p>
-              <p className={styles.kpiSub}>En el período consultado</p>
-            </div>
-
-            <div className={styles.kpiCard}>
-              <div className={styles.kpiCardHead}>
-                <span className={`${styles.kpiIcon} ${styles.kpiIconTeal}`} aria-hidden="true">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                 </span>
                 <span className={styles.kpiLabel}>Consultas atendidas</span>
               </div>
-              <p className={styles.kpiValue}>{customerService.totalInquiries}</p>
-              <p className={styles.kpiSub}>Total de contactos / cotizaciones</p>
+              <p className={styles.kpiValue}>{customerService.inquiriesAttended}</p>
+              <p className={styles.kpiSub}>Total de consultas del período</p>
             </div>
 
             <div className={styles.kpiCard}>
@@ -135,29 +124,25 @@ export function RoleIndicatorsTabPanel({
                 <span className={`${styles.kpiIcon} ${styles.kpiIconGreen}`} aria-hidden="true">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                 </span>
-                <span className={styles.kpiLabel}>Tasa de conversión</span>
+                <span className={styles.kpiLabel}>Consultas convertidas</span>
               </div>
-              <p className={`${styles.kpiValue} ${styles.kpiValueGreen}`}>
-                {(customerService.conversionRate * 100).toFixed(1)}%
-              </p>
+              <p className={`${styles.kpiValue} ${styles.kpiValueGreen}`}>{customerService.convertedInquiries}</p>
               <p className={styles.kpiSub}>
-                {customerService.convertedInquiries} de {customerService.totalInquiries} consultas convertidas
+                Contacto efectivo (reserva o alquiler) · {((customerService.conversionRate ?? 0) * 100).toFixed(1)}% conversión
               </p>
             </div>
 
             <div className={styles.kpiCard}>
               <div className={styles.kpiCardHead}>
                 <span className={`${styles.kpiIcon} ${styles.kpiIconOrange}`} aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                 </span>
-                <span className={styles.kpiLabel}>Tiempo de respuesta promedio</span>
+                <span className={styles.kpiLabel}>Consultas abiertas sin seguimiento</span>
               </div>
-              <p className={styles.kpiValue}>
-                {customerService.averageResponseTimeMinutes !== null && customerService.averageResponseTimeMinutes !== undefined
-                  ? `${customerService.averageResponseTimeMinutes.toFixed(1)} min`
-                  : '—'}
+              <p className={`${styles.kpiValue} ${customerService.unfollowedOpenInquiries > 0 ? styles.kpiValueOrange : ''}`}>
+                {customerService.unfollowedOpenInquiries}
               </p>
-              <p className={styles.kpiSub}>Hasta cotización o interacción inicial</p>
+              <p className={styles.kpiSub}>Registradas o cotizadas sin interacciones</p>
             </div>
           </div>
         </section>
@@ -167,7 +152,7 @@ export function RoleIndicatorsTabPanel({
         <section className={panelStyles.roleSection} aria-label="Indicadores Administrativos">
           <div className={panelStyles.sectionHeader}>
             <h3 className={panelStyles.sectionTitle}>Administrativo</h3>
-            <span className={panelStyles.sectionBadge}>Contratos y garantías</span>
+            <span className={panelStyles.sectionBadge}>Formalización, expedientes y garantías</span>
           </div>
 
           <div className={panelStyles.grid}>
@@ -176,36 +161,87 @@ export function RoleIndicatorsTabPanel({
                 <span className={`${styles.kpiIcon} ${styles.kpiIconPurple}`} aria-hidden="true">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
                 </span>
-                <span className={styles.kpiLabel}>Contratos formalizados</span>
+                <span className={styles.kpiLabel}>Alquileres formalizados</span>
               </div>
-              <p className={styles.kpiValue}>{administrative.contractsFormalized}</p>
-              <p className={styles.kpiSub}>Contratos firmados en el período</p>
+              <p className={styles.kpiValue}>{administrative.formalizedRentals}</p>
+              <p className={styles.kpiSub}>
+                {isTeamScope ? 'Contratos firmados del equipo' : 'Formalizados por el usuario'}
+              </p>
             </div>
 
             <div className={styles.kpiCard}>
               <div className={styles.kpiCardHead}>
                 <span className={`${styles.kpiIcon} ${styles.kpiIconGreen}`} aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
                 </span>
-                <span className={styles.kpiLabel}>% Reembolsos en plazo</span>
+                <span className={styles.kpiLabel}>Expedientes completos al cierre</span>
               </div>
-              <p className={`${styles.kpiValue} ${styles.kpiValueGreen}`}>
-                {(administrative.onTimeRefundRate * 100).toFixed(1)}%
-              </p>
+              <p className={`${styles.kpiValue} ${styles.kpiValueGreen}`}>{administrative.closedFilesCompleteness100}</p>
               <p className={styles.kpiSub}>
-                {administrative.refundsApprovedOnTime} de {administrative.totalRefundsProcessed} dentro de 24h (BR-DEV-001)
+                {administrative.closedFilesCompleteness100} de {administrative.totalClosedRentals} cerrados con 100% de requisitos
               </p>
             </div>
 
             <div className={styles.kpiCard}>
               <div className={styles.kpiCardHead}>
-                <span className={`${styles.kpiIcon} ${styles.kpiIconOrange}`} aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                <span className={`${styles.kpiIcon} ${styles.kpiIconBlue}`} aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
                 </span>
-                <span className={styles.kpiLabel}>Incidencias tramitadas</span>
+                <span className={styles.kpiLabel}>Devoluciones cerradas en 24 h</span>
               </div>
-              <p className={styles.kpiValue}>{administrative.incidentsProcessed}</p>
-              <p className={styles.kpiSub}>Cerradas o resueltas en el período</p>
+              <p className={`${styles.kpiValue} ${styles.kpiValueGreen}`}>{administrative.returnsClosedWithin24h}</p>
+              <p className={styles.kpiSub}>
+                {administrative.returnsClosedWithin24h} de {administrative.returnsEvaluated} en plazo (
+                {((administrative.returnsClosedWithin24hRate ?? 0) * 100).toFixed(1)}%) · {administrative.returnsWithoutReferenceDate} sin fecha ref.
+              </p>
+            </div>
+          </div>
+
+          <div className={panelStyles.subSection}>
+            <div className={panelStyles.subSectionHeader}>
+              <h4 className={panelStyles.subSectionTitle}>Pagos pendientes con antigüedad</h4>
+              <span className={panelStyles.sectionBadge}>Ámbito de equipo</span>
+            </div>
+
+            <div className={panelStyles.grid}>
+              <div className={styles.kpiCard}>
+                <div className={styles.kpiCardHead}>
+                  <span className={`${styles.kpiIcon} ${styles.kpiIconOrange}`} aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
+                  </span>
+                  <span className={styles.kpiLabel}>Reservas sin pago validado</span>
+                </div>
+                <p className={styles.kpiValue}>{administrative.pendingPayments.unvalidatedReservations.count}</p>
+                <p className={styles.kpiSub}>
+                  Promedio: {administrative.pendingPayments.unvalidatedReservations.averageAgeDays}d · Más antigua: {administrative.pendingPayments.unvalidatedReservations.oldestAgeDays}d
+                </p>
+              </div>
+
+              <div className={styles.kpiCard}>
+                <div className={styles.kpiCardHead}>
+                  <span className={`${styles.kpiIcon} ${styles.kpiIconTeal}`} aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                  </span>
+                  <span className={styles.kpiLabel}>Garantías sin liquidar</span>
+                </div>
+                <p className={styles.kpiValue}>{administrative.pendingPayments.unsettledDeposits.count}</p>
+                <p className={styles.kpiSub}>
+                  Promedio: {administrative.pendingPayments.unsettledDeposits.averageAgeDays}d · Más antigua: {administrative.pendingPayments.unsettledDeposits.oldestAgeDays}d
+                </p>
+              </div>
+
+              <div className={styles.kpiCard}>
+                <div className={styles.kpiCardHead}>
+                  <span className={`${styles.kpiIcon} ${styles.kpiIconRed}`} aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                  </span>
+                  <span className={styles.kpiLabel}>Reembolsos por venta pendientes</span>
+                </div>
+                <p className={styles.kpiValue}>{administrative.pendingPayments.pendingSaleRefunds.count}</p>
+                <p className={styles.kpiSub}>
+                  Promedio: {administrative.pendingPayments.pendingSaleRefunds.averageAgeDays}d · Más antigua: {administrative.pendingPayments.pendingSaleRefunds.oldestAgeDays}d
+                </p>
+              </div>
             </div>
           </div>
         </section>
@@ -215,51 +251,36 @@ export function RoleIndicatorsTabPanel({
         <section className={panelStyles.roleSection} aria-label="Indicadores Operativos">
           <div className={panelStyles.sectionHeader}>
             <h3 className={panelStyles.sectionTitle}>Operativo</h3>
-            <span className={panelStyles.sectionBadge}>Entregas y devoluciones de flota</span>
+            <span className={panelStyles.sectionBadge}>Gestión y resolución de incidencias</span>
           </div>
 
           <div className={panelStyles.grid}>
             <div className={styles.kpiCard}>
               <div className={styles.kpiCardHead}>
-                <span className={`${styles.kpiIcon} ${styles.kpiIconGreen}`} aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                <span className={`${styles.kpiIcon} ${styles.kpiIconRed}`} aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
                 </span>
-                <span className={styles.kpiLabel}>% Entregas a tiempo</span>
+                <span className={styles.kpiLabel}>Incidencias abiertas</span>
               </div>
-              <p className={`${styles.kpiValue} ${styles.kpiValueGreen}`}>
-                {(operational.onTimeDeliveryRate * 100).toFixed(1)}%
+              <p className={`${styles.kpiValue} ${operational.openIncidents > 0 ? styles.kpiValueRed : ''}`}>
+                {operational.openIncidents}
               </p>
-              <p className={styles.kpiSub}>
-                {operational.onTimeDeliveries} de {operational.totalDeliveries} a tiempo (ventana 30m)
-              </p>
+              <p className={styles.kpiSub}>En estado ABIERTA o VIA_LEGAL</p>
             </div>
 
             <div className={styles.kpiCard}>
               <div className={styles.kpiCardHead}>
                 <span className={`${styles.kpiIcon} ${styles.kpiIconBlue}`} aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
                 </span>
-                <span className={styles.kpiLabel}>% Checklist completo</span>
+                <span className={styles.kpiLabel}>Tiempo de cierre de incidencias</span>
               </div>
-              <p className={`${styles.kpiValue} ${styles.kpiValueGreen}`}>
-                {(operational.completeChecklistRate * 100).toFixed(1)}%
+              <p className={styles.kpiValue}>
+                {operational.averageIncidentResolutionHours !== null && operational.averageIncidentResolutionHours !== undefined
+                  ? `${operational.averageIncidentResolutionHours.toFixed(1)} h`
+                  : '—'}
               </p>
-              <p className={styles.kpiSub}>
-                {operational.returnsWithCompleteChecklist} de {operational.totalReturns} con inspección registrada
-              </p>
-            </div>
-
-            <div className={styles.kpiCard}>
-              <div className={styles.kpiCardHead}>
-                <span className={`${styles.kpiIcon} ${styles.kpiIconRed}`} aria-hidden="true">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
-                </span>
-                <span className={styles.kpiLabel}>Incidencias reportadas</span>
-              </div>
-              <p className={`${styles.kpiValue} ${styles.kpiValueRed}`}>
-                {operational.incidentsReported}
-              </p>
-              <p className={styles.kpiSub}>En el período consultado</p>
+              <p className={styles.kpiSub}>Promedio (resolved_at menos reported_at)</p>
             </div>
           </div>
         </section>

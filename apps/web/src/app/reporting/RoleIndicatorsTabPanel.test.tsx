@@ -11,27 +11,41 @@ const mockData: RoleIndicatorsResponse = {
   scope: 'TEAM',
   indicators: {
     customerService: {
-      reservationsCreated: 15,
-      totalInquiries: 25,
+      inquiriesAttended: 25,
       convertedInquiries: 10,
+      unfollowedOpenInquiries: 3,
       conversionRate: 0.4,
-      averageResponseTimeMinutes: 18.5,
     },
     administrative: {
-      contractsFormalized: 12,
-      refundsApprovedOnTime: 5,
-      totalRefundsProcessed: 6,
-      onTimeRefundRate: 0.8333,
-      incidentsProcessed: 4,
+      formalizedRentals: 8,
+      closedFilesCompleteness100: 6,
+      totalClosedRentals: 7,
+      closedFilesCompletenessRate: 0.8571,
+      returnsClosedWithin24h: 5,
+      returnsEvaluated: 6,
+      returnsWithoutReferenceDate: 1,
+      returnsClosedWithin24hRate: 0.8333,
+      pendingPayments: {
+        unvalidatedReservations: {
+          count: 11,
+          averageAgeDays: 4.5,
+          oldestAgeDays: 8.0,
+        },
+        unsettledDeposits: {
+          count: 2,
+          averageAgeDays: 3.0,
+          oldestAgeDays: 6.0,
+        },
+        pendingSaleRefunds: {
+          count: 9,
+          averageAgeDays: 2.0,
+          oldestAgeDays: 2.0,
+        },
+      },
     },
     operational: {
-      onTimeDeliveries: 9,
-      totalDeliveries: 10,
-      onTimeDeliveryRate: 0.9,
-      returnsWithCompleteChecklist: 8,
-      totalReturns: 9,
-      completeChecklistRate: 0.8889,
-      incidentsReported: 3,
+      openIncidents: 4,
+      averageIncidentResolutionHours: 18.5,
     },
   },
   generatedAt: '2026-10-10T20:00:00Z',
@@ -88,7 +102,7 @@ describe('RoleIndicatorsTabPanel (Fase 2 Ítem D)', () => {
     expect(screen.getByText(/error de rango de fechas/i)).toBeInTheDocument();
   });
 
-  it('SC-ROL-WEB-04: muestra todas las secciones de rol con métricas y badge de ámbito TEAM', () => {
+  it('SC-ROL-WEB-04: muestra todas las secciones de rol con la lista exacta aprobada y badge de ámbito TEAM', () => {
     render(
       <RoleIndicatorsTabPanel
         canReadOwn={false}
@@ -103,22 +117,33 @@ describe('RoleIndicatorsTabPanel (Fase 2 Ítem D)', () => {
 
     expect(screen.getByText(/ámbito: equipo \(sede\)/i)).toBeInTheDocument();
 
-    // Atención al cliente
-    expect(screen.getByText('Reservas creadas')).toBeInTheDocument();
-    expect(screen.getByText('15')).toBeInTheDocument();
-    expect(screen.getByText('40.0%')).toBeInTheDocument();
-    expect(screen.getByText('18.5 min')).toBeInTheDocument();
+    // 1. Atención al cliente
+    expect(screen.getByText('Consultas atendidas')).toBeInTheDocument();
+    expect(screen.getByText('25')).toBeInTheDocument();
+    expect(screen.getByText('Consultas convertidas')).toBeInTheDocument();
+    expect(screen.getByText('10')).toBeInTheDocument();
+    expect(screen.getByText('Consultas abiertas sin seguimiento')).toBeInTheDocument();
+    expect(screen.getByText('3')).toBeInTheDocument();
 
-    // Administrativo
-    expect(screen.getByText('Contratos formalizados')).toBeInTheDocument();
-    expect(screen.getByText('12')).toBeInTheDocument();
-    expect(screen.getByText('83.3%')).toBeInTheDocument();
+    // 2. Administrativo
+    expect(screen.getByText('Alquileres formalizados')).toBeInTheDocument();
+    expect(screen.getByText('8')).toBeInTheDocument();
+    expect(screen.getByText('Expedientes completos al cierre')).toBeInTheDocument();
+    expect(screen.getByText('6')).toBeInTheDocument();
+    expect(screen.getByText('Devoluciones cerradas en 24 h')).toBeInTheDocument();
+    expect(screen.getByText('5')).toBeInTheDocument();
+    expect(screen.getByText(/sin fecha ref/i)).toBeInTheDocument();
 
-    // Operativo
-    expect(screen.getByText('% Entregas a tiempo')).toBeInTheDocument();
-    expect(screen.getByText('90.0%')).toBeInTheDocument();
-    expect(screen.getByText('% Checklist completo')).toBeInTheDocument();
-    expect(screen.getByText('88.9%')).toBeInTheDocument();
+    // Pagos pendientes
+    expect(screen.getByText('Pagos pendientes con antigüedad')).toBeInTheDocument();
+    expect(screen.getByText('Reservas sin pago validado')).toBeInTheDocument();
+    expect(screen.getByText('Garantías sin liquidar')).toBeInTheDocument();
+    expect(screen.getByText('Reembolsos por venta pendientes')).toBeInTheDocument();
+
+    // 3. Operativo
+    expect(screen.getByText('Incidencias abiertas')).toBeInTheDocument();
+    expect(screen.getByText('Tiempo de cierre de incidencias')).toBeInTheDocument();
+    expect(screen.getByText('18.5 h')).toBeInTheDocument();
   });
 
   it('SC-ROL-WEB-05: muestra badge de ámbito Individual cuando scope es OWN', () => {

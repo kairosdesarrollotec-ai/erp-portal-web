@@ -197,99 +197,109 @@ export interface components {
         };
         RoleIndicatorsCustomerService: {
             /**
-             * @description Total de reservas creadas en el período
-             * @example 15
+             * @description Total de consultas del período
+             * @example 25
              */
-            reservationsCreated: number;
+            inquiriesAttended: number;
             /**
-             * @description Total de cotizaciones o consultas convertidas a reserva o alquiler
-             * @example 8
+             * @description Contacto efectivo (consultas que llegaron a reserva o alquiler)
+             * @example 10
              */
             convertedInquiries: number;
             /**
-             * @description Total de consultas atendidas en el período
-             * @example 20
+             * @description Consultas abiertas (REGISTRADA o COTIZADA) sin ninguna interacción de seguimiento
+             * @example 4
              */
-            totalInquiries: number;
+            unfollowedOpenInquiries: number;
             /**
              * Format: float
              * @description Tasa de conversión de consultas a reservas/alquileres (0 a 1)
              * @example 0.4
              */
             conversionRate: number;
+        };
+        PendingPaymentItem: {
+            /**
+             * @description Cantidad de ítems pendientes
+             * @example 3
+             */
+            count: number;
             /**
              * Format: float
-             * @description Tiempo promedio de respuesta inicial a consultas en minutos (null si no hubo respuestas)
-             * @example 24.5
+             * @description Antigüedad promedio en días
+             * @example 5.2
              */
-            averageResponseTimeMinutes?: number | null;
+            averageAgeDays: number;
+            /**
+             * Format: float
+             * @description Antigüedad del ítem más antiguo en días
+             * @example 12
+             */
+            oldestAgeDays: number;
+        };
+        /** @description Pagos pendientes a nivel de equipo (no atribuibles a una persona individual) */
+        PendingPaymentsSummary: {
+            unvalidatedReservations: components["schemas"]["PendingPaymentItem"];
+            unsettledDeposits: components["schemas"]["PendingPaymentItem"];
+            pendingSaleRefunds: components["schemas"]["PendingPaymentItem"];
         };
         RoleIndicatorsAdministrative: {
             /**
-             * @description Total de contratos de alquiler formalizados (SIGNED) en el período
-             * @example 12
+             * @description Alquileres formalizados (en ámbito individual solo cuenta formalized_by del usuario)
+             * @example 8
              */
-            contractsFormalized: number;
+            formalizedRentals: number;
             /**
-             * @description Reembolsos de garantía aprobados dentro del plazo normativo de 24 horas (BR-DEV-001 / BR-PAG-004)
-             * @example 5
-             */
-            refundsApprovedOnTime: number;
-            /**
-             * @description Total de reembolsos de garantía procesados en el período
+             * @description Expedientes completos al cierre (alquileres CLOSED con completitud 100% de rental-file-rules)
              * @example 6
              */
-            totalRefundsProcessed: number;
+            closedFilesCompleteness100: number;
+            /**
+             * @description Total de alquileres CLOSED en el período
+             * @example 7
+             */
+            totalClosedRentals: number;
             /**
              * Format: float
-             * @description Tasa de reembolsos aprobados en plazo (0 a 1)
+             * @description Tasa de expedientes completos al 100%
+             * @example 0.8571
+             */
+            closedFilesCompletenessRate: number;
+            /**
+             * @description Devoluciones cerradas dentro de 24 h de la garantía
+             * @example 5
+             */
+            returnsClosedWithin24h: number;
+            /**
+             * @description Total de devoluciones evaluadas con fecha de referencia válida
+             * @example 6
+             */
+            returnsEvaluated: number;
+            /**
+             * @description Devoluciones sin fecha de referencia (excluidas del total y reportadas aparte)
+             * @example 1
+             */
+            returnsWithoutReferenceDate: number;
+            /**
+             * Format: float
+             * @description Tasa de devoluciones cerradas en 24h sobre las evaluadas
              * @example 0.8333
              */
-            onTimeRefundRate: number;
-            /**
-             * @description Total de incidencias resueltas o cerradas en el período
-             * @example 4
-             */
-            incidentsProcessed: number;
+            returnsClosedWithin24hRate: number;
+            pendingPayments: components["schemas"]["PendingPaymentsSummary"];
         };
         RoleIndicatorsOperational: {
             /**
-             * @description Entregas de vehículos realizadas a tiempo
-             * @example 10
-             */
-            onTimeDeliveries: number;
-            /**
-             * @description Total de entregas de vehículos realizadas en el período
-             * @example 11
-             */
-            totalDeliveries: number;
-            /**
-             * Format: float
-             * @description Tasa de entregas a tiempo (0 a 1)
-             * @example 0.9091
-             */
-            onTimeDeliveryRate: number;
-            /**
-             * @description Devoluciones recibidas con inspección y checklist completo
-             * @example 9
-             */
-            returnsWithCompleteChecklist: number;
-            /**
-             * @description Total de devoluciones recibidas en el período
-             * @example 9
-             */
-            totalReturns: number;
-            /**
-             * Format: float
-             * @description Tasa de devoluciones con checklist completo (0 a 1)
-             * @example 1
-             */
-            completeChecklistRate: number;
-            /**
-             * @description Total de incidencias reportadas en el período
+             * @description Incidencias abiertas (ABIERTA y VIA_LEGAL)
              * @example 3
              */
-            incidentsReported: number;
+            openIncidents: number;
+            /**
+             * Format: float
+             * @description Tiempo de cierre promedio de incidencias (resolved_at menos reported_at en horas)
+             * @example 18.5
+             */
+            averageIncidentResolutionHours?: number | null;
         };
         RoleIndicatorsGroup: {
             customerService?: components["schemas"]["RoleIndicatorsCustomerService"];

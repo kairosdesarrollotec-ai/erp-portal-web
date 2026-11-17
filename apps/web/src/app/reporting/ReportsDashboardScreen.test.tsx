@@ -356,11 +356,10 @@ describe('ReportsDashboardScreen (REP-01)', () => {
         scope: 'TEAM',
         indicators: {
           customerService: {
-            reservationsCreated: 15,
-            totalInquiries: 25,
+            inquiriesAttended: 25,
             convertedInquiries: 10,
+            unfollowedOpenInquiries: 4,
             conversionRate: 0.4,
-            averageResponseTimeMinutes: 18.5,
           },
         },
         generatedAt: '2026-10-10T20:00:00Z',
@@ -376,7 +375,7 @@ describe('ReportsDashboardScreen (REP-01)', () => {
     fireEvent.click(indicadoresTab);
     expect(indicadoresTab).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByLabelText('Indicadores de desempeño por rol')).toBeInTheDocument();
-    expect(screen.getByText('Reservas creadas')).toBeInTheDocument();
+    expect(screen.getByText('Consultas atendidas')).toBeInTheDocument();
   });
 
   it('Fase 2 Ítem D: oculta pestaña "Indicadores por rol" si no tiene permisos de indicadores', () => {
