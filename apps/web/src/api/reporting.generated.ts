@@ -214,7 +214,7 @@ export interface components {
              */
             totalBillableRevenue: number;
             /**
-             * @description Cantidad de alquileres en estado CLOSED sin fecha de cierre real (returns.closed_at ni rental_deposits.closed_at)
+             * @description Cantidad de alquileres en estado CLOSED sin fecha de cierre real (returns.closed_at ni rental_deposits.closed_at), acotada a la empresa y sede consultada.
              * @example 0
              */
             closedRentalsWithoutCloseDateCount: number;
@@ -260,7 +260,7 @@ export interface components {
             rentalRevenue: number;
             /**
              * Format: float
-             * @description Garantías retenidas del vehículo en el período (aparte del ingreso del alquiler)
+             * @description Garantías retenidas del vehículo en el período (suma de garantías RETAINED cerradas en el período y ajustes DISCOUNT de garantías PARTIALLY_RETAINED creados en el período [dateFrom, dateTo]).
              * @example 200
              */
             retainedDeposits: number;
