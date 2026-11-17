@@ -47,6 +47,7 @@ export function ReportsDashboardScreen() {
 
   const canOperational = can('REPORT', 'READ_OPERATIONAL');
   const canFinancial = can('REPORT', 'READ_FINANCIAL');
+  const canReadExpenses = can('EXPENSE', 'READ');
   const canExport = can('REPORT', 'EXPORT');
   const hasAnyPermission = canOperational || canFinancial;
 
@@ -220,11 +221,13 @@ export function ReportsDashboardScreen() {
             <div id="panel-financiero" role="tabpanel" aria-labelledby="tab-financiero" hidden={activeTab !== 'financiero'}>
               <FinancialTabPanel
                 canFinancial={canFinancial}
+                canReadExpenses={canReadExpenses}
                 isPending={financialQuery.isPending}
                 isError={financialQuery.isError}
                 errorMessage={reportingDateErrorMessage(financialQuery.error)}
                 finKpis={financialQuery.data?.kpis}
-                expenses={financialQuery.data?.expenses}
+                byVehicle={financialQuery.data?.byVehicle}
+                expenses={canReadExpenses ? financialQuery.data?.expenses : undefined}
               />
             </div>
           </>
