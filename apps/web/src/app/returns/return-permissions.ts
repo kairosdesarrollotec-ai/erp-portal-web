@@ -25,6 +25,10 @@ export function canReturnAction(granted: ReadonlySet<string>, action: ReturnActi
 }
 
 export function useReturnPermissions() {
-  const { can: canPermission } = usePermissions();
-  return { can: (action: ReturnAction) => canPermission('RETURN', action) };
+  const { can: canPermission, status, ready } = usePermissions();
+  return {
+    can: (action: ReturnAction) => canPermission('RETURN', action),
+    status,
+    ready,
+  };
 }

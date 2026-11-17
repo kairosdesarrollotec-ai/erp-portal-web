@@ -17,6 +17,9 @@ const navigateMock = vi.fn();
 let mfaHints: Array<{ uid: string; factorId: string }> = [
   { uid: 'totp-factor-uid', factorId: 'totp' },
 ];
+let enrolledFactors: Array<{ uid: string; factorId: string }> = [
+  { uid: 'totp-factor-uid', factorId: 'totp' },
+];
 
 vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-router-dom')>();
@@ -26,6 +29,11 @@ vi.mock('react-router-dom', async (importOriginal) => {
 vi.mock('firebase/auth', () => ({
   signInWithEmailAndPassword: (...args: unknown[]) => signInMock(...args),
   sendPasswordResetEmail: (...args: unknown[]) => sendPasswordResetEmailMock(...args),
+  multiFactor: () => ({
+    get enrolledFactors() {
+      return enrolledFactors;
+    },
+  }),
   getMultiFactorResolver: () => ({
     hints: mfaHints,
     resolveSignIn: (...args: unknown[]) => resolveSignInMock(...args),
@@ -83,6 +91,7 @@ describe('LoginScreen (TR-01)', () => {
     getActivationStatusMock.mockReset();
     navigateMock.mockReset();
     mfaHints = [{ uid: 'totp-factor-uid', factorId: 'totp' }];
+    enrolledFactors = [{ uid: 'totp-factor-uid', factorId: 'totp' }];
     getWorkContextAssignmentsMock.mockReset().mockRejectedValue(new Error('offline'));
     selectWorkContextMock.mockReset().mockResolvedValue(undefined);
     // Por defecto, sin activacion pendiente - los tests que necesitan
@@ -493,5 +502,39 @@ describe('LoginScreen (TR-01)', () => {
 
     expect(await screen.findByText('Demasiados intentos fallidos')).toBeInTheDocument();
     expect(screen.getByText('Demasiados intentos. Espera unos minutos e inténtalo de nuevo.')).toBeInTheDocument();
+  });
+
+  it('hueco 2.2 (Firebase fuente de verdad): si el usuario no tiene factor TOTP en Firebase (!hasTotpFactor), exige enrolamiento y redirige a /activar-cuenta con paso MFA aunque requiresMfaEnrollment sea false', async () => {
+    enrolledFactors = [];
+    mockSuccessfulSignIn();
+    getActivationStatusMock.mockResolvedValue({
+      requiresPasswordChange: false,
+      requiresMfaEnrollment: false,
+    });
+    renderScreen();
+
+    fireEvent.change(screen.getByLabelText('Correo o usuario'), {
+      target: { value: 'user@veloxrent.pe' },
+    });
+    fireEvent.change(screen.getByLabelText('Contraseña'), { target: { value: 'Abcdefg1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ingresar' }));
+
+    await waitFor(() =>
+      expect(navigateMock).toHaveBeenCalledWith('/activar-cuenta', { state: { forceMfaStep: true } }),
+    );
+    expect(getWorkContextAssignmentsMock).not.toHaveBeenCalled();
+    expect(navigateMock).not.toHaveBeenCalledWith('/tablero');
+  });
+
+  it('H-SEC-01: muestra aviso «Autenticador configurado. Vuelve a iniciar sesión.» cuando llega con ?motivo=mfa-configurado', () => {
+    render(
+      <MemoryRouter initialEntries={['/?motivo=mfa-configurado']}>
+        <LoginScreen />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.getByText('Autenticador configurado. Vuelve a iniciar sesión.'),
+    ).toBeInTheDocument();
   });
 });

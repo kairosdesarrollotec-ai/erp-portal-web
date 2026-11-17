@@ -57,6 +57,13 @@ export class AdminCommandError extends Error {
       LAST_PLATFORM_ADMIN: 'No se puede cambiar el rol: es el último Administrador de Plataforma de la organización.',
       LAST_ADMINISTRATOR_ROLE:
         'No se puede cambiar el rol: la organización se quedaría sin nadie que pueda gestionar usuarios y permisos.',
+      CANNOT_RESET_OWN_MFA: 'No puedes reiniciar tu propio autenticador. Pide a otra persona autorizada que lo haga.',
+      MFA_RESET_OUT_OF_SCOPE:
+        'Solo puedes reiniciar el autenticador de usuarios de las sedes donde tienes una asignación activa.',
+      MFA_RESET_IDENTITY_PROVIDER_FAILED:
+        'No se pudo reiniciar el autenticador en el proveedor de identidad. Vuelve a intentarlo en unos segundos.',
+      MFA_RESET_PERSISTENCE_FAILED:
+        'Se limpió el autenticador en el proveedor de identidad, pero no se pudo completar el registro en el sistema. Vuelve a intentarlo para finalizar el reinicio.',
     };
     if (problem.code && roleChangeMessages[problem.code]) return roleChangeMessages[problem.code];
     return problem.detail ?? null;
@@ -168,6 +175,24 @@ export async function changeUserRole(
     params: { path: { id: assignmentId } },
     headers: { Authorization: `Bearer ${idToken}` },
     body: { companyId, branchId, roleId },
+  });
+  if (error) {
+    const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
+    throw new AdminCommandError(response.status, problem);
+  }
+}
+
+/** ADM-01 / REQ-VR-03 - "Reiniciar autenticador" (POST /admin/assignments/:id/reset-mfa). Limpia MFA, cierra sesión y exige nuevo enrolamiento. */
+export async function resetUserMfa(
+  idToken: string,
+  assignmentId: string,
+  companyId: string,
+  branchId: string,
+): Promise<void> {
+  const { error, response } = await adminApiClient.POST('/admin/assignments/{id}/reset-mfa', {
+    params: { path: { id: assignmentId } },
+    headers: { Authorization: `Bearer ${idToken}` },
+    body: { companyId, branchId },
   });
   if (error) {
     const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;

@@ -441,4 +441,47 @@ export async function interceptHrAdministration(
       body: JSON.stringify(fieldTrips),
     });
   });
+
+  // GET /hr-areas y PATCH /hr-areas/{code}/functions (REQ-VR-14)
+  let hrAreas = [
+    {
+      code: 'OPERACIONES',
+      name: 'Operaciones',
+      description: 'Órgano de línea',
+      permanentFunctions: 'Supervisar entregas y flota de la sede.',
+      sortOrder: 10,
+      isActive: true,
+    },
+    {
+      code: 'MARKETING',
+      name: 'Marketing',
+      description: null,
+      permanentFunctions: null,
+      sortOrder: 20,
+      isActive: true,
+    },
+  ];
+  await page.route(/\/hr-areas\/([^/]+)\/functions$/, async (route) => {
+    if (route.request().method() !== 'PATCH') return route.continue();
+    const match = route.request().url().match(/\/hr-areas\/([^/]+)\/functions$/);
+    const code = match?.[1] ?? 'OPERACIONES';
+    const body = JSON.parse(route.request().postData() ?? '{}') as { permanentFunctions?: string | null };
+    hrAreas = hrAreas.map((a) =>
+      a.code === code ? { ...a, permanentFunctions: body.permanentFunctions ?? null } : a,
+    );
+    const updated = hrAreas.find((a) => a.code === code) ?? hrAreas[0];
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(updated),
+    });
+  });
+  await page.route(/\/hr-areas(\?.*)?$/, (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ items: hrAreas }),
+    });
+  });
 }

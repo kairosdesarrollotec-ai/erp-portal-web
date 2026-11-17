@@ -97,4 +97,94 @@ test.describe('Login', () => {
     await page.waitForURL('**/tablero', { timeout: 10_000 });
     expect(page.url()).toContain('/tablero');
   });
+
+  test('REQ-VR-03 (login sin factor TOTP en Firebase): redirige a /activar-cuenta directo al paso de MFA sin permitir entrar al tablero', async ({ page }) => {
+    await interceptFirebaseAuth(page, 'agente@veloxrent.pe', { hasTotpFactor: false });
+    await interceptBackendAuth(page);
+
+    await page.goto('/');
+    await page.getByLabel('Correo o usuario').fill('agente@veloxrent.pe');
+    await page.getByLabel('Contraseña', { exact: true }).fill('Velox2026!');
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+
+    await page.waitForURL('**/activar-cuenta', { timeout: 10_000 });
+    await expect(page.getByText('Protege tu cuenta')).toBeVisible();
+    await expect(page.getByText(/Escanea este código/)).toBeVisible();
+    await expect(page.getByLabel('Nueva contraseña')).toHaveCount(0);
+    expect(page.url()).not.toContain('/tablero');
+  });
+
+  test('H-SEC-01 (activación con enrolamiento TOTP y reinicio de autenticador): enrola segundo factor, completa activación y entra al tablero cuando el token emitido incluye sign_in_second_factor', async ({ page }) => {
+    let mfaEnrolledInBackend = false;
+    await interceptFirebaseAuth(page, 'agente@veloxrent.pe', {
+      hasTotpFactor: false,
+      enrollEmitsSecondFactor: true,
+    });
+    await interceptBackendAuth(page);
+    await page.route('**/users/me/activation-status', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          requiresPasswordChange: false,
+          requiresMfaEnrollment: !mfaEnrolledInBackend,
+        }),
+      }),
+    );
+    await page.route('**/users/me/complete-activation', (route) => {
+      mfaEnrolledInBackend = true;
+      return route.fulfill({ status: 204, body: '' });
+    });
+
+    await page.goto('/');
+    await page.getByLabel('Correo o usuario').fill('agente@veloxrent.pe');
+    await page.getByLabel('Contraseña', { exact: true }).fill('Velox2026!');
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+
+    await page.waitForURL('**/activar-cuenta', { timeout: 10_000 });
+    await expect(page.getByText('Protege tu cuenta')).toBeVisible();
+
+    const digitInputs = page.getByRole('group', { name: 'Código de 6 dígitos' }).getByRole('textbox');
+    for (let i = 0; i < 6; i++) {
+      await digitInputs.nth(i).fill(String(i + 1));
+    }
+    await page.getByRole('button', { name: 'Activar cuenta' }).click();
+
+    await page.waitForURL('**/tablero', { timeout: 10_000 });
+    expect(page.url()).toContain('/tablero');
+  });
+
+  test('H-SEC-01 (salvaguarda post-enrolamiento): si tras enrolar el token no incluye sign_in_second_factor, cierra sesión y redirige al login con aviso en español', async ({ page }) => {
+    await interceptFirebaseAuth(page, 'agente@veloxrent.pe', {
+      hasTotpFactor: false,
+      enrollEmitsSecondFactor: false,
+    });
+    await interceptBackendAuth(page);
+    await page.route('**/users/me/activation-status', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ requiresPasswordChange: false, requiresMfaEnrollment: true }),
+      }),
+    );
+
+    await page.goto('/');
+    await page.getByLabel('Correo o usuario').fill('agente@veloxrent.pe');
+    await page.getByLabel('Contraseña', { exact: true }).fill('Velox2026!');
+    await page.getByRole('button', { name: 'Ingresar' }).click();
+
+    await page.waitForURL('**/activar-cuenta', { timeout: 10_000 });
+    await expect(page.getByText('Protege tu cuenta')).toBeVisible();
+
+    const digitInputs = page.getByRole('group', { name: 'Código de 6 dígitos' }).getByRole('textbox');
+    for (let i = 0; i < 6; i++) {
+      await digitInputs.nth(i).fill(String(i + 1));
+    }
+    await page.getByRole('button', { name: 'Activar cuenta' }).click();
+
+    await page.waitForURL('**/?motivo=mfa-configurado', { timeout: 10_000 });
+    await expect(page.getByRole('status')).toContainText(
+      'Autenticador configurado. Vuelve a iniciar sesión.',
+    );
+  });
 });

@@ -7,6 +7,7 @@ import { ResultScreen } from './ResultScreen';
 import { baseContext, makeFlow, makeReturn } from './test-utils';
 import { ReturnCommandError } from './returns-client';
 import { setPermissions } from '../../test/permissions';
+import { usePermissionsStore } from '../shared/usePermissions';
 
 const RETURN_FULL = [
   'RETURN.CREATE', 'RETURN.READ', 'RETURN.RECEIVE_PROVISIONAL',
@@ -433,5 +434,43 @@ describe('ResultScreen (DEV-05, hub)', () => {
     expect(await axe(container)).toHaveNoViolations();
     await markAll(['OK', 'OK', 'OK', 'OK', 'OK']);
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('el aviso de falta de permiso COMPLETE_INSPECTION solo aparece cuando el estado de permisos es ready (nunca en idle, loading ni error)', async () => {
+    const noticeText = /Tu rol no puede cerrar la inspección\. Pide apoyo a Front-office, Campo o Gerencia\./;
+
+    // 1. Estado 'idle'
+    usePermissionsStore.setState({ status: 'idle', granted: new Set() });
+    const { unmount: u1 } = renderResult();
+    await screen.findByAltText('Entrega — zona Frontal');
+    expect(screen.queryByText(noticeText)).not.toBeInTheDocument();
+    u1();
+
+    // 2. Estado 'loading'
+    usePermissionsStore.setState({ status: 'loading', granted: new Set() });
+    const { unmount: u2 } = renderResult();
+    await screen.findByAltText('Entrega — zona Frontal');
+    expect(screen.queryByText(noticeText)).not.toBeInTheDocument();
+    u2();
+
+    // 3. Estado 'error'
+    usePermissionsStore.setState({ status: 'error', granted: new Set() });
+    const { unmount: u3 } = renderResult();
+    await screen.findByAltText('Entrega — zona Frontal');
+    expect(screen.queryByText(noticeText)).not.toBeInTheDocument();
+    u3();
+
+    // 4. Estado 'ready' sin COMPLETE_INSPECTION -> sí aparece
+    setPermissions(['RETURN.READ']);
+    const { unmount: u4 } = renderResult();
+    await screen.findByAltText('Entrega — zona Frontal');
+    expect(screen.getByText(noticeText)).toBeInTheDocument();
+    u4();
+
+    // 5. Estado 'ready' con COMPLETE_INSPECTION -> no aparece
+    setPermissions(RETURN_FULL);
+    renderResult();
+    await screen.findByAltText('Entrega — zona Frontal');
+    expect(screen.queryByText(noticeText)).not.toBeInTheDocument();
   });
 });

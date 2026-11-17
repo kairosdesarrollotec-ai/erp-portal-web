@@ -13,6 +13,7 @@ const listOrganizationUsersMock = vi.fn();
 const assignUserToCompanyMock = vi.fn();
 const deactivateAssignmentMock = vi.fn();
 const changeUserRoleMock = vi.fn();
+const resetUserMfaMock = vi.fn();
 const getOrganizationCompaniesMock = vi.fn();
 const listRolesMock = vi.fn();
 
@@ -30,6 +31,7 @@ vi.mock('./admin-users-client', async () => {
     assignUserToCompany: (...args: unknown[]) => assignUserToCompanyMock(...args),
     deactivateAssignment: (...args: unknown[]) => deactivateAssignmentMock(...args),
     changeUserRole: (...args: unknown[]) => changeUserRoleMock(...args),
+    resetUserMfa: (...args: unknown[]) => resetUserMfaMock(...args),
     getOrganizationCompanies: (...args: unknown[]) => getOrganizationCompaniesMock(...args),
   };
 });
@@ -584,5 +586,116 @@ describe('AdminUsersScreen - cambiar rol de usuario', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(changeUserRoleMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('AdminUsersScreen - reiniciar autenticador (REQ-VR-03)', () => {
+  const row = (over: Record<string, unknown> = {}) => ({
+    id: 'assign-1',
+    firebaseUid: 'uid-1',
+    email: 'usuario@veloxrent.pe',
+    companyId: 'c1',
+    companyName: 'VeloxRent',
+    branchId: 'b1',
+    branchName: 'Sede Central',
+    role: { id: 'role-fo', name: 'Front Office', key: 'FRONT_OFFICE' },
+    active: true,
+    mfaEnrolled: true,
+    ...over,
+  });
+
+  beforeEach(() => {
+    listOrganizationUsersMock.mockReset();
+    resetUserMfaMock.mockReset();
+    getOrganizationCompaniesMock.mockReset().mockResolvedValue(GROUP_COMPANIES);
+    listRolesMock.mockReset().mockResolvedValue([ROLE_FRONT_OFFICE]);
+    setPermissions(['ADMIN.MANAGE_USERS', 'ADMIN.RESET_USER_MFA']);
+    useWorkSession.setState({ role: roleRef('ADMINISTRACION', 'Administración') });
+  });
+
+  afterEach(() => {
+    clearPermissions();
+  });
+
+  it('SC-ADM-PROP-03: sin el permiso ADMIN.RESET_USER_MFA no aparece el botón "Reiniciar autenticador"', async () => {
+    setPermissions(['ADMIN.MANAGE_USERS']);
+    listOrganizationUsersMock.mockResolvedValue([row()]);
+    renderScreen();
+
+    expect(await screen.findByText('usuario@veloxrent.pe')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reiniciar autenticador' })).not.toBeInTheDocument();
+  });
+
+  it('SC-ADM-PROP-04 / BR-ADM-PROP-05: Administración y Gerencia ven el botón en usuarios de sus sedes activas, pero nunca en su propia fila ni fuera de alcance', async () => {
+    listOrganizationUsersMock.mockResolvedValue([
+      row({ id: 'a-propia', firebaseUid: 'uid-admin', email: 'yo@veloxrent.pe' }),
+      row({ id: 'a-otra-sede', firebaseUid: 'uid-2', email: 'norte@veloxrent.pe', companyId: 'c2', companyName: 'VeloxRent Norte', branchId: 'b2', branchName: 'Sede Norte' }),
+      row({ id: 'a-inactiva', firebaseUid: 'uid-3', email: 'baja@veloxrent.pe', active: false }),
+      row({ id: 'a-ok', firebaseUid: 'uid-4', email: 'ok@veloxrent.pe' }),
+    ]);
+    renderScreen();
+
+    await screen.findByText('ok@veloxrent.pe');
+    expect(screen.getAllByRole('button', { name: 'Reiniciar autenticador' })).toHaveLength(1);
+    const okRow = screen.getByText('ok@veloxrent.pe').closest('tr') as HTMLElement;
+    expect(within(okRow).getByRole('button', { name: 'Reiniciar autenticador' })).toBeInTheDocument();
+  });
+
+  it('SC-ADM-PROP-01: abre el diálogo de confirmación que explica el efecto, llama a resetUserMfa y recarga la bandeja', async () => {
+    listOrganizationUsersMock
+      .mockResolvedValueOnce([row({ mfaEnrolled: true })])
+      .mockResolvedValueOnce([row({ mfaEnrolled: false })]);
+    resetUserMfaMock.mockResolvedValue(undefined);
+    renderScreen();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Reiniciar autenticador' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/Reiniciar autenticador de usuario@veloxrent\.pe/i)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(
+        /se eliminará el segundo factor actual, se cerrará la sesión abierta de este usuario y en su próximo ingreso con contraseña deberá configurar un nuevo autenticador/i,
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar reinicio' }));
+
+    await waitFor(() =>
+      expect(resetUserMfaMock).toHaveBeenCalledWith('fake-id-token', 'assign-1', 'c1', 'b1'),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(listOrganizationUsersMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('si falla el registro tras limpiar Firebase (MFA_RESET_PERSISTENCE_FAILED), muestra el mensaje en español indicando reintentar y permite completar el reinicio al reintentar', async () => {
+    listOrganizationUsersMock.mockResolvedValue([row()]);
+    resetUserMfaMock
+      .mockRejectedValueOnce(new AdminCommandError(503, { code: 'MFA_RESET_PERSISTENCE_FAILED' }))
+      .mockResolvedValueOnce(undefined);
+    renderScreen();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Reiniciar autenticador' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar reinicio' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      /Vuelve a intentarlo para finalizar el reinicio/i,
+    );
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    // Reintento idempotente
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Confirmar reinicio' }));
+    await waitFor(() => expect(resetUserMfaMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+  });
+
+  it('Cancelar cierra el diálogo de reinicio sin llamar al servidor', async () => {
+    listOrganizationUsersMock.mockResolvedValue([row()]);
+    renderScreen();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Reiniciar autenticador' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancelar' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(resetUserMfaMock).not.toHaveBeenCalled();
   });
 });

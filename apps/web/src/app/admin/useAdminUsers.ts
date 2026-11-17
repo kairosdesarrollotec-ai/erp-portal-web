@@ -9,6 +9,7 @@ import {
   listOrganizationUsers,
   OrganizationCompany,
   OrganizationUserAssignment,
+  resetUserMfa,
 } from './admin-users-client';
 import { useWorkContextForAdmin } from './useWorkContextForAdmin';
 import { listRoles, type AdminRole } from './roles-client';
@@ -46,6 +47,8 @@ export function useAdminUsers() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [changingRole, setChangingRole] = useState(false);
   const [changeRoleError, setChangeRoleError] = useState<string | null>(null);
+  const [resettingMfa, setResettingMfa] = useState(false);
+  const [resetMfaError, setResetMfaError] = useState<string | null>(null);
   const { request: requestMfaStepUp, challenge: mfaChallenge } = useMfaStepUp();
 
   const reload = useCallback(async () => {
@@ -219,6 +222,35 @@ export function useAdminUsers() {
     }
   }
 
+  async function resetMfa(assignmentId: string): Promise<boolean> {
+    if (!context) return false;
+    setResettingMfa(true);
+    setResetMfaError(null);
+    try {
+      const user = getFirebaseAuth().currentUser;
+      if (!user) throw new Error('Sesion no disponible.');
+      const idToken = await user.getIdToken();
+      try {
+        await resetUserMfa(idToken, assignmentId, context.companyId, context.branchId);
+      } catch (error) {
+        if (!(error instanceof AdminCommandError) || error.code !== 'MFA_RECENT_REQUIRED') throw error;
+        const freshToken = await requestMfaStepUp();
+        await resetUserMfa(freshToken, assignmentId, context.companyId, context.branchId);
+      }
+      await reload();
+      return true;
+    } catch (error) {
+      setResetMfaError(
+        error instanceof AdminCommandError || error instanceof MfaStepUpCancelledError
+          ? error.message
+          : 'No se pudo reiniciar el autenticador del usuario. Vuelve a intentarlo.',
+      );
+      return false;
+    } finally {
+      setResettingMfa(false);
+    }
+  }
+
   return {
     state,
     users,
@@ -232,11 +264,15 @@ export function useAdminUsers() {
     actionError,
     changingRole,
     changeRoleError,
+    resettingMfa,
+    resetMfaError,
     mfaChallenge,
     clearChangeRoleError: () => setChangeRoleError(null),
+    clearResetMfaError: () => setResetMfaError(null),
     assign,
     deactivate,
     changeRole,
+    resetMfa,
     reload,
   };
 }

@@ -173,7 +173,7 @@ export function IncidentDetailScreen() {
                     {incident.returnId && (
                       <div style={{ marginTop: '0.25rem' }}>
                         <Link
-                          to={`/devoluciones/${incident.returnId}`}
+                          to={`/devoluciones/${incident.returnId}/cierre`}
                           state={context}
                           style={{ color: 'var(--color-primary, #1e40af)', textDecoration: 'underline' }}
                         >

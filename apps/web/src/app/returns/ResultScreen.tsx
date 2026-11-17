@@ -48,7 +48,7 @@ import styles from './ReturnForms.module.css';
 export function ResultScreen() {
   const { id, state, ret, context, getIdToken, setRet, reload } = useReturnFlow();
   const navigate = useNavigate();
-  const { can } = useReturnPermissions();
+  const { can, status: permissionsStatus } = useReturnPermissions();
   const { can: canIncident } = useIncidentPermissions();
   const [marks, setMarks] = useState<ZoneMarks>(() => loadZoneMarks(id));
   const [currentZone, setCurrentZone] = useState(RETURN_ZONES[0].value);
@@ -305,7 +305,7 @@ export function ResultScreen() {
         </p>
       )}
 
-      {!wrongState && !resolved && !canInspect && (
+      {!wrongState && !resolved && permissionsStatus === 'ready' && !canInspect && (
         <p className={styles.blockedNotice}>Tu rol no puede cerrar la inspección. Pide apoyo a Front-office, Campo o Gerencia.</p>
       )}
 
