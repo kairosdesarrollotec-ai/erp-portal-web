@@ -78,13 +78,17 @@ describe('IncidentDetailScreen (INC-02)', () => {
     setMobile(false);
   });
 
-  it('muestra los datos de la incidencia y el timeline cronologico', async () => {
-    getIncidentMock.mockResolvedValue(makeDetail({ suggestion: 'Duplicar la llave' }));
+  it('muestra los datos de la incidencia, enlaza la devolución vinculada a /devoluciones/:id/cierre y muestra el timeline cronológico', async () => {
+    getIncidentMock.mockResolvedValue(makeDetail({ suggestion: 'Duplicar la llave', returnId: 'ret-87654321-dcba' }));
     renderScreen();
 
     expect(await screen.findByRole('heading', { level: 1, name: /Pérdida de llave/ })).toBeInTheDocument();
     expect(getIncidentMock).toHaveBeenCalledWith('fake-id-token', 'inc-1', 'c1', 'b1');
     expect(screen.getByText('Duplicar la llave')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Devolución ret-8765' })).toHaveAttribute(
+      'href',
+      '/devoluciones/ret-87654321-dcba/cierre',
+    );
     const entries = within(screen.getByRole('list', { name: 'Historial de acciones' })).getAllByRole('listitem');
     expect(entries).toHaveLength(2);
     expect(entries[1]).toHaveTextContent('Se llamó al cliente para que busque la llave.');
