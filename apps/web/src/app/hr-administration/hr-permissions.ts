@@ -43,7 +43,8 @@ export type HrAction =
   | 'CREATE_OWN_TASK'
   | 'COMPLETE_OWN_TASK_STEP'
   | 'VIEW_TEAM_TASKS'
-  | 'MANAGE_TASKS';
+  | 'MANAGE_TASKS'
+  | 'MANAGE_AREA_FUNCTIONS';
 
 export const HR_MODULE = 'HR_ADMINISTRATION';
 

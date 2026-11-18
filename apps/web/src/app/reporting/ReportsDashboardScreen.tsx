@@ -17,15 +17,21 @@ import { Button } from '../../design-system';
 import { AppHeader } from '../shared/AppHeader';
 import { usePermissions } from '../shared/usePermissions';
 import { useWorkContextForIncidents } from '../incidents/useWorkContextForIncidents';
-import { useOperationalKpis, useFinancialKpis, useExportReport } from './hooks/useReporting';
+import {
+  useOperationalKpis,
+  useFinancialKpis,
+  useRoleIndicators,
+  useExportReport,
+} from './hooks/useReporting';
 import { OperationalTabPanel } from './OperationalTabPanel';
 import { FinancialTabPanel } from './FinancialTabPanel';
+import { RoleIndicatorsTabPanel, type RoleCategoryFilter } from './RoleIndicatorsTabPanel';
 import styles from './ReportsDashboardScreen.module.css';
 import { addDaysToDateOnly, limaToday } from '../shared/lima-time';
 import { formatPeriodLabel, validateReportRange } from './reporting-range';
 import { reportingDateErrorMessage } from './reporting-errors';
 
-type Tab = 'operativo' | 'financiero';
+type Tab = 'operativo' | 'financiero' | 'indicadores';
 
 function todayStr(): string {
   return limaToday();
@@ -40,15 +46,33 @@ export function ReportsDashboardScreen() {
   const { can } = usePermissions();
   const { context, loading: contextLoading } = useWorkContextForIncidents();
 
-  const [activeTab, setActiveTab] = useState<Tab>('operativo');
+  const [userSelectedTab, setUserSelectedTab] = useState<Tab | null>(null);
   const [dateFrom, setDateFrom] = useState(defaultDateFrom);
   const [dateTo, setDateTo] = useState(todayStr);
   const [rangeError, setRangeError] = useState<string | null>(null);
 
   const canOperational = can('REPORT', 'READ_OPERATIONAL');
   const canFinancial = can('REPORT', 'READ_FINANCIAL');
+  const canReadExpenses = can('EXPENSE', 'READ');
   const canExport = can('REPORT', 'EXPORT');
-  const hasAnyPermission = canOperational || canFinancial;
+  const canReadOwnIndicators = can('REPORT', 'READ_OWN_INDICATORS');
+  const canReadTeamIndicators = can('REPORT', 'READ_TEAM_INDICATORS');
+  const canRoleIndicators = canReadOwnIndicators || canReadTeamIndicators;
+  const hasAnyPermission = canOperational || canFinancial || canRoleIndicators;
+
+  const activeTab: Tab = (() => {
+    if (userSelectedTab === 'operativo' && canOperational) return 'operativo';
+    if (userSelectedTab === 'financiero' && canFinancial) return 'financiero';
+    if (userSelectedTab === 'indicadores' && canRoleIndicators) return 'indicadores';
+    if (canOperational) return 'operativo';
+    if (canFinancial) return 'financiero';
+    if (canRoleIndicators) return 'indicadores';
+    return 'operativo';
+  })();
+
+  const setActiveTab = setUserSelectedTab;
+
+  const [roleFilter, setRoleFilter] = useState<RoleCategoryFilter>('ALL');
 
   function handleDateChange(field: 'from' | 'to', value: string) {
     const nextFrom = field === 'from' ? value : dateFrom;
@@ -68,8 +92,19 @@ export function ReportsDashboardScreen() {
     ? null
     : { companyId: context.companyId, branchId: context.branchId, dateFrom, dateTo };
 
+  const roleIndicatorsParams = contextLoading || !context || !rangeValid || !canRoleIndicators
+    ? null
+    : {
+        companyId: context.companyId,
+        branchId: context.branchId,
+        dateFrom,
+        dateTo,
+        ...(roleFilter !== 'ALL' ? { role: roleFilter } : {}),
+      };
+
   const operationalQuery = useOperationalKpis(operationalParams);
   const financialQuery = useFinancialKpis(financialParams);
+  const roleIndicatorsQuery = useRoleIndicators(roleIndicatorsParams);
   const exportMutation = useExportReport();
 
   function handleExport() {
@@ -122,6 +157,19 @@ export function ReportsDashboardScreen() {
               >
                 Financiero
               </button>
+              {canRoleIndicators && (
+                <button
+                  type="button"
+                  id="tab-indicadores"
+                  role="tab"
+                  aria-selected={activeTab === 'indicadores'}
+                  aria-controls="panel-indicadores"
+                  className={`${styles.tab} ${activeTab === 'indicadores' ? styles.tabActive : ''}`}
+                  onClick={() => setActiveTab('indicadores')}
+                >
+                  Indicadores por rol
+                </button>
+              )}
               {canOperational && (
                 <button
                   type="button"
@@ -220,13 +268,30 @@ export function ReportsDashboardScreen() {
             <div id="panel-financiero" role="tabpanel" aria-labelledby="tab-financiero" hidden={activeTab !== 'financiero'}>
               <FinancialTabPanel
                 canFinancial={canFinancial}
+                canReadExpenses={canReadExpenses}
                 isPending={financialQuery.isPending}
                 isError={financialQuery.isError}
                 errorMessage={reportingDateErrorMessage(financialQuery.error)}
                 finKpis={financialQuery.data?.kpis}
-                expenses={financialQuery.data?.expenses}
+                byVehicle={financialQuery.data?.byVehicle}
+                expenses={canReadExpenses ? financialQuery.data?.expenses : undefined}
               />
             </div>
+
+            {canRoleIndicators && (
+              <div id="panel-indicadores" role="tabpanel" aria-labelledby="tab-indicadores" hidden={activeTab !== 'indicadores'}>
+                <RoleIndicatorsTabPanel
+                  canReadOwn={canReadOwnIndicators}
+                  canReadTeam={canReadTeamIndicators}
+                  isPending={roleIndicatorsQuery.isPending}
+                  isError={roleIndicatorsQuery.isError}
+                  errorMessage={reportingDateErrorMessage(roleIndicatorsQuery.error)}
+                  data={roleIndicatorsQuery.data}
+                  roleFilter={roleFilter}
+                  onRoleFilterChange={setRoleFilter}
+                />
+              </div>
+            )}
           </>
         )}
       </div>

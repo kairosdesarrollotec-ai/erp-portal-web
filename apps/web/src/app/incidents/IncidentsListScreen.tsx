@@ -259,7 +259,7 @@ export function IncidentsListScreen() {
                           {item.returnId && (
                             <div style={{ fontSize: '0.8125rem', marginTop: '0.25rem' }}>
                               <Link
-                                to={`/devoluciones/${item.returnId}`}
+                                to={`/devoluciones/${item.returnId}/cierre`}
                                 state={context}
                                 onClick={(event) => event.stopPropagation()}
                                 style={{ color: 'var(--color-primary, #1e40af)', textDecoration: 'underline' }}

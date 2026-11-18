@@ -95,6 +95,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/assignments/{id}/reset-mfa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * ADM-01 / REQ-VR-03 - Reiniciar el autenticador (MFA) de un usuario y cerrar su sesion abierta
+         * @description Requiere el permiso ADMIN.RESET_USER_MFA (por defecto Administracion, Gerencia y PLATFORM_ADMIN) y MFA reciente (maximo 5 min). Primero elimina los segundos factores enrolados en Firebase Authentication y revoca los tokens de refresco; solo si eso tiene exito, pone mfa_enrolled_at = null en user_profiles y registra el evento de auditoria USER_MFA_RESET en una transaccion. Operacion idempotente.
+         */
+        post: operations["resetUserMfa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/audit-events": {
         parameters: {
             query?: never;
@@ -681,7 +701,14 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Sin contexto vigente o sin ADMIN.CHANGE_USER_ROLE; CANNOT_CHANGE_OWN_ROLE; ROLE_CHANGE_OUT_OF_SCOPE (Gerencia fuera de su sede); PLATFORM_ADMIN_ROLE_RESTRICTED (asignar o quitar PLATFORM_ADMIN sin ser PLATFORM_ADMIN) */
+            /** @description Token invalido, expirado o revocado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MFA_RECENT_REQUIRED - el token no trae segundo factor o su `auth_time` supera 5 minutos (SEC-F4); el cliente debe reautenticar con MFA y reintentar (cuerpo `{statusCode, code, detail, maxAgeSeconds}`). Tambien: sin contexto vigente o sin ADMIN.CHANGE_USER_ROLE; CANNOT_CHANGE_OWN_ROLE; ROLE_CHANGE_OUT_OF_SCOPE (Gerencia fuera de todas sus sedes con asignacion vigente); PLATFORM_ADMIN_ROLE_RESTRICTED (asignar o quitar PLATFORM_ADMIN sin ser PLATFORM_ADMIN) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -697,6 +724,76 @@ export interface operations {
             };
             /** @description ROLE_UNCHANGED; ASSIGNMENT_INACTIVE; LAST_PLATFORM_ADMIN (ultimo PLATFORM_ADMIN de la organizacion); LAST_ADMINISTRATOR_ROLE (dejaria a la organizacion sin administrador por permisos) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resetUserMfa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /**
+                     * Format: uuid
+                     * @description Empresa del contexto de trabajo del administrador
+                     */
+                    companyId: string;
+                    /**
+                     * Format: uuid
+                     * @description Sede del contexto de trabajo del administrador
+                     */
+                    branchId: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Autenticador reiniciado; la sesion del usuario afectado queda cerrada y debera enrolar uno nuevo en su proximo ingreso */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token invalido, expirado o revocado */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MFA_RECENT_REQUIRED - el token no trae segundo factor o su `auth_time` supera 5 minutos (SEC-F4); el cliente debe reautenticar con MFA y reintentar (cuerpo `{statusCode, code, detail, maxAgeSeconds}`). Tambien: sin contexto vigente o sin ADMIN.RESET_USER_MFA; CANNOT_RESET_OWN_MFA (BR-ADM-PROP-05); MFA_RESET_OUT_OF_SCOPE (fuera de las sedes con asignacion vigente del administrador) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ASSIGNMENT_NOT_FOUND - la asignacion no existe o no pertenece a la organizacion (IDOR) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ASSIGNMENT_INACTIVE - la asignacion esta dada de baja */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description MFA_RESET_IDENTITY_PROVIDER_FAILED (fallo Firebase antes de tocar la base) o MFA_RESET_PERSISTENCE_FAILED (Firebase tuvo exito pero fallo el registro en base; el administrador puede reintentar porque el reinicio es idempotente) */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

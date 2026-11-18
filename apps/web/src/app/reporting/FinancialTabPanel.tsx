@@ -3,23 +3,21 @@ import type { components } from '../../api/reporting.generated';
 import { FinancialExpensesBlock } from './FinancialExpensesBlock';
 import styles from './ReportsDashboardScreen.module.css';
 
-interface FinancialKpis {
-  rentalRevenue: number;
-  depositsHeld: number;
-  depositsReturned: number;
-  depositsRetained: number;
-  depositsPartiallyRetained: number;
-  netDepositsRetained: number;
-}
+type FinancialKpis = components['schemas']['FinancialKpisResponse']['kpis'];
+type FinancialVehicleItem = components['schemas']['FinancialVehicleBreakdownItem'];
 
 interface Props {
   canFinancial: boolean;
+  /** Fase 2 Ítem A: solo quien posee EXPENSE.READ además de REPORT.READ_FINANCIAL ve el bloque de gastos (incluida Planilla). */
+  canReadExpenses?: boolean;
   isPending: boolean;
   isError: boolean;
   /** Mensaje específico (p. ej. error de fechas del backend); si falta se usa el texto genérico. */
   errorMessage?: string | null;
   finKpis: FinancialKpis | undefined;
-  /** Bloque de gastos del periodo (BR-GAS-009/010); ausente en respuestas antiguas. */
+  /** Fase 2 Ítem C: cruce por vehículo de ingresos desglosados y gastos. */
+  byVehicle?: FinancialVehicleItem[];
+  /** Bloque de gastos del periodo (BR-GAS-009/010); ausente si el usuario no tiene EXPENSE.READ o en respuestas antiguas. */
   expenses?: components['schemas']['FinancialExpensesBlock'];
 }
 
@@ -27,7 +25,16 @@ function formatMoney(value: number): string {
   return new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN', minimumFractionDigits: 2 }).format(value);
 }
 
-export function FinancialTabPanel({ canFinancial, isPending, isError, errorMessage, finKpis, expenses }: Props) {
+export function FinancialTabPanel({
+  canFinancial,
+  canReadExpenses = true,
+  isPending,
+  isError,
+  errorMessage,
+  finKpis,
+  byVehicle,
+  expenses,
+}: Props) {
   if (!canFinancial) {
     return (
       <div className={styles.accessDenied} role="status">
@@ -51,9 +58,38 @@ export function FinancialTabPanel({ canFinancial, isPending, isError, errorMessa
           <span className={`${styles.kpiIcon} ${styles.kpiIconGreen}`} aria-hidden="true">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23" /><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" /></svg>
           </span>
-          <span className={styles.kpiLabel}>Ingresos del período</span>
+          <span className={styles.kpiLabel}>Total facturable/devengado</span>
         </div>
         <p className={`${styles.kpiValue} ${styles.kpiValueGreen}`} style={{ fontSize: '1.375rem' }}>{formatMoney(finKpis.rentalRevenue)}</p>
+        {finKpis.revenueBreakdown && (
+          <ul className={styles.breakdownList} aria-label="Desglose de ingresos del alquiler">
+            <li className={styles.breakdownItem}>
+              <span>Tarifa de plan:</span>
+              <strong>{formatMoney(finKpis.revenueBreakdown.planTariffAmount)}</strong>
+            </li>
+            <li className={styles.breakdownItem}>
+              <span>Cargo por mora:</span>
+              <strong>{formatMoney(finKpis.revenueBreakdown.lateFeeAmount)}</strong>
+            </li>
+            <li className={styles.breakdownItem}>
+              <span>Combustible:</span>
+              <strong>{formatMoney(finKpis.revenueBreakdown.fuelPenaltyAmount)}</strong>
+            </li>
+            <li className={styles.breakdownItem}>
+              <span>Paralización:</span>
+              <strong>{formatMoney(finKpis.revenueBreakdown.immobilizationAmount)}</strong>
+            </li>
+            <li className={styles.breakdownItem}>
+              <span>Aeropuertos:</span>
+              <strong>{formatMoney(finKpis.revenueBreakdown.airportServiceAmount)}</strong>
+            </li>
+          </ul>
+        )}
+        {Boolean(finKpis.revenueBreakdown?.closedRentalsWithoutCloseDateCount) && (
+          <p className={styles.breakdownWarning} role="note">
+            * {finKpis.revenueBreakdown?.closedRentalsWithoutCloseDateCount} alquileres cerrados sin fecha de cierre real no incluidos.
+          </p>
+        )}
       </div>
 
       <div className={styles.kpiCard}>
@@ -106,7 +142,64 @@ export function FinancialTabPanel({ canFinancial, isPending, isError, errorMessa
         <p className={`${styles.financialValue} ${styles.kpiValueOrange}`}>{formatMoney(finKpis.netDepositsRetained)}</p>
       </div>
     </div>
-    {expenses && <FinancialExpensesBlock expenses={expenses} />}
+
+    {byVehicle && byVehicle.length > 0 && (
+      <section className={styles.tableSection} aria-label="Ingresos y gastos por vehículo">
+        <div className={styles.tableHeader}>
+          <h3 className={styles.tableTitle}>Ingresos y gastos por vehículo</h3>
+        </div>
+        <div className={styles.tableContainer}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>Vehículo</th>
+                <th className={styles.num}>Tarifa plan</th>
+                <th className={styles.num}>Mora</th>
+                <th className={styles.num}>Combustible</th>
+                <th className={styles.num}>Paralización</th>
+                <th className={styles.num}>Aeropuerto</th>
+                <th className={styles.num}>Subtotal alquiler</th>
+                <th className={styles.num}>Garantía retenida</th>
+                {canReadExpenses && <th className={styles.num}>Gastos</th>}
+                {canReadExpenses && <th className={styles.num}>Resultado neto</th>}
+              </tr>
+            </thead>
+            <tbody>
+              {byVehicle.map((v) => (
+                <tr key={v.vehicleId}>
+                  <td>
+                    <strong>{v.vehiclePlate}</strong> {v.vehicleModel ? `(${v.vehicleModel})` : ''}
+                  </td>
+                  <td className={styles.num}>{formatMoney(v.planTariffAmount)}</td>
+                  <td className={styles.num}>{formatMoney(v.lateFeeAmount)}</td>
+                  <td className={styles.num}>{formatMoney(v.fuelPenaltyAmount)}</td>
+                  <td className={styles.num}>{formatMoney(v.immobilizationAmount)}</td>
+                  <td className={styles.num}>{formatMoney(v.airportServiceAmount)}</td>
+                  <td className={`${styles.num} ${styles.positive}`}>{formatMoney(v.rentalRevenue)}</td>
+                  <td className={styles.num}>{formatMoney(v.retainedDeposits)}</td>
+                  {canReadExpenses && (
+                    <td className={styles.num}>
+                      {v.expensesAmount !== undefined ? formatMoney(v.expensesAmount) : '—'}
+                    </td>
+                  )}
+                  {canReadExpenses && (
+                    <td
+                      className={`${styles.num} ${
+                        (v.netResultReferential ?? 0) >= 0 ? styles.positive : styles.negative
+                      }`}
+                    >
+                      {v.netResultReferential !== undefined ? formatMoney(v.netResultReferential) : '—'}
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )}
+
+    {canReadExpenses && expenses && <FinancialExpensesBlock expenses={expenses} />}
     </>
   );
 }

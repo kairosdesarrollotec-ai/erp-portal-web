@@ -33,7 +33,7 @@ export interface paths {
         };
         /**
          * KPIs financieros del período (REP-01)
-         * @description Requiere permiso REPORT.READ_FINANCIAL. Devuelve métricas financieras: ingresos por alquiler, garantías en custodia, garantías devueltas, retenidas, ingresos netos del período. Rango máximo 90 días (BR-REP-005).
+         * @description Requiere permiso REPORT.READ_FINANCIAL. Devuelve métricas financieras: ingresos por alquiler, garantías en custodia, garantías devueltas, retenidas, ingresos netos del período. El bloque `expenses` (gastos del período, incluida Planilla) solo se calcula y devuelve si el actor posee además el permiso EXPENSE.READ; sin EXPENSE.READ se omite `expenses`. Rango máximo 90 días (BR-REP-005).
          */
         get: operations["getFinancialKpis"];
         put?: never;
@@ -96,6 +96,26 @@ export interface paths {
          * @description Requiere permiso REPORT.READ_OPERATIONAL. Agrupa por cada vehículo de la flota sus alquileres del mes en JSON con fechas de salida y devolución, cliente, plan y observaciones. Los vehículos sin alquiler aparecen en la lista con rentals vacío. La exportación a CSV se realiza vía /reporting/export?type=vehicle_monthly con REPORT.EXPORT.
          */
         get: operations["getVehicleMonthlyReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reporting/role-indicators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Indicadores de desempeño por rol (atención al cliente, administrativo, operativo) (Fase 2 Ítem D)
+         * @description Devuelve métricas operativas y de rendimiento agrupadas por rol para el período consultado. Requiere permiso REPORT.READ_OWN_INDICATORS (para ver sus propios indicadores) o REPORT.READ_TEAM_INDICATORS (para ver indicadores agregados de equipo/sede). Rango máximo 90 días (BR-REP-005).
+         */
+        get: operations["getRoleIndicatorsReport"];
         put?: never;
         post?: never;
         delete?: never;
@@ -175,6 +195,245 @@ export interface components {
             /** Format: date-time */
             generatedAt: string;
         };
+        RoleIndicatorsCustomerService: {
+            /**
+             * @description Total de consultas del período
+             * @example 25
+             */
+            inquiriesAttended: number;
+            /**
+             * @description Contacto efectivo (consultas que llegaron a reserva o alquiler)
+             * @example 10
+             */
+            convertedInquiries: number;
+            /**
+             * @description Consultas abiertas (REGISTRADA o COTIZADA) sin ninguna interacción de seguimiento
+             * @example 4
+             */
+            unfollowedOpenInquiries: number;
+            /**
+             * Format: float
+             * @description Tasa de conversión de consultas a reservas/alquileres (0 a 1)
+             * @example 0.4
+             */
+            conversionRate: number;
+        };
+        PendingPaymentItem: {
+            /**
+             * @description Cantidad de ítems pendientes
+             * @example 3
+             */
+            count: number;
+            /**
+             * Format: float
+             * @description Antigüedad promedio en días
+             * @example 5.2
+             */
+            averageAgeDays: number;
+            /**
+             * Format: float
+             * @description Antigüedad del ítem más antiguo en días
+             * @example 12
+             */
+            oldestAgeDays: number;
+        };
+        /** @description Pagos pendientes a nivel de equipo (no atribuibles a una persona individual) */
+        PendingPaymentsSummary: {
+            unvalidatedReservations: components["schemas"]["PendingPaymentItem"];
+            unsettledDeposits: components["schemas"]["PendingPaymentItem"];
+            pendingSaleRefunds: components["schemas"]["PendingPaymentItem"];
+        };
+        RoleIndicatorsAdministrative: {
+            /**
+             * @description Alquileres formalizados (en ámbito individual solo cuenta formalized_by del usuario)
+             * @example 8
+             */
+            formalizedRentals: number;
+            /**
+             * @description Expedientes completos al cierre (alquileres CLOSED con completitud 100% de rental-file-rules)
+             * @example 6
+             */
+            closedFilesCompleteness100: number;
+            /**
+             * @description Total de alquileres CLOSED en el período
+             * @example 7
+             */
+            totalClosedRentals: number;
+            /**
+             * Format: float
+             * @description Tasa de expedientes completos al 100%
+             * @example 0.8571
+             */
+            closedFilesCompletenessRate: number;
+            /**
+             * @description Devoluciones cerradas dentro de 24 h de la garantía
+             * @example 5
+             */
+            returnsClosedWithin24h: number;
+            /**
+             * @description Total de devoluciones evaluadas con fecha de referencia válida
+             * @example 6
+             */
+            returnsEvaluated: number;
+            /**
+             * @description Devoluciones sin fecha de referencia (excluidas del total y reportadas aparte)
+             * @example 1
+             */
+            returnsWithoutReferenceDate: number;
+            /**
+             * Format: float
+             * @description Tasa de devoluciones cerradas en 24h sobre las evaluadas
+             * @example 0.8333
+             */
+            returnsClosedWithin24hRate: number;
+            pendingPayments: components["schemas"]["PendingPaymentsSummary"];
+        };
+        RoleIndicatorsOperational: {
+            /**
+             * @description Incidencias abiertas (ABIERTA y VIA_LEGAL)
+             * @example 3
+             */
+            openIncidents: number;
+            /**
+             * Format: float
+             * @description Tiempo de cierre promedio de incidencias (resolved_at menos reported_at en horas)
+             * @example 18.5
+             */
+            averageIncidentResolutionHours?: number | null;
+        };
+        RoleIndicatorsGroup: {
+            customerService?: components["schemas"]["RoleIndicatorsCustomerService"];
+            administrative?: components["schemas"]["RoleIndicatorsAdministrative"];
+            operational?: components["schemas"]["RoleIndicatorsOperational"];
+        };
+        RoleIndicatorsResponse: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId?: string | null;
+            /**
+             * Format: date
+             * @example 2026-10-01
+             */
+            dateFrom: string;
+            /**
+             * Format: date
+             * @example 2026-10-31
+             */
+            dateTo: string;
+            /**
+             * @description Ámbito de los indicadores devueltos (OWN = métricas individuales del usuario; TEAM = métricas agregadas de sede/empresa)
+             * @enum {string}
+             */
+            scope: "OWN" | "TEAM";
+            /** @description ID del usuario consultado (si se filtró individualmente) */
+            targetUserId?: string | null;
+            indicators: components["schemas"]["RoleIndicatorsGroup"];
+            /** Format: date-time */
+            generatedAt: string;
+        };
+        /** @description Desglose por líneas del ingreso facturable/devengado de los alquileres cerrados en el período (filtrados por fecha de cierre real: returns.closed_at o rental_deposits.closed_at). */
+        FinancialRevenueBreakdown: {
+            /**
+             * Format: float
+             * @description Tarifa del plan × días facturables
+             * @example 15000
+             */
+            planTariffAmount: number;
+            /**
+             * Format: float
+             * @description Cargo por retraso registrado en devolución
+             * @example 800
+             */
+            lateFeeAmount: number;
+            /**
+             * Format: float
+             * @description Multa por combustible registrada en devolución
+             * @example 450
+             */
+            fuelPenaltyAmount: number;
+            /**
+             * Format: float
+             * @description Cargo por paralización en taller
+             * @example 1500
+             */
+            immobilizationAmount: number;
+            /**
+             * Format: float
+             * @description Cargo adicional por servicio de aeropuerto
+             * @example 750
+             */
+            airportServiceAmount: number;
+            /**
+             * Format: float
+             * @description Total facturable/devengado del alquiler (suma de las 5 líneas anteriores)
+             * @example 18500
+             */
+            totalBillableRevenue: number;
+            /**
+             * @description Cantidad de alquileres en estado CLOSED sin fecha de cierre real (returns.closed_at ni rental_deposits.closed_at), acotada a la empresa y sede consultada.
+             * @example 0
+             */
+            closedRentalsWithoutCloseDateCount: number;
+        };
+        /** @description Cruce por vehículo de ingresos desglosados (facturable/devengado), garantías retenidas y, si el actor posee EXPENSE.READ, gastos (operativos + notariales) y resultado neto referencial. */
+        FinancialVehicleBreakdownItem: {
+            /** Format: uuid */
+            vehicleId: string;
+            /** @example Z7A-434 */
+            vehiclePlate: string;
+            /** @example Toyota Hilux */
+            vehicleModel: string;
+            /**
+             * Format: float
+             * @example 1500
+             */
+            planTariffAmount: number;
+            /**
+             * Format: float
+             * @example 100
+             */
+            lateFeeAmount: number;
+            /**
+             * Format: float
+             * @example 50
+             */
+            fuelPenaltyAmount: number;
+            /**
+             * Format: float
+             * @example 0
+             */
+            immobilizationAmount: number;
+            /**
+             * Format: float
+             * @example 80
+             */
+            airportServiceAmount: number;
+            /**
+             * Format: float
+             * @description Subtotal ingreso facturable/devengado del vehículo (suma de las 5 líneas)
+             * @example 1730
+             */
+            rentalRevenue: number;
+            /**
+             * Format: float
+             * @description Garantías retenidas del vehículo en el período (suma de garantías RETAINED cerradas en el período y ajustes DISCOUNT de garantías PARTIALLY_RETAINED creados en el período [dateFrom, dateTo]).
+             * @example 200
+             */
+            retainedDeposits: number;
+            /**
+             * Format: float
+             * @description Gastos del vehículo en el período (expenses + company_expenses notariales). Solo presente con EXPENSE.READ.
+             * @example 430
+             */
+            expensesAmount?: number;
+            /**
+             * Format: float
+             * @description Ingreso facturable/devengado menos gastos del vehículo (referencial). Solo presente con EXPENSE.READ.
+             * @example 1300
+             */
+            netResultReferential?: number;
+        };
         FinancialKpisResponse: {
             /** Format: uuid */
             companyId: string;
@@ -187,25 +446,26 @@ export interface components {
             kpis: {
                 /**
                  * Format: float
-                 * @description Ingresos totales por alquiler del período (suma de montos de alquileres cerrados)
+                 * @description Total ingreso facturable/devengado por alquiler del período (suma de las 5 líneas de revenueBreakdown)
                  * @example 18500
                  */
                 rentalRevenue: number;
+                revenueBreakdown: components["schemas"]["FinancialRevenueBreakdown"];
                 /**
                  * Format: float
-                 * @description Monto total de garantías actualmente en custodia (HELD)
+                 * @description Monto total de garantías actualmente en custodia (HELD, informativo fuera del ingreso)
                  * @example 7000
                  */
                 depositsHeld: number;
                 /**
                  * Format: float
-                 * @description Monto total de garantías devueltas en el período
+                 * @description Monto total de garantías devueltas en el período (RELEASE, informativo fuera del ingreso)
                  * @example 14000
                  */
                 depositsReturned: number;
                 /**
                  * Format: float
-                 * @description Monto total de garantías retenidas definitivamente en el período
+                 * @description Monto total de garantías retenidas definitivamente en el período (aparte del ingreso del alquiler)
                  * @example 1000
                  */
                 depositsRetained: number;
@@ -222,7 +482,10 @@ export interface components {
                  */
                 netDepositsRetained: number;
             };
-            expenses: components["schemas"]["FinancialExpensesBlock"];
+            /** @description Cruce de ingresos desglosados y (con EXPENSE.READ) gastos por vehículo en el período */
+            byVehicle: components["schemas"]["FinancialVehicleBreakdownItem"][];
+            /** @description Presente únicamente cuando el actor cuenta con el permiso EXPENSE.READ además de REPORT.READ_FINANCIAL. */
+            expenses?: components["schemas"]["FinancialExpensesBlock"];
             /** Format: date-time */
             generatedAt: string;
         };
@@ -674,6 +937,67 @@ export interface operations {
                 content?: never;
             };
             /** @description Permiso REPORT.READ_OPERATIONAL requerido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error interno del servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getRoleIndicatorsReport: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId?: string;
+                /** @description Inicio del período, inclusivo (YYYY-MM-DD = 00:00 America/Lima). */
+                dateFrom: string;
+                /** @description Fin del período, inclusivo (YYYY-MM-DD = 23:59:59.999 America/Lima: el día completo). Máx. 90 días calendario inclusivos desde dateFrom (dateTo - dateFrom <= 89). */
+                dateTo: string;
+                /** @description Filtrar por categoría de rol específica o consultar todas las categorías. */
+                role?: "CUSTOMER_SERVICE" | "ADMINISTRATIVE" | "OPERATIONAL" | "ALL";
+                /** @description Usuario específico cuyos indicadores se desean consultar (solo permitido con REPORT.READ_TEAM_INDICATORS si es distinto al actor autenticado). */
+                targetUserId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Indicadores de desempeño por rol */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RoleIndicatorsResponse"];
+                };
+            };
+            /** @description Parámetros inválidos o rango mayor a 90 días */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingError"];
+                };
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permiso REPORT.READ_OWN_INDICATORS o REPORT.READ_TEAM_INDICATORS requerido */
             403: {
                 headers: {
                     [name: string]: unknown;

@@ -17,13 +17,21 @@ export {
 } from './e2e-fixtures';
 export { interceptAdmin } from './admin-routes';
 
-export async function interceptFirebaseAuth(page: Page, email = 'agente@veloxrent.pe'): Promise<void> {
-  const idToken = makeFakeJwt(email);
+export async function interceptFirebaseAuth(
+  page: Page,
+  email = 'agente@veloxrent.pe',
+  options: { hasTotpFactor?: boolean; enrollEmitsSecondFactor?: boolean } = {},
+): Promise<void> {
+  let hasTotp = options.hasTotpFactor !== false;
+  const enrollEmitsSecondFactor = options.enrollEmitsSecondFactor !== false;
+  let currentIdToken = makeFakeJwt(email, { secondFactor: hasTotp ? 'totp' : null });
+  const nowMs = String(Date.now());
 
   // 1. Catch-all para otras llamadas de inicializacion del SDK (baja prioridad).
   // accounts:lookup requiere users[] — el SDK falla si el array esta ausente.
   await page.route('**/identitytoolkit.googleapis.com/**', (route) => {
-    if (route.request().url().includes('accounts:lookup')) {
+    const url = route.request().url();
+    if (url.includes('accounts:lookup')) {
       route.fulfill({
         status: 200,
         contentType: 'application/json',
@@ -33,10 +41,58 @@ export async function interceptFirebaseAuth(page: Page, email = 'agente@veloxren
             localId: 'fake-uid-e2e',
             email,
             emailVerified: true,
-            lastLoginAt: '1000000000000',
+            lastLoginAt: nowMs,
             createdAt: '1000000000000',
             validSince: '1000000000',
+            ...(hasTotp
+              ? {
+                  mfaInfo: [{
+                    mfaEnrollmentId: 'totp-e2e-1',
+                    displayName: 'Authenticator',
+                    enrolledAt: '2026-10-01T00:00:00Z',
+                    totpInfo: {},
+                  }],
+                }
+              : {}),
           }],
+        }),
+      });
+    } else if (url.includes('mfaEnrollment:start')) {
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          totpSessionInfo: {
+            sharedSecretKey: 'JBSWY3DPEHPK3PXP',
+            hashingAlgorithm: 'SHA1',
+            verificationCodeLength: 6,
+            periodSec: 30,
+            finalizeEnrollmentTime: '2026-12-31T00:00:00Z',
+            sessionInfo: 'mock-totp-session-e2e',
+          },
+        }),
+      });
+    } else if (url.includes('mfaEnrollment:finalize')) {
+      hasTotp = true;
+      currentIdToken = makeFakeJwt(email, {
+        secondFactor: enrollEmitsSecondFactor ? 'totp' : null,
+      });
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          idToken: currentIdToken,
+          refreshToken: 'fake-refresh-token-enrolled',
+        }),
+      });
+    } else if (url.includes('mfaSignIn:finalize')) {
+      currentIdToken = makeFakeJwt(email, { secondFactor: 'totp' });
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          idToken: currentIdToken,
+          refreshToken: 'fake-refresh-token-mfa',
         }),
       });
     } else {
@@ -49,7 +105,12 @@ export async function interceptFirebaseAuth(page: Page, email = 'agente@veloxren
     route.fulfill({
       status: 200,
       contentType: 'application/json',
-      body: JSON.stringify({ id_token: idToken, refresh_token: 'fake-refresh-token', expires_in: '3600' }),
+      body: JSON.stringify({
+        access_token: currentIdToken,
+        id_token: currentIdToken,
+        refresh_token: 'fake-refresh-token',
+        expires_in: '3600',
+      }),
     }),
   );
 
@@ -62,7 +123,7 @@ export async function interceptFirebaseAuth(page: Page, email = 'agente@veloxren
         kind: 'identitytoolkit#VerifyPasswordResponse',
         localId: 'fake-uid-e2e',
         email,
-        idToken,
+        idToken: currentIdToken,
         registered: true,
         refreshToken: 'fake-refresh-token',
         expiresIn: '3600',
@@ -103,6 +164,13 @@ export async function interceptBackendAuth(
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({ requiresPasswordChange: false, requiresMfaEnrollment: false }),
+    }),
+  );
+
+  await page.route('**/users/me/complete-activation', (route) =>
+    route.fulfill({
+      status: 204,
+      body: '',
     }),
   );
 

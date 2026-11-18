@@ -36,15 +36,20 @@ export function AdminUsersScreen() {
     changingRole,
     changeRoleError,
     clearChangeRoleError,
+    resettingMfa,
+    resetMfaError,
+    clearResetMfaError,
     mfaChallenge,
     assign,
     deactivate,
     changeRole,
+    resetMfa,
   } = useAdminUsers();
   const { can } = usePermissions();
   const actorRoleKey = useWorkSession((s) => s.role?.key ?? null);
   const [roleChangeTarget, setRoleChangeTarget] = useState<OrganizationUserAssignment | null>(null);
   const [newRoleId, setNewRoleId] = useState('');
+  const [mfaResetTarget, setMfaResetTarget] = useState<OrganizationUserAssignment | null>(null);
   const [showAssignForm, setShowAssignForm] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [targetEmail, setTargetEmail] = useState('');
@@ -132,6 +137,14 @@ export function AdminUsersScreen() {
     return actorScopeKeys.has(`${user.companyId}::${user.branchId}`);
   }
 
+  /** UX (BR-ADM-PROP-01 / 05): muestra "Reiniciar autenticador" solo con ADMIN.RESET_USER_MFA, nunca en el propio usuario y dentro del alcance de sedes. */
+  function canResetMfaOf(user: OrganizationUserAssignment): boolean {
+    if (!user.active || !can('ADMIN', 'RESET_USER_MFA')) return false;
+    if (actorUid !== null && user.firebaseUid === actorUid) return false;
+    if (actorIsPlatformAdmin) return true;
+    return actorScopeKeys.has(`${user.companyId}::${user.branchId}`);
+  }
+
   const assignableRolesForChange = roleChangeTarget
     ? roles.filter(
         (role) => role.id !== roleChangeTarget.role.id && (actorIsPlatformAdmin || role.key !== 'PLATFORM_ADMIN'),
@@ -154,6 +167,22 @@ export function AdminUsersScreen() {
     if (!roleChangeTarget || !newRoleId) return;
     const ok = await changeRole(roleChangeTarget.id, newRoleId);
     if (ok) closeRoleChange();
+  }
+
+  function openResetMfa(user: OrganizationUserAssignment) {
+    clearResetMfaError();
+    setMfaResetTarget(user);
+  }
+
+  function closeResetMfa() {
+    clearResetMfaError();
+    setMfaResetTarget(null);
+  }
+
+  async function handleConfirmResetMfa() {
+    if (!mfaResetTarget) return;
+    const ok = await resetMfa(mfaResetTarget.id);
+    if (ok) closeResetMfa();
   }
 
   async function handleDeactivate(assignmentId: string) {
@@ -346,6 +375,11 @@ export function AdminUsersScreen() {
                         Cambiar rol
                       </Button>
                     )}{' '}
+                    {canResetMfaOf(user) && (
+                      <Button type="button" variant="secondary" size="sm" onClick={() => openResetMfa(user)}>
+                        Reiniciar autenticador
+                      </Button>
+                    )}{' '}
                     {user.active &&
                       (confirmingId === user.id ? (
                         <span className={styles.confirmGroup}>
@@ -432,6 +466,41 @@ export function AdminUsersScreen() {
                 onClick={() => void handleConfirmRoleChange()}
               >
                 Confirmar cambio de rol
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {mfaResetTarget && (
+        <div className={styles.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="reset-mfa-title">
+          <div className={styles.modalCard}>
+            <p id="reset-mfa-title" className={styles.modalTitle}>
+              Reiniciar autenticador de {mfaResetTarget.email ?? mfaResetTarget.firebaseUid}
+            </p>
+            <p className={styles.helperNote}>
+              Rol: <strong>{mfaResetTarget.role.name}</strong> ({mfaResetTarget.companyName} — {mfaResetTarget.branchName})
+            </p>
+            <p className={styles.helperNote} role="note">
+              Al confirmar, se eliminará el segundo factor actual, se cerrará la sesión abierta de este usuario y en su próximo ingreso con contraseña deberá configurar un nuevo autenticador antes de acceder a cualquier módulo.
+            </p>
+            {resetMfaError && (
+              <p className={styles.errorText} role="alert">
+                {resetMfaError}
+              </p>
+            )}
+            <div className={styles.formActions}>
+              <Button type="button" variant="ghost" onClick={closeResetMfa} disabled={resettingMfa}>
+                Cancelar
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                loading={resettingMfa}
+                disabled={resettingMfa}
+                onClick={() => void handleConfirmResetMfa()}
+              >
+                Confirmar reinicio
               </Button>
             </div>
           </div>

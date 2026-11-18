@@ -4,10 +4,24 @@
  * refrescar el token; `exp: 9999999999` (año 2286) evita que intente
  * refrescar durante los tests.
  */
-export function makeFakeJwt(email = 'agente@veloxrent.pe'): string {
+export function makeFakeJwt(
+  email = 'agente@veloxrent.pe',
+  options: { secondFactor?: string | null } = {},
+): string {
+  const secondFactor = options.secondFactor === undefined ? 'totp' : options.secondFactor;
   const header = Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })).toString('base64url');
   const payload = Buffer.from(
-    JSON.stringify({ sub: 'fake-uid-e2e', email, iat: 1_000_000_000, exp: 9_999_999_999 }),
+    JSON.stringify({
+      sub: 'fake-uid-e2e',
+      email,
+      auth_time: 1_000_000_000,
+      iat: 1_000_000_000,
+      exp: 9_999_999_999,
+      firebase: {
+        sign_in_provider: 'password',
+        ...(secondFactor ? { sign_in_second_factor: secondFactor } : {}),
+      },
+    }),
   ).toString('base64url');
   return `${header}.${payload}.fake-signature`;
 }
@@ -26,9 +40,15 @@ export interface E2eRole {
 }
 
 const INCIDENT_ALL = ['VIEW', 'CREATE', 'ADD_ACTION', 'RESOLVE', 'CLOSE', 'REFER_LEGAL'].map((a) => `INCIDENT.${a}`);
-const ADMIN_ALL = ['MANAGE_USERS', 'VIEW_AUDIT', 'MANAGE_PARAMETERS', 'MANAGE_PERMISSIONS', 'MANAGE_NOTIFICATIONS'].map(
-  (a) => `ADMIN.${a}`,
-);
+const ADMIN_ALL = [
+  'MANAGE_USERS',
+  'CHANGE_USER_ROLE',
+  'RESET_USER_MFA',
+  'VIEW_AUDIT',
+  'MANAGE_PARAMETERS',
+  'MANAGE_PERMISSIONS',
+  'MANAGE_NOTIFICATIONS',
+].map((a) => `ADMIN.${a}`);
 const RESERVATION_OPERATIONAL = [
   'READ_LIST', 'READ_DETAIL', 'CREATE', 'REGISTER_PAYMENT', 'REGISTER_DOCUMENTS', 'CONFIRM', 'CANCEL_CUSTOMER_REQUESTED_CHANGE',
 ].map((a) => `RESERVATION.${a}`);

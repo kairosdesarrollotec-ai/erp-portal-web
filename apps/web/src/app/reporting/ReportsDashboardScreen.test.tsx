@@ -34,12 +34,14 @@ vi.mock('../shared/usePermissions', () => ({
 
 const mockOperationalKpis = vi.fn();
 const mockFinancialKpis = vi.fn();
+const mockRoleIndicators = vi.fn();
 const mockExportMutate = vi.fn();
 let mockExportState: { isError?: boolean; error?: unknown } = {};
 
 vi.mock('./hooks/useReporting', () => ({
   useOperationalKpis: (...args: unknown[]) => mockOperationalKpis(...args),
   useFinancialKpis: (...args: unknown[]) => mockFinancialKpis(...args),
+  useRoleIndicators: (...args: unknown[]) => mockRoleIndicators(...args),
   useExportReport: () => ({
     mutate: mockExportMutate,
     isPending: false,
@@ -103,6 +105,8 @@ function setupAllPermissions() {
         'REPORT.READ_OPERATIONAL',
         'REPORT.READ_FINANCIAL',
         'REPORT.EXPORT',
+        'REPORT.READ_OWN_INDICATORS',
+        'REPORT.READ_TEAM_INDICATORS',
       ].includes(key);
     },
   });
@@ -119,6 +123,7 @@ describe('ReportsDashboardScreen (REP-01)', () => {
     // Por defecto los hooks de KPIs retornan estado inactivo
     mockOperationalKpis.mockReturnValue({ isPending: false, isError: false, data: undefined });
     mockFinancialKpis.mockReturnValue({ isPending: false, isError: false, data: undefined });
+    mockRoleIndicators.mockReturnValue({ isPending: false, isError: false, data: undefined });
   });
 
   it('tab "Operativo" está activo por defecto (aria-selected="true")', () => {
@@ -289,5 +294,97 @@ describe('ReportsDashboardScreen (REP-01)', () => {
     renderScreen();
 
     expect(screen.getByRole('alert')).toHaveTextContent(/alguna de las fechas no es válida/i);
+  });
+
+  it('SC-REP-GAS-PERM-01 / 02 (Fase 2 Ítem A): oculta el bloque de gastos (incluida Planilla) en el tab Financiero si falta EXPENSE.READ, y lo muestra cuando posee ambos permisos', () => {
+    const finData = {
+      kpis: {
+        rentalRevenue: 18500,
+        depositsHeld: 7000,
+        depositsReturned: 14000,
+        depositsRetained: 1000,
+        depositsPartiallyRetained: 450,
+        netDepositsRetained: 1450,
+      },
+      expenses: {
+        totalExpenses: 4500,
+        byCategory: [
+          {
+            categoryId: 'cat-planilla',
+            categoryName: 'Planilla',
+            group: 'OTROS',
+            amount: 4500,
+            count: 1,
+          },
+        ],
+        byVehicle: [],
+        netIncomeReferential: 14000,
+      },
+    };
+    mockFinancialKpis.mockReturnValue({ isPending: false, isError: false, data: finData });
+
+    // 1. Con REPORT.READ_FINANCIAL pero SIN EXPENSE.READ (setupAllPermissions no incluye EXPENSE.READ)
+    const { unmount } = renderScreen();
+    fireEvent.click(screen.getByRole('tab', { name: /financiero/i }));
+    expect(screen.getByLabelText('KPIs financieros')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Gastos del periodo' })).toBeNull();
+    expect(screen.queryByText('Planilla')).toBeNull();
+    unmount();
+
+    // 2. Con REPORT.READ_FINANCIAL y EXPENSE.READ
+    mockUsePermissions.mockReturnValue({
+      can: (module: string, action: string) =>
+        ['REPORT.READ_OPERATIONAL', 'REPORT.READ_FINANCIAL', 'REPORT.EXPORT', 'EXPENSE.READ'].includes(
+          `${module}.${action}`,
+        ),
+    });
+    renderScreen();
+    fireEvent.click(screen.getByRole('tab', { name: /financiero/i }));
+    expect(screen.getByRole('heading', { name: 'Gastos del periodo' })).toBeInTheDocument();
+    expect(screen.getByText('Planilla')).toBeInTheDocument();
+  });
+
+  it('Fase 2 Ítem D: renderiza pestaña "Indicadores por rol" si tiene permisos y permite alternar al panel', () => {
+    mockRoleIndicators.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: {
+        companyId: 'comp-1',
+        branchId: 'branch-1',
+        dateFrom: '2026-10-01',
+        dateTo: '2026-10-10',
+        scope: 'TEAM',
+        indicators: {
+          customerService: {
+            inquiriesAttended: 25,
+            convertedInquiries: 10,
+            unfollowedOpenInquiries: 4,
+            conversionRate: 0.4,
+          },
+        },
+        generatedAt: '2026-10-10T20:00:00Z',
+      },
+    });
+
+    renderScreen();
+
+    const indicadoresTab = screen.getByRole('tab', { name: /indicadores por rol/i });
+    expect(indicadoresTab).toBeInTheDocument();
+    expect(indicadoresTab).toHaveAttribute('aria-selected', 'false');
+
+    fireEvent.click(indicadoresTab);
+    expect(indicadoresTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByLabelText('Indicadores de desempeño por rol')).toBeInTheDocument();
+    expect(screen.getByText('Consultas atendidas')).toBeInTheDocument();
+  });
+
+  it('Fase 2 Ítem D: oculta pestaña "Indicadores por rol" si no tiene permisos de indicadores', () => {
+    mockUsePermissions.mockReturnValue({
+      can: (module: string, action: string) =>
+        ['REPORT.READ_OPERATIONAL'].includes(`${module}.${action}`),
+    });
+
+    renderScreen();
+    expect(screen.queryByRole('tab', { name: /indicadores por rol/i })).toBeNull();
   });
 });
