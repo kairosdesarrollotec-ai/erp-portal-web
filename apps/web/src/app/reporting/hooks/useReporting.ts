@@ -16,6 +16,11 @@ export type RentalControlItem = components['schemas']['RentalControlItem'];
 export type VehicleMonthlySummaryResponse = components['schemas']['VehicleMonthlySummaryResponse'];
 export type VehicleMonthlyItem = components['schemas']['VehicleMonthlyItem'];
 export type VehicleMonthlyRentalItem = components['schemas']['VehicleMonthlyRentalItem'];
+export type RoleIndicatorsResponse = components['schemas']['RoleIndicatorsResponse'];
+export type RoleIndicatorsGroup = components['schemas']['RoleIndicatorsGroup'];
+export type RoleIndicatorsCustomerService = components['schemas']['RoleIndicatorsCustomerService'];
+export type RoleIndicatorsAdministrative = components['schemas']['RoleIndicatorsAdministrative'];
+export type RoleIndicatorsOperational = components['schemas']['RoleIndicatorsOperational'];
 
 export interface ReportingParams {
   companyId: string;
@@ -35,6 +40,15 @@ export interface RentalControlParams {
   companyId: string;
   branchId?: string;
   month: string;
+}
+
+export interface RoleIndicatorsReportingParams {
+  companyId: string;
+  branchId: string;
+  dateFrom: string;
+  dateTo: string;
+  role?: 'CUSTOMER_SERVICE' | 'ADMINISTRATIVE' | 'OPERATIONAL' | 'ALL';
+  targetUserId?: string;
 }
 
 export interface ExportParams {
@@ -165,6 +179,44 @@ export function useVehicleMonthly(params: RentalControlParams | null) {
       return data;
     },
     enabled: !!params,
+    retry: false,
+    staleTime: 60_000,
+  });
+}
+
+/**
+ * Fase 2 Ítem D — Indicadores de desempeño por rol (GET /reporting/role-indicators).
+ * Requiere permiso REPORT.READ_OWN_INDICATORS o REPORT.READ_TEAM_INDICATORS.
+ */
+export function useRoleIndicators(params: RoleIndicatorsReportingParams | null) {
+  return useQuery({
+    queryKey: ['reporting', 'role-indicators', params] as const,
+    queryFn: async (): Promise<RoleIndicatorsResponse> => {
+      if (!params) throw new Error('Params requeridos');
+      const idToken = await getIdToken();
+      const { data, error, response } = await reportingApiClient.GET('/reporting/role-indicators', {
+        params: {
+          query: {
+            companyId: params.companyId,
+            branchId: params.branchId,
+            dateFrom: params.dateFrom,
+            dateTo: params.dateTo,
+            ...(params.role ? { role: params.role } : {}),
+            ...(params.targetUserId ? { targetUserId: params.targetUserId } : {}),
+          },
+        },
+        headers: { Authorization: `Bearer ${idToken}` },
+      });
+      if (error || !data) {
+        throw toReportingApiError(
+          'Error al cargar indicadores por rol',
+          response.status,
+          error,
+        );
+      }
+      return data;
+    },
+    enabled: Boolean(params?.companyId && params?.branchId && params?.dateFrom && params?.dateTo),
     retry: false,
     staleTime: 60_000,
   });

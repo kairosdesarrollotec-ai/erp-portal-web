@@ -14,7 +14,7 @@ vi.mock('../../../api/reporting-api-client', () => ({
   reportingApiClient: { GET: (...args: unknown[]) => mockGet(...args) },
 }));
 
-import { useFinancialKpis, useOperationalKpis, useExportReport } from './useReporting';
+import { useFinancialKpis, useOperationalKpis, useRoleIndicators, useExportReport } from './useReporting';
 import { ReportingApiError } from '../reporting-errors';
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -47,6 +47,47 @@ describe('useReporting — filtros dateFrom/dateTo', () => {
     const { result } = renderHook(() => useOperationalKpis({ companyId: 'c1', branchId: 'b1' }), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(mockGet.mock.calls[0][1].params.query).toEqual({ companyId: 'c1', branchId: 'b1' });
+  });
+
+  it('useRoleIndicators envía parámetros correctos a /reporting/role-indicators', async () => {
+    mockGet.mockResolvedValue({
+      data: {
+        companyId: 'c1',
+        branchId: 'b1',
+        dateFrom: '2026-10-01',
+        dateTo: '2026-10-10',
+        scope: 'TEAM',
+        indicators: {},
+      },
+      error: undefined,
+      response: { status: 200 },
+    });
+    const { result } = renderHook(
+      () =>
+        useRoleIndicators({
+          companyId: 'c1',
+          branchId: 'b1',
+          dateFrom: '2026-10-01',
+          dateTo: '2026-10-10',
+          role: 'CUSTOMER_SERVICE',
+        }),
+      { wrapper },
+    );
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(mockGet).toHaveBeenCalledWith(
+      '/reporting/role-indicators',
+      expect.objectContaining({
+        params: {
+          query: {
+            companyId: 'c1',
+            branchId: 'b1',
+            dateFrom: '2026-10-01',
+            dateTo: '2026-10-10',
+            role: 'CUSTOMER_SERVICE',
+          },
+        },
+      }),
+    );
   });
 
   it('un 400 con {code: RANGE_EXCEEDS_MAX} se propaga como ReportingApiError con code', async () => {
