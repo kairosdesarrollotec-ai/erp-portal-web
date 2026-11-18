@@ -19,7 +19,23 @@ const block: Block = {
   netIncomeReferential: 15049.5,
 };
 
-const finKpis = { rentalRevenue: 18500, depositsHeld: 7000, depositsReturned: 14000, depositsRetained: 1000, depositsPartiallyRetained: 450, netDepositsRetained: 1450 };
+const finKpis: components['schemas']['FinancialKpisResponse']['kpis'] = {
+  rentalRevenue: 18500,
+  revenueBreakdown: {
+    planTariffAmount: 15000,
+    lateFeeAmount: 800,
+    fuelPenaltyAmount: 450,
+    immobilizationAmount: 1500,
+    airportServiceAmount: 750,
+    totalBillableRevenue: 18500,
+    closedRentalsWithoutCloseDateCount: 0,
+  },
+  depositsHeld: 7000,
+  depositsReturned: 14000,
+  depositsRetained: 1000,
+  depositsPartiallyRetained: 450,
+  netDepositsRetained: 1450,
+};
 
 describe('FinancialExpensesBlock (REP-01 financiero, BR-GAS-009/010)', () => {
   it('SC-GAS-003.01: muestra total, desglose por categoría y por vehículo, e «Ingresos menos gastos» como referencial', () => {
@@ -71,10 +87,116 @@ describe('FinancialExpensesBlock (REP-01 financiero, BR-GAS-009/010)', () => {
     expect(screen.queryByRole('heading', { name: 'Gastos del periodo' })).toBeNull();
   });
 
+  it('SC-REP-GAS-PERM-02 (Fase 2 Ítem A): con REPORT.READ_FINANCIAL pero sin EXPENSE.READ muestra los KPIs financieros sin el bloque de gastos', () => {
+    render(
+      <FinancialTabPanel
+        canFinancial
+        canReadExpenses={false}
+        isPending={false}
+        isError={false}
+        finKpis={finKpis}
+        expenses={block}
+      />,
+    );
+    expect(screen.getByLabelText('KPIs financieros')).toBeInTheDocument();
+    expect(screen.getByText('Garantías en custodia')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Gastos del periodo' })).toBeNull();
+  });
+
   it('SC-GAS-003.02: un rango de 91 días se rechaza igual que el resto de Reportes (máximo 90)', () => {
     expect(MAX_RANGE_DAYS).toBe(90);
     expect(validateReportRange('2026-08-01', '2026-10-30')).toMatch(/90 días/); // 91 días inclusivos
     expect(validateReportRange('2026-08-01', '2026-10-29')).toBeNull(); // 90 días inclusivos
+  });
+
+  it('SC-REP-REV-01 (Fase 2 Ítem B): FinancialTabPanel muestra desglose de 5 líneas en la tarjeta de ingreso del alquiler', () => {
+    const kpisWithBreakdown = {
+      ...finKpis,
+      revenueBreakdown: {
+        planTariffAmount: 15000,
+        lateFeeAmount: 800,
+        fuelPenaltyAmount: 450,
+        immobilizationAmount: 1500,
+        airportServiceAmount: 750,
+        totalBillableRevenue: 18500,
+        closedRentalsWithoutCloseDateCount: 1,
+      },
+    };
+
+    render(
+      <FinancialTabPanel
+        canFinancial
+        isPending={false}
+        isError={false}
+        finKpis={kpisWithBreakdown}
+      />,
+    );
+
+    expect(screen.getByText('Total facturable/devengado')).toBeInTheDocument();
+    expect(screen.getByLabelText('Desglose de ingresos del alquiler')).toBeInTheDocument();
+    expect(screen.getByText('Tarifa de plan:')).toBeInTheDocument();
+    expect(screen.getByText('Cargo por mora:')).toBeInTheDocument();
+    expect(screen.getByText('Combustible:')).toBeInTheDocument();
+    expect(screen.getByText('Paralización:')).toBeInTheDocument();
+    expect(screen.getByText('Aeropuertos:')).toBeInTheDocument();
+    expect(screen.getByText(/1 alquileres cerrados sin fecha de cierre real no incluidos/i)).toBeInTheDocument();
+  });
+
+  it('SC-REP-VEH-01 / 02 / 03 (Fase 2 Ítem C): tabla de ingresos y gastos por vehículo respeta permiso EXPENSE.READ', () => {
+    const byVehicle: components['schemas']['FinancialVehicleBreakdownItem'][] = [
+      {
+        vehicleId: 'veh-01',
+        vehiclePlate: 'Z7A-434',
+        vehicleModel: 'Toyota Hilux',
+        planTariffAmount: 1500,
+        lateFeeAmount: 100,
+        fuelPenaltyAmount: 50,
+        immobilizationAmount: 0,
+        airportServiceAmount: 80,
+        rentalRevenue: 1730,
+        retainedDeposits: 200,
+        expensesAmount: 430,
+        netResultReferential: 1300,
+      },
+    ];
+
+    // Con canReadExpenses = true
+    const { unmount } = render(
+      <FinancialTabPanel
+        canFinancial
+        canReadExpenses={true}
+        isPending={false}
+        isError={false}
+        finKpis={finKpis}
+        byVehicle={byVehicle}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Ingresos y gastos por vehículo' })).toBeInTheDocument();
+    expect(screen.getByText('Z7A-434')).toBeInTheDocument();
+    expect(screen.getByText('(Toyota Hilux)')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Subtotal alquiler' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Gastos' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Resultado neto' })).toBeInTheDocument();
+    unmount();
+
+    // Con canReadExpenses = false: oculta columnas Gastos y Resultado neto
+    render(
+      <FinancialTabPanel
+        canFinancial
+        canReadExpenses={false}
+        isPending={false}
+        isError={false}
+        finKpis={finKpis}
+        byVehicle={byVehicle}
+      />,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Ingresos y gastos por vehículo' })).toBeInTheDocument();
+    expect(screen.getByText('Z7A-434')).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'Subtotal alquiler' })).toBeInTheDocument();
+    expect(screen.queryByRole('columnheader', { name: 'Gastos' })).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: 'Resultado neto' })).toBeNull();
   });
 
   it('no tiene violaciones de accesibilidad', async () => {

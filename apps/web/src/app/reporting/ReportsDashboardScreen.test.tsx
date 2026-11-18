@@ -290,4 +290,52 @@ describe('ReportsDashboardScreen (REP-01)', () => {
 
     expect(screen.getByRole('alert')).toHaveTextContent(/alguna de las fechas no es válida/i);
   });
+
+  it('SC-REP-GAS-PERM-01 / 02 (Fase 2 Ítem A): oculta el bloque de gastos (incluida Planilla) en el tab Financiero si falta EXPENSE.READ, y lo muestra cuando posee ambos permisos', () => {
+    const finData = {
+      kpis: {
+        rentalRevenue: 18500,
+        depositsHeld: 7000,
+        depositsReturned: 14000,
+        depositsRetained: 1000,
+        depositsPartiallyRetained: 450,
+        netDepositsRetained: 1450,
+      },
+      expenses: {
+        totalExpenses: 4500,
+        byCategory: [
+          {
+            categoryId: 'cat-planilla',
+            categoryName: 'Planilla',
+            group: 'OTROS',
+            amount: 4500,
+            count: 1,
+          },
+        ],
+        byVehicle: [],
+        netIncomeReferential: 14000,
+      },
+    };
+    mockFinancialKpis.mockReturnValue({ isPending: false, isError: false, data: finData });
+
+    // 1. Con REPORT.READ_FINANCIAL pero SIN EXPENSE.READ (setupAllPermissions no incluye EXPENSE.READ)
+    const { unmount } = renderScreen();
+    fireEvent.click(screen.getByRole('tab', { name: /financiero/i }));
+    expect(screen.getByLabelText('KPIs financieros')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Gastos del periodo' })).toBeNull();
+    expect(screen.queryByText('Planilla')).toBeNull();
+    unmount();
+
+    // 2. Con REPORT.READ_FINANCIAL y EXPENSE.READ
+    mockUsePermissions.mockReturnValue({
+      can: (module: string, action: string) =>
+        ['REPORT.READ_OPERATIONAL', 'REPORT.READ_FINANCIAL', 'REPORT.EXPORT', 'EXPENSE.READ'].includes(
+          `${module}.${action}`,
+        ),
+    });
+    renderScreen();
+    fireEvent.click(screen.getByRole('tab', { name: /financiero/i }));
+    expect(screen.getByRole('heading', { name: 'Gastos del periodo' })).toBeInTheDocument();
+    expect(screen.getByText('Planilla')).toBeInTheDocument();
+  });
 });
