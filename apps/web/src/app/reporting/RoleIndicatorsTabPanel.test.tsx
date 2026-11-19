@@ -160,6 +160,7 @@ describe('RoleIndicatorsTabPanel (Fase 2 Ítem D)', () => {
     );
 
     expect(screen.getByText(/ámbito: individual/i)).toBeInTheDocument();
+    expect(screen.getByText('Cerradas por el usuario')).toBeInTheDocument();
   });
 
   it('SC-ROL-WEB-06: filtra y muestra solo la sección seleccionada cuando roleFilter no es ALL', () => {
