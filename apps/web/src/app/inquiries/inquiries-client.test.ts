@@ -1,5 +1,15 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { listInquiries, getInquiry, createInquiry, quoteInquiry, convertInquiryToRental, InquiryApiError, InquiryCommandError } from './inquiries-client';
+import {
+  listInquiries,
+  getInquiry,
+  createInquiry,
+  quoteInquiry,
+  convertInquiryToRental,
+  createQuickInquiry,
+  completeQuickInquiry,
+  InquiryApiError,
+  InquiryCommandError,
+} from './inquiries-client';
 
 /**
  * Hallazgo de revision PR#11 ("Contexto incompleto" y "Verificacion
@@ -163,5 +173,56 @@ describe('V-26: error 400 de validación al cotizar', () => {
 
   it('otros códigos sin detalle mantienen el texto genérico', () => {
     expect(new InquiryCommandError(500, null).message).toBe('La operación no se pudo completar (500)');
+  });
+});
+
+describe('Defecto 1: validación de token no vacío en createQuickInquiry y completeQuickInquiry', () => {
+  it('createQuickInquiry falla inmediatamente sin invocar fetch si el token es vacío', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      createQuickInquiry('', {
+        companyId: 'c1',
+        branchId: 'b1',
+        channel: 'WHATSAPP',
+        contactPhone: '999111222',
+        inquiryDetails: 'Consulta rápida',
+      }),
+    ).rejects.toThrow('Token de autenticación requerido');
+
+    await expect(
+      createQuickInquiry('   ', {
+        companyId: 'c1',
+        branchId: 'b1',
+        channel: 'WHATSAPP',
+        contactPhone: '999111222',
+        inquiryDetails: 'Consulta rápida',
+      }),
+    ).rejects.toThrow('Token de autenticación requerido');
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('completeQuickInquiry falla inmediatamente sin invocar fetch si el token es vacío', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(
+      completeQuickInquiry('', 'inq-1', 1, {
+        companyId: 'c1',
+        branchId: 'b1',
+        destination: 'Ica',
+        estimatedDays: 2,
+        prospect: {
+          fullName: 'Juan Pérez',
+          documentType: 'DNI',
+          documentNumber: '12345678',
+          nationality: 'PERUANO',
+        },
+      }),
+    ).rejects.toThrow('Token de autenticación requerido');
+
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

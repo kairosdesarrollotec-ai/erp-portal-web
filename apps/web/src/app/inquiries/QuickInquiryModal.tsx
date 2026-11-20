@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../design-system';
 import { createQuickInquiry, InquiryCommandError } from './inquiries-client';
+import { getFirebaseAuth } from '../providers/firebase';
 import styles from './QuickInquiryModal.module.css';
 
 interface QuickInquiryModalProps {
-  idToken: string;
+  idToken?: string;
+  getIdToken?: () => Promise<string>;
   companyId: string;
   branchId: string;
   onClose: () => void;
@@ -13,6 +15,7 @@ interface QuickInquiryModalProps {
 
 export function QuickInquiryModal({
   idToken,
+  getIdToken,
   companyId,
   branchId,
   onClose,
@@ -51,7 +54,28 @@ export function QuickInquiryModal({
 
     setSaving(true);
     try {
-      const created = await createQuickInquiry(idToken, {
+      let token = idToken;
+      if (!token || !token.trim()) {
+        if (getIdToken) {
+          token = await getIdToken();
+        } else {
+          const user = getFirebaseAuth().currentUser;
+          if (!user) {
+            setErrorMessage('Sesión no disponible. Por favor inicie sesión nuevamente.');
+            setSaving(false);
+            return;
+          }
+          token = await user.getIdToken();
+        }
+      }
+
+      if (!token || !token.trim()) {
+        setErrorMessage('No se pudo obtener el token de autenticación. Inicie sesión nuevamente.');
+        setSaving(false);
+        return;
+      }
+
+      const created = await createQuickInquiry(token, {
         companyId,
         branchId,
         channel,

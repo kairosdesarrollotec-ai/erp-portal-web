@@ -433,7 +433,6 @@ export function InquiryDetailScreen() {
 
           {showCompleteModal && (
             <CompleteQuickInquiryModal
-              idToken={sessionStorage.getItem('kairos.idToken') ?? ''}
               inquiryId={inquiry.id}
               version={inquiry.version}
               companyId={inquiry.companyId}

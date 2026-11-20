@@ -232,7 +232,6 @@ export function InquiriesListScreen() {
 
       {showQuickModal && context && (
         <QuickInquiryModal
-          idToken={sessionStorage.getItem('kairos.idToken') ?? ''}
           companyId={context.companyId}
           branchId={context.branchId}
           onClose={() => setShowQuickModal(false)}
@@ -245,7 +244,6 @@ export function InquiriesListScreen() {
 
       {completeInquiry && context && (
         <CompleteQuickInquiryModal
-          idToken={sessionStorage.getItem('kairos.idToken') ?? ''}
           inquiryId={completeInquiry.id}
           version={completeInquiry.version}
           companyId={context.companyId}

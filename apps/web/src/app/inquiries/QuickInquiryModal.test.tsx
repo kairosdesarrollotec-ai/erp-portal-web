@@ -3,6 +3,17 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { QuickInquiryModal } from './QuickInquiryModal';
 import * as inquiriesClient from './inquiries-client';
 
+const getIdTokenMock = vi.fn().mockResolvedValue('mock-firebase-id-token');
+
+vi.mock('../providers/firebase', () => ({
+  getFirebaseAuth: () => ({
+    currentUser: {
+      email: 'asesor@veloxrent.pe',
+      getIdToken: () => getIdTokenMock(),
+    },
+  }),
+}));
+
 describe('QuickInquiryModal (Fase 2 Ítem F)', () => {
   const onClose = vi.fn();
   const onSuccess = vi.fn();
@@ -56,10 +67,10 @@ describe('QuickInquiryModal (Fase 2 Ítem F)', () => {
       companyId: 'comp-1',
       customerId: null,
       touristUse: true,
-      createdAt: new Date().toISOString(),
       destination: null,
       estimatedDays: null,
       travelStartDate: null,
+      createdAt: new Date().toISOString(),
     });
 
     render(
@@ -120,6 +131,81 @@ describe('QuickInquiryModal (Fase 2 Ítem F)', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent(/Semáforo ROJO/i);
+    });
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it('obtiene el token de Firebase cuando no se pasa como prop y lo envía al crear (Defecto 1)', async () => {
+    getIdTokenMock.mockResolvedValueOnce('mock-firebase-id-token');
+    vi.spyOn(inquiriesClient, 'createQuickInquiry').mockResolvedValue({
+      id: 'inq-quick-2',
+      status: 'SOLO_PRECIO',
+      channel: 'WHATSAPP',
+      version: 1,
+      companyId: 'comp-1',
+      customerId: null,
+      touristUse: true,
+      destination: null,
+      estimatedDays: null,
+      travelStartDate: null,
+      createdAt: new Date().toISOString(),
+    });
+
+    render(
+      <QuickInquiryModal
+        companyId="comp-1"
+        branchId="branch-1"
+        onClose={onClose}
+        onSuccess={onSuccess}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/Teléfono de contacto/i), { target: { value: '999888777' } });
+    fireEvent.change(screen.getByLabelText(/¿Qué preguntó\?/i), {
+      target: { value: 'Precio de Yaris' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Guardar consulta rápida/i }));
+
+    await waitFor(() => {
+      expect(inquiriesClient.createQuickInquiry).toHaveBeenCalledWith(
+        'mock-firebase-id-token',
+        expect.objectContaining({
+          contactPhone: '999888777',
+          inquiryDetails: 'Precio de Yaris',
+        }),
+      );
+      expect(onSuccess).toHaveBeenCalledWith('inq-quick-2');
+    });
+  });
+
+  it('un error 401 real en consulta rápida no se muestra como éxito y muestra alerta de error', async () => {
+    vi.spyOn(inquiriesClient, 'createQuickInquiry').mockRejectedValue(
+      new inquiriesClient.InquiryCommandError(401, {
+        code: 'UNAUTHORIZED',
+        detail: 'Token inválido o expirado',
+      }),
+    );
+
+    render(
+      <QuickInquiryModal
+        idToken="token-expirado"
+        companyId="comp-1"
+        branchId="branch-1"
+        onClose={onClose}
+        onSuccess={onSuccess}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/Teléfono de contacto/i), { target: { value: '999888777' } });
+    fireEvent.change(screen.getByLabelText(/¿Qué preguntó\?/i), {
+      target: { value: 'Precio de Corolla' },
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /Guardar consulta rápida/i }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(/Token inválido o expirado|401/i);
     });
     expect(onSuccess).not.toHaveBeenCalled();
   });
