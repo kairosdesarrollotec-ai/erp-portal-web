@@ -28,6 +28,8 @@ export interface InquiryVehicle {
   available: boolean;
   conflictFrom?: string;
   conflictTo?: string;
+  reason?: string;
+  blockingIncidentId?: string;
   /** Capacidad de pasajeros del vehiculo (null = dato faltante en Flota). */
   passengerCapacity: number | null;
   /** Avisos de datos faltantes del vehiculo (no bloquean la cotizacion). */
@@ -69,6 +71,8 @@ function toInquiryVehicle(vehicle: FleetVehicle): InquiryVehicle | null {
     available: vehicle.availability?.available !== false,
     conflictFrom: vehicle.availability?.conflictFrom,
     conflictTo: vehicle.availability?.conflictTo,
+    reason: (vehicle.availability as Record<string, unknown> | undefined)?.reason as string | undefined,
+    blockingIncidentId: (vehicle.availability as Record<string, unknown> | undefined)?.blockingIncidentId as string | undefined,
     passengerCapacity: vehicle.passengerCapacity ?? null,
     suitableForTrocha: vehicle.suitableForTrocha ?? false,
     rateNormal: vehicle.rateNormal ?? vehicle.dailyRate,

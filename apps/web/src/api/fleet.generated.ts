@@ -106,6 +106,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fleet/operational-records/{id}/commands/subsanate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Subsanar observación de Formato 05 (RIO) */
+        post: operations["subsanateOperationalObservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fleet/operational-reminders": {
         parameters: {
             query?: never;
@@ -393,8 +410,31 @@ export interface components {
             performedBy: string;
             /** Format: date-time */
             performedAt: string;
+            /** @description Estado de la observación ('PENDIENTE', 'SUBSANADA') para Formato 05 RIO */
+            observationStatus?: string | null;
+            /** @description Acción correctiva o de subsanación realizada */
+            subsanacionAction?: string | null;
+            /** @description UID de quien subsanó la observación */
+            subsanatedBy?: string | null;
+            /** @description Nombre de quien subsanó la observación */
+            subsanatedByName?: string | null;
+            /**
+             * Format: date-time
+             * @description Fecha y hora de la subsanación
+             */
+            subsanatedAt?: string | null;
             /** Format: date-time */
             createdAt: string;
+        };
+        SubsanateOperationalObservationRequest: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            /** @description Descripción de la acción tomada para subsanar la observación */
+            subsanacionAction: string;
+            /** @description Nombre visible del actor que subsana para registro y auditoría */
+            actorName?: string | null;
         };
         VehicleOperationalRecordsListResponse: {
             items: components["schemas"]["VehicleOperationalRecordResponse"][];
@@ -938,6 +978,70 @@ export interface operations {
                 };
             };
             /** @description Vehículo no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KairosErrorResponse"];
+                };
+            };
+        };
+    };
+    subsanateOperationalObservation: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia para comandos de escritura. Si se envía, el backend reserva la clave atomicamente antes de ejecutar. Un reintento con la misma clave y cuerpo identico devuelve la respuesta almacenada sin re-ejecutar. Validez 24 h (implementado por IdempotencyInterceptor). */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description UUID de la ficha operativa (Formato 05 RIO) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubsanateOperationalObservationRequest"];
+            };
+        };
+        responses: {
+            /** @description Observación subsanada exitosamente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleOperationalRecordResponse"];
+                };
+            };
+            /** @description Solicitud inválida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KairosErrorResponse"];
+                };
+            };
+            /** @description Token de autenticación ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permiso insuficiente (solo Gerencia y Platform Admin) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KairosErrorResponse"];
+                };
+            };
+            /** @description Ficha operativa no encontrada */
             404: {
                 headers: {
                     [name: string]: unknown;

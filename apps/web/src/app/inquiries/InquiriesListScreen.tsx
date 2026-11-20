@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { HelpCircle, Search, Plus } from 'lucide-react';
+import { HelpCircle, Search, Plus, Zap } from 'lucide-react';
 import { useInquiriesList } from './useInquiriesList';
 import {
   INQUIRY_CHANNEL_LABELS,
@@ -10,6 +11,8 @@ import {
 import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
 import { LoadingState, Button, EmptyState } from '../../design-system';
+import { QuickInquiryModal } from './QuickInquiryModal';
+import { CompleteQuickInquiryModal } from './CompleteQuickInquiryModal';
 import styles from './InquiriesListScreen.module.css';
 import { formatLimaDate } from '../shared/lima-time';
 
@@ -25,9 +28,12 @@ import { formatLimaDate } from '../shared/lima-time';
  * patron que ReservationsListScreen.tsx, PR#10 finding #3).
  */
 export function InquiriesListScreen() {
-  const { state, inquiries, customerNames, context, filters, setFilters, hasMore, loadingMore, loadMore } = useInquiriesList();
+  const { state, inquiries, customerNames, context, filters, setFilters, hasMore, loadingMore, loadMore, reload } = useInquiriesList();
   const navigate = useNavigate();
   const { can } = useRolePermissions();
+  const [showQuickModal, setShowQuickModal] = useState(false);
+  const [completeInquiry, setCompleteInquiry] = useState<{ id: string; version: number; phone?: string | null; name?: string | null } | null>(null);
+
   // O-68: con filtros activos, una lista vacía significa "ningún resultado", no "aún no hay consultas".
   const hasActiveFilters = filters.customerQuery.trim() !== '' || filters.channel !== '' || filters.status !== '';
   const clearFilters = () => setFilters({ customerQuery: '', channel: '', status: '' });
@@ -38,14 +44,24 @@ export function InquiriesListScreen() {
         pageTitle="Consultas"
         actions={
           can('INQUIRY', 'REGISTER') ? (
-            <Button
-              type="button"
-              variant="primary"
-              onClick={() => navigate('/consultas/nueva', { state: context ?? undefined })}
-            >
-              <Plus size={16} aria-hidden="true" />
-              Nueva Consulta
-            </Button>
+            <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowQuickModal(true)}
+              >
+                <Zap size={16} aria-hidden="true" />
+                Registro Rápido («Solo precio»)
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                onClick={() => navigate('/consultas/nueva', { state: context ?? undefined })}
+              >
+                <Plus size={16} aria-hidden="true" />
+                Nueva Consulta
+              </Button>
+            </div>
           ) : undefined
         }
       />
@@ -80,6 +96,7 @@ export function InquiriesListScreen() {
             aria-label="Filtrar por estado"
           >
             <option value="">Todos los estados</option>
+            <option value="SOLO_PRECIO">Solo precio</option>
             <option value="REGISTRADA">Registrada</option>
             <option value="COTIZADA">Cotizada</option>
             <option value="CONVERTIDA">Convertida</option>
@@ -146,7 +163,11 @@ export function InquiriesListScreen() {
                 const group = INQUIRY_STATUS_GROUP[inquiry.status];
                 const customerName = inquiry.customerId
                   ? customerNames[inquiry.customerId] ?? 'Cargando cliente…'
-                  : 'Sin cliente registrado';
+                  : inquiry.contactName
+                    ? `${inquiry.contactName} (${inquiry.contactPhone ?? 'Solo precio'})`
+                    : inquiry.contactPhone
+                      ? `Solo precio: ${inquiry.contactPhone}`
+                      : 'Sin cliente registrado';
                 return (
                   <tr key={inquiry.id} className={styles.row}>
                     <td data-label="Cliente">
@@ -160,9 +181,31 @@ export function InquiriesListScreen() {
                     </td>
                     <td data-label="Canal">{inquiryChannelLabel(inquiry.channel)}</td>
                     <td data-label="Estado">
-                      <span className={`${styles.badge} ${styles[`badge_${group}`]}`}>
-                        {INQUIRY_STATUS_LABELS[inquiry.status] ?? inquiry.status}
-                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <span className={`${styles.badge} ${styles[`badge_${group}`]} ${inquiry.status === 'SOLO_PRECIO' ? styles.badge_SOLO_PRECIO : ''}`}>
+                          {INQUIRY_STATUS_LABELS[inquiry.status] ?? inquiry.status}
+                        </span>
+                        {inquiry.status === 'SOLO_PRECIO' && can('INQUIRY', 'REGISTER') && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            style={{ position: 'relative', zIndex: 2, padding: '0.2rem 0.5rem', fontSize: '11px' }}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              setCompleteInquiry({
+                                id: inquiry.id,
+                                version: inquiry.version,
+                                phone: inquiry.contactPhone,
+                                name: inquiry.contactName,
+                              });
+                            }}
+                          >
+                            Completar
+                          </Button>
+                        )}
+                      </div>
                     </td>
                     <td data-label="Fecha">{formatLimaDate(inquiry.createdAt)}</td>
                     <td data-label="Empresa">{context?.companyName ?? '—'}</td>
@@ -186,6 +229,36 @@ export function InquiriesListScreen() {
           </Button>
         )}
       </div>
+
+      {showQuickModal && context && (
+        <QuickInquiryModal
+          idToken={sessionStorage.getItem('kairos.idToken') ?? ''}
+          companyId={context.companyId}
+          branchId={context.branchId}
+          onClose={() => setShowQuickModal(false)}
+          onSuccess={() => {
+            setShowQuickModal(false);
+            void reload();
+          }}
+        />
+      )}
+
+      {completeInquiry && context && (
+        <CompleteQuickInquiryModal
+          idToken={sessionStorage.getItem('kairos.idToken') ?? ''}
+          inquiryId={completeInquiry.id}
+          version={completeInquiry.version}
+          companyId={context.companyId}
+          branchId={context.branchId}
+          initialPhone={completeInquiry.phone}
+          initialName={completeInquiry.name}
+          onClose={() => setCompleteInquiry(null)}
+          onSuccess={() => {
+            setCompleteInquiry(null);
+            void reload();
+          }}
+        />
+      )}
     </main>
   );
 }

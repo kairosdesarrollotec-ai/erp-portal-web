@@ -7,6 +7,7 @@ import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
 import { LoadingState, Button } from '../../design-system';
 import { CloseWithoutConversionModal } from './CloseWithoutConversionModal';
+import { CompleteQuickInquiryModal } from './CompleteQuickInquiryModal';
 import styles from './InquiryDetailScreen.module.css';
 import { formatLimaDate, formatLimaDateTime, limaDateTimeToInstant } from '../shared/lima-time';
 
@@ -81,6 +82,7 @@ export function InquiryDetailScreen() {
   const { can } = useRolePermissions();
   const [showCloseForm, setShowCloseForm] = useState(false);
   const [closeReason, setCloseReason] = useState('');
+  const [showCompleteModal, setShowCompleteModal] = useState(false);
   const [showReserveForm, setShowReserveForm] = useState(false);
   /** null = sin responder todavia (caso excepcional, ver nota arriba). */
   const [canComeToOffice, setCanComeToOffice] = useState<boolean | null>(null);
@@ -385,7 +387,29 @@ export function InquiryDetailScreen() {
             </div>
           )}
 
-          {!latestQuotation && !isTerminal && (
+          {inquiry.status === 'SOLO_PRECIO' && (
+            <div style={{ background: 'var(--color-surface-container, #f3f4f6)', padding: '1.25rem', borderRadius: 8, marginBottom: '1.5rem' }}>
+              <h3 style={{ fontSize: 14, fontWeight: 700, margin: '0 0 0.5rem' }}>Consulta rápida («Solo precio»)</h3>
+              <p style={{ fontSize: 13, margin: '0 0 0.5rem' }}>
+                Teléfono: <strong>{inquiry.contactPhone ?? '—'}</strong>
+                {inquiry.contactName ? ` | Prospecto: ${inquiry.contactName}` : ''}
+              </p>
+              <p style={{ fontSize: 13, color: 'var(--color-ink-muted)', margin: '0 0 1rem' }}>
+                Consulta: {inquiry.inquiryDetails ?? '—'}
+              </p>
+              {can('INQUIRY', 'REGISTER') && (
+                <Button
+                  type="button"
+                  variant="primary"
+                  onClick={() => setShowCompleteModal(true)}
+                >
+                  Completar datos de consulta
+                </Button>
+              )}
+            </div>
+          )}
+
+          {inquiry.status !== 'SOLO_PRECIO' && !latestQuotation && !isTerminal && (
             <>
               <Button
                 type="button"
@@ -405,6 +429,23 @@ export function InquiryDetailScreen() {
             <button type="button" className={styles.dangerLink} onClick={() => setShowCloseForm(true)}>
               Cerrar sin conversión
             </button>
+          )}
+
+          {showCompleteModal && (
+            <CompleteQuickInquiryModal
+              idToken={sessionStorage.getItem('kairos.idToken') ?? ''}
+              inquiryId={inquiry.id}
+              version={inquiry.version}
+              companyId={inquiry.companyId}
+              branchId={inquiry.branchId ?? ''}
+              initialPhone={inquiry.contactPhone}
+              initialName={inquiry.contactName}
+              onClose={() => setShowCompleteModal(false)}
+              onSuccess={() => {
+                setShowCompleteModal(false);
+                void reload();
+              }}
+            />
           )}
 
           {showCloseForm && (

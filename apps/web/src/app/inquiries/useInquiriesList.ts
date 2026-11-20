@@ -214,7 +214,9 @@ export function useInquiriesList() {
   const visibleInquiries = useMemo(() => {
     if (!customerQuery) return inquiries;
     return inquiries.filter((inquiry) => {
-      const name = inquiry.customerId ? customerNames[inquiry.customerId] : undefined;
+      const name = inquiry.customerId
+        ? customerNames[inquiry.customerId]
+        : (inquiry.contactName ? `${inquiry.contactName} ${inquiry.contactPhone ?? ''}` : inquiry.contactPhone);
       return name ? name.toLowerCase().includes(customerQuery) : false;
     });
   }, [inquiries, customerNames, customerQuery]);

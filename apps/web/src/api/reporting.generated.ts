@@ -300,6 +300,12 @@ export interface components {
              * @example 18.5
              */
             averageIncidentResolutionHours?: number | null;
+            /**
+             * Format: float
+             * @description Tiempo promedio de cierre/subsanación de observaciones de Formato 05 (RIO) en horas
+             * @example 24.5
+             */
+            averageObservationClosureHours?: number | null;
         };
         RoleIndicatorsGroup: {
             customerService?: components["schemas"]["RoleIndicatorsCustomerService"];
