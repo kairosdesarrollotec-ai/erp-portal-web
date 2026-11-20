@@ -1,4 +1,4 @@
-export type InquiryStatus = 'REGISTRADA' | 'COTIZADA' | 'CONVERTIDA' | 'CERRADA_SIN_CONVERSION' | 'CANCELADA';
+export type InquiryStatus = 'SOLO_PRECIO' | 'REGISTRADA' | 'COTIZADA' | 'CONVERTIDA' | 'CERRADA_SIN_CONVERSION' | 'CANCELADA';
 
 /**
  * Canal de contacto que recibe `POST /inquiries` (campo `channel`, string
@@ -68,6 +68,7 @@ export type DisplayMode = 'PRESENCIAL' | 'VIRTUAL';
 export type InquiryStatusGroup = 'ABIERTA' | 'CONVERTIDA' | 'CERRADA';
 
 export const INQUIRY_STATUS_GROUP: Record<InquiryStatus, InquiryStatusGroup> = {
+  SOLO_PRECIO: 'ABIERTA',
   REGISTRADA: 'ABIERTA',
   COTIZADA: 'ABIERTA',
   CONVERTIDA: 'CONVERTIDA',
@@ -82,6 +83,7 @@ export const INQUIRY_STATUS_GROUP_LABELS: Record<InquiryStatusGroup, string> = {
 };
 
 export const INQUIRY_STATUS_LABELS: Record<InquiryStatus, string> = {
+  SOLO_PRECIO: 'Solo precio',
   REGISTRADA: 'Registrada',
   COTIZADA: 'Cotizada',
   CONVERTIDA: 'Convertida',

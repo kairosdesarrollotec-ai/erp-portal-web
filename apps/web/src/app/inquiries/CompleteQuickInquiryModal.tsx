@@ -1,0 +1,257 @@
+import { useState, type FormEvent } from 'react';
+import { Button } from '../../design-system';
+import { completeQuickInquiry, InquiryCommandError } from './inquiries-client';
+import styles from './QuickInquiryModal.module.css';
+
+interface CompleteQuickInquiryModalProps {
+  idToken: string;
+  inquiryId: string;
+  version: number;
+  companyId: string;
+  branchId: string;
+  initialPhone?: string | null;
+  initialName?: string | null;
+  onClose: () => void;
+  onSuccess: () => void;
+}
+
+export function CompleteQuickInquiryModal({
+  idToken,
+  inquiryId,
+  version,
+  companyId,
+  branchId,
+  initialPhone,
+  initialName,
+  onClose,
+  onSuccess,
+}: CompleteQuickInquiryModalProps) {
+  const [destination, setDestination] = useState('');
+  const [estimatedDays, setEstimatedDays] = useState(3);
+  const [touristUse, setTouristUse] = useState(true);
+  const [isDirtRoad, setIsDirtRoad] = useState(false);
+
+  // Datos del cliente
+  const [fullName, setFullName] = useState(initialName ?? '');
+  const [documentType, setDocumentType] = useState('DNI');
+  const [documentNumber, setDocumentNumber] = useState('');
+  const [nationality, setNationality] = useState<'PERUANO' | 'EXTRANJERO'>('PERUANO');
+
+  const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setErrorMessage(null);
+
+    if (!destination.trim()) {
+      setErrorMessage('El destino del viaje es obligatorio.');
+      return;
+    }
+
+    if (estimatedDays <= 0) {
+      setErrorMessage('Los días estimados deben ser mayores a cero.');
+      return;
+    }
+
+    if (!fullName.trim() || !documentNumber.trim()) {
+      setErrorMessage('El nombre completo y número de documento del cliente son obligatorios.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await completeQuickInquiry(idToken, inquiryId, version, {
+        companyId,
+        branchId,
+        destination: destination.trim(),
+        estimatedDays: Number(estimatedDays),
+        touristUse,
+        isDirtRoad,
+        prospect: {
+          fullName: fullName.trim(),
+          documentType,
+          documentNumber: documentNumber.trim(),
+          nationality,
+        },
+      });
+      onSuccess();
+    } catch (err: unknown) {
+      if (err instanceof InquiryCommandError) {
+        if (err.problem?.code === 'CUSTOMER_BLOCKED') {
+          setErrorMessage('El cliente se encuentra bloqueado (Semáforo ROJO).');
+        } else {
+          setErrorMessage(err.message);
+        }
+      } else if (err instanceof Error) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage('Ocurrió un error inesperado al completar la consulta.');
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className={styles.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="complete-inquiry-title">
+      <div className={styles.modalCard}>
+        <div className={styles.modalHeader}>
+          <h2 id="complete-inquiry-title" className={styles.modalTitle}>
+            Completar Consulta («Solo precio» → Registrada)
+          </h2>
+          <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={saving} aria-label="Cerrar">
+            ✕
+          </Button>
+        </div>
+
+        <form onSubmit={handleSubmit}>
+          <div className={styles.modalBody}>
+            {errorMessage && (
+              <div className={styles.errorBanner} role="alert">
+                {errorMessage}
+              </div>
+            )}
+
+            {initialPhone && (
+              <p style={{ fontSize: 13, color: 'var(--color-ink-muted)', margin: 0 }}>
+                Teléfono registrado: <strong>{initialPhone}</strong>
+              </p>
+            )}
+
+            <div className={styles.field}>
+              <label htmlFor="comp-destination" className={styles.label}>
+                Destino del viaje *
+              </label>
+              <input
+                id="comp-destination"
+                type="text"
+                className={styles.input}
+                placeholder="Ej. Huanta, Cusco, Valle del Mantaro"
+                value={destination}
+                onChange={(e) => setDestination(e.target.value)}
+                disabled={saving}
+                required
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="comp-days" className={styles.label}>
+                Días estimados de alquiler *
+              </label>
+              <input
+                id="comp-days"
+                type="number"
+                min="1"
+                className={styles.input}
+                value={estimatedDays}
+                onChange={(e) => setEstimatedDays(parseInt(e.target.value, 10) || 1)}
+                disabled={saving}
+                required
+              />
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="comp-name" className={styles.label}>
+                Nombre completo del cliente *
+              </label>
+              <input
+                id="comp-name"
+                type="text"
+                className={styles.input}
+                placeholder="Ej. Juan Pérez García"
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                disabled={saving}
+                required
+              />
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '0.75rem' }}>
+              <div className={styles.field}>
+                <label htmlFor="comp-doc-type" className={styles.label}>
+                  Tipo doc. *
+                </label>
+                <select
+                  id="comp-doc-type"
+                  className={styles.select}
+                  value={documentType}
+                  onChange={(e) => setDocumentType(e.target.value)}
+                  disabled={saving}
+                >
+                  <option value="DNI">DNI</option>
+                  <option value="CE">Carné Ext.</option>
+                  <option value="PASAPORTE">Pasaporte</option>
+                  <option value="RUC">RUC</option>
+                </select>
+              </div>
+
+              <div className={styles.field}>
+                <label htmlFor="comp-doc-num" className={styles.label}>
+                  Número documento *
+                </label>
+                <input
+                  id="comp-doc-num"
+                  type="text"
+                  className={styles.input}
+                  placeholder="Número de documento"
+                  value={documentNumber}
+                  onChange={(e) => setDocumentNumber(e.target.value)}
+                  disabled={saving}
+                  required
+                />
+              </div>
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="comp-nationality" className={styles.label}>
+                Nacionalidad *
+              </label>
+              <select
+                id="comp-nationality"
+                className={styles.select}
+                value={nationality}
+                onChange={(e) => setNationality(e.target.value as 'PERUANO' | 'EXTRANJERO')}
+                disabled={saving}
+              >
+                <option value="PERUANO">Peruano</option>
+                <option value="EXTRANJERO">Extranjero</option>
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', gap: '1.5rem', marginTop: '0.5rem' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: 13, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={touristUse}
+                  onChange={(e) => setTouristUse(e.target.checked)}
+                  disabled={saving}
+                />
+                Uso turístico
+              </label>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: 13, cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={isDirtRoad}
+                  onChange={(e) => setIsDirtRoad(e.target.checked)}
+                  disabled={saving}
+                />
+                Ruta incluye trocha
+              </label>
+            </div>
+          </div>
+
+          <div className={styles.modalFooter}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+              Cancelar
+            </Button>
+            <Button type="submit" variant="primary" loading={saving}>
+              Completar y pasar a Registrada
+            </Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

@@ -42,6 +42,10 @@ export interface InquirySummary {
   travelStartDate: string | null;
   partySize?: number | null;
   isDirtRoad?: boolean;
+  contactName?: string | null;
+  contactPhone?: string | null;
+  inquiryDetails?: string | null;
+  quickCompletedAt?: string | null;
 }
 
 export interface InquiryQuotation {
@@ -395,4 +399,89 @@ export async function convertInquiryToRental(
     throw new InquiryCommandError(response.status, { detail: 'La respuesta no incluyó el alquiler creado.' });
   }
   return { inquiry: data.inquiry as unknown as InquirySummary | undefined, rental };
+}
+
+/** Fase 2 Ítem F: Registro rápido manual de consulta («Solo precio»). */
+export async function createQuickInquiry(
+  idToken: string,
+  body: {
+    companyId: string;
+    branchId: string;
+    channel: 'WHATSAPP' | 'LLAMADA';
+    contactPhone: string;
+    inquiryDetails: string;
+    contactName?: string;
+    inquiryDate?: string;
+  },
+): Promise<InquirySummary> {
+  const postFn = inquiriesApiClient.POST as unknown as (
+    endpoint: string,
+    init: {
+      params?: { header?: Record<string, string> };
+      headers?: Record<string, string>;
+      body?: unknown;
+    },
+  ) => Promise<{ data?: unknown; error?: unknown; response: Response }>;
+
+  const { data, error, response } = await postFn('/inquiries/quick', {
+    params: { header: { 'Idempotency-Key': crypto.randomUUID() } },
+    headers: { Authorization: `Bearer ${idToken}` },
+    body,
+  });
+  if (error || !data) {
+    const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
+    throw new InquiryCommandError(response.status, problem);
+  }
+  return data as unknown as InquirySummary;
+}
+
+/** Fase 2 Ítem F: Completar consulta «Solo precio» pasando a REGISTRADA. */
+export async function completeQuickInquiry(
+  idToken: string,
+  id: string,
+  version: number,
+  body: {
+    companyId: string;
+    branchId: string;
+    customerId?: string;
+    prospect?: {
+      fullName: string;
+      documentType: string;
+      documentNumber: string;
+      nationality: 'PERUANO' | 'EXTRANJERO';
+      countryEntryDate?: string;
+    };
+    destination: string;
+    estimatedDays: number;
+    touristUse?: boolean;
+    travelStartDate?: string;
+    partySize?: number;
+    isDirtRoad?: boolean;
+  },
+): Promise<InquirySummary> {
+  const postFn = inquiriesApiClient.POST as unknown as (
+    endpoint: string,
+    init: {
+      params?: {
+        path?: Record<string, string>;
+        header?: Record<string, string>;
+      };
+      headers?: Record<string, string>;
+      body?: unknown;
+    },
+  ) => Promise<{ data?: unknown; error?: unknown; response: Response }>;
+
+  const { data, error, response } = await postFn('/inquiries/{id}/commands/complete-quick', {
+    params: {
+      path: { id },
+      header: { 'If-Match': `"${version}"`, 'Idempotency-Key': crypto.randomUUID() },
+    },
+    headers: { Authorization: `Bearer ${idToken}` },
+    body,
+  });
+  if (error || !data) {
+    const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
+    throw new InquiryCommandError(response.status, problem);
+  }
+  return data as unknown as InquirySummary;
 }
