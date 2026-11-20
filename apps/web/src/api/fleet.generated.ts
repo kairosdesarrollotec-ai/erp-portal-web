@@ -416,6 +416,8 @@ export interface components {
             subsanacionAction?: string | null;
             /** @description UID de quien subsanó la observación */
             subsanatedBy?: string | null;
+            /** @description Nombre de quien subsanó la observación */
+            subsanatedByName?: string | null;
             /**
              * Format: date-time
              * @description Fecha y hora de la subsanación
