@@ -27,6 +27,11 @@ export interface OperationalRecordItem {
   fuelLevelLines: number | null;
   data: Record<string, unknown>;
   observations: string | null;
+  observationStatus?: 'PENDIENTE' | 'SUBSANADA' | null;
+  subsanacionAction?: string | null;
+  subsanatedBy?: string | null;
+  subsanatedByName?: string | null;
+  subsanatedAt?: string | null;
   performedBy: string;
   performedAt: string;
   createdAt: string;

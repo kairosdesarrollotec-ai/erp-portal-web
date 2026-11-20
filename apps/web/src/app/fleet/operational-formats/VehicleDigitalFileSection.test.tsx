@@ -7,6 +7,7 @@ vi.mock('../fleet-client', () => ({
   listVehicleOperationalRecords: vi.fn(),
   listVehicleOperationalReminders: vi.fn(),
   recordVehicleOperationalFormat: vi.fn(),
+  subsanateOperationalObservation: vi.fn(),
 }));
 
 vi.mock('../../providers/firebase', () => ({
@@ -271,6 +272,158 @@ describe('VehicleDigitalFileSection (C4: Ficha Digital por Vehículo)', () => {
         }),
         expect.stringContaining('op-format-veh-1-FORMATO_05_RIO'),
       );
+    });
+  });
+
+  it('muestra botón Subsanar y abre modal para subsanar observación cuando canSubsanate es true', async () => {
+    vi.mocked(fleetClient.listVehicleOperationalRecords).mockResolvedValue({
+      items: [
+        {
+          id: 'rec-rio-pend',
+          vehicleId: 'veh-1',
+          formatType: 'FORMATO_05_RIO',
+          processType: null,
+          processId: null,
+          odometerKm: 34500,
+          fuelLevelLines: 12,
+          data: { descripcion: 'Parachoques flojo' },
+          observations: 'Perno roto',
+          observationStatus: 'PENDIENTE',
+          performedBy: 'Carlos Mecánico',
+          performedAt: '2026-10-23T10:00:00Z',
+          createdAt: '2026-10-23T10:00:00Z',
+        },
+      ],
+      total: 1,
+    });
+    vi.mocked(fleetClient.listVehicleOperationalReminders).mockResolvedValue({ items: [], total: 0 });
+    vi.mocked(fleetClient.subsanateOperationalObservation).mockResolvedValue({ id: 'rec-rio-pend' });
+
+    render(
+      <VehicleDigitalFileSection
+        vehicleId={vehicleId}
+        vehiclePlate={vehiclePlate}
+        companyId={companyId}
+        branchId={branchId}
+        idToken="token-1"
+        canRegister={true}
+        canSubsanate={true}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('observation-status-badge-rec-rio-pend')).toHaveTextContent('PENDIENTE');
+      expect(screen.getByTestId('subsanate-btn-rec-rio-pend')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('subsanate-btn-rec-rio-pend'));
+
+    expect(screen.getByText('Subsanar Observación — Formato 05 (RIO)')).toBeInTheDocument();
+    expect(screen.getAllByText(/Perno roto/)).toHaveLength(2);
+
+    fireEvent.change(screen.getByTestId('subsanacion-action-input'), {
+      target: { value: 'Se reemplazó el perno roto en taller' },
+    });
+
+    fireEvent.click(screen.getByTestId('confirm-subsanate-btn'));
+
+    await waitFor(() => {
+      expect(fleetClient.subsanateOperationalObservation).toHaveBeenCalledWith(
+        'token-1',
+        'rec-rio-pend',
+        expect.objectContaining({
+          companyId,
+          branchId,
+          subsanacionAction: 'Se reemplazó el perno roto en taller',
+          actorName: 'Usuario actual',
+        }),
+      );
+    });
+  });
+
+  it('no muestra el botón Subsanar si canSubsanate es false', async () => {
+    vi.mocked(fleetClient.listVehicleOperationalRecords).mockResolvedValue({
+      items: [
+        {
+          id: 'rec-rio-pend2',
+          vehicleId: 'veh-1',
+          formatType: 'FORMATO_05_RIO',
+          processType: null,
+          processId: null,
+          odometerKm: 34500,
+          fuelLevelLines: 12,
+          data: {},
+          observations: 'Rayón profundo',
+          observationStatus: 'PENDIENTE',
+          performedBy: 'Carlos Mecánico',
+          performedAt: '2026-10-23T10:00:00Z',
+          createdAt: '2026-10-23T10:00:00Z',
+        },
+      ],
+      total: 1,
+    });
+    vi.mocked(fleetClient.listVehicleOperationalReminders).mockResolvedValue({ items: [], total: 0 });
+
+    render(
+      <VehicleDigitalFileSection
+        vehicleId={vehicleId}
+        vehiclePlate={vehiclePlate}
+        companyId={companyId}
+        branchId={branchId}
+        idToken="token-1"
+        canRegister={true}
+        canSubsanate={false}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('observation-status-badge-rec-rio-pend2')).toHaveTextContent('PENDIENTE');
+    });
+
+    expect(screen.queryByTestId('subsanate-btn-rec-rio-pend2')).not.toBeInTheDocument();
+  });
+
+  it('muestra badge SUBSANADA y texto de la subsanación cuando ya fue subsanada', async () => {
+    vi.mocked(fleetClient.listVehicleOperationalRecords).mockResolvedValue({
+      items: [
+        {
+          id: 'rec-rio-subs',
+          vehicleId: 'veh-1',
+          formatType: 'FORMATO_05_RIO',
+          processType: null,
+          processId: null,
+          odometerKm: 34500,
+          fuelLevelLines: 12,
+          data: {},
+          observations: 'Falla eléctrica',
+          observationStatus: 'SUBSANADA',
+          subsanacionAction: 'Cambio de fusible principal',
+          subsanatedBy: 'uid-admin',
+          subsanatedByName: 'Carlos Administrador',
+          performedBy: 'Carlos Mecánico',
+          performedAt: '2026-10-23T10:00:00Z',
+          createdAt: '2026-10-23T10:00:00Z',
+        },
+      ],
+      total: 1,
+    });
+    vi.mocked(fleetClient.listVehicleOperationalReminders).mockResolvedValue({ items: [], total: 0 });
+
+    render(
+      <VehicleDigitalFileSection
+        vehicleId={vehicleId}
+        vehiclePlate={vehiclePlate}
+        companyId={companyId}
+        branchId={branchId}
+        idToken="token-1"
+        canRegister={true}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('observation-status-badge-rec-rio-subs')).toHaveTextContent('SUBSANADA');
+      expect(screen.getByTitle(/Cambio de fusible principal/)).toBeInTheDocument();
+      expect(screen.getByTestId('subsanated-by-rec-rio-subs')).toHaveTextContent('Por: Carlos Administrador');
     });
   });
 });
