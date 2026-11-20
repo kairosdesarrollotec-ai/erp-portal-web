@@ -318,6 +318,29 @@ describe('InquiryVehiclesScreen (CON-03)', () => {
       screen.getAllByRole('button', { name: 'Cotizar este vehículo' }).forEach((b) => expect(b).toBeDisabled());
     });
 
+    it('muestra el motivo específico de bloqueo y enlace al incidente si blockingIncidentId está presente', async () => {
+      listVehiclesMock.mockResolvedValue({
+        items: [
+          {
+            ...FLEET_VEHICLE_1,
+            availability: {
+              available: false,
+              reason: 'No disponible: Incidente GRAVE en vía legal (Denuncia policial por robo)',
+              blockingIncidentId: 'inc-grave-123',
+            },
+          },
+          FREE,
+        ],
+        total: 2,
+      });
+      renderScreen();
+      await screen.findByText('Toyota Hilux 4x4');
+      expect(screen.getByText('No disponible: Incidente GRAVE en vía legal (Denuncia policial por robo)')).toBeInTheDocument();
+      const incidentLink = screen.getByTestId(`incident-link-${FLEET_VEHICLE_1.id}`);
+      expect(incidentLink).toBeInTheDocument();
+      expect(incidentLink).toHaveAttribute('href', '/incidencias/inc-grave-123');
+    });
+
     it('sin campo availability (sin ventana) los vehiculos se consideran disponibles', async () => {
       renderScreen();
       await screen.findByText('Toyota Hilux 4x4');

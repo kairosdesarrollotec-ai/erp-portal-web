@@ -8,6 +8,7 @@ import {
   type OperationalReminderItem,
 } from './operational-format-types';
 import { VehicleOperationalModal } from './VehicleOperationalModal';
+import { SubsanateObservationModal } from './SubsanateObservationModal';
 import styles from './OperationalFormats.module.css';
 
 interface VehicleDigitalFileSectionProps {
@@ -17,6 +18,7 @@ interface VehicleDigitalFileSectionProps {
   branchId: string;
   idToken?: string;
   canRegister: boolean;
+  canSubsanate?: boolean;
 }
 
 export function VehicleDigitalFileSection({
@@ -26,6 +28,7 @@ export function VehicleDigitalFileSection({
   branchId,
   idToken: initialIdToken,
   canRegister,
+  canSubsanate = false,
 }: VehicleDigitalFileSectionProps) {
   const [records, setRecords] = useState<OperationalRecordItem[]>([]);
   const [reminders, setReminders] = useState<OperationalReminderItem[]>([]);
@@ -36,6 +39,7 @@ export function VehicleDigitalFileSection({
 
   const [modalOpen, setModalOpen] = useState(false);
   const [targetFormat, setTargetFormat] = useState<string>('FORMATO_05_RIO');
+  const [selectedRecordForSubsanacion, setSelectedRecordForSubsanacion] = useState<OperationalRecordItem | null>(null);
   const isMountedRef = useRef(true);
 
   useEffect(() => {
@@ -214,6 +218,7 @@ export function VehicleDigitalFileSection({
                 <th>Combustible</th>
                 <th>Proceso</th>
                 <th>Observaciones / Detalle</th>
+                <th>Subsanación</th>
               </tr>
             </thead>
             <tbody>
@@ -238,6 +243,59 @@ export function VehicleDigitalFileSection({
                     )}
                   </td>
                   <td>{r.observations || (r.data?.descripcion as string) || (r.data?.motivoIngreso as string) || '-'}</td>
+                  <td>
+                    {r.formatType === 'FORMATO_05_RIO' ? (
+                      r.observationStatus === 'PENDIENTE' ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span
+                            className={styles.badge}
+                            style={{ background: '#fef2f2', color: '#991b1b', fontWeight: 600 }}
+                            data-testid={`observation-status-badge-${r.id}`}
+                          >
+                            PENDIENTE
+                          </span>
+                          {canSubsanate && (
+                            <button
+                              type="button"
+                              className={styles.secondaryButton}
+                              style={{ padding: '2px 8px', fontSize: '12px' }}
+                              onClick={() => setSelectedRecordForSubsanacion(r)}
+                              data-testid={`subsanate-btn-${r.id}`}
+                            >
+                              Subsanar
+                            </button>
+                          )}
+                        </div>
+                      ) : r.observationStatus === 'SUBSANADA' ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                          <span
+                            className={styles.badge}
+                            style={{ background: '#f0fdf4', color: '#166534', fontWeight: 600 }}
+                            data-testid={`observation-status-badge-${r.id}`}
+                          >
+                            SUBSANADA
+                          </span>
+                          {r.subsanacionAction && (
+                            <span
+                              style={{ fontSize: '11px', color: '#4b5563' }}
+                              title={`Acción: ${r.subsanacionAction}${(r.subsanatedByName || r.subsanatedBy) ? ` | Subsanado por: ${r.subsanatedByName || r.subsanatedBy}` : ''}`}
+                            >
+                              {r.subsanacionAction.length > 25 ? `${r.subsanacionAction.slice(0, 25)}…` : r.subsanacionAction}
+                            </span>
+                          )}
+                          {(r.subsanatedByName || r.subsanatedBy) && (
+                            <span style={{ fontSize: '10px', color: '#6b7280' }} data-testid={`subsanated-by-${r.id}`}>
+                              Por: {r.subsanatedByName || r.subsanatedBy}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span style={{ color: '#9ca3af' }}>-</span>
+                      )
+                    ) : (
+                      <span style={{ color: '#9ca3af' }}>-</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -256,6 +314,18 @@ export function VehicleDigitalFileSection({
         branchId={branchId}
         idToken={initialIdToken || resolvedToken}
         defaultFormat={targetFormat}
+      />
+
+      {/* Modal para subsanar observación Formato 05 RIO */}
+      <SubsanateObservationModal
+        isOpen={Boolean(selectedRecordForSubsanacion)}
+        onClose={() => setSelectedRecordForSubsanacion(null)}
+        onSuccess={() => void loadData()}
+        record={selectedRecordForSubsanacion}
+        vehiclePlate={vehiclePlate}
+        companyId={companyId}
+        branchId={branchId}
+        idToken={initialIdToken || resolvedToken}
       />
     </section>
   );

@@ -194,9 +194,18 @@ export function InquiryVehiclesScreen() {
 
                   {!vehicle.available && (
                     <p id={reasonId} className={styles.unavailableReason}>
-                      <strong>No disponible en estas fechas</strong>
+                      <strong>{vehicle.reason || 'No disponible en estas fechas'}</strong>
                       {conflictFrom && conflictTo && (
                         <span className={styles.unavailableDates}>Ocupado del {conflictFrom} al {conflictTo}</span>
+                      )}
+                      {vehicle.blockingIncidentId && (
+                        <Link
+                          to={`/incidencias/${vehicle.blockingIncidentId}`}
+                          style={{ display: 'block', marginTop: '4px', color: '#dc2626', textDecoration: 'underline', fontSize: '12px' }}
+                          data-testid={`incident-link-${vehicle.id}`}
+                        >
+                          Ver incidente bloqueante
+                        </Link>
                       )}
                     </p>
                   )}
