@@ -20,7 +20,7 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
     vi.clearAllMocks();
   });
 
-  it('al registrar Formato 05 RIO con subsanacion=NO, envía la descripción en observations', async () => {
+  it('al registrar Formato 05 RIO no muestra selector de subsanado y envía la descripción en observations', async () => {
     vi.spyOn(fleetClient, 'recordVehicleOperationalFormat').mockResolvedValue({
       id: 'rec-rio-1',
       formatType: 'FORMATO_05_RIO',
@@ -39,6 +39,8 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
       />,
     );
 
+    expect(screen.queryByLabelText(/¿Subsanado\?/i)).toBeNull();
+
     fireEvent.change(screen.getByLabelText(/Responsable \/ Verificador/i), {
       target: { value: 'Juan Inspector' },
     });
@@ -49,7 +51,6 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
       },
     );
 
-    // Subsanado está por defecto en NO
     fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
 
     await waitFor(() => {
@@ -62,7 +63,6 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
           observations: 'Falla en frenos delanteros',
           data: expect.objectContaining({
             descripcion: 'Falla en frenos delanteros',
-            subsanacion: 'NO',
           }),
         }),
         expect.any(String),
