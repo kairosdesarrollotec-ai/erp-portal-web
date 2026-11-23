@@ -347,5 +347,22 @@ describe('InquiryVehiclesScreen (CON-03)', () => {
       expect(screen.queryByText('No disponible en estas fechas')).not.toBeInTheDocument();
       screen.getAllByRole('button', { name: 'Cotizar este vehículo' }).forEach((b) => expect(b).toBeEnabled());
     });
+
+    it('muestra el vehículo como no disponible si tiene bloqueo operativo (operationalAvailable: false)', async () => {
+      listVehiclesMock.mockResolvedValue({
+        items: [
+          {
+            ...FLEET_VEHICLE_1,
+            operationalAvailable: false,
+            operationalBlockReason: 'No disponible: Formato 01 (FIVI) vencido desde 20/11/2026',
+          },
+        ],
+        total: 1,
+      });
+      renderScreen();
+      await screen.findByText('Toyota Hilux 4x4');
+      expect(screen.getByText('No disponible: Formato 01 (FIVI) vencido desde 20/11/2026')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Cotizar este vehículo' })).toBeDisabled();
+    });
   });
 });

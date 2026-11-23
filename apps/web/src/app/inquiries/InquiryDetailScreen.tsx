@@ -217,7 +217,9 @@ export function InquiryDetailScreen() {
         )}
 
         <div className={styles.summaryPanel}>
-          <p className={styles.customerLabel}>{customerName ?? navState?.customerName ?? 'Sin cliente registrado'}</p>
+          <p className={styles.customerLabel}>
+            {customerName ?? navState?.customerName ?? (inquiry.customerId ? 'Cargando cliente…' : (inquiry.contactName ? inquiry.contactName : 'Sin cliente registrado'))}
+          </p>
           <dl className={styles.summaryList}>
             <div>
               <dt>Vehículo cotizado</dt>

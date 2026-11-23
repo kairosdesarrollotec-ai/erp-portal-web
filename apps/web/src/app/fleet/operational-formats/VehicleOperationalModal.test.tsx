@@ -71,4 +71,53 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
       expect(onClose).toHaveBeenCalled();
     });
   });
+
+  it('reinicia los campos del formulario al volver a abrir el modal (isOpen true)', () => {
+    const { rerender } = render(
+      <VehicleOperationalModal
+        isOpen={true}
+        onClose={onClose}
+        onSuccess={onSuccess}
+        vehicleId="veh-123"
+        vehiclePlate="ABC-123"
+        companyId="comp-1"
+        branchId="branch-1"
+        defaultFormat="FORMATO_05_RIO"
+      />,
+    );
+
+    const input = screen.getByLabelText(/Responsable \/ Verificador/i);
+    fireEvent.change(input, { target: { value: 'Juan Inspector' } });
+    expect(input).toHaveValue('Juan Inspector');
+
+    // Cerrar el modal
+    rerender(
+      <VehicleOperationalModal
+        isOpen={false}
+        onClose={onClose}
+        onSuccess={onSuccess}
+        vehicleId="veh-123"
+        vehiclePlate="ABC-123"
+        companyId="comp-1"
+        branchId="branch-1"
+        defaultFormat="FORMATO_05_RIO"
+      />,
+    );
+
+    // Reabrir el modal
+    rerender(
+      <VehicleOperationalModal
+        isOpen={true}
+        onClose={onClose}
+        onSuccess={onSuccess}
+        vehicleId="veh-123"
+        vehiclePlate="ABC-123"
+        companyId="comp-1"
+        branchId="branch-1"
+        defaultFormat="FORMATO_05_RIO"
+      />,
+    );
+
+    expect(screen.getByLabelText(/Responsable \/ Verificador/i)).toHaveValue('');
+  });
 });

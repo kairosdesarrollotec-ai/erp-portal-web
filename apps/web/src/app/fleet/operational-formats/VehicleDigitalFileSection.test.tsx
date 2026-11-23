@@ -400,6 +400,7 @@ describe('VehicleDigitalFileSection (C4: Ficha Digital por Vehículo)', () => {
           subsanacionAction: 'Cambio de fusible principal',
           subsanatedBy: 'uid-admin',
           subsanatedByName: 'Carlos Administrador',
+          subsanatedAt: '2026-10-24T15:30:00Z',
           performedBy: 'Carlos Mecánico',
           performedAt: '2026-10-23T10:00:00Z',
           createdAt: '2026-10-23T10:00:00Z',
@@ -423,7 +424,7 @@ describe('VehicleDigitalFileSection (C4: Ficha Digital por Vehículo)', () => {
     await waitFor(() => {
       expect(screen.getByTestId('observation-status-badge-rec-rio-subs')).toHaveTextContent('SUBSANADA');
       expect(screen.getByTitle(/Cambio de fusible principal/)).toBeInTheDocument();
-      expect(screen.getByTestId('subsanated-by-rec-rio-subs')).toHaveTextContent('Por: Carlos Administrador');
+      expect(screen.getByTestId('subsanated-by-rec-rio-subs')).toHaveTextContent('Por: Carlos Administrador · 24/10/2026 10:30');
     });
   });
 });

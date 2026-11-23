@@ -19,6 +19,7 @@ describe('reglas de Consulta (decisiones 22-oct)', () => {
   });
 
   it('interactionOutcomeLabel formatea los resultados de interacciones de la consulta', () => {
+    expect(interactionOutcomeLabel('SOLO_PRECIO')).toBe('Solo precio');
     expect(interactionOutcomeLabel('REGISTRADA')).toBe('Consulta registrada');
     expect(interactionOutcomeLabel('COTIZADA')).toBe('Cotizada');
     expect(interactionOutcomeLabel('CONVERTIDA_A_RESERVA')).toBe('Convertida a reserva');

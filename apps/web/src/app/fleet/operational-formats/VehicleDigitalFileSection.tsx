@@ -9,6 +9,7 @@ import {
 } from './operational-format-types';
 import { VehicleOperationalModal } from './VehicleOperationalModal';
 import { SubsanateObservationModal } from './SubsanateObservationModal';
+import { formatLimaDate, formatLimaDateTime } from '../../shared/lima-time';
 import styles from './OperationalFormats.module.css';
 
 interface VehicleDigitalFileSectionProps {
@@ -142,7 +143,7 @@ export function VehicleDigitalFileSection({
               <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.35rem', flexWrap: 'wrap' }}>
                 {activeReminders.map((rem) => (
                   <span key={rem.id} style={{ fontSize: '12px', color: '#92400e' }}>
-                    • {OPERATIONAL_FORMAT_LABELS[rem.formatType] ?? rem.formatType} (Vence: {rem.dueDate?.slice(0, 10)})
+                    • {OPERATIONAL_FORMAT_LABELS[rem.formatType] ?? rem.formatType} (Vence: {formatLimaDate(rem.dueDate)})
                     {' '}
                     <span className={`${styles.badge} ${rem.status === 'OVERDUE' ? styles.badgeOverdue : styles.badgePending}`}>
                       {rem.status === 'OVERDUE' ? 'VENCIDO' : 'PENDIENTE'}
@@ -224,7 +225,7 @@ export function VehicleDigitalFileSection({
             <tbody>
               {filteredRecords.map((r) => (
                 <tr key={r.id} data-testid={`operational-record-row-${r.id}`}>
-                  <td>{r.performedAt ? new Date(r.performedAt).toLocaleDateString('es-PE') : '-'}</td>
+                  <td>{r.performedAt ? formatLimaDate(r.performedAt) : '-'}</td>
                   <td>
                     <span className={styles.badgeFormat}>
                       {OPERATIONAL_FORMAT_LABELS[r.formatType] ?? r.formatType}
@@ -286,6 +287,7 @@ export function VehicleDigitalFileSection({
                           {(r.subsanatedByName || r.subsanatedBy) && (
                             <span style={{ fontSize: '10px', color: '#6b7280' }} data-testid={`subsanated-by-${r.id}`}>
                               Por: {r.subsanatedByName || r.subsanatedBy}
+                              {r.subsanatedAt ? ` · ${formatLimaDateTime(r.subsanatedAt)}` : ''}
                             </span>
                           )}
                         </div>

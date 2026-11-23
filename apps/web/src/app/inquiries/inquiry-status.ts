@@ -92,6 +92,7 @@ export const INQUIRY_STATUS_LABELS: Record<InquiryStatus, string> = {
 };
 
 export const INTERACTION_OUTCOME_LABELS: Record<string, string> = {
+  SOLO_PRECIO: 'Solo precio',
   REGISTRADA: 'Consulta registrada',
   COTIZADA: 'Cotizada',
   CONVERTIDA_A_RESERVA: 'Convertida a reserva',
