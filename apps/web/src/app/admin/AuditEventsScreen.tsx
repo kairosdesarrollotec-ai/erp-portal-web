@@ -85,6 +85,7 @@ const ACTION_LABELS: Record<string, string> = {
   FIELD_TRIP_AUTHORIZED: 'Salida a campo autorizada',
   FIELD_TRIP_REJECTED: 'Salida a campo rechazada',
   MEMO_GENERATED: 'Memorándum generado',
+  OPERATIONAL_OBSERVATION_SUBSANATED: 'Observación operativa subsanada',
 };
 
 const FIELD_LABELS: Record<string, string> = {
@@ -116,10 +117,22 @@ const FIELD_LABELS: Record<string, string> = {
   plate: 'Placa',
   description: 'Descripción',
   note: 'Nota',
+  subsanatedByName: 'Subsanado por',
+  subsanatedAt: 'Fecha de subsanación',
+  subsanacionAction: 'Acción de subsanación',
 };
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const IGNORED_KEYS = new Set(['organizationId', 'operatingCompanyId', 'branchId', 'id', 'firebaseUid', 'version']);
+const IGNORED_KEYS = new Set([
+  'organizationId',
+  'operatingCompanyId',
+  'branchId',
+  'id',
+  'firebaseUid',
+  'version',
+  'subsanatedBy',
+  'recordId',
+]);
 
 function formatValue(v: unknown): string {
   if (v === null || v === undefined || v === '') return 'vacío';
@@ -135,6 +148,10 @@ function formatValue(v: unknown): string {
 export function formatEventSummary(event: { action: string; changes?: unknown }): string {
   const c = (event.changes && typeof event.changes === 'object' ? event.changes : {}) as Record<string, unknown>;
   switch (event.action) {
+    case 'OPERATIONAL_OBSERVATION_SUBSANATED':
+      return c.subsanacionAction
+        ? `Observación de Formato 05 (RIO) subsanada · ${String(c.subsanacionAction)}`
+        : 'Observación de Formato 05 (RIO) subsanada';
     case 'RETURN_CLOSED':
       return 'Devolución cerrada · vehículo disponible';
     case 'RETURN_FINANCIAL_CLOSED':
