@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { Button } from "../../../design-system";
 import { getFirebaseAuth } from "../../providers/firebase";
@@ -66,6 +66,55 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
     }
     return init;
   });
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedFormat(defaultFormat);
+      setIsSubmitting(false);
+      setErrorMessage(null);
+      setPerformedBy("");
+      setOdometerKm("");
+      setFuelLevelLines(16);
+      setObservations("");
+      setRioFechaReporte(new Date().toISOString().slice(0, 10));
+      setRioDescripcion("");
+      setRioSugerencia("");
+      setRioReportado("SI");
+      setRioSubsanacion("NO");
+      setRioFechaSubsanacion("");
+      setRlvFecha(new Date().toISOString().slice(0, 10));
+      setRlvTipo("Básica");
+      setRlvCosto("30");
+      setMantenimientoCodigo("");
+      setMantenimientoFechaIngreso(new Date().toISOString().slice(0, 10));
+      setMantenimientoFechaSalida("");
+      setMantenimientoTaller("");
+      setMantenimientoCelularTaller("");
+      setMantenimientoTipo("PREVENTIVO");
+      setMantenimientoEncargado("");
+      setMantenimientoManoObra("0");
+      setMantenimientoRepuestos("0");
+      setMantenimientoInsumos("0");
+      setMantenimientoDetalle("");
+      setFiviFecha(new Date().toISOString().slice(0, 10));
+      setFiviMotorEnciende("SI");
+      setFiviLucesAdvertencia("Ninguna");
+      setFiviLimpioExterior("SI");
+      setFiviLimpioInterior("SI");
+      setFiviMaleteraLimpia("SI");
+      setFiviPresionPsi("35");
+      setFiviTapaCombustible("SI");
+      setFiviDisponible("SI");
+      setFiviFallas("");
+      const init: Record<string, "B" | "M" | "NA"> = {};
+      for (const cat of FITVM_CATEGORIES) {
+        for (const it of cat.items) {
+          init[it.key] = "B";
+        }
+      }
+      setTechGrid(init);
+    }
+  }, [isOpen, defaultFormat]);
+
   if (!isOpen) return null;
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

@@ -149,6 +149,21 @@ describe('InquiryDetailScreen (CON-04)', () => {
     expect(screen.queryByText('veh-mock-hilux')).not.toBeInTheDocument();
   });
 
+  it('muestra el nombre de contacto cuando no hay customerId (consulta SOLO_PRECIO)', async () => {
+    getInquiryMock.mockResolvedValue(
+      buildInquiry({
+        status: 'SOLO_PRECIO',
+        customerId: null,
+        contactName: 'Carlos Rápido',
+        contactPhone: '+51987654321',
+      }),
+    );
+    renderScreen();
+
+    expect(await screen.findByText('Carlos Rápido')).toBeInTheDocument();
+    expect(screen.queryByText('Sin cliente registrado')).not.toBeInTheDocument();
+  });
+
   it('O-26: historial de cotización con tildes, sin UUID y con espaciado correcto antes de la coma', async () => {
     getVehicleMock.mockResolvedValue({ id: 'veh-ford', brand: 'Ford', model: 'Territory', plate: 'ABC123' });
     getInquiryMock.mockResolvedValue(

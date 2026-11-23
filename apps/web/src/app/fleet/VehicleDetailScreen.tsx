@@ -46,7 +46,7 @@ export function VehicleDetailScreen() {
   const [tab, setTab] = useState<VehicleTab>('ficha');
   const canRegisterOperationalFormat = can('FLEET', 'REGISTER_VEHICLE_OPERATIONAL_FORMAT') || canWrite;
   const canViewOperationalFormat = can('FLEET', 'VIEW_VEHICLE_OPERATIONAL_FORMAT') || can('FLEET', 'READ');
-  const canSubsanateOperationalObservation = can('FLEET', 'SUBSANATE_OPERATIONAL_OBSERVATION') || canWrite;
+  const canSubsanateOperationalObservation = can('FLEET', 'SUBSANATE_OPERATIONAL_OBSERVATION');
   const {
     state,
     vehicle,

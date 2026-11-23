@@ -59,8 +59,10 @@ export function useInquiryDetail() {
           const customer = await getCustomer(idToken, result.customerId, context.companyId, context.branchId);
           setCustomerName(customer.fullName);
         } catch {
-          setCustomerName(null);
+          setCustomerName(result.contactName ?? null);
         }
+      } else if (result.contactName) {
+        setCustomerName(result.contactName);
       } else {
         setCustomerName(null);
       }

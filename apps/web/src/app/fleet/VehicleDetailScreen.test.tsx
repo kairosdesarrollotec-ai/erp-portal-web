@@ -46,8 +46,12 @@ vi.mock('./fleet-client', async () => {
   };
 });
 
+const vehicleDigitalFileSectionProps = vi.fn();
 vi.mock('./operational-formats/VehicleDigitalFileSection', () => ({
-  VehicleDigitalFileSection: () => <div data-testid="vehicle-digital-file-section" />,
+  VehicleDigitalFileSection: (props: unknown) => {
+    vehicleDigitalFileSectionProps(props);
+    return <div data-testid="vehicle-digital-file-section" />;
+  },
 }));
 
 vi.mock('../auth/work-context-client', () => ({
@@ -302,6 +306,19 @@ describe('VehicleDetailScreen', () => {
     expect(screen.getByTestId('missing-rate-normal')).toHaveTextContent('Falta tarifa del plan Normal');
     expect(screen.getByTestId('missing-rate-plus')).toHaveTextContent('Falta tarifa del plan Plus');
     expect(screen.getByTestId('missing-rate-libre')).toHaveTextContent('Falta tarifa del plan Libre');
+  });
+
+  it('solo pasa canSubsanate true si el usuario tiene FLEET.SUBSANATE_OPERATIONAL_OBSERVATION (no por canWrite)', async () => {
+    canImpl = (module: string, action: string) => {
+      if (module === 'FLEET' && action === 'WRITE') return true;
+      if (module === 'FLEET' && action === 'SUBSANATE_OPERATIONAL_OBSERVATION') return false;
+      return true;
+    };
+    renderScreen();
+    await waitFor(() => expect(screen.getByTestId('vehicle-digital-file-section')).toBeInTheDocument());
+    expect(vehicleDigitalFileSectionProps).toHaveBeenCalledWith(
+      expect.objectContaining({ canSubsanate: false }),
+    );
   });
 });
 
