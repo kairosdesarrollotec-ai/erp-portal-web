@@ -414,6 +414,9 @@ export async function createQuickInquiry(
     inquiryDate?: string;
   },
 ): Promise<InquirySummary> {
+  if (!idToken || !idToken.trim()) {
+    throw new Error('Token de autenticación requerido');
+  }
   const postFn = inquiriesApiClient.POST as unknown as (
     endpoint: string,
     init: {
@@ -459,6 +462,9 @@ export async function completeQuickInquiry(
     isDirtRoad?: boolean;
   },
 ): Promise<InquirySummary> {
+  if (!idToken || !idToken.trim()) {
+    throw new Error('Token de autenticación requerido');
+  }
   const postFn = inquiriesApiClient.POST as unknown as (
     endpoint: string,
     init: {

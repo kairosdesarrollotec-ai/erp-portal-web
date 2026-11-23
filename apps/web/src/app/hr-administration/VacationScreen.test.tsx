@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { VacationScreen } from './VacationScreen';
@@ -53,6 +53,8 @@ function pick(start: string, end: string) {
 
 describe('VacationScreen (ADP-05)', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-10T12:00:00-05:00'));
     getEmployeeMock.mockReset().mockResolvedValue(makeDetail());
     getVacationsMock.mockReset().mockResolvedValue([]);
     calendarMock.mockReset().mockResolvedValue([makeVacation()]);
@@ -60,6 +62,10 @@ describe('VacationScreen (ADP-05)', () => {
     rescheduleMock.mockReset().mockResolvedValue(makeVacation());
     cancelMock.mockReset().mockResolvedValue(makeVacation());
     setPermissions(['HR_ADMINISTRATION.VIEW_EMPLOYEES', 'HR_ADMINISTRATION.SCHEDULE_VACATION']);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('foco inicial en el campo de fecha y sin calendario completo visible', async () => {
