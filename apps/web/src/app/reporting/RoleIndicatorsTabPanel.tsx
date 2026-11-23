@@ -284,6 +284,21 @@ export function RoleIndicatorsTabPanel({
               </p>
               <p className={styles.kpiSub}>Promedio (resolved_at menos reported_at)</p>
             </div>
+
+            <div className={styles.kpiCard}>
+              <div className={styles.kpiCardHead}>
+                <span className={`${styles.kpiIcon} ${styles.kpiIconBlue}`} aria-hidden="true">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
+                </span>
+                <span className={styles.kpiLabel}>Tiempo de cierre de observaciones</span>
+              </div>
+              <p className={styles.kpiValue}>
+                {operational.averageObservationClosureHours !== null && operational.averageObservationClosureHours !== undefined
+                  ? `${operational.averageObservationClosureHours.toFixed(1)} h`
+                  : '—'}
+              </p>
+              <p className={styles.kpiSub}>Promedio Formato 05 (subsanated_at menos performed_at)</p>
+            </div>
           </div>
         </section>
       )}
