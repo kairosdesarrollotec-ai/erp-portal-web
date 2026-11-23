@@ -55,6 +55,8 @@ export function InquiryVehiclesScreen() {
   });
 
   const allBusy = vehicles.length > 0 && vehicles.every((v) => !v.available);
+  const allBlockedByOperational =
+    allBusy && vehicles.every((v) => v.operationalAvailable === false);
 
   if (state === 'LOADING') {
     return (
@@ -145,8 +147,9 @@ export function InquiryVehiclesScreen() {
 
             {allBusy && (
               <p className={styles.busyNotice} role="status">
-                Todos los vehículos están ocupados en las fechas de este viaje. Cambia las fechas de la consulta o
-                revisa más tarde.
+                {allBlockedByOperational
+                  ? 'No hay vehículos disponibles por pendientes operativos. Cada tarjeta indica el motivo del bloqueo.'
+                  : 'Todos los vehículos están ocupados en las fechas de este viaje. Cambia las fechas de la consulta o revisa más tarde.'}
               </p>
             )}
 
