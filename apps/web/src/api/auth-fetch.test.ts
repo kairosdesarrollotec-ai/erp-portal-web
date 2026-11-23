@@ -112,4 +112,40 @@ describe('authenticatedFetch (O-56, Hallazgo 5: Refresco silencioso ante 401)', 
     expect(handleSessionExpiredSpy).not.toHaveBeenCalled();
     expect(mockGetIdToken).not.toHaveBeenCalled();
   });
+
+  it('ante 401 real de backend por falta de token ("Falta el token de autenticacion.") intenta refresco y expira si persiste', async () => {
+    const body = JSON.stringify({ statusCode: 401, message: 'Falta el token de autenticacion.', error: 'Unauthorized' });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(body, { status: 401 }))
+      .mockResolvedValueOnce(new Response(body, { status: 401 }));
+    globalThis.fetch = fetchMock;
+
+    const res = await authenticatedFetch('/api/some-endpoint');
+
+    expect(res.status).toBe(401);
+    expect(mockGetIdToken).toHaveBeenCalledTimes(1);
+    expect(handleSessionExpiredSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('ante 401 por inactividad (SESSION_IDLE_TIMEOUT / IDLE_TIMEOUT) SIEMPRE llama a handleSessionExpired', async () => {
+    const idleBody = JSON.stringify({ code: 'SESSION_IDLE_TIMEOUT', message: 'Sesión cerrada por inactividad' });
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(idleBody, { status: 401 }));
+
+    const res = await authenticatedFetch('/api/some-endpoint');
+
+    expect(res.status).toBe(401);
+    expect(handleSessionExpiredSpy).toHaveBeenCalledTimes(1);
+    expect(mockGetIdToken).not.toHaveBeenCalled();
+  });
+
+  it('ante 401 por sesión absoluta (SESSION_ABSOLUTE_TIMEOUT / ABSOLUTE_TIMEOUT) SIEMPRE llama a handleSessionExpired', async () => {
+    const absBody = JSON.stringify({ code: 'SESSION_ABSOLUTE_TIMEOUT', message: 'Sesión absoluta de 8h expirada' });
+    globalThis.fetch = vi.fn().mockResolvedValue(new Response(absBody, { status: 401 }));
+
+    const res = await authenticatedFetch('/api/some-endpoint');
+
+    expect(res.status).toBe(401);
+    expect(handleSessionExpiredSpy).toHaveBeenCalledTimes(1);
+    expect(mockGetIdToken).not.toHaveBeenCalled();
+  });
 });
