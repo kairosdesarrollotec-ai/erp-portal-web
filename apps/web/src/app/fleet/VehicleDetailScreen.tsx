@@ -36,6 +36,16 @@ const STATUS_CLASSES: Record<VehicleStatus, string> = {
   OUT_OF_SERVICE: styles.statusOutOfService,
 };
 
+function formatOperationalBlockReason(reason?: string | null): string {
+  if (!reason || !reason.trim()) {
+    return 'No disponible: observación operativa pendiente';
+  }
+  const trimmed = reason.trim();
+  return trimmed.toLowerCase().startsWith('no disponible')
+    ? trimmed
+    : `No disponible: ${trimmed}`;
+}
+
 export function VehicleDetailScreen() {
   const navigate = useNavigate();
   const { can } = useRolePermissions();
@@ -282,6 +292,14 @@ export function VehicleDetailScreen() {
             >
               {STATUS_LABELS[vehicle.status] ?? vehicle.status}
             </span>
+            {vehicle.status === 'AVAILABLE' && vehicle.operationalAvailable === false && (
+              <span
+                className={styles.statusBlocked}
+                title={vehicle.operationalBlockReason ?? 'Observación operativa pendiente'}
+              >
+                {formatOperationalBlockReason(vehicle.operationalBlockReason)}
+              </span>
+            )}
           </div>
         </div>
 

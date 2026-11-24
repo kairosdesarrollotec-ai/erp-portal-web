@@ -317,6 +317,15 @@ export interface components {
             /** @description Precio del combustible por unidad (PEN). null en vehículos anteriores a 0.5.0. */
             fuelPrice?: number | null;
             photoUrl?: string | null;
+            /** @description Indica si el vehículo está disponible operativamente (sin incidencias graves ni formatos vencidos). */
+            operationalAvailable?: boolean;
+            /** @description Motivo de bloqueo operativo si operationalAvailable es false. */
+            operationalBlockReason?: string | null;
+            /**
+             * Format: uuid
+             * @description ID de la incidencia grave bloqueante, si aplica.
+             */
+            blockingIncidentId?: string | null;
             /**
              * Format: date-time
              * @description Timestamp ISO 8601 UTC de creación
@@ -347,6 +356,13 @@ export interface components {
              * @enum {string}
              */
             conflictSource?: "COMMITMENT" | "RESERVATION";
+            /** @description Motivo por el cual no está disponible en la ventana o por pendientes operativos. */
+            reason?: string;
+            /**
+             * Format: uuid
+             * @description ID del incidente grave bloqueante, si aplica.
+             */
+            blockingIncidentId?: string;
         };
         ListVehiclesResponse: {
             items: components["schemas"]["VehicleResponse"][];
@@ -416,7 +432,7 @@ export interface components {
             subsanacionAction?: string | null;
             /** @description UID de quien subsanó la observación */
             subsanatedBy?: string | null;
-            /** @description Nombre de quien subsanó la observación */
+            /** @description Nombre completo del colaborador que subsanó la observación */
             subsanatedByName?: string | null;
             /**
              * Format: date-time
