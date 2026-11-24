@@ -29,48 +29,12 @@ async function isMfaChallenge(response: Response): Promise<boolean> {
 }
 
 /**
- * Determina si la respuesta 401 es un cierre explícito por inactividad o sesión absoluta.
- * En estos casos se debe cerrar la sesión inmediatamente sin intentar refresco silencioso.
- */
-async function isExplicitSessionTimeout(response: Response): Promise<boolean> {
-  try {
-    const clone = response.clone();
-    const data = await clone.json();
-    if (data && typeof data === 'object') {
-      const code = String((data as { code?: string }).code ?? '').toUpperCase();
-      const message = String(
-        (data as { message?: string | string[]; detail?: string }).detail ??
-        (data as { message?: string | string[] }).message ??
-        ''
-      ).toUpperCase();
-
-      const isIdle =
-        code.includes('IDLE') ||
-        code.includes('INACTIV') ||
-        message.includes('INACTIV') ||
-        message.includes('IDLE');
-
-      const isAbsolute =
-        code.includes('ABSOLUT') ||
-        message.includes('ABSOLUT') ||
-        code.includes('MAX_SESSION') ||
-        message.includes('MAX_SESSION');
-
-      return isIdle || isAbsolute;
-    }
-  } catch {
-    // Si no es JSON, no es un timeout explícito
-  }
-  return false;
-}
-
-/**
  * Fetch interceptor que captura respuestas 401 del backend (O-56, Hallazgo 5).
  * Ante un 401:
  * 1. Si es por MFA (desafío o reautenticación), NO cierra sesión ni reintenta en bucle.
- * 2. Si es por inactividad o sesión absoluta, SIEMPRE redirige de inmediato a sesión expirada.
- * 3. Si es por token expirado, intenta un refresco silencioso (getIdToken(true)) y un reintento único.
- * 4. Redirige a sesión expirada si el reintento da 401, no hay usuario o el refresco falla.
+ * 2. Cualquier otro 401 intenta un refresco silencioso (getIdToken(true)) y un reintento único.
+ * 3. Redirige a sesión expirada si el reintento da 401, no hay usuario o el refresco falla.
+ * (Nota: la inactividad de 30/15 min y sesión absoluta de 8 h se controlan en el frontend via session-timeout.ts, no en el backend).
  */
 export async function authenticatedFetch(
   input: RequestInfo | URL,
@@ -97,13 +61,7 @@ export async function authenticatedFetch(
     return response;
   }
 
-  // 2. Si el 401 es explícito por inactividad o sesión absoluta, cerrar sesión de inmediato
-  if (await isExplicitSessionTimeout(response)) {
-    handleSessionExpired();
-    return response;
-  }
-
-  // 3. Si ya era un reintento y sigue dando 401, redirigir a sesión expirada
+  // 2. Si ya era un reintento y sigue dando 401, redirigir a sesión expirada
   if (isRetry) {
     handleSessionExpired();
     return response;

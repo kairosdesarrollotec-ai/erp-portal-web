@@ -127,25 +127,47 @@ describe('authenticatedFetch (O-56, Hallazgo 5: Refresco silencioso ante 401)', 
     expect(handleSessionExpiredSpy).toHaveBeenCalledTimes(1);
   });
 
-  it('ante 401 por inactividad (SESSION_IDLE_TIMEOUT / IDLE_TIMEOUT) SIEMPRE llama a handleSessionExpired', async () => {
-    const idleBody = JSON.stringify({ code: 'SESSION_IDLE_TIMEOUT', message: 'Sesión cerrada por inactividad' });
-    globalThis.fetch = vi.fn().mockResolvedValue(new Response(idleBody, { status: 401 }));
+  it('ante 401 real de backend por falta de token ("Falta el token de autenticacion."), renueva token silenciosamente y el reintento exitoso no expira sesión', async () => {
+    const body = JSON.stringify({ statusCode: 401, message: 'Falta el token de autenticacion.', error: 'Unauthorized' });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(body, { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true }), { status: 200 }));
+    globalThis.fetch = fetchMock;
 
     const res = await authenticatedFetch('/api/some-endpoint');
 
-    expect(res.status).toBe(401);
-    expect(handleSessionExpiredSpy).toHaveBeenCalledTimes(1);
-    expect(mockGetIdToken).not.toHaveBeenCalled();
+    expect(mockGetIdToken).toHaveBeenCalledWith(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(res.status).toBe(200);
+    expect(handleSessionExpiredSpy).not.toHaveBeenCalled();
   });
 
-  it('ante 401 por sesión absoluta (SESSION_ABSOLUTE_TIMEOUT / ABSOLUTE_TIMEOUT) SIEMPRE llama a handleSessionExpired', async () => {
-    const absBody = JSON.stringify({ code: 'SESSION_ABSOLUTE_TIMEOUT', message: 'Sesión absoluta de 8h expirada' });
-    globalThis.fetch = vi.fn().mockResolvedValue(new Response(absBody, { status: 401 }));
+  it('ante 401 real de backend por token inválido o expirado ("Token de autenticacion invalido o expirado."), renueva token silenciosamente y si persiste expira sesión', async () => {
+    const body = JSON.stringify({ statusCode: 401, message: 'Token de autenticacion invalido o expirado.', error: 'Unauthorized' });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(body, { status: 401 }))
+      .mockResolvedValueOnce(new Response(body, { status: 401 }));
+    globalThis.fetch = fetchMock;
 
     const res = await authenticatedFetch('/api/some-endpoint');
 
+    expect(mockGetIdToken).toHaveBeenCalledWith(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(res.status).toBe(401);
     expect(handleSessionExpiredSpy).toHaveBeenCalledTimes(1);
-    expect(mockGetIdToken).not.toHaveBeenCalled();
+  });
+
+  it('cualquier 401 que no sea MFA intenta renovación silenciosa y reintento en vez de cortocircuitar a sesión expirada', async () => {
+    const body = JSON.stringify({ message: 'Sesión cerrada por inactividad' });
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response(body, { status: 401 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    globalThis.fetch = fetchMock;
+
+    const res = await authenticatedFetch('/api/some-endpoint');
+
+    expect(mockGetIdToken).toHaveBeenCalledTimes(1);
+    expect(res.status).toBe(200);
+    expect(handleSessionExpiredSpy).not.toHaveBeenCalled();
   });
 });
