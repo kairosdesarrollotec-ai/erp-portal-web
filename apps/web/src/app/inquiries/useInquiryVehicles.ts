@@ -26,6 +26,7 @@ export interface InquiryVehicle {
   currency: string;
   /** false = ocupado en la ventana del viaje (solo si se consulto con fechas). */
   available: boolean;
+  operationalAvailable?: boolean;
   conflictFrom?: string;
   conflictTo?: string;
   reason?: string;
@@ -90,6 +91,7 @@ function toInquiryVehicle(vehicle: FleetVehicle): InquiryVehicle | null {
     dailyRate: vehicle.dailyRate,
     currency: 'PEN',
     available: isAvailable,
+    operationalAvailable,
     conflictFrom: vehicle.availability?.conflictFrom,
     conflictTo: vehicle.availability?.conflictTo,
     reason,

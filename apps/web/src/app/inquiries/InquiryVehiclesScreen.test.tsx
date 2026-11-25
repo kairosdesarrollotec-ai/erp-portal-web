@@ -318,6 +318,30 @@ describe('InquiryVehiclesScreen (CON-03)', () => {
       screen.getAllByRole('button', { name: 'Cotizar este vehículo' }).forEach((b) => expect(b).toBeDisabled());
     });
 
+    it('si todos están bloqueados por pendientes operativos (no por fechas), muestra aviso de pendientes operativos', async () => {
+      listVehiclesMock.mockResolvedValue({
+        items: [
+          {
+            ...FLEET_VEHICLE_1,
+            operationalAvailable: false,
+            operationalBlockReason: 'No disponible: Incidencia grave ABIERTA',
+            availability: { available: false, reason: 'No disponible: Incidencia grave ABIERTA' },
+          },
+          {
+            ...FLEET_VEHICLE_2,
+            operationalAvailable: false,
+            operationalBlockReason: 'No disponible: Formato 05 (RIO) con observación pendiente de subsanación',
+            availability: { available: false, reason: 'No disponible: Formato 05 (RIO) con observación pendiente de subsanación' },
+          },
+        ],
+        total: 2,
+      });
+      renderScreen();
+      expect(await screen.findByText('No hay vehículos disponibles por pendientes operativos. Cada tarjeta indica el motivo del bloqueo.')).toBeInTheDocument();
+      expect(screen.queryByText(/Todos los vehículos están ocupados en las fechas de este viaje/)).not.toBeInTheDocument();
+      screen.getAllByRole('button', { name: 'Cotizar este vehículo' }).forEach((b) => expect(b).toBeDisabled());
+    });
+
     it('muestra el motivo específico de bloqueo y enlace al incidente si blockingIncidentId está presente', async () => {
       listVehiclesMock.mockResolvedValue({
         items: [

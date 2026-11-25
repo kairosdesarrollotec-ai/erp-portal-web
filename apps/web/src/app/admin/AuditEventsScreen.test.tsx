@@ -139,6 +139,37 @@ describe('AuditEventsScreen (ADM-04)', () => {
     expect(screen.getAllByText('Ver detalle técnico')).toHaveLength(2);
   });
 
+  it('muestra OPERATIONAL_OBSERVATION_SUBSANATED en español, con acción de subsanación y sin UID ni recordId', async () => {
+    listAuditEventsMock.mockResolvedValue([
+      {
+        id: 'event-subsanated',
+        actorFirebaseUid: 'uid-gerente',
+        actorEmail: 'gerencia@veloxrent.pe',
+        actorName: 'Carlos Gerente',
+        entityType: 'vehicle',
+        entityId: 'veh-1',
+        action: 'OPERATIONAL_OBSERVATION_SUBSANATED',
+        changes: {
+          subsanacionAction: 'Se reparó la fisura en taller autorizado',
+          subsanatedByName: 'Carlos Gerente',
+          subsanatedAt: '2026-11-23T10:00:00.000Z',
+          subsanatedBy: 'uid-gerente-interno',
+          recordId: 'rec-rio-123',
+        },
+        createdAt: '2026-11-23T10:00:00.000Z',
+      },
+    ]);
+    renderScreen();
+
+    expect(await screen.findByText('Observación operativa subsanada')).toBeInTheDocument();
+    expect(screen.getByText('Observación de Formato 05 (RIO) subsanada · Se reparó la fisura en taller autorizado')).toBeInTheDocument();
+    expect(screen.getByText('Subsanado por:')).toBeInTheDocument();
+    expect(screen.getByText('Acción de subsanación:')).toBeInTheDocument();
+    expect(screen.getByText('Fecha de subsanación:')).toBeInTheDocument();
+    expect(screen.queryByText('uid-gerente-interno')).not.toBeInTheDocument();
+    expect(screen.queryByText('rec-rio-123')).not.toBeInTheDocument();
+  });
+
   it('no tiene ninguna columna ni boton de accion de escritura', async () => {
     listAuditEventsMock.mockResolvedValue([
       {

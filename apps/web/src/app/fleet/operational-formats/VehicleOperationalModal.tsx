@@ -29,8 +29,6 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
   const [rioDescripcion, setRioDescripcion] = useState("");
   const [rioSugerencia, setRioSugerencia] = useState("");
   const [rioReportado, setRioReportado] = useState<"SI" | "NO">("SI");
-  const [rioSubsanacion, setRioSubsanacion] = useState<"SI" | "NO">("NO");
-  const [rioFechaSubsanacion, setRioFechaSubsanacion] = useState("");
   const [rlvFecha, setRlvFecha] = useState(new Date().toISOString().slice(0, 10));
   const [rlvTipo, setRlvTipo] = useState<"Básica" | "Completa" | "Lavado de salón" | "Detallado">("Básica");
   const [rlvCosto, setRlvCosto] = useState<string>("30");
@@ -79,8 +77,6 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
       setRioDescripcion("");
       setRioSugerencia("");
       setRioReportado("SI");
-      setRioSubsanacion("NO");
-      setRioFechaSubsanacion("");
       setRlvFecha(new Date().toISOString().slice(0, 10));
       setRlvTipo("Básica");
       setRlvCosto("30");
@@ -138,8 +134,6 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
         sugerencia: rioSugerencia,
         reportado: rioReportado,
         firma: performedBy,
-        subsanacion: rioSubsanacion,
-        fechaSubsanacion: rioFechaSubsanacion || null,
       };
     } else if (selectedFormat === "FORMATO_07_RLV") {
       specificData = {
@@ -301,19 +295,6 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
                       <option value="NO">NO</option>
                     </select>
                   </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>¿Subsanado?</label>
-                    <select className={styles.select} value={rioSubsanacion} onChange={(e) => setRioSubsanacion(e.target.value as "SI" | "NO")}>
-                      <option value="NO">NO</option>
-                      <option value="SI">SI</option>
-                    </select>
-                  </div>
-                  {rioSubsanacion === "SI" && (
-                    <div className={styles.formGroup}>
-                      <label className={styles.label}>Fecha de Subsanación</label>
-                      <input type="date" className={styles.input} value={rioFechaSubsanacion} onChange={(e) => setRioFechaSubsanacion(e.target.value)} />
-                    </div>
-                  )}
                   <div className={styles.formGroupFull}>
                     <label className={styles.label}>Descripción de la Observación / Incidencia *</label>
                     <textarea className={styles.textarea} required placeholder="Detalle de la falla, ruido o daño observado en el vehículo..." value={rioDescripcion} onChange={(e) => setRioDescripcion(e.target.value)} />
