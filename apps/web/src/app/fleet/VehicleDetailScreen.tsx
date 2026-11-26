@@ -330,6 +330,7 @@ export function VehicleDetailScreen() {
             branchId={context.branchId}
             canRegister={canRegisterOperationalFormat}
             canSubsanate={canSubsanateOperationalObservation}
+            onRecordsChanged={() => void reload()}
           />
         )}
 

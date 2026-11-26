@@ -339,6 +339,8 @@ describe('InquiryDetailScreen (CON-04)', () => {
     fireEvent.click(confirmButton);
 
     expect(await screen.findByText('Esta consulta fue cerrada sin conversión.')).toBeInTheDocument();
+    // El modal se cierra tras cerrar con exito.
+    expect(screen.queryByRole('dialog', { name: '¿Por qué cierras esta consulta sin conversión?' })).not.toBeInTheDocument();
     expect(closeInquiryMock).toHaveBeenCalledWith(
       'fake-id-token',
       'con-1',

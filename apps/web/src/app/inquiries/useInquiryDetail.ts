@@ -125,8 +125,8 @@ export function useInquiryDetail() {
     }
   }, [context, contextLoading, reload]);
 
-  async function closeWithoutConversion(reason: string) {
-    if (!inquiry) return;
+  async function closeWithoutConversion(reason: string): Promise<boolean> {
+    if (!inquiry) return false;
     setSaving(true);
     setActionError(null);
     try {
@@ -135,6 +135,7 @@ export function useInquiryDetail() {
       const idToken = await user.getIdToken();
       const updated = await closeInquiry(idToken, inquiry.id, inquiry.version, context!.companyId, context!.branchId, 'CIERRE_MANUAL', reason);
       setInquiry({ ...inquiry, ...updated });
+      return true;
     } catch (error) {
       // TDD-CON-001.md 10.1: una version distinta a la esperada devuelve
       // 412 INQUIRY_VERSION_CONFLICT (no 409 - ese codigo esta reservado a
@@ -144,6 +145,7 @@ export function useInquiryDetail() {
       } else {
         setActionError(error instanceof Error ? error.message : 'No se pudo cerrar la consulta.');
       }
+      return false;
     } finally {
       setSaving(false);
     }

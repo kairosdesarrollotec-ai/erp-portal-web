@@ -106,3 +106,14 @@ export function interactionOutcomeLabel(outcome: string | null | undefined): str
   return INTERACTION_OUTCOME_LABELS[outcome] ?? outcome;
 }
 
+
+/**
+ * Presentacion de la nota de una interaccion: el motivo tecnico de cierre
+ * (`CIERRE_MANUAL:`) no se muestra al usuario. Solo afecta la vista; el dato
+ * guardado no cambia.
+ */
+export function displayInteractionNote(note: string | null | undefined): string | undefined {
+  if (!note) return undefined;
+  const cleaned = note.replace(/^\s*CIERRE_MANUAL\s*:?\s*/i, '').trim();
+  return cleaned.length > 0 ? cleaned : undefined;
+}

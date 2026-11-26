@@ -157,6 +157,21 @@ describe('VehicleDigitalFileSection (C4: Ficha Digital por Vehículo)', () => {
     expect(screen.queryByTestId('operational-record-row-rec-rlv')).not.toBeInTheDocument();
   });
 
+  it('RLV y Mantenimiento sin observaciones muestran el dato real de data en vez de "-"', async () => {
+    const base = { vehicleId: 'veh-1', processType: null, processId: null, odometerKm: null, fuelLevelLines: null, observations: null, performedBy: 'Op', performedAt: '2026-10-22T10:00:00Z', createdAt: '2026-10-22T10:00:00Z' };
+    vi.mocked(fleetClient.listVehicleOperationalRecords).mockResolvedValue({
+      items: [
+        { ...base, id: 'rec-rlv', formatType: 'FORMATO_07_RLV', data: { tipoLimpieza: 'COMPLETA', costo: 25 } },
+        { ...base, id: 'rec-man', formatType: 'FORMATO_09_MANTENIMIENTO', data: { tipoMantenimiento: 'PREVENTIVO', nombreTaller: 'Taller Sur', costoTotal: 300 } },
+      ],
+      total: 2,
+    } as never);
+    vi.mocked(fleetClient.listVehicleOperationalReminders).mockResolvedValue({ items: [], total: 0 });
+    render(<VehicleDigitalFileSection vehicleId={vehicleId} vehiclePlate={vehiclePlate} companyId={companyId} branchId={branchId} idToken="token-1" canRegister={true} />);
+    expect(await screen.findByText('COMPLETA · S/ 25.00')).toBeInTheDocument();
+    expect(screen.getByText('PREVENTIVO · Taller Sur · S/ 300.00')).toBeInTheDocument();
+  });
+
   it('muestra aviso destacado si existen recordatorios in-app pendientes o vencidos (FIVI o FITVM)', async () => {
     vi.mocked(fleetClient.listVehicleOperationalRecords).mockResolvedValue({
       items: [],
