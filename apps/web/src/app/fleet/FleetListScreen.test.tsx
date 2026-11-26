@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { FleetListScreen } from './FleetListScreen';
@@ -457,6 +457,40 @@ describe('FleetListScreen', () => {
       'Cambiar estado',
       'Acciones',
     ]);
+  });
+
+  it('muestra el badge «No disponible: ...» al lado de Disponible cuando el vehículo tiene bloqueo operativo', async () => {
+    listVehiclesMock.mockResolvedValue({
+      items: [
+        {
+          organizationId: 'org-1',
+          operatingCompanyId: 'c1',
+          branchId: 'b1',
+          id: 'v-blocked',
+          plate: 'BLK-001',
+          brand: 'Toyota',
+          model: 'Hilux',
+          year: 2023,
+          category: 'CAMIONETA',
+          status: 'AVAILABLE',
+          operationalAvailable: false,
+          operationalBlockReason: 'No disponible: Formato 05 (RIO) con observación pendiente de subsanación',
+          dailyRate: 250,
+          color: 'Gris',
+          passengerCapacity: 5,
+        },
+      ],
+      total: 1,
+    });
+    renderScreen();
+
+    expect(await screen.findByText('BLK-001')).toBeInTheDocument();
+    const row = screen.getByText('BLK-001').closest('tr')!;
+    const statusCell = row.querySelector('td[data-label="Estado"]') as HTMLElement;
+    expect(within(statusCell).getByText('Disponible')).toBeInTheDocument();
+    expect(
+      within(statusCell).getByText('No disponible: Formato 05 (RIO) con observación pendiente de subsanación'),
+    ).toBeInTheDocument();
   });
 });
 

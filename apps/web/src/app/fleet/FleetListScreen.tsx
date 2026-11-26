@@ -9,6 +9,7 @@ import { useRolePermissions } from '../shared/useRolePermissions';
 import { Button, EmptyState } from '../../design-system';
 import type { FleetVehicle, VehicleStatus } from './fleet-client';
 import styles from './FleetListScreen.module.css';
+import { formatOperationalBlockReason } from './fleet-operational-block';
 
 const STATUS_LABELS: Record<VehicleStatus, string> = {
   AVAILABLE: 'Disponible',
@@ -298,6 +299,14 @@ export function FleetListScreen() {
                       >
                         {STATUS_LABELS[v.status] || v.status}
                       </span>
+                      {v.status === 'AVAILABLE' && v.operationalAvailable === false && (
+                        <span
+                          className={styles.statusBlocked}
+                          title={v.operationalBlockReason ?? 'Observación operativa pendiente'}
+                        >
+                          {formatOperationalBlockReason(v.operationalBlockReason)}
+                        </span>
+                      )}
                     </td>
                     <td data-label="Cambiar estado">
                       <select

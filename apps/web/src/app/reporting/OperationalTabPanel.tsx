@@ -9,6 +9,7 @@ interface OperationalKpis {
   activeRentals: number;
   pendingReturns: number;
   availableVehicles: number;
+  blockedVehicles?: number;
   activeReservations: number;
   openIncidents: number;
   fleetOccupancyRate: number;
@@ -99,6 +100,11 @@ export function OperationalTabPanel({ canOperational, isPending, isError, errorM
             <span className={styles.kpiLabel}>Flota disponible</span>
           </div>
           <p className={`${styles.kpiValue} ${styles.kpiValueGreen}`}>{opKpis.availableVehicles}</p>
+          {typeof opKpis.blockedVehicles === 'number' && opKpis.blockedVehicles > 0 && (
+            <p className={styles.kpiSubtext} style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted, #64748b)', marginTop: '0.25rem' }}>
+              Bloqueados por pendientes: {opKpis.blockedVehicles}
+            </p>
+          )}
         </div>
         <div className={styles.kpiCard}>
           <div className={styles.kpiCardHead}>

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { VehicleDetailScreen } from './VehicleDetailScreen';
@@ -319,6 +319,25 @@ describe('VehicleDetailScreen', () => {
     expect(vehicleDigitalFileSectionProps).toHaveBeenCalledWith(
       expect.objectContaining({ canSubsanate: false }),
     );
+  });
+
+  it('muestra el badge «No disponible: ...» junto al estado principal cuando el vehículo AVAILABLE está bloqueado operativamente', async () => {
+    getVehicleMock.mockResolvedValue({
+      ...sampleVehicle,
+      id: 'veh-1',
+      plate: 'D0Y-704',
+      status: 'AVAILABLE',
+      operationalAvailable: false,
+      operationalBlockReason: 'No disponible: Formato 05 (RIO) con observación pendiente de subsanación',
+    });
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText('Toyota Hilux')).toBeInTheDocument());
+    const card = screen.getByText('Toyota Hilux').closest('[class*="vehicleCard"]')!;
+    expect(within(card as HTMLElement).getByText('Disponible')).toBeInTheDocument();
+    expect(
+      within(card as HTMLElement).getByText('No disponible: Formato 05 (RIO) con observación pendiente de subsanación'),
+    ).toBeInTheDocument();
   });
 });
 

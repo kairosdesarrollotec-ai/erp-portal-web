@@ -11,6 +11,7 @@ import { VehicleExpensesTab } from '../expenses/VehicleExpensesTab';
 import type { VehicleStatus } from './fleet-client';
 import type { VehicleFormData } from './useFleetList';
 import styles from './VehicleDetailScreen.module.css';
+import { formatOperationalBlockReason } from './fleet-operational-block';
 
 /**
  * FLO-02 — Detalle de vehículo.
@@ -282,6 +283,14 @@ export function VehicleDetailScreen() {
             >
               {STATUS_LABELS[vehicle.status] ?? vehicle.status}
             </span>
+            {vehicle.status === 'AVAILABLE' && vehicle.operationalAvailable === false && (
+              <span
+                className={styles.statusBlocked}
+                title={vehicle.operationalBlockReason ?? 'Observación operativa pendiente'}
+              >
+                {formatOperationalBlockReason(vehicle.operationalBlockReason)}
+              </span>
+            )}
           </div>
         </div>
 

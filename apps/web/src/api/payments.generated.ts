@@ -290,16 +290,22 @@ export interface components {
             heldAmount: number;
             /**
              * Format: float
-             * @description Monto ya liberado al cliente (ajustes RELEASE y garantías aprobadas como devueltas sin ajustes)
+             * @description Monto ya liberado al cliente (ajustes RELEASE y garantías devueltas sin ajustes) de garantías en estado RETURNED
              * @example 860
              */
             returnedAmount: number;
             /**
              * Format: float
-             * @description Monto retenido por descuentos, retenciones totales y cargos de inmovilización
+             * @description Monto retenido por descuentos, retenciones totales y cargos de inmovilización de garantías PARTIALLY_RETAINED
              * @example 140
              */
             retainedAmount: number;
+            /**
+             * Format: float
+             * @description Monto total retenido de garantías en estado RETAINED (suma de retenciones o originalAmount si fue directa)
+             * @example 2400
+             */
+            fullyRetainedAmount: number;
         };
         PaginationMeta: {
             /** @example 42 */

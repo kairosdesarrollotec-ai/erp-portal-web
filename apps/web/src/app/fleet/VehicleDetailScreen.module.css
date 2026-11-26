@@ -252,6 +252,20 @@
 .statusMaintenance { background: #fef3c7; color: #b45309; }
 .statusOutOfService { background: #fee2e2; color: #b91c1c; }
 
+.statusBlocked {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--color-error-bg, #fef2f2);
+  color: var(--color-error, #b91c1c);
+  border: 1px solid var(--color-error-border, #fecaca);
+  margin-left: 0.5rem;
+}
+
 .statusSelect {
   border: 1px solid #d1d5db;
   border-radius: 6px;
