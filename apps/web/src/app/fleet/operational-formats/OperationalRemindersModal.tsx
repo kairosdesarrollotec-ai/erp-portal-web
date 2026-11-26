@@ -7,6 +7,7 @@ import {
   type OperationalReminderItem,
 } from './operational-format-types';
 import { VehicleOperationalModal } from './VehicleOperationalModal';
+import { formatLimaDate } from '../../shared/lima-time';
 import styles from './OperationalFormats.module.css';
 
 interface OperationalRemindersModalProps {
@@ -156,7 +157,7 @@ export function OperationalRemindersModal({
                         <strong>{OPERATIONAL_FORMAT_LABELS[rem.formatType] ?? rem.formatType}</strong>
                       </td>
                       <td>{rem.plate || rem.vehicleId}</td>
-                      <td>{rem.dueDate ? new Date(rem.dueDate).toLocaleDateString('es-PE') : '-'}</td>
+                      <td>{rem.dueDate ? formatLimaDate(rem.dueDate) : '-'}</td>
                       <td>
                         {canRegister && (
                           <button

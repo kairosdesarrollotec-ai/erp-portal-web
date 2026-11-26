@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { Button } from "../../../design-system";
 import { getFirebaseAuth } from "../../providers/firebase";
@@ -29,8 +29,6 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
   const [rioDescripcion, setRioDescripcion] = useState("");
   const [rioSugerencia, setRioSugerencia] = useState("");
   const [rioReportado, setRioReportado] = useState<"SI" | "NO">("SI");
-  const [rioSubsanacion, setRioSubsanacion] = useState<"SI" | "NO">("NO");
-  const [rioFechaSubsanacion, setRioFechaSubsanacion] = useState("");
   const [rlvFecha, setRlvFecha] = useState(new Date().toISOString().slice(0, 10));
   const [rlvTipo, setRlvTipo] = useState<"Básica" | "Completa" | "Lavado de salón" | "Detallado">("Básica");
   const [rlvCosto, setRlvCosto] = useState<string>("30");
@@ -66,6 +64,53 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
     }
     return init;
   });
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedFormat(defaultFormat);
+      setIsSubmitting(false);
+      setErrorMessage(null);
+      setPerformedBy("");
+      setOdometerKm("");
+      setFuelLevelLines(16);
+      setObservations("");
+      setRioFechaReporte(new Date().toISOString().slice(0, 10));
+      setRioDescripcion("");
+      setRioSugerencia("");
+      setRioReportado("SI");
+      setRlvFecha(new Date().toISOString().slice(0, 10));
+      setRlvTipo("Básica");
+      setRlvCosto("30");
+      setMantenimientoCodigo("");
+      setMantenimientoFechaIngreso(new Date().toISOString().slice(0, 10));
+      setMantenimientoFechaSalida("");
+      setMantenimientoTaller("");
+      setMantenimientoCelularTaller("");
+      setMantenimientoTipo("PREVENTIVO");
+      setMantenimientoEncargado("");
+      setMantenimientoManoObra("0");
+      setMantenimientoRepuestos("0");
+      setMantenimientoInsumos("0");
+      setMantenimientoDetalle("");
+      setFiviFecha(new Date().toISOString().slice(0, 10));
+      setFiviMotorEnciende("SI");
+      setFiviLucesAdvertencia("Ninguna");
+      setFiviLimpioExterior("SI");
+      setFiviLimpioInterior("SI");
+      setFiviMaleteraLimpia("SI");
+      setFiviPresionPsi("35");
+      setFiviTapaCombustible("SI");
+      setFiviDisponible("SI");
+      setFiviFallas("");
+      const init: Record<string, "B" | "M" | "NA"> = {};
+      for (const cat of FITVM_CATEGORIES) {
+        for (const it of cat.items) {
+          init[it.key] = "B";
+        }
+      }
+      setTechGrid(init);
+    }
+  }, [isOpen, defaultFormat]);
+
   if (!isOpen) return null;
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -89,8 +134,6 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
         sugerencia: rioSugerencia,
         reportado: rioReportado,
         firma: performedBy,
-        subsanacion: rioSubsanacion,
-        fechaSubsanacion: rioFechaSubsanacion || null,
       };
     } else if (selectedFormat === "FORMATO_07_RLV") {
       specificData = {
@@ -164,7 +207,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
           odometerKm: odometerKm ? Number(odometerKm) : undefined,
           fuelLevelLines: fuelLevelLines,
           data: specificData,
-          observations: observations || undefined,
+          observations: selectedFormat === "FORMATO_05_RIO" ? rioDescripcion.trim() : (observations || undefined),
           performedBy: performedBy.trim(),
         },
         `op-format-${vehicleId}-${selectedFormat}-${Date.now()}`,
@@ -252,19 +295,6 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
                       <option value="NO">NO</option>
                     </select>
                   </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>¿Subsanado?</label>
-                    <select className={styles.select} value={rioSubsanacion} onChange={(e) => setRioSubsanacion(e.target.value as "SI" | "NO")}>
-                      <option value="NO">NO</option>
-                      <option value="SI">SI</option>
-                    </select>
-                  </div>
-                  {rioSubsanacion === "SI" && (
-                    <div className={styles.formGroup}>
-                      <label className={styles.label}>Fecha de Subsanación</label>
-                      <input type="date" className={styles.input} value={rioFechaSubsanacion} onChange={(e) => setRioFechaSubsanacion(e.target.value)} />
-                    </div>
-                  )}
                   <div className={styles.formGroupFull}>
                     <label className={styles.label}>Descripción de la Observación / Incidencia *</label>
                     <textarea className={styles.textarea} required placeholder="Detalle de la falla, ruido o daño observado en el vehículo..." value={rioDescripcion} onChange={(e) => setRioDescripcion(e.target.value)} />

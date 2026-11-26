@@ -6,7 +6,7 @@
  * validación de rango de fechas, botón de exportar CSV, permisos insuficientes.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ReportsDashboardScreen } from './ReportsDashboardScreen';
@@ -162,6 +162,56 @@ describe('ReportsDashboardScreen (REP-01)', () => {
     expect(screen.getByText('20')).toBeInTheDocument(); // availableVehicles
     expect(screen.getByText('5')).toBeInTheDocument();  // activeReservations
     expect(screen.getByText('2')).toBeInTheDocument();  // openIncidents
+  });
+
+  it('renderiza flota disponible real y línea informativa de bloqueados por pendientes', async () => {
+    mockOperationalKpis.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: {
+        kpis: {
+          ...mockOpKpis,
+          activeRentals: 3,
+          availableVehicles: 2,
+          blockedVehicles: 2,
+        },
+      },
+    });
+
+    renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText('Flota disponible')).toBeInTheDocument();
+    });
+
+    const card = screen.getByText('Flota disponible').closest('div')!.parentElement!;
+    expect(within(card).getByText('2')).toBeInTheDocument();
+    expect(within(card).getByText('Bloqueados por pendientes: 2')).toBeInTheDocument();
+  });
+
+  it('muestra el total real de la flota del API y no la suma de segmentos', async () => {
+    mockOperationalKpis.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: {
+        kpis: {
+          ...mockOpKpis,
+          activeRentals: 1,
+          pendingReturns: 0,
+          availableVehicles: 1,
+          blockedVehicles: 1,
+          totalVehicles: 4,
+          rentedVehicles: 1,
+        },
+      },
+    });
+
+    renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText('4 vehículos totales')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('2 vehículos totales')).not.toBeInTheDocument();
   });
 
   it('cambio de tab — clic en "Financiero" conmuta el panel activo', async () => {

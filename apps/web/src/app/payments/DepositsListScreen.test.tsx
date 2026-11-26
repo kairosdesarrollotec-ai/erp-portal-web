@@ -125,6 +125,30 @@ describe('DepositsListScreen (PAG-01)', () => {
     expect(summaryRegion).toHaveTextContent('500.00 retenidos por descuentos');
   });
 
+  it('Escenario develop: cuatro tarjetas de resumen muestran montos independientes según su estado', async () => {
+    mockUseWorkContext.mockReturnValue({ context: mockContext, loading: false });
+    mockListDeposits.mockResolvedValue({ data: [mockDeposit], hasMore: false });
+    mockGetDepositsSummary.mockResolvedValue({
+      held: 1,
+      returned: 1,
+      partiallyRetained: 3,
+      retained: 3,
+      totalAmount: 5600,
+      heldAmount: 400,
+      returnedAmount: 400,
+      retainedAmount: 2500,
+      fullyRetainedAmount: 2400,
+    });
+
+    renderScreen();
+
+    const summaryRegion = await screen.findByRole('region', { name: /resumen de garantías/i });
+    expect(summaryRegion).toHaveTextContent('400.00 en custodia');
+    expect(summaryRegion).toHaveTextContent('400.00 devueltos al cliente');
+    expect(summaryRegion).toHaveTextContent('2,500.00 retenidos por descuentos');
+    expect(summaryRegion).toHaveTextContent('2,400.00 retenidos íntegramente');
+  });
+
   it('EMPTY — muestra mensaje vacío cuando no hay depósitos', async () => {
     mockUseWorkContext.mockReturnValue({ context: mockContext, loading: false });
     mockListDeposits.mockResolvedValue({ data: [], hasMore: false });

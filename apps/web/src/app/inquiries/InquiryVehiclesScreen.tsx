@@ -55,6 +55,8 @@ export function InquiryVehiclesScreen() {
   });
 
   const allBusy = vehicles.length > 0 && vehicles.every((v) => !v.available);
+  const allBlockedByOperational =
+    allBusy && vehicles.every((v) => v.operationalAvailable === false);
 
   if (state === 'LOADING') {
     return (
@@ -145,8 +147,9 @@ export function InquiryVehiclesScreen() {
 
             {allBusy && (
               <p className={styles.busyNotice} role="status">
-                Todos los vehículos están ocupados en las fechas de este viaje. Cambia las fechas de la consulta o
-                revisa más tarde.
+                {allBlockedByOperational
+                  ? 'No hay vehículos disponibles por pendientes operativos. Cada tarjeta indica el motivo del bloqueo.'
+                  : 'Todos los vehículos están ocupados en las fechas de este viaje. Cambia las fechas de la consulta o revisa más tarde.'}
               </p>
             )}
 
@@ -194,9 +197,18 @@ export function InquiryVehiclesScreen() {
 
                   {!vehicle.available && (
                     <p id={reasonId} className={styles.unavailableReason}>
-                      <strong>No disponible en estas fechas</strong>
+                      <strong>{vehicle.reason || 'No disponible en estas fechas'}</strong>
                       {conflictFrom && conflictTo && (
                         <span className={styles.unavailableDates}>Ocupado del {conflictFrom} al {conflictTo}</span>
+                      )}
+                      {vehicle.blockingIncidentId && (
+                        <Link
+                          to={`/incidencias/${vehicle.blockingIncidentId}`}
+                          style={{ display: 'block', marginTop: '4px', color: '#dc2626', textDecoration: 'underline', fontSize: '12px' }}
+                          data-testid={`incident-link-${vehicle.id}`}
+                        >
+                          Ver incidente bloqueante
+                        </Link>
                       )}
                     </p>
                   )}

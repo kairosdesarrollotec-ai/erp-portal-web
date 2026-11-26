@@ -318,11 +318,75 @@ describe('InquiryVehiclesScreen (CON-03)', () => {
       screen.getAllByRole('button', { name: 'Cotizar este vehículo' }).forEach((b) => expect(b).toBeDisabled());
     });
 
+    it('si todos están bloqueados por pendientes operativos (no por fechas), muestra aviso de pendientes operativos', async () => {
+      listVehiclesMock.mockResolvedValue({
+        items: [
+          {
+            ...FLEET_VEHICLE_1,
+            operationalAvailable: false,
+            operationalBlockReason: 'No disponible: Incidencia grave ABIERTA',
+            availability: { available: false, reason: 'No disponible: Incidencia grave ABIERTA' },
+          },
+          {
+            ...FLEET_VEHICLE_2,
+            operationalAvailable: false,
+            operationalBlockReason: 'No disponible: Formato 05 (RIO) con observación pendiente de subsanación',
+            availability: { available: false, reason: 'No disponible: Formato 05 (RIO) con observación pendiente de subsanación' },
+          },
+        ],
+        total: 2,
+      });
+      renderScreen();
+      expect(await screen.findByText('No hay vehículos disponibles por pendientes operativos. Cada tarjeta indica el motivo del bloqueo.')).toBeInTheDocument();
+      expect(screen.queryByText(/Todos los vehículos están ocupados en las fechas de este viaje/)).not.toBeInTheDocument();
+      screen.getAllByRole('button', { name: 'Cotizar este vehículo' }).forEach((b) => expect(b).toBeDisabled());
+    });
+
+    it('muestra el motivo específico de bloqueo y enlace al incidente si blockingIncidentId está presente', async () => {
+      listVehiclesMock.mockResolvedValue({
+        items: [
+          {
+            ...FLEET_VEHICLE_1,
+            availability: {
+              available: false,
+              reason: 'No disponible: Incidente GRAVE en vía legal (Denuncia policial por robo)',
+              blockingIncidentId: 'inc-grave-123',
+            },
+          },
+          FREE,
+        ],
+        total: 2,
+      });
+      renderScreen();
+      await screen.findByText('Toyota Hilux 4x4');
+      expect(screen.getByText('No disponible: Incidente GRAVE en vía legal (Denuncia policial por robo)')).toBeInTheDocument();
+      const incidentLink = screen.getByTestId(`incident-link-${FLEET_VEHICLE_1.id}`);
+      expect(incidentLink).toBeInTheDocument();
+      expect(incidentLink).toHaveAttribute('href', '/incidencias/inc-grave-123');
+    });
+
     it('sin campo availability (sin ventana) los vehiculos se consideran disponibles', async () => {
       renderScreen();
       await screen.findByText('Toyota Hilux 4x4');
       expect(screen.queryByText('No disponible en estas fechas')).not.toBeInTheDocument();
       screen.getAllByRole('button', { name: 'Cotizar este vehículo' }).forEach((b) => expect(b).toBeEnabled());
+    });
+
+    it('muestra el vehículo como no disponible si tiene bloqueo operativo (operationalAvailable: false)', async () => {
+      listVehiclesMock.mockResolvedValue({
+        items: [
+          {
+            ...FLEET_VEHICLE_1,
+            operationalAvailable: false,
+            operationalBlockReason: 'No disponible: Formato 01 (FIVI) vencido desde 20/11/2026',
+          },
+        ],
+        total: 1,
+      });
+      renderScreen();
+      await screen.findByText('Toyota Hilux 4x4');
+      expect(screen.getByText('No disponible: Formato 01 (FIVI) vencido desde 20/11/2026')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Cotizar este vehículo' })).toBeDisabled();
     });
   });
 });

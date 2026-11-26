@@ -238,14 +238,20 @@ export interface components {
             status: components["schemas"]["ExpenseStatus"];
             voidReason?: string | null;
             voidedBy?: string | null;
+            /** @description Nombre de quien anuló el gasto */
+            voidedByName?: string | null;
             /** Format: date-time */
             voidedAt?: string | null;
             /** @example 1 */
             version: number;
             createdBy: string;
+            /** @description Nombre de quien registró el gasto */
+            createdByName?: string | null;
             /** Format: date-time */
             createdAt: string;
             updatedBy?: string | null;
+            /** @description Nombre de quien editó por última vez el gasto */
+            updatedByName?: string | null;
             /** Format: date-time */
             updatedAt: string;
         };

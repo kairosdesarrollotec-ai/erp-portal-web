@@ -8,6 +8,8 @@ import {
   type OperationalReminderItem,
 } from './operational-format-types';
 import { VehicleOperationalModal } from './VehicleOperationalModal';
+import { SubsanateObservationModal } from './SubsanateObservationModal';
+import { formatLimaDate, formatLimaDateTime } from '../../shared/lima-time';
 import styles from './OperationalFormats.module.css';
 
 interface VehicleDigitalFileSectionProps {
@@ -17,6 +19,41 @@ interface VehicleDigitalFileSectionProps {
   branchId: string;
   idToken?: string;
   canRegister: boolean;
+  canSubsanate?: boolean;
+  /** Se invoca tras registrar o subsanar un formato (p. ej. para refrescar el motivo de bloqueo del vehiculo). */
+  onRecordsChanged?: () => void;
+}
+
+function dataText(data: Record<string, unknown> | null | undefined, key: string): string | null {
+  const value = data?.[key];
+  if (typeof value === 'string' && value.trim().length > 0) return value.trim();
+  return null;
+}
+
+function dataMoney(data: Record<string, unknown> | null | undefined, key: string): string | null {
+  const value = data?.[key];
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? `S/ ${value.toFixed(2)}` : null;
+}
+
+/** Detalle visible del registro: usa `data` del API para RLV y Mantenimiento en lugar de mostrar '-'. */
+function recordDetail(r: OperationalRecordItem): string {
+  const base = r.observations || dataText(r.data, 'descripcion') || dataText(r.data, 'motivoIngreso');
+  if (base) return base;
+  if (r.formatType === 'FORMATO_07_RLV') {
+    const parts = [dataText(r.data, 'tipoLimpieza'), dataText(r.data, 'observaciones'), dataMoney(r.data, 'costo')];
+    const text = parts.filter(Boolean).join(' · ');
+    return text || '-';
+  }
+  if (r.formatType === 'FORMATO_09_MANTENIMIENTO') {
+    const parts = [
+      dataText(r.data, 'tipoMantenimiento'),
+      dataText(r.data, 'nombreTaller'),
+      dataMoney(r.data, 'costoTotal'),
+    ];
+    const text = parts.filter(Boolean).join(' · ');
+    return text || '-';
+  }
+  return '-';
 }
 
 export function VehicleDigitalFileSection({
@@ -26,6 +63,8 @@ export function VehicleDigitalFileSection({
   branchId,
   idToken: initialIdToken,
   canRegister,
+  canSubsanate = false,
+  onRecordsChanged,
 }: VehicleDigitalFileSectionProps) {
   const [records, setRecords] = useState<OperationalRecordItem[]>([]);
   const [reminders, setReminders] = useState<OperationalReminderItem[]>([]);
@@ -36,6 +75,7 @@ export function VehicleDigitalFileSection({
 
   const [modalOpen, setModalOpen] = useState(false);
   const [targetFormat, setTargetFormat] = useState<string>('FORMATO_05_RIO');
+  const [selectedRecordForSubsanacion, setSelectedRecordForSubsanacion] = useState<OperationalRecordItem | null>(null);
   const isMountedRef = useRef(true);
 
   useEffect(() => {
@@ -138,7 +178,7 @@ export function VehicleDigitalFileSection({
               <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.35rem', flexWrap: 'wrap' }}>
                 {activeReminders.map((rem) => (
                   <span key={rem.id} style={{ fontSize: '12px', color: '#92400e' }}>
-                    • {OPERATIONAL_FORMAT_LABELS[rem.formatType] ?? rem.formatType} (Vence: {rem.dueDate?.slice(0, 10)})
+                    • {OPERATIONAL_FORMAT_LABELS[rem.formatType] ?? rem.formatType} (Vence: {formatLimaDate(rem.dueDate)})
                     {' '}
                     <span className={`${styles.badge} ${rem.status === 'OVERDUE' ? styles.badgeOverdue : styles.badgePending}`}>
                       {rem.status === 'OVERDUE' ? 'VENCIDO' : 'PENDIENTE'}
@@ -214,12 +254,13 @@ export function VehicleDigitalFileSection({
                 <th>Combustible</th>
                 <th>Proceso</th>
                 <th>Observaciones / Detalle</th>
+                <th>Subsanación</th>
               </tr>
             </thead>
             <tbody>
               {filteredRecords.map((r) => (
                 <tr key={r.id} data-testid={`operational-record-row-${r.id}`}>
-                  <td>{r.performedAt ? new Date(r.performedAt).toLocaleDateString('es-PE') : '-'}</td>
+                  <td>{r.performedAt ? formatLimaDate(r.performedAt) : '-'}</td>
                   <td>
                     <span className={styles.badgeFormat}>
                       {OPERATIONAL_FORMAT_LABELS[r.formatType] ?? r.formatType}
@@ -237,7 +278,61 @@ export function VehicleDigitalFileSection({
                       'RUTINA'
                     )}
                   </td>
-                  <td>{r.observations || (r.data?.descripcion as string) || (r.data?.motivoIngreso as string) || '-'}</td>
+                  <td>{recordDetail(r)}</td>
+                  <td>
+                    {r.formatType === 'FORMATO_05_RIO' ? (
+                      r.observationStatus === 'PENDIENTE' ? (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                          <span
+                            className={styles.badge}
+                            style={{ background: '#fef2f2', color: '#991b1b', fontWeight: 600 }}
+                            data-testid={`observation-status-badge-${r.id}`}
+                          >
+                            PENDIENTE
+                          </span>
+                          {canSubsanate && (
+                            <button
+                              type="button"
+                              className={styles.secondaryButton}
+                              style={{ padding: '2px 8px', fontSize: '12px' }}
+                              onClick={() => setSelectedRecordForSubsanacion(r)}
+                              data-testid={`subsanate-btn-${r.id}`}
+                            >
+                              Subsanar
+                            </button>
+                          )}
+                        </div>
+                      ) : r.observationStatus === 'SUBSANADA' ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+                          <span
+                            className={styles.badge}
+                            style={{ background: '#f0fdf4', color: '#166534', fontWeight: 600 }}
+                            data-testid={`observation-status-badge-${r.id}`}
+                          >
+                            SUBSANADA
+                          </span>
+                          {r.subsanacionAction && (
+                            <span
+                              style={{ fontSize: '11px', color: '#4b5563' }}
+                              title={`Acción: ${r.subsanacionAction}${(r.subsanatedByName || r.subsanatedBy) ? ` | Subsanado por: ${r.subsanatedByName || r.subsanatedBy}` : ''}`}
+                            >
+                              {r.subsanacionAction.length > 25 ? `${r.subsanacionAction.slice(0, 25)}…` : r.subsanacionAction}
+                            </span>
+                          )}
+                          {(r.subsanatedByName || r.subsanatedBy) && (
+                            <span style={{ fontSize: '10px', color: '#6b7280' }} data-testid={`subsanated-by-${r.id}`}>
+                              Por: {r.subsanatedByName || r.subsanatedBy}
+                              {r.subsanatedAt ? ` · ${formatLimaDateTime(r.subsanatedAt)}` : ''}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span style={{ color: '#9ca3af' }}>-</span>
+                      )
+                    ) : (
+                      <span style={{ color: '#9ca3af' }}>-</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -249,13 +344,31 @@ export function VehicleDigitalFileSection({
       <VehicleOperationalModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        onSuccess={() => void loadData()}
+        onSuccess={() => {
+          void loadData();
+          onRecordsChanged?.();
+        }}
         vehicleId={vehicleId}
         vehiclePlate={vehiclePlate}
         companyId={companyId}
         branchId={branchId}
         idToken={initialIdToken || resolvedToken}
         defaultFormat={targetFormat}
+      />
+
+      {/* Modal para subsanar observación Formato 05 RIO */}
+      <SubsanateObservationModal
+        isOpen={Boolean(selectedRecordForSubsanacion)}
+        onClose={() => setSelectedRecordForSubsanacion(null)}
+        onSuccess={() => {
+          void loadData();
+          onRecordsChanged?.();
+        }}
+        record={selectedRecordForSubsanacion}
+        vehiclePlate={vehiclePlate}
+        companyId={companyId}
+        branchId={branchId}
+        idToken={initialIdToken || resolvedToken}
       />
     </section>
   );

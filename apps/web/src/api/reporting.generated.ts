@@ -161,10 +161,19 @@ export interface components {
                  */
                 pendingReturns: number;
                 /**
-                 * @description Vehículos en estado DISPONIBLE en la flota
+                 * @description Vehículos en estado DISPONIBLE y sin bloqueos operativos en la flota
                  * @example 14
                  */
                 availableVehicles: number;
+                /**
+                 * @description Vehículos en estado AVAILABLE pero con observaciones operativas pendientes
+                 * @example 2
+                 */
+                blockedVehicles: number;
+                /** @description Total de vehículos de la empresa en cualquier estado (AVAILABLE, RENTED, mantenimiento, etc.) */
+                totalVehicles?: number;
+                /** @description Vehículos en estado RENTED */
+                rentedVehicles?: number;
                 /**
                  * @description Incidencias en estado abierto
                  * @example 2
@@ -300,6 +309,12 @@ export interface components {
              * @example 18.5
              */
             averageIncidentResolutionHours?: number | null;
+            /**
+             * Format: float
+             * @description Tiempo promedio de cierre/subsanación de observaciones de Formato 05 (RIO) en horas
+             * @example 24
+             */
+            averageObservationClosureHours?: number | null;
         };
         RoleIndicatorsGroup: {
             customerService?: components["schemas"]["RoleIndicatorsCustomerService"];

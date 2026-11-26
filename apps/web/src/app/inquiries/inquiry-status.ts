@@ -1,4 +1,4 @@
-export type InquiryStatus = 'REGISTRADA' | 'COTIZADA' | 'CONVERTIDA' | 'CERRADA_SIN_CONVERSION' | 'CANCELADA';
+export type InquiryStatus = 'SOLO_PRECIO' | 'REGISTRADA' | 'COTIZADA' | 'CONVERTIDA' | 'CERRADA_SIN_CONVERSION' | 'CANCELADA';
 
 /**
  * Canal de contacto que recibe `POST /inquiries` (campo `channel`, string
@@ -68,6 +68,7 @@ export type DisplayMode = 'PRESENCIAL' | 'VIRTUAL';
 export type InquiryStatusGroup = 'ABIERTA' | 'CONVERTIDA' | 'CERRADA';
 
 export const INQUIRY_STATUS_GROUP: Record<InquiryStatus, InquiryStatusGroup> = {
+  SOLO_PRECIO: 'ABIERTA',
   REGISTRADA: 'ABIERTA',
   COTIZADA: 'ABIERTA',
   CONVERTIDA: 'CONVERTIDA',
@@ -82,6 +83,7 @@ export const INQUIRY_STATUS_GROUP_LABELS: Record<InquiryStatusGroup, string> = {
 };
 
 export const INQUIRY_STATUS_LABELS: Record<InquiryStatus, string> = {
+  SOLO_PRECIO: 'Solo precio',
   REGISTRADA: 'Registrada',
   COTIZADA: 'Cotizada',
   CONVERTIDA: 'Convertida',
@@ -90,6 +92,7 @@ export const INQUIRY_STATUS_LABELS: Record<InquiryStatus, string> = {
 };
 
 export const INTERACTION_OUTCOME_LABELS: Record<string, string> = {
+  SOLO_PRECIO: 'Solo precio',
   REGISTRADA: 'Consulta registrada',
   COTIZADA: 'Cotizada',
   CONVERTIDA_A_RESERVA: 'Convertida a reserva',
@@ -103,3 +106,14 @@ export function interactionOutcomeLabel(outcome: string | null | undefined): str
   return INTERACTION_OUTCOME_LABELS[outcome] ?? outcome;
 }
 
+
+/**
+ * Presentacion de la nota de una interaccion: el motivo tecnico de cierre
+ * (`CIERRE_MANUAL:`) no se muestra al usuario. Solo afecta la vista; el dato
+ * guardado no cambia.
+ */
+export function displayInteractionNote(note: string | null | undefined): string | undefined {
+  if (!note) return undefined;
+  const cleaned = note.replace(/^\s*CIERRE_MANUAL\s*:?\s*/i, '').trim();
+  return cleaned.length > 0 ? cleaned : undefined;
+}

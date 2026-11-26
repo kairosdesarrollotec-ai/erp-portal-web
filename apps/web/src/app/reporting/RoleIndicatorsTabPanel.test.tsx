@@ -46,6 +46,7 @@ const mockData: RoleIndicatorsResponse = {
     operational: {
       openIncidents: 4,
       averageIncidentResolutionHours: 18.5,
+      averageObservationClosureHours: 12.0,
     },
   },
   generatedAt: '2026-10-10T20:00:00Z',
@@ -160,6 +161,7 @@ describe('RoleIndicatorsTabPanel (Fase 2 Ítem D)', () => {
     );
 
     expect(screen.getByText(/ámbito: individual/i)).toBeInTheDocument();
+    expect(screen.getByText('Cerradas por el usuario')).toBeInTheDocument();
   });
 
   it('SC-ROL-WEB-06: filtra y muestra solo la sección seleccionada cuando roleFilter no es ALL', () => {
@@ -199,5 +201,23 @@ describe('RoleIndicatorsTabPanel (Fase 2 Ítem D)', () => {
     expect(screen.queryByRole('heading', { name: /atención al cliente/i })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /administrativo/i })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /^operativo$/i })).not.toBeInTheDocument();
+  });
+
+  it('muestra el indicador de tiempo de cierre de observaciones en el panel operativo', () => {
+    render(
+      <RoleIndicatorsTabPanel
+        canReadOwn={true}
+        canReadTeam={true}
+        isPending={false}
+        isError={false}
+        data={mockData}
+        roleFilter="OPERATIONAL"
+        onRoleFilterChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText('Tiempo de cierre de observaciones')).toBeInTheDocument();
+    expect(screen.getByText('12.0 h')).toBeInTheDocument();
+    expect(screen.getByText(/Promedio Formato 05/i)).toBeInTheDocument();
   });
 });

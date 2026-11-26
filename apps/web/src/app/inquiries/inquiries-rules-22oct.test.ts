@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { effectiveInquiryChannel } from './useNewInquiry';
-import { fallbackRequiredDocuments, inquiryChannelLabel, requiredDocumentLabel, INQUIRY_CHANNEL_LABELS, interactionOutcomeLabel } from './inquiry-status';
+import { fallbackRequiredDocuments, inquiryChannelLabel, requiredDocumentLabel, INQUIRY_CHANNEL_LABELS, interactionOutcomeLabel, displayInteractionNote } from './inquiry-status';
 import { inquiryCommandErrorMessage, InquiryCommandError } from './inquiries-client';
 import { vehicleFitsParty } from './useInquiryVehicles';
 
@@ -19,6 +19,7 @@ describe('reglas de Consulta (decisiones 22-oct)', () => {
   });
 
   it('interactionOutcomeLabel formatea los resultados de interacciones de la consulta', () => {
+    expect(interactionOutcomeLabel('SOLO_PRECIO')).toBe('Solo precio');
     expect(interactionOutcomeLabel('REGISTRADA')).toBe('Consulta registrada');
     expect(interactionOutcomeLabel('COTIZADA')).toBe('Cotizada');
     expect(interactionOutcomeLabel('CONVERTIDA_A_RESERVA')).toBe('Convertida a reserva');
@@ -54,3 +55,12 @@ describe('reglas de Consulta (decisiones 22-oct)', () => {
   });
 });
 
+
+describe('displayInteractionNote', () => {
+  it('oculta el prefijo tecnico CIERRE_MANUAL sin tocar el dato guardado', () => {
+    expect(displayInteractionNote('CIERRE_MANUAL: El cliente ya no requiere el vehículo.')).toBe('El cliente ya no requiere el vehículo.');
+    expect(displayInteractionNote('CIERRE_MANUAL')).toBeUndefined();
+    expect(displayInteractionNote('Nota normal')).toBe('Nota normal');
+    expect(displayInteractionNote(null)).toBeUndefined();
+  });
+});

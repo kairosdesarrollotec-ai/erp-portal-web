@@ -26,8 +26,11 @@ export interface InquiryVehicle {
   currency: string;
   /** false = ocupado en la ventana del viaje (solo si se consulto con fechas). */
   available: boolean;
+  operationalAvailable?: boolean;
   conflictFrom?: string;
   conflictTo?: string;
+  reason?: string;
+  blockingIncidentId?: string;
   /** Capacidad de pasajeros del vehiculo (null = dato faltante en Flota). */
   passengerCapacity: number | null;
   /** Avisos de datos faltantes del vehiculo (no bloquean la cotizacion). */
@@ -60,15 +63,39 @@ export function buildAvailabilityWindow(
 
 function toInquiryVehicle(vehicle: FleetVehicle): InquiryVehicle | null {
   if (vehicle.dailyRate == null) return null;
+  const rawAvail = vehicle.availability as Record<string, unknown> | undefined;
+  const rawVehicle = vehicle as unknown as Record<string, unknown>;
+
+  const operationalAvailable =
+    rawVehicle.operationalAvailable !== false && rawAvail?.operationalAvailable !== false;
+  const operationalBlockReason =
+    (rawVehicle.operationalBlockReason as string | undefined) ??
+    (rawAvail?.operationalBlockReason as string | undefined) ??
+    (rawAvail?.reason as string | undefined);
+
+  const isAvailable =
+    operationalAvailable && (vehicle.availability ? vehicle.availability.available !== false : true);
+
+  const reason = !operationalAvailable
+    ? (operationalBlockReason ?? 'No disponible por pendientes operativos')
+    : (rawAvail?.reason as string | undefined);
+
+  const blockingIncidentId =
+    (rawVehicle.blockingIncidentId as string | undefined) ??
+    (rawAvail?.blockingIncidentId as string | undefined);
+
   return {
     id: vehicle.id,
     model: `${vehicle.brand} ${vehicle.model}`.trim(),
     photoUrl: vehicle.photoUrl ?? PLACEHOLDER_PHOTO_URL,
     dailyRate: vehicle.dailyRate,
     currency: 'PEN',
-    available: vehicle.availability?.available !== false,
+    available: isAvailable,
+    operationalAvailable,
     conflictFrom: vehicle.availability?.conflictFrom,
     conflictTo: vehicle.availability?.conflictTo,
+    reason,
+    blockingIncidentId,
     passengerCapacity: vehicle.passengerCapacity ?? null,
     suitableForTrocha: vehicle.suitableForTrocha ?? false,
     rateNormal: vehicle.rateNormal ?? vehicle.dailyRate,

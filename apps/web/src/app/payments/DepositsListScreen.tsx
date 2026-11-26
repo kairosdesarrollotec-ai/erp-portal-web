@@ -170,7 +170,9 @@ export function DepositsListScreen() {
               <p className={`${styles.summaryCount} ${styles.summaryCountRetained}`}>
                 {serverSummary.retained}
               </p>
-              <p className={styles.summaryAmount}>Retención íntegra por falta grave</p>
+              <p className={styles.summaryAmount}>
+                {formatCurrency(serverSummary.fullyRetainedAmount ?? 0)} retenidos íntegramente
+              </p>
             </div>
           </div>
         )}

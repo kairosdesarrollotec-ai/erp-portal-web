@@ -280,3 +280,26 @@ export async function listVehicleOperationalReminders(
   }
   return data;
 }
+
+export type SubsanateOperationalObservationPayload = components['schemas']['SubsanateOperationalObservationRequest'];
+
+export async function subsanateOperationalObservation(
+  idToken: string,
+  recordId: string,
+  payload: SubsanateOperationalObservationPayload,
+): Promise<unknown> {
+  const { data, error, response } = await fleetApiClient.POST('/fleet/operational-records/{id}/commands/subsanate', {
+    params: {
+      path: { id: recordId },
+    },
+    headers: { Authorization: `Bearer ${idToken}` },
+    body: payload,
+  });
+  if (error || !data) {
+    throw new FleetCommandError(
+      response.status,
+      (error as unknown as KairosErrorResponse | null) ?? null,
+    );
+  }
+  return data;
+}

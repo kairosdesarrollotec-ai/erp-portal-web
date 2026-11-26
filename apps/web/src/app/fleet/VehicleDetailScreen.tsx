@@ -11,6 +11,7 @@ import { VehicleExpensesTab } from '../expenses/VehicleExpensesTab';
 import type { VehicleStatus } from './fleet-client';
 import type { VehicleFormData } from './useFleetList';
 import styles from './VehicleDetailScreen.module.css';
+import { formatOperationalBlockReason } from './fleet-operational-block';
 
 /**
  * FLO-02 — Detalle de vehículo.
@@ -46,6 +47,7 @@ export function VehicleDetailScreen() {
   const [tab, setTab] = useState<VehicleTab>('ficha');
   const canRegisterOperationalFormat = can('FLEET', 'REGISTER_VEHICLE_OPERATIONAL_FORMAT') || canWrite;
   const canViewOperationalFormat = can('FLEET', 'VIEW_VEHICLE_OPERATIONAL_FORMAT') || can('FLEET', 'READ');
+  const canSubsanateOperationalObservation = can('FLEET', 'SUBSANATE_OPERATIONAL_OBSERVATION');
   const {
     state,
     vehicle,
@@ -281,6 +283,14 @@ export function VehicleDetailScreen() {
             >
               {STATUS_LABELS[vehicle.status] ?? vehicle.status}
             </span>
+            {vehicle.status === 'AVAILABLE' && vehicle.operationalAvailable === false && (
+              <span
+                className={styles.statusBlocked}
+                title={vehicle.operationalBlockReason ?? 'Observación operativa pendiente'}
+              >
+                {formatOperationalBlockReason(vehicle.operationalBlockReason)}
+              </span>
+            )}
           </div>
         </div>
 
@@ -319,6 +329,8 @@ export function VehicleDetailScreen() {
             companyId={context.companyId}
             branchId={context.branchId}
             canRegister={canRegisterOperationalFormat}
+            canSubsanate={canSubsanateOperationalObservation}
+            onRecordsChanged={() => void reload()}
           />
         )}
 
