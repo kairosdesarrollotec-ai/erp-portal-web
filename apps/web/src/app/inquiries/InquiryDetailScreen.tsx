@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useInquiryDetail } from './useInquiryDetail';
-import { INQUIRY_STATUS_LABELS, inquiryChannelLabel, requiredDocumentLabel, interactionOutcomeLabel } from './inquiry-status';
+import { INQUIRY_STATUS_LABELS, inquiryChannelLabel, requiredDocumentLabel, interactionOutcomeLabel, displayInteractionNote } from './inquiry-status';
 import { rentalWizardPathForStatus } from '../rentals/rental-status';
 import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
@@ -167,7 +167,7 @@ export function InquiryDetailScreen() {
       // O-70: las consultas cotizadas antes de la correccion guardaron una nota
       // tecnica con el UUID del vehiculo (sin tildes). La cotizacion ya se
       // muestra legible mas abajo, asi que esa nota heredada no se enseña.
-      detail: item.note && !/^Cotizacion \d.*vehiculo [0-9a-f-]{36}/i.test(item.note) ? item.note : undefined,
+      detail: item.note && !/^Cotizacion \d.*vehiculo [0-9a-f-]{36}/i.test(item.note) ? displayInteractionNote(item.note) : undefined,
       at: item.occurredAt,
     })),
     ...(inquiry.quotations ?? []).map((item) => {
@@ -455,7 +455,14 @@ export function InquiryDetailScreen() {
               onReasonChange={setCloseReason}
               saving={saving}
               onCancel={() => setShowCloseForm(false)}
-              onConfirm={() => void closeWithoutConversion(closeReason.trim())}
+              onConfirm={() =>
+                void closeWithoutConversion(closeReason.trim()).then((closed) => {
+                  if (closed) {
+                    setShowCloseForm(false);
+                    setCloseReason('');
+                  }
+                })
+              }
             />
           )}
 
