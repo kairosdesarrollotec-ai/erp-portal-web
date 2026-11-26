@@ -10,6 +10,9 @@ interface OperationalKpis {
   pendingReturns: number;
   availableVehicles: number;
   blockedVehicles?: number;
+  /** Total de vehículos en cualquier estado (el API lo entrega desde el PR #136). */
+  totalVehicles?: number;
+  rentedVehicles?: number;
   activeReservations: number;
   openIncidents: number;
   fleetOccupancyRate: number;
@@ -66,10 +69,15 @@ export function OperationalTabPanel({ canOperational, isPending, isError, errorM
   const maxCount = dailyRentals.reduce((m, d) => Math.max(m, d.count), 1);
   const recentActivity = opKpis.recentActivity ?? [];
 
-  const totalFleet = opKpis.activeRentals + opKpis.pendingReturns + opKpis.availableVehicles;
+  // El total real de la flota viene del API; si falta (API anterior) se usa la suma de los tres segmentos.
+  const segmentsTotal = opKpis.activeRentals + opKpis.pendingReturns + opKpis.availableVehicles;
+  const totalFleet = opKpis.totalVehicles ?? segmentsTotal;
   const rentedPct = totalFleet > 0 ? Math.round((opKpis.activeRentals / totalFleet) * 100) : 0;
   const returnPct = totalFleet > 0 ? Math.round((opKpis.pendingReturns / totalFleet) * 100) : 0;
-  const availPct = 100 - rentedPct - returnPct;
+  const availPct =
+    opKpis.totalVehicles === undefined
+      ? 100 - rentedPct - returnPct
+      : Math.max(0, Math.min(100 - rentedPct - returnPct, Math.round((opKpis.availableVehicles / totalFleet) * 100)));
 
   return (
     <>

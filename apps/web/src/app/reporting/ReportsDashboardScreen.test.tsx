@@ -189,6 +189,31 @@ describe('ReportsDashboardScreen (REP-01)', () => {
     expect(within(card).getByText('Bloqueados por pendientes: 2')).toBeInTheDocument();
   });
 
+  it('muestra el total real de la flota del API y no la suma de segmentos', async () => {
+    mockOperationalKpis.mockReturnValue({
+      isPending: false,
+      isError: false,
+      data: {
+        kpis: {
+          ...mockOpKpis,
+          activeRentals: 1,
+          pendingReturns: 0,
+          availableVehicles: 1,
+          blockedVehicles: 1,
+          totalVehicles: 4,
+          rentedVehicles: 1,
+        },
+      },
+    });
+
+    renderScreen();
+
+    await waitFor(() => {
+      expect(screen.getByText('4 vehículos totales')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('2 vehículos totales')).not.toBeInTheDocument();
+  });
+
   it('cambio de tab — clic en "Financiero" conmuta el panel activo', async () => {
     renderScreen();
 

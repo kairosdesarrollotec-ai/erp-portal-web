@@ -170,6 +170,10 @@ export interface components {
                  * @example 2
                  */
                 blockedVehicles: number;
+                /** @description Total de vehículos de la empresa en cualquier estado (AVAILABLE, RENTED, mantenimiento, etc.) */
+                totalVehicles?: number;
+                /** @description Vehículos en estado RENTED */
+                rentedVehicles?: number;
                 /**
                  * @description Incidencias en estado abierto
                  * @example 2
