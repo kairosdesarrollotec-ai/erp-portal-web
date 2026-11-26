@@ -9,6 +9,7 @@ import { useRolePermissions } from '../shared/useRolePermissions';
 import { Button, EmptyState } from '../../design-system';
 import type { FleetVehicle, VehicleStatus } from './fleet-client';
 import styles from './FleetListScreen.module.css';
+import { formatOperationalBlockReason } from './fleet-operational-block';
 
 const STATUS_LABELS: Record<VehicleStatus, string> = {
   AVAILABLE: 'Disponible',
@@ -23,16 +24,6 @@ const STATUS_CLASSES: Record<VehicleStatus, string> = {
   MAINTENANCE: styles.statusMaintenance,
   OUT_OF_SERVICE: styles.statusOutOfService,
 };
-
-export function formatOperationalBlockReason(reason?: string | null): string {
-  if (!reason || !reason.trim()) {
-    return 'No disponible: observación operativa pendiente';
-  }
-  const trimmed = reason.trim();
-  return trimmed.toLowerCase().startsWith('no disponible')
-    ? trimmed
-    : `No disponible: ${trimmed}`;
-}
 
 export function FleetListScreen() {
   const navigate = useNavigate();

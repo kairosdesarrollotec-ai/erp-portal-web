@@ -11,6 +11,7 @@ import { VehicleExpensesTab } from '../expenses/VehicleExpensesTab';
 import type { VehicleStatus } from './fleet-client';
 import type { VehicleFormData } from './useFleetList';
 import styles from './VehicleDetailScreen.module.css';
+import { formatOperationalBlockReason } from './fleet-operational-block';
 
 /**
  * FLO-02 — Detalle de vehículo.
@@ -35,16 +36,6 @@ const STATUS_CLASSES: Record<VehicleStatus, string> = {
   MAINTENANCE: styles.statusMaintenance,
   OUT_OF_SERVICE: styles.statusOutOfService,
 };
-
-function formatOperationalBlockReason(reason?: string | null): string {
-  if (!reason || !reason.trim()) {
-    return 'No disponible: observación operativa pendiente';
-  }
-  const trimmed = reason.trim();
-  return trimmed.toLowerCase().startsWith('no disponible')
-    ? trimmed
-    : `No disponible: ${trimmed}`;
-}
 
 export function VehicleDetailScreen() {
   const navigate = useNavigate();
