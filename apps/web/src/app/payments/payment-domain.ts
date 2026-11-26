@@ -14,7 +14,7 @@ export const DEPOSIT_STATUSES: readonly DepositStatus[] = [
 ];
 
 export const DEPOSIT_STATUS_LABELS: Record<DepositStatus, string> = {
-  HELD: 'En custodia (incidencia abierta)',
+  HELD: 'En custodia',
   RETURNED: 'Devuelta',
   RETAINED: 'Retenida',
   PARTIALLY_RETAINED: 'Parcialmente retenida',
