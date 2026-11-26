@@ -20,6 +20,40 @@ interface VehicleDigitalFileSectionProps {
   idToken?: string;
   canRegister: boolean;
   canSubsanate?: boolean;
+  /** Se invoca tras registrar o subsanar un formato (p. ej. para refrescar el motivo de bloqueo del vehiculo). */
+  onRecordsChanged?: () => void;
+}
+
+function dataText(data: Record<string, unknown> | null | undefined, key: string): string | null {
+  const value = data?.[key];
+  if (typeof value === 'string' && value.trim().length > 0) return value.trim();
+  return null;
+}
+
+function dataMoney(data: Record<string, unknown> | null | undefined, key: string): string | null {
+  const value = data?.[key];
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? `S/ ${value.toFixed(2)}` : null;
+}
+
+/** Detalle visible del registro: usa `data` del API para RLV y Mantenimiento en lugar de mostrar '-'. */
+function recordDetail(r: OperationalRecordItem): string {
+  const base = r.observations || dataText(r.data, 'descripcion') || dataText(r.data, 'motivoIngreso');
+  if (base) return base;
+  if (r.formatType === 'FORMATO_07_RLV') {
+    const parts = [dataText(r.data, 'tipoLimpieza'), dataText(r.data, 'observaciones'), dataMoney(r.data, 'costo')];
+    const text = parts.filter(Boolean).join(' · ');
+    return text || '-';
+  }
+  if (r.formatType === 'FORMATO_09_MANTENIMIENTO') {
+    const parts = [
+      dataText(r.data, 'tipoMantenimiento'),
+      dataText(r.data, 'nombreTaller'),
+      dataMoney(r.data, 'costoTotal'),
+    ];
+    const text = parts.filter(Boolean).join(' · ');
+    return text || '-';
+  }
+  return '-';
 }
 
 export function VehicleDigitalFileSection({
@@ -30,6 +64,7 @@ export function VehicleDigitalFileSection({
   idToken: initialIdToken,
   canRegister,
   canSubsanate = false,
+  onRecordsChanged,
 }: VehicleDigitalFileSectionProps) {
   const [records, setRecords] = useState<OperationalRecordItem[]>([]);
   const [reminders, setReminders] = useState<OperationalReminderItem[]>([]);
@@ -243,7 +278,7 @@ export function VehicleDigitalFileSection({
                       'RUTINA'
                     )}
                   </td>
-                  <td>{r.observations || (r.data?.descripcion as string) || (r.data?.motivoIngreso as string) || '-'}</td>
+                  <td>{recordDetail(r)}</td>
                   <td>
                     {r.formatType === 'FORMATO_05_RIO' ? (
                       r.observationStatus === 'PENDIENTE' ? (
@@ -309,7 +344,10 @@ export function VehicleDigitalFileSection({
       <VehicleOperationalModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        onSuccess={() => void loadData()}
+        onSuccess={() => {
+          void loadData();
+          onRecordsChanged?.();
+        }}
         vehicleId={vehicleId}
         vehiclePlate={vehiclePlate}
         companyId={companyId}
@@ -322,7 +360,10 @@ export function VehicleDigitalFileSection({
       <SubsanateObservationModal
         isOpen={Boolean(selectedRecordForSubsanacion)}
         onClose={() => setSelectedRecordForSubsanacion(null)}
-        onSuccess={() => void loadData()}
+        onSuccess={() => {
+          void loadData();
+          onRecordsChanged?.();
+        }}
         record={selectedRecordForSubsanacion}
         vehiclePlate={vehiclePlate}
         companyId={companyId}
