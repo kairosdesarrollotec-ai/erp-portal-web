@@ -68,6 +68,8 @@ export function Stage3GuaranteeSection({
           step="0.01"
           value={paymentAmount}
           onChange={(e) => setPaymentAmountInput(e.target.value)}
+          // 27-nov: con el campo enfocado, la rueda del mouse bajaba el monto (1000 → 999.99) sin que se notara.
+          onWheel={(e) => e.currentTarget.blur()}
           aria-invalid={depositBelowMinimum}
         />
         {depositBelowMinimum && (
