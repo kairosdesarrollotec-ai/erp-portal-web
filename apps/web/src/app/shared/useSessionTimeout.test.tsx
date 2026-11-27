@@ -55,9 +55,9 @@ describe('useSessionTimeout (SEC-F3)', () => {
     });
   });
 
-  it('cierra la sesion tras 30 min sin actividad (rol general) y redirige con el aviso', async () => {
+  it('cierra la sesion tras 8 h sin actividad (rol general) y redirige con el aviso', async () => {
     mount();
-    await act(async () => { await vi.advanceTimersByTimeAsync(29 * MIN); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(8 * 60 * MIN - MIN); });
     expect(signOutMock).not.toHaveBeenCalled();
     await act(async () => { await vi.advanceTimersByTimeAsync(2 * MIN); });
     expect(signOutMock).toHaveBeenCalledTimes(1);
@@ -81,21 +81,23 @@ describe('useSessionTimeout (SEC-F3)', () => {
     expect(signOutMock).toHaveBeenCalledTimes(1);
   });
 
-  it('la actividad del usuario reinicia el contador', async () => {
+  it('la actividad del usuario reinicia el contador (rol privilegiado, 15 min)', async () => {
+    useWorkSession.setState({ role: roleOf('GERENCIA') });
     mount();
-    await act(async () => { await vi.advanceTimersByTimeAsync(20 * MIN); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(10 * MIN); });
     await act(async () => { window.dispatchEvent(new Event('keydown')); });
-    await act(async () => { await vi.advanceTimersByTimeAsync(20 * MIN); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(10 * MIN); });
     expect(signOutMock).not.toHaveBeenCalled();
-    await act(async () => { await vi.advanceTimersByTimeAsync(11 * MIN); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(6 * MIN); });
     expect(signOutMock).toHaveBeenCalledTimes(1);
   });
 
-  it('la actividad en otra pestana (localStorage) evita el cierre', async () => {
+  it('la actividad en otra pestana (localStorage) evita el cierre (rol privilegiado)', async () => {
+    useWorkSession.setState({ role: roleOf('GERENCIA') });
     mount();
-    await act(async () => { await vi.advanceTimersByTimeAsync(25 * MIN); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(10 * MIN); });
     await act(async () => { window.localStorage.setItem('kairos.session.lastActivity', String(Date.now())); });
-    await act(async () => { await vi.advanceTimersByTimeAsync(20 * MIN); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(10 * MIN); });
     expect(signOutMock).not.toHaveBeenCalled();
   });
 
@@ -113,8 +115,9 @@ describe('useSessionTimeout (SEC-F3)', () => {
 
   it('cierra la sesion una sola vez y navega aunque signOut falle', async () => {
     signOutMock.mockRejectedValueOnce(new Error('offline'));
+    useWorkSession.setState({ role: roleOf('GERENCIA') });
     mount();
-    await act(async () => { await vi.advanceTimersByTimeAsync(31 * MIN); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(16 * MIN); });
     expect(signOutMock).toHaveBeenCalledTimes(1);
     expect(navigateMock).toHaveBeenCalledTimes(1);
   });
