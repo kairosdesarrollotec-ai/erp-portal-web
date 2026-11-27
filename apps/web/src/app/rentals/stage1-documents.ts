@@ -7,7 +7,7 @@ import type { RentalDocumentType, RentalRequiredDocument, RentalResponse, Valida
 const PERUVIAN: RentalRequiredDocument[] = [
   { code: 'DNI', label: 'DNI', kind: 'DOCUMENT', field: 'identityDocumentValid' },
   { code: 'LICENCIA_CONDUCIR', label: 'Licencia de conducir vigente', kind: 'DOCUMENT', field: 'driverLicenseValid' },
-  { code: 'RECIBO_AGUA_LUZ', label: 'Recibo de agua o luz', kind: 'DOCUMENT', field: 'addressOrStayProofValid' },
+  { code: 'RECIBO_AGUA_LUZ', label: 'Recibo de servicio: agua, luz o gas', kind: 'DOCUMENT', field: 'addressOrStayProofValid' },
 ];
 const FOREIGN: RentalRequiredDocument[] = [
   { code: 'PASAPORTE', label: 'Pasaporte', kind: 'DOCUMENT', field: 'passportValid' },

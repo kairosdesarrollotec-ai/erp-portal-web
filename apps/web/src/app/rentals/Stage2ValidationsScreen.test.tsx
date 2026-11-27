@@ -133,6 +133,14 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
     expect(screen.getByLabelText('Desfavorable')).toBeInTheDocument();
   });
 
+  it('aclara los umbrales del alcoholímetro y llama «Observaciones» al campo de notas', () => {
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+    expect(screen.getByTestId('alcohol-thresholds-hint')).toHaveTextContent(/menor o igual a 0,5 g\/L/);
+    expect(screen.getByTestId('alcohol-thresholds-hint')).toHaveTextContent(/mayor a 0,5 g\/L/);
+    expect(screen.getByLabelText('Observaciones')).toBeInTheDocument();
+  });
+
   it('Continuar está deshabilitado sin resultado ni hora', () => {
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();

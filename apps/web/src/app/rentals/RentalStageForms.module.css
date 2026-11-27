@@ -448,3 +448,6 @@
   color: var(--color-ink-muted);
   flex-shrink: 0;
 }
+
+/* Texto clave que el personal no debe pasar por alto (p. ej. biométrico de la notaría). */
+.keyText { color: var(--color-error); font-weight: 600; }

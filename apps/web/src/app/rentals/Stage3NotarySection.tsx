@@ -89,9 +89,9 @@ export function Stage3NotarySection({
                 disabled={evaluating}
                 onChange={(e) => onBiometricChange(e.target.checked)}
               />{' '}
-              Verificación biométrica favorable
+              <span className={styles.keyText}>Verificación biométrica favorable</span>
             </label>
-            <span className={styles.fieldHint}>
+            <span className={`${styles.fieldHint} ${styles.keyText}`} data-testid="notary-biometric-warning">
               Marca solo si verificaste la biometría del cliente; queda registrada con tu usuario. Debe marcarse antes de evaluar.
             </span>
             <div className={styles.modalActions}>

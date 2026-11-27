@@ -76,7 +76,7 @@ export const FIV_ITEMS: readonly ChecklistItemDef[] = [
 ];
 
 export const FCKE_ITEMS: readonly ChecklistItemDef[] = [
-  { key: 'fcke_gata_botella', label: 'Gata hidráulica tipo botella (operativa y firme)', category: 'Kit de Emergencia', format: 'FCKE' },
+  { key: 'fcke_gata_botella', label: 'Gata hidráulica tipo botella (completa con palanca; operativa y firme)', category: 'Kit de Emergencia', format: 'FCKE' },
   { key: 'fcke_triangulo', label: 'Triángulo de seguridad reflectante', category: 'Kit de Emergencia', format: 'FCKE' },
   { key: 'fcke_llaves_mixtas', label: 'Juego de llaves mixtas (N° 10, N° 11, N° 12)', category: 'Kit de Emergencia', format: 'FCKE' },
   { key: 'fcke_cable_bateria', label: 'Cable de batería (pasa-corriente)', category: 'Kit de Emergencia', format: 'FCKE' },
