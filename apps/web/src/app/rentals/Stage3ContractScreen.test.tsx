@@ -900,4 +900,17 @@ describe('Stage3ContractScreen - dos cobros en el mismo paso (Ola 2, 30-nov)', (
     expect(requestUploadSessionMock).toHaveBeenCalledTimes(2);
     expect(formalizeContractMock).toHaveBeenCalledTimes(2);
   });
+  it('tras una reapertura de Gerencia avisa que el cliente debe firmar y dar huella de nuevo', async () => {
+    getRentalFileMock.mockResolvedValue({ costs: { rentalTotal: 450 }, revalidationRequired: { contract: true } });
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+    expect(await screen.findByTestId('contract-reopened-notice')).toHaveTextContent(/número de contrato anterior quedó anulado/);
+  });
+
+  it('sin reapertura no muestra el aviso', async () => {
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+    await screen.findByTestId('rent-suggested');
+    expect(screen.queryByTestId('contract-reopened-notice')).not.toBeInTheDocument();
+  });
 });

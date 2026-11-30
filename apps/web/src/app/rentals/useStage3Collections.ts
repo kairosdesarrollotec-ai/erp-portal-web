@@ -18,6 +18,7 @@ export function useStage3Collections({ rentalId, companyId, branchId, getIdToken
   const [accountsLoading, setAccountsLoading] = useState(true);
   const [accountsFailed, setAccountsFailed] = useState(false);
   const [suggestedRent, setSuggestedRent] = useState<number | null>(null);
+  const [contractRevalidation, setContractRevalidation] = useState(false);
 
   useEffect(() => {
     if (!companyId || !branchId) return;
@@ -38,6 +39,7 @@ export function useStage3Collections({ rentalId, companyId, branchId, getIdToken
       }
       setAccountsLoading(false);
       const total = fileResult.status === 'fulfilled' ? fileResult.value.costs?.rentalTotal : undefined;
+      setContractRevalidation(fileResult.status === 'fulfilled' && fileResult.value.revalidationRequired?.contract === true);
       setSuggestedRent(typeof total === 'number' && total > 0 ? total : null);
     }
     void load().catch(() => {
@@ -51,5 +53,5 @@ export function useStage3Collections({ rentalId, companyId, branchId, getIdToken
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rentalId, companyId, branchId]);
 
-  return { accounts, accountsLoading, accountsFailed, suggestedRent };
+  return { accounts, accountsLoading, accountsFailed, suggestedRent, contractRevalidation };
 }

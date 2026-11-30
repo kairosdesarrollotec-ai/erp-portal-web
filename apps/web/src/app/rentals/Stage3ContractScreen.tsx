@@ -136,7 +136,7 @@ export function Stage3ContractScreen() {
     });
   }, [id, rental, holderType, withCompanyDriver, justification, paymentAmountInput, paymentDraft, rentDraftState]);
 
-  const { accounts, accountsLoading, accountsFailed, suggestedRent } = useStage3Collections({
+  const { accounts, accountsLoading, accountsFailed, suggestedRent, contractRevalidation } = useStage3Collections({
     rentalId: id,
     companyId: context?.companyId,
     branchId: context?.branchId,
@@ -471,6 +471,13 @@ export function Stage3ContractScreen() {
         templateState={templateState}
         templateSel={templateSel}
       />
+
+      {contractRevalidation && (
+        <p className={styles.statusText} role="status" data-testid="contract-reopened-notice">
+          Gerencia reabrió esta contratación: el número de contrato anterior quedó anulado. El cliente debe firmar y dar su
+          huella de nuevo antes de formalizar.
+        </p>
+      )}
 
       <fieldset className={styles.fieldset}>
         <legend>Firma y huella dactilar</legend>
