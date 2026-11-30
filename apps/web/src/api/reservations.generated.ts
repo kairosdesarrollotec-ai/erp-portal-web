@@ -294,6 +294,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reservations/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Línea de tiempo cronológica de acciones sobre la reserva (exige AUDIT.VIEW_ACTORS) */
+        get: operations["getReservationTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -366,6 +383,7 @@ export interface components {
         CancelReservationRequest: components["schemas"]["CommandScopeRequest"] & {
             /** @enum {string} */
             reason: "CUSTOMER_REQUESTED_CHANGE" | "NO_SHOW";
+            /** @description Motivo escrito obligatorio para CUSTOMER_REQUESTED_CHANGE (CR-06); opcional para NO_SHOW. */
             note?: string;
         };
         FlagVehicleSaleRequest: components["schemas"]["CommandScopeRequest"] & {
@@ -489,6 +507,8 @@ export interface components {
             confirmedAt?: string | null;
             /** Format: date-time */
             createdAt: string;
+            createdBy: string;
+            createdByName: string | null;
             /** @description RES-08: true si now >= startAt. El no-show no se marca solo (pendiente de Fiorella). */
             startDatePassed: boolean;
             /** @description RES-07: ultima resolucion por venta del vehiculo. Solo GET /reservations/{id} la incluye (null = nunca hubo venta); las demas respuestas la omiten. */
@@ -623,6 +643,29 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        TimelineItemResponse: {
+            id: string;
+            action: string;
+            rawAction: string;
+            actorUserId: string | null;
+            actorName: string | null;
+            /** Format: date-time */
+            occurredAt: string;
+            details?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        EntityTimelineResponse: {
+            entityType: string;
+            entityId: string;
+            total: number;
+            /** Format: date-time */
+            startedAt: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            durationMinutes: number | null;
+            items: components["schemas"]["TimelineItemResponse"][];
+        };
     };
     responses: never;
     parameters: never;
@@ -639,6 +682,8 @@ export interface operations {
                 /** @description Hallazgo critico de revision PR#6 ("bug de bandeja: companyId enviado como branchId"): antes este parametro no existia en el contrato - el controller reutilizaba companyId tambien como branchId, vaciando siempre la bandeja. Ahora es su propia sede obligatoria (TR-05/RES-01 nunca operan sin una sede concreta seleccionada). */
                 branchId: string;
                 status?: components["schemas"]["ReservationStatus"];
+                /** @description Filtro por responsable (exige AUDIT.VIEW_ACTORS) */
+                createdBy?: string;
                 limit?: number;
                 /** @description Junto con cursorId, continua la pagina anterior */
                 cursorCreatedAt?: string;
@@ -1576,6 +1621,47 @@ export interface operations {
                 content?: never;
             };
             /** @description Reserva no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getReservationTimeline: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Línea de tiempo de la reserva */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityTimelineResponse"];
+                };
+            };
+            /** @description ROLE_NOT_ALLOWED - exige permiso AUDIT.VIEW_ACTORS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RESERVATION_NOT_FOUND */
             404: {
                 headers: {
                     [name: string]: unknown;

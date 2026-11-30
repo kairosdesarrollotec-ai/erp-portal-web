@@ -41,6 +41,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/audit/timeline/{entityType}/{entityId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Línea de tiempo cronológica transversal por tipo y ID de entidad (exige AUDIT.VIEW_ACTORS) */
+        get: operations["getAuditEntityTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/audit/user-activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Historial de sesiones y actividad de usuarios (exige AUDIT.VIEW_ACTORS) */
+        get: operations["getUserActivityHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/me/assignments": {
         parameters: {
             query?: never;
@@ -244,6 +278,91 @@ export interface components {
             message: string | string[];
             error: string;
         };
+        TimelineItemResponse: {
+            id: string;
+            action: string;
+            rawAction: string;
+            actorUserId: string | null;
+            actorName: string | null;
+            /** Format: date-time */
+            occurredAt: string;
+            details?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        EntityTimelineResponse: {
+            entityType: string;
+            entityId: string;
+            total: number;
+            /** Format: date-time */
+            startedAt: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            durationMinutes: number | null;
+            items: components["schemas"]["TimelineItemResponse"][];
+        };
+        UserSessionItemResponse: {
+            id: string;
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            estimatedEndedAt: string;
+            /** Format: uuid */
+            branchId: string;
+            /** Format: uuid */
+            companyId: string;
+        };
+        UserLastRecordsResponse: {
+            inquiry?: {
+                /** Format: uuid */
+                id?: string;
+                /** Format: date-time */
+                occurredAt?: string;
+            } | null;
+            reservation?: {
+                /** Format: uuid */
+                id?: string;
+                /** Format: date-time */
+                occurredAt?: string;
+            } | null;
+            rental?: {
+                /** Format: uuid */
+                id?: string;
+                /** Format: date-time */
+                occurredAt?: string;
+            } | null;
+            return?: {
+                /** Format: uuid */
+                id?: string;
+                /** Format: date-time */
+                occurredAt?: string;
+            } | null;
+        };
+        UserProcessAveragesResponse: {
+            inquiryDurationMinutes?: number | null;
+            rentalDurationMinutes?: number | null;
+            returnDurationMinutes?: number | null;
+        };
+        UserActivityItemResponse: {
+            userId: string;
+            userName: string;
+            /** Format: date-time */
+            lastLoginAt: string | null;
+            /** Format: date-time */
+            lastActivityAt: string | null;
+            sessionsCount: number;
+            sessions: components["schemas"]["UserSessionItemResponse"][];
+            lastRecords: components["schemas"]["UserLastRecordsResponse"];
+            processAverages: components["schemas"]["UserProcessAveragesResponse"];
+        };
+        UserActivityResponse: {
+            totalUsers: number;
+            items: components["schemas"]["UserActivityItemResponse"][];
+        };
+        UserActivityHistoryResponse: {
+            totalUsers: number;
+            items: components["schemas"]["UserActivityItemResponse"][];
+        };
     };
     responses: {
         /** @description El token de Firebase no incluye segundo factor (`firebase.sign_in_second_factor`) y el usuario tiene MFA obligatorio (NFR-SEC-001). */
@@ -312,6 +431,97 @@ export interface operations {
             };
             /** @description Payload invalido */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAuditEntityTimeline: {
+        parameters: {
+            query?: {
+                companyId?: string;
+                branchId?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                entityType: "inquiry" | "reservation" | "rental" | "return";
+                entityId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Línea de tiempo de la entidad */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityTimelineResponse"];
+                };
+            };
+            /** @description Parámetros inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permiso AUDIT.VIEW_ACTORS requerido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Entidad no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getUserActivityHistory: {
+        parameters: {
+            query?: {
+                userId?: string;
+                companyId?: string;
+                branchId?: string;
+                from?: string;
+                to?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Historial de actividad de usuarios */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserActivityResponse"];
+                };
+            };
+            /** @description Parámetros inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permiso AUDIT.VIEW_ACTORS requerido */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

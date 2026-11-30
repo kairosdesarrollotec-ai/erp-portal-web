@@ -24,6 +24,8 @@ export interface ReservationSummary {
   missingRequirements: string[];
   confirmedAt: string | null;
   createdAt: string;
+  /** Quién registró; null si no consta. Solo se muestra con AUDIT.VIEW_ACTORS. */
+  createdByName?: string | null;
   /** RES-08: ya llegó la fecha pactada (now >= startAt). Solo en GET /reservations/{id}. */
   startDatePassed?: boolean;
   /** RES-07: última resolución por venta del vehículo. Solo en GET /reservations/{id}; los comandos NO la traen. */

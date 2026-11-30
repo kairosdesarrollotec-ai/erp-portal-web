@@ -119,6 +119,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/returns/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Línea de tiempo cronológica de acciones sobre la devolución (exige AUDIT.VIEW_ACTORS) */
+        get: operations["getReturnTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/returns/{id}/responsibility-template": {
         parameters: {
             query?: never;
@@ -814,15 +831,6 @@ export interface components {
             /** Format: date-time */
             registeredAt?: string | null;
         };
-        ReturnFuelPenaltyBreakdown: {
-            /** @enum {string} */
-            source: "MANUAL" | "RNC_LINES" | "RECEPTION_LEVEL" | "NONE";
-            deliveryLines: number | null;
-            returnLines: number | null;
-            missingLines: number | null;
-            pricePerLine: number | null;
-            totalAmount: number | null;
-        };
         RegisterReturnAlcoholTestRequest: {
             /** Format: uuid */
             companyId: string;
@@ -1167,6 +1175,7 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             createdBy: string;
+            createdByName: string | null;
             /** Format: date-time */
             updatedAt: string;
             updatedBy: string;
@@ -1196,6 +1205,23 @@ export interface components {
             manualDeductions?: components["schemas"]["DepositManualDeductionItem"][];
             /** @description Desglose de la multa de combustible para el Cierre (líneas faltantes x precio por línea). Solo en GET /returns/{id}; ausente en las respuestas de comandos. Informativo: el monto liquidado lo calcula close-financial. */
             fuelPenaltyBreakdown?: components["schemas"]["ReturnFuelPenaltyBreakdown"];
+        };
+        ReturnFuelPenaltyBreakdown: {
+            /**
+             * @description Origen del monto (multa registrada a mano, líneas del RNC, nivel de recepción o sin multa).
+             * @enum {string}
+             */
+            source: "MANUAL" | "RNC_LINES" | "RECEPTION_LEVEL" | "NONE";
+            /** @description Líneas del RNC en la entrega */
+            deliveryLines: number | null;
+            /** @description Líneas del RNC al devolver */
+            returnLines: number | null;
+            /** @description Líneas faltantes (entrega - devolución */
+            missingLines: number | null;
+            /** @description Precio por línea fijado en Flota */
+            pricePerLine: number | null;
+            /** @description Total de la multa (S/); null si falta el precio por línea */
+            totalAmount: number | null;
         };
         ReturnIdentityVerificationResponse: {
             verified: boolean;
@@ -1314,6 +1340,29 @@ export interface components {
             amount: number;
             reason: string;
         };
+        TimelineItemResponse: {
+            id: string;
+            action: string;
+            rawAction: string;
+            actorUserId: string | null;
+            actorName: string | null;
+            /** Format: date-time */
+            occurredAt: string;
+            details?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        EntityTimelineResponse: {
+            entityType: string;
+            entityId: string;
+            total: number;
+            /** Format: date-time */
+            startedAt: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            durationMinutes: number | null;
+            items: components["schemas"]["TimelineItemResponse"][];
+        };
     };
     responses: never;
     parameters: {
@@ -1333,6 +1382,8 @@ export interface operations {
                 companyId: string;
                 branchId: string;
                 status?: components["schemas"]["ReturnStatus"];
+                /** @description Filtro por responsable (exige AUDIT.VIEW_ACTORS) */
+                createdBy?: string;
                 limit?: number;
                 cursorCreatedAt?: string;
                 cursorId?: string;
@@ -1724,6 +1775,47 @@ export interface operations {
             };
             /** @description Error interno del servidor */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getReturnTimeline: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Línea de tiempo de la devolución */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityTimelineResponse"];
+                };
+            };
+            /** @description ROLE_NOT_ALLOWED - exige permiso AUDIT.VIEW_ACTORS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RETURN_NOT_FOUND */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

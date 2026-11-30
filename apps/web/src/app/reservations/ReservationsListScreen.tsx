@@ -1,4 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { ActorStamp } from '../shared/actors/ActorStamp';
+import { useCanViewActors } from '../shared/actors/useCanViewActors';
 import { CalendarCheck, Search, Info, Plus } from 'lucide-react';
 import { useReservationsList } from './useReservationsList';
 import { RESERVATION_STATUS_LABELS, type ReservationStatus } from './reservation-status';
@@ -13,6 +15,7 @@ import { formatLimaDate } from '../shared/lima-time';
  * READY, LOADING, EMPTY, RECOVERABLE_ERROR (contrato punto 9).
  */
 export function ReservationsListScreen() {
+  const canViewActors = useCanViewActors();
   const { state, reservations, totalCount, context, filters, setFilters } = useReservationsList();
   const navigate = useNavigate();
 
@@ -121,6 +124,7 @@ export function ReservationsListScreen() {
                 <th>Fechas</th>
                 <th>Empresa</th>
                 <th>Estado</th>
+                {canViewActors && <th>Registrado por</th>}
               </tr>
             </thead>
             <tbody>
@@ -156,6 +160,11 @@ export function ReservationsListScreen() {
                       </Link>
                     )}
                   </td>
+                  {canViewActors && (
+                    <td data-label="Registrado por">
+                      <ActorStamp name={reservation.createdByName} at={reservation.createdAt} />
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

@@ -1,4 +1,6 @@
 import { useNavigate } from 'react-router-dom';
+import { ActorStamp } from '../shared/actors/ActorStamp';
+import { useCanViewActors } from '../shared/actors/useCanViewActors';
 import { RotateCcw } from 'lucide-react';
 import type { ReturnAlertItem } from './returns-client';
 import { useReturnsList } from './useReturnsList';
@@ -35,6 +37,7 @@ const FILTER_OPTIONS: { value: ReturnStatus | ''; label: string }[] = [
  * Prototipo(s) aprobado(s): PROTO-DEV-01-BANDEJA.
  */
 export function ReturnsListScreen() {
+  const canViewActors = useCanViewActors();
   const { state, returns, activeRentals, context, reload, statusFilter, setStatusFilter, hasMore, loadingMore, loadMore } =
     useReturnsList();
   const navigate = useNavigate();
@@ -119,6 +122,7 @@ export function ReturnsListScreen() {
                     <th scope="col">Vehículo</th>
                     <th scope="col">Etapa</th>
                     <th scope="col">Fecha programada</th>
+                    {canViewActors && <th scope="col">Registrado por</th>}
                     <th scope="col"><span className={styles.srOnly}>Acciones</span></th>
                   </tr>
                 </thead>
@@ -151,6 +155,11 @@ export function ReturnsListScreen() {
                         )}
                       </td>
                       <td data-label="Fecha programada">{formatLimaDateTime(item.scheduledAt)}</td>
+                      {canViewActors && (
+                        <td data-label="Registrado por">
+                          <ActorStamp name={item.createdByName} at={item.createdAt} />
+                        </td>
+                      )}
                       <td>
                         <Button
                           variant="primary"

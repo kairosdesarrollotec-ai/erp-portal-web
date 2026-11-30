@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ActorStamp } from '../shared/actors/ActorStamp';
+import { useCanViewActors } from '../shared/actors/useCanViewActors';
 import { HelpCircle, Search, Plus, Zap } from 'lucide-react';
 import { useInquiriesList } from './useInquiriesList';
 import {
@@ -28,6 +30,7 @@ import { formatLimaDate } from '../shared/lima-time';
  * patron que ReservationsListScreen.tsx, PR#10 finding #3).
  */
 export function InquiriesListScreen() {
+  const canViewActors = useCanViewActors();
   const { state, inquiries, customerNames, context, filters, setFilters, hasMore, loadingMore, loadMore, reload } = useInquiriesList();
   const navigate = useNavigate();
   const { can } = useRolePermissions();
@@ -156,6 +159,7 @@ export function InquiriesListScreen() {
                 <th>Estado</th>
                 <th>Fecha</th>
                 <th>Empresa</th>
+                {canViewActors && <th>Registrado por</th>}
               </tr>
             </thead>
             <tbody>
@@ -209,6 +213,11 @@ export function InquiriesListScreen() {
                     </td>
                     <td data-label="Fecha">{formatLimaDate(inquiry.createdAt)}</td>
                     <td data-label="Empresa">{context?.companyName ?? '—'}</td>
+                    {canViewActors && (
+                      <td data-label="Registrado por">
+                        <ActorStamp name={inquiry.createdByName} at={inquiry.createdAt} />
+                      </td>
+                    )}
                   </tr>
                 );
               })}

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ActorStamp } from '../shared/actors/ActorStamp';
+import { useCanViewActors } from '../shared/actors/useCanViewActors';
 import { useRentalsList } from './useRentalsList';
 import { RENTAL_STATUS_LABELS, rentalStageForStatus, rentalWizardPathForStatus } from './rental-status';
 import { type RentalResponse } from './rentals-client';
@@ -19,6 +21,7 @@ import styles from './RentalsListScreen.module.css';
  * "Convertir a Alquiler").
  */
 export function RentalsListScreen() {
+  const canViewActors = useCanViewActors();
   const { state, rentals, context, reload } = useRentalsList();
   const navigate = useNavigate();
   const { can: canIncident } = useIncidentPermissions();
@@ -71,6 +74,7 @@ export function RentalsListScreen() {
                   <th>Vehículo</th>
                   <th>Etapa</th>
                   <th>Empresa</th>
+                  {canViewActors && <th>Registrado por</th>}
                   <th />
                 </tr>
               </thead>
@@ -104,6 +108,11 @@ export function RentalsListScreen() {
                         )}
                       </td>
                       <td data-label="Empresa">{context?.companyName ?? '—'}</td>
+                      {canViewActors && (
+                        <td data-label="Registrado por">
+                          <ActorStamp name={rental.createdByName} at={rental.createdAt} />
+                        </td>
+                      )}
                       <td>
                         {rental.status === 'ACTIVE' && (
                           <Button
