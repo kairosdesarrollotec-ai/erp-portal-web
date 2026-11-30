@@ -14,6 +14,8 @@ export interface Stage3Draft {
   justification: string;
   paymentAmountInput: string | null;
   payment: Pick<PaymentProofDraft, 'method' | 'operationNumber' | 'payerType' | 'payerName' | 'payerDocumentNumber'>;
+  /** Ola 2: pago del alquiler (mismos campos de texto + monto). Sin voucher ni cuenta destino: se eligen de nuevo. */
+  rentPayment?: Pick<PaymentProofDraft, 'method' | 'operationNumber' | 'payerType' | 'payerName' | 'payerDocumentNumber' | 'amount'>;
 }
 
 const key = (rentalId: string) => `kairos.stage3Draft.${rentalId}`;
@@ -30,6 +32,7 @@ export function loadStage3Draft(rentalId: string): Stage3Draft | null {
       justification: typeof parsed.justification === 'string' ? parsed.justification : '',
       paymentAmountInput: typeof parsed.paymentAmountInput === 'string' ? parsed.paymentAmountInput : null,
       payment: { ...emptyPaymentDraft(), ...(parsed.payment ?? {}) },
+      ...(parsed.rentPayment && typeof parsed.rentPayment === 'object' ? { rentPayment: { ...emptyPaymentDraft(), ...parsed.rentPayment } } : {}),
     };
   } catch {
     return null;

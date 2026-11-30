@@ -27,8 +27,23 @@ async function attachGuaranteePaymentProof(
   page: Parameters<typeof loginViaUI>[0],
   file: { name: string; mimeType: string; buffer: Buffer },
 ) {
-  await page.getByLabel(/Nº de operación/).fill('E2E-TRANSFER-001');
-  await page.getByTestId('payment-proof-form').getByLabel('Comprobante de pago').setInputFiles(file);
+  const guarantee = page.getByTestId('payment-proof-form');
+  await guarantee.getByLabel(/Nº de operación/).fill('E2E-TRANSFER-001');
+  await guarantee.getByLabel('Comprobante de pago').setInputFiles(file);
+}
+
+/** Ola 2: el alquiler se cobra en el mismo paso que la garantia (monto, comprobante y cuenta destino de cada cobro). */
+async function attachRentPaymentAndAccounts(
+  page: Parameters<typeof loginViaUI>[0],
+  file: { name: string; mimeType: string; buffer: Buffer },
+) {
+  const rent = page.getByTestId('rent-payment-proof-form');
+  await rent.getByLabel(/Monto pagado/).fill('450');
+  await rent.getByLabel(/Nº de operación/).fill('E2E-RENT-001');
+  await rent.getByLabel('Comprobante de pago').setInputFiles(file);
+  await expect(page.getByLabel(/Cuenta destino del alquiler/).getByRole('option', { name: /BCP/ })).toHaveCount(1);
+  await page.getByLabel(/Cuenta destino del alquiler/).selectOption({ index: 2 });
+  await page.getByLabel(/Cuenta destino de la garantía/).selectOption({ index: 1 });
 }
 
 async function evaluateNotary(
@@ -143,6 +158,7 @@ test.describe('ENTREGA-03 Garantía y contrato', () => {
 
     await page.getByLabel(/Garantía total/i).fill('500');
     await attachGuaranteePaymentProof(page, { name: 'transferencia.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('fake') });
+    await attachRentPaymentAndAccounts(page, { name: 'alquiler.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('fake') });
     // La huella digital del cliente en el contrato es obligatoria para formalizar.
     await page.getByTestId('fingerprint-taken-checkbox').check();
 
@@ -261,6 +277,7 @@ test.describe('Flujo completo asistente de entrega', () => {
     await evaluateNotary(page);
     await page.getByLabel(/Garantía total/i).fill('500');
     await attachGuaranteePaymentProof(page, { name: 'transferencia.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('fake') });
+    await attachRentPaymentAndAccounts(page, { name: 'alquiler.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('fake') });
     // La huella digital del cliente en el contrato es obligatoria para formalizar.
     await page.getByTestId('fingerprint-taken-checkbox').check();
 

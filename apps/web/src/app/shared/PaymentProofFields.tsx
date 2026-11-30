@@ -16,6 +16,8 @@ export interface PaymentProofFieldsProps extends PaymentProofRules {
   disabled?: boolean;
   /** Prefijo para ids/etiquetas cuando hay mas de un formulario en pantalla. */
   idPrefix?: string;
+  /** data-testid del formulario; el paso 3 de alquiler muestra dos (garantia y alquiler). */
+  testId?: string;
 }
 
 /**
@@ -30,11 +32,12 @@ export function PaymentProofFields({
   disabled = false,
   requireAmount = false,
   externalAgentFields = false,
+  testId = 'payment-proof-form',
 }: PaymentProofFieldsProps) {
   const set = (patch: Partial<PaymentProofDraft>) => onChange({ ...draft, ...patch });
 
   return (
-    <div className={styles.form} data-testid="payment-proof-form">
+    <div className={styles.form} data-testid={testId}>
       <label className={styles.label}>
         Método de pago
         <select

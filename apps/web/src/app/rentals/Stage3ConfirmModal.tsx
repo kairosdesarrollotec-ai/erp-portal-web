@@ -8,6 +8,8 @@ interface Stage3ConfirmModalProps {
   driverRateTrim: string;
   canSetDriverRate: boolean;
   breakdown: { total: number; credit: number; toCollect: number };
+  /** Ola 2: monto del alquiler que se cobra en este mismo paso. */
+  rentAmount: number | null;
   busy: boolean;
   onClose: () => void;
   onFormalize: () => void;
@@ -19,6 +21,7 @@ export function Stage3ConfirmModal({
   driverRateTrim,
   canSetDriverRate,
   breakdown,
+  rentAmount,
   busy,
   onClose,
   onFormalize,
@@ -30,6 +33,11 @@ export function Stage3ConfirmModal({
       <div className={styles.modalCard}>
         <p className={styles.modalTitle}>¿Formalizar el contrato?</p>
         <p className={styles.summaryLine}>Esta acción es irreversible y no se puede deshacer.</p>
+        {rentAmount != null && (
+          <p className={styles.summaryLine} data-testid="confirm-rent-amount">
+            Cobro del alquiler: {formatPen(rentAmount)}.
+          </p>
+        )}
         {noDeposit ? (
           <>
             <p className={styles.summaryLine}>Con conductor de la empresa no se cobra garantía.</p>

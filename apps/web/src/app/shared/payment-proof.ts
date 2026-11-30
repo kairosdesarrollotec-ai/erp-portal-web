@@ -141,12 +141,15 @@ export interface GuaranteePaymentBody {
   payerIsExternalAgent: boolean;
   externalAgentVerified?: boolean;
   voucherDocumentId?: string;
+  /** Cuenta bancaria destino de la empresa (obligatoria con TRANSFERENCIA o DEPOSITO). */
+  destinationBankAccountId?: string;
 }
 
 export function toGuaranteePaymentBody(
   draft: PaymentProofDraft,
   holderName: string,
   voucherDocumentId?: string,
+  destinationBankAccountId?: string,
 ): GuaranteePaymentBody {
   const operationNumber = draft.operationNumber.trim();
   const external = draft.payerType === 'AGENTE_EXTERNO';
@@ -158,6 +161,49 @@ export function toGuaranteePaymentBody(
     ...(external && docNumber ? { payerDocumentNumber: docNumber } : {}),
     payerIsExternalAgent: external,
     ...(external ? { externalAgentVerified: draft.externalAgentVerified } : {}),
+    ...(voucherDocumentId ? { voucherDocumentId } : {}),
+    ...(destinationBankAccountId ? { destinationBankAccountId } : {}),
+  };
+}
+
+/** Ola 2 (30-nov): con TRANSFERENCIA o DEPOSITO el API exige la cuenta bancaria destino (400 DESTINATION_BANK_ACCOUNT_REQUIRED). */
+export function requiresDestinationAccount(method: PaymentMethod): boolean {
+  return method === 'TRANSFERENCIA' || method === 'DEPOSITO';
+}
+
+/** Error de la cuenta destino (vacio si no aplica o ya se eligio). */
+export function destinationAccountError(method: PaymentMethod, accountId: string): string | undefined {
+  return requiresDestinationAccount(method) && !accountId ? 'Selecciona la cuenta bancaria destino.' : undefined;
+}
+
+/** Objeto `rentPayment` de `formalize-contract` (cobro del alquiler, obligatorio desde la Ola 2). */
+export interface RentPaymentBody {
+  method: PaymentMethod;
+  amount: string;
+  currency: 'PEN';
+  operationNumber?: string;
+  payerName?: string;
+  payerDocumentNumber?: string;
+  destinationBankAccountId?: string;
+  voucherDocumentId?: string;
+}
+
+export function toRentPaymentBody(
+  draft: PaymentProofDraft,
+  holderName: string,
+  voucherDocumentId?: string,
+  destinationBankAccountId?: string,
+): RentPaymentBody {
+  const operationNumber = draft.operationNumber.trim();
+  const docNumber = draft.payerDocumentNumber.trim();
+  return {
+    method: draft.method,
+    amount: Number(draft.amount).toFixed(2),
+    currency: 'PEN',
+    ...(operationNumber ? { operationNumber } : {}),
+    payerName: payerNameOf(draft, holderName),
+    ...(draft.payerType === 'AGENTE_EXTERNO' && docNumber ? { payerDocumentNumber: docNumber } : {}),
+    ...(destinationBankAccountId ? { destinationBankAccountId } : {}),
     ...(voucherDocumentId ? { voucherDocumentId } : {}),
   };
 }

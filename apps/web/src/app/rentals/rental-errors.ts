@@ -15,6 +15,9 @@ const DOMAIN_MESSAGES: Record<string, string> = {
   RESERVATION_EXCEEDS_GUARANTEE:
     'El monto de la reserva no puede superar la garantía del vehículo. No existe saldo a favor.',
   DEPOSIT_NOT_APPLICABLE_WITH_COMPANY_DRIVER: 'Con conductor de la empresa no se cobra garantía.',
+  RENT_PAYMENT_REQUIRED: 'Falta registrar el pago del alquiler: el alquiler y la garantía se cobran en este mismo paso.',
+  DESTINATION_BANK_ACCOUNT_REQUIRED: 'Con transferencia o depósito debes elegir la cuenta bancaria destino de la empresa.',
+  DESTINATION_ACCOUNT_NOT_FOUND: 'La cuenta bancaria destino ya no está activa o no pertenece a la empresa. Elige otra.',
   NATURAL_PERSON_OWN_DRIVER_NOT_ALLOWED:
     'Una persona natural no puede tener un conductor propio distinto del titular: conduce quien alquila o se pide conductor de la empresa.',
   ADDENDUM_DOCUMENT_REQUIRED: 'Indica la referencia de la adenda firmada por el conductor autorizado.',

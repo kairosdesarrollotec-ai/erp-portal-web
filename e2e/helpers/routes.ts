@@ -332,6 +332,25 @@ export async function interceptRentals(
     }),
   );
 
+  // Ola 2: catalogo de cuentas bancarias destino y expediente (monto de alquiler sugerido) del paso 3.
+  await page.route(/\/rentals\/catalogs\/company-bank-accounts/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify([
+        { id: '11111111-1111-4111-8111-111111111111', bankName: 'BCP', accountNumber: '191-0000001-0-11', cci: null },
+        { id: '22222222-2222-4222-8222-222222222222', bankName: 'BBVA', accountNumber: '0011-0000-02', cci: null },
+      ]),
+    }),
+  );
+  await page.route(/\/rentals\/[^/]+\/file(\?.*)?$/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ costs: { rentalTotal: 450 } }),
+    }),
+  );
+
   // Command: formalize-contract
   await page.route(/\/rentals\/[^/]+\/commands\/formalize-contract/, (route) => {
     detail = { ...contractDetail, alcoholTestResult: detail.alcoholTestResult ?? 'FAVORABLE' };
