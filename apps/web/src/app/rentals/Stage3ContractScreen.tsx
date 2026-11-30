@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRentalWizard } from './useRentalWizard';
 import { RentalWizardShell } from './RentalWizardShell';
+import { useWizardBack } from './useWizardBack';
 import { CancelRentalControl } from './CancelRentalControl';
 import {
   evaluateNotary,
@@ -56,6 +57,7 @@ const DAILY_RATE_PATTERN = /^(?!0+(\.0{1,2})?$)\d{1,8}(\.\d{1,2})?$/;
 export function Stage3ContractScreen() {
   const { id, state, rental, context, getIdToken, setRental } = useRentalWizard();
   const navigate = useNavigate();
+  const { onBack, onStepSelect } = useWizardBack(id, 3, context);
   // Aprobar la excepcion notarial es un permiso explicito (RENTAL.APPROVE_NOTARY_EXCEPTION), no un rol.
   const { can } = usePermissions();
   const canApproveNotaryException = can('RENTAL', 'APPROVE_NOTARY_EXCEPTION');
@@ -428,6 +430,8 @@ export function Stage3ContractScreen() {
   return (
     <RentalWizardShell
       stage={3}
+      onBack={onBack}
+      onStepSelect={onStepSelect}
       cancelControl={<CancelRentalControl rental={rental} context={context} getIdToken={getIdToken} />}
       title="Garantía y contrato"
       onContinue={() => setConfirmOpen(true)}

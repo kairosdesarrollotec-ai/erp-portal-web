@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useRentalWizard } from "./useRentalWizard";
 import { RentalWizardShell } from "./RentalWizardShell";
+import { ReopenContractingControl } from "./ReopenContractingControl";
 import { CancelRentalControl } from "./CancelRentalControl";
 import { loadChecklistDraft, saveChecklistDraft, RentalChecklistDraft } from "./rental-checklist-draft";
 import { listRentalEvidence, recordEvidence, requestEvidenceUploadSession, uploadEvidenceToGcs, RentalCommandError, RentalEvidenceType, RentalEvidenceZone } from "./rentals-client";
@@ -369,7 +370,12 @@ export function Stage4ChecklistScreen() {
     <RentalWizardShell
       stage={4}
       title="Checklist y evidencias"
-      cancelControl={<CancelRentalControl rental={rental} context={context} getIdToken={getIdToken} />}
+      cancelControl={
+        <>
+          <ReopenContractingControl rental={rental} context={context} getIdToken={getIdToken} />
+          <CancelRentalControl rental={rental} context={context} getIdToken={getIdToken} />
+        </>
+      }
       onContinue={handleContinue}
       continueDisabled={continueDisabled}
       continueHint={continueDisabled ? disabledReason : null}

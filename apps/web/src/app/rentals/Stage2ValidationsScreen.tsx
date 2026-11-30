@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRentalWizard } from './useRentalWizard';
+import { useWizardBack } from './useWizardBack';
 import { RentalWizardShell } from './RentalWizardShell';
 import { CancelRentalControl } from './CancelRentalControl';
 import {
@@ -31,6 +32,7 @@ const ALCOHOL_PHOTO_TYPES = ['image/jpeg', 'image/webp'];
 export function Stage2ValidationsScreen() {
   const { id, state, rental, context, getIdToken, setRental } = useRentalWizard();
   const navigate = useNavigate();
+  const { onBack, onStepSelect } = useWizardBack(id, 2, context);
 
   const [result, setResult] = useState<AlcoholTestResult | null>(null);
   const [testDateTime, setTestDateTime] = useState('');
@@ -122,6 +124,8 @@ export function Stage2ValidationsScreen() {
   return (
     <RentalWizardShell
       stage={2}
+      onBack={onBack}
+      onStepSelect={onStepSelect}
       cancelControl={<CancelRentalControl rental={rental} context={context} getIdToken={getIdToken} />}
       title="Validaciones y alcoholímetro"
       onContinue={handleContinue}

@@ -62,6 +62,10 @@ const DOMAIN_MESSAGES: Record<string, string> = {
     'La capacidad de pasajeros del vehículo es obligatoria: indica un número entero de 1 a 60 (edítala en Flota).',
   COMPANY_DRIVER_RATE_NOT_APPLICABLE:
     'La tarifa diaria solo se digita en un alquiler con conductor de la empresa y con el contrato ya formalizado.',
+  REASON_REQUIRED: 'Escribe el motivo (al menos 5 caracteres).',
+  RENTAL_VERSION_CONFLICT: 'El alquiler cambió mientras lo editabas. Recarga la pantalla e inténtalo de nuevo.',
+  RENTAL_ALREADY_ACTIVE:
+    'El vehículo ya fue entregado: el alquiler está activo y sus pasos de entrega ya no se pueden modificar.',
   CONTRACT_VARIANT_DRIVER_CONFLICT:
     'La variante del contrato es inconsistente: la opción de conductor de la empresa no coincide. Recarga la pantalla e inténtalo de nuevo.',
 };
