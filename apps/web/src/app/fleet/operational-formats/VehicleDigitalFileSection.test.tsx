@@ -356,6 +356,52 @@ describe('VehicleDigitalFileSection (C4: Ficha Digital por Vehículo)', () => {
     });
   });
 
+  it('permite abrir el detalle de cualquier registro del historial (bug 2.25)', async () => {
+    vi.mocked(fleetClient.listVehicleOperationalRecords).mockResolvedValue({
+      items: [
+        {
+          id: 'rec-rio-det',
+          vehicleId: 'veh-1',
+          formatType: 'FORMATO_05_RIO',
+          processType: null,
+          processId: null,
+          odometerKm: 34500,
+          fuelLevelLines: 12,
+          data: { descripcion: 'La puerta posterior no cierra bien', zona: 'Exteriores' },
+          observations: 'Puerta posterior floja',
+          observationStatus: 'PENDIENTE',
+          performedBy: 'Carlos Mecánico',
+          performedAt: '2026-10-23T10:00:00Z',
+          createdAt: '2026-10-23T10:00:00Z',
+        },
+      ],
+      total: 1,
+    });
+    vi.mocked(fleetClient.listVehicleOperationalReminders).mockResolvedValue({ items: [], total: 0 });
+
+    render(
+      <VehicleDigitalFileSection
+        vehicleId={vehicleId}
+        vehiclePlate={vehiclePlate}
+        companyId={companyId}
+        branchId={branchId}
+        idToken="token-1"
+        canRegister={true}
+      />,
+    );
+
+    const button = await screen.findByTestId('view-detail-btn-rec-rio-det');
+    fireEvent.click(button);
+
+    const detail = screen.getByTestId('operational-record-detail');
+    expect(detail).toHaveTextContent('Puerta posterior floja');
+    expect(detail).toHaveTextContent('La puerta posterior no cierra bien');
+    expect(detail).toHaveTextContent('Exteriores');
+
+    fireEvent.click(screen.getByLabelText('Cerrar detalle'));
+    expect(screen.queryByTestId('operational-record-detail')).not.toBeInTheDocument();
+  });
+
   it('no muestra el botón Subsanar si canSubsanate es false', async () => {
     vi.mocked(fleetClient.listVehicleOperationalRecords).mockResolvedValue({
       items: [

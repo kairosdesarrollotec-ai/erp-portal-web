@@ -35,7 +35,7 @@ function writeSharedActivity(value: number | null): void {
 }
 
 /**
- * SEC-F3 - cierra la sesion por inactividad (30 min; 15 min en Gerencia/Finanzas/RR.HH.)
+ * SEC-F3 - cierra la sesion por inactividad (8 h general; 15 min en Gerencia/Finanzas/RR.HH.)
  * o por duracion absoluta (8 h). Se monta una vez dentro de las rutas autenticadas.
  * La actividad se comparte entre pestanas via localStorage (si otra pestana esta
  * activa, esta no expira).

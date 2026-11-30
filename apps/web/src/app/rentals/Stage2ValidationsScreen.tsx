@@ -132,7 +132,7 @@ export function Stage2ValidationsScreen() {
     >
       <div className={styles.statusCards}>
         <div className={styles.statusCard}>
-          <p className={styles.statusCardTitle}>RENIEC</p>
+          <p className={styles.statusCardTitle}>Consulta RENIEC (datos del DNI)</p>
           <span className={`${styles.statusBadge} ${reniecConfirmed ? styles.statusBadge_verified : styles.statusBadge_pending}`}>
             {reniecConfirmed ? 'Verificado' : 'Pendiente de verificación'}
           </span>
@@ -172,7 +172,10 @@ export function Stage2ValidationsScreen() {
       )}
 
       <fieldset className={styles.fieldset}>
-        <legend>Resultado del alcoholímetro (tolerancia cero)</legend>
+        <legend>Resultado del alcoholímetro</legend>
+        <p className={styles.fieldHint} data-testid="alcohol-thresholds-hint">
+          Favorable: menor o igual a 0,5 g/L. Desfavorable: mayor a 0,5 g/L. Se negó: el cliente no quiso hacer la prueba.
+        </p>
         <div className={styles.radioRow}>
           {(['FAVORABLE', 'DESFAVORABLE', 'RECHAZADO'] as AlcoholTestResult[]).map((option) => (
             <label key={option} className={styles.radioOption}>
@@ -209,7 +212,7 @@ export function Stage2ValidationsScreen() {
           </label>
         )}
         <label className={styles.fieldLabel}>
-          Evidencia / notas
+          Observaciones
           <textarea className={styles.textarea} value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} />
         </label>
         {unfavorable && (

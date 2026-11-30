@@ -83,7 +83,7 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
     const { container } = renderScreen();
 
     expect(await screen.findByText(/Maria Quispe/)).toBeInTheDocument();
-    expect(screen.getByText('Recibo de agua o luz')).toBeInTheDocument();
+    expect(screen.getByText('Recibo de servicio: agua, luz o gas')).toBeInTheDocument();
     expect(screen.queryByText(/opcional/i)).not.toBeInTheDocument();
     const continueButton = screen.getByRole('button', { name: 'Continuar' });
     expect(continueButton).toBeDisabled();
@@ -98,7 +98,7 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
     );
     expect(continueButton).toBeDisabled(); // aun falta el comprobante de domicilio
 
-    await upload(container, /Recibo de agua o luz/, 3);
+    await upload(container, /Recibo de servicio: agua, luz o gas/, 3);
     expect(requestUploadSessionMock).toHaveBeenCalledWith(
       'fake-id-token', 'rent-1', 'c1', 'b1', 'PROOF_OF_ADDRESS', 'application/pdf', expect.any(Number),
     );
@@ -162,9 +162,9 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
     await screen.findByText(/Maria Quispe/);
     await upload(container, /Licencia de conducir/, 1);
     await upload(container, /^DNI$/, 2);
-    await upload(container, /Recibo de agua o luz/, 3);
+    await upload(container, /Recibo de servicio: agua, luz o gas/, 3);
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByText(/Faltan documentos requeridos: Recibo de agua o luz/)).toBeInTheDocument();
+    expect(await screen.findByText(/Faltan documentos requeridos: Recibo de servicio: agua, luz o gas/)).toBeInTheDocument();
   });
 
   it('O-49: para persona natural, el chip de Persona jurídica está deshabilitado y muestra tooltip y explicación', async () => {
@@ -226,7 +226,7 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
     await screen.findByText(/Maria Quispe/);
     await upload(container, /Licencia de conducir/, 1);
     await upload(container, /^DNI$/, 2);
-    await upload(container, /Recibo de agua o luz/, 3);
+    await upload(container, /Recibo de servicio: agua, luz o gas/, 3);
 
     const continueBtn = screen.getByRole('button', { name: 'Continuar' });
     expect(continueBtn).not.toBeDisabled();

@@ -85,7 +85,7 @@ test.describe('ENTREGA-01 Cliente y documentos', () => {
     const fakeFile = { name: 'doc.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('fake') };
     await uploadRequiredDocument(page, 'Licencia de conducir vigente', fakeFile);
     await uploadRequiredDocument(page, 'DNI', fakeFile);
-    await uploadRequiredDocument(page, 'Recibo de agua o luz', fakeFile);
+    await uploadRequiredDocument(page, 'Recibo de servicio: agua, luz o gas', fakeFile);
 
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled({ timeout: 10_000 });
   });
@@ -243,7 +243,7 @@ test.describe('Flujo completo asistente de entrega', () => {
     const fakeFile = { name: 'doc.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('fake') };
     await uploadRequiredDocument(page, 'Licencia de conducir vigente', fakeFile);
     await uploadRequiredDocument(page, 'DNI', fakeFile);
-    await uploadRequiredDocument(page, 'Recibo de agua o luz', fakeFile);
+    await uploadRequiredDocument(page, 'Recibo de servicio: agua, luz o gas', fakeFile);
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled({ timeout: 10_000 });
     await page.getByRole('button', { name: 'Continuar' }).click();
 

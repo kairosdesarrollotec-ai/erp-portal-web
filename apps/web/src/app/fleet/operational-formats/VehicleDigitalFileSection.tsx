@@ -9,6 +9,7 @@ import {
 } from './operational-format-types';
 import { VehicleOperationalModal } from './VehicleOperationalModal';
 import { SubsanateObservationModal } from './SubsanateObservationModal';
+import { OperationalRecordDetailModal } from './OperationalRecordDetailModal';
 import { formatLimaDate, formatLimaDateTime } from '../../shared/lima-time';
 import styles from './OperationalFormats.module.css';
 
@@ -76,6 +77,7 @@ export function VehicleDigitalFileSection({
   const [modalOpen, setModalOpen] = useState(false);
   const [targetFormat, setTargetFormat] = useState<string>('FORMATO_05_RIO');
   const [selectedRecordForSubsanacion, setSelectedRecordForSubsanacion] = useState<OperationalRecordItem | null>(null);
+  const [selectedRecordForDetail, setSelectedRecordForDetail] = useState<OperationalRecordItem | null>(null);
   const isMountedRef = useRef(true);
 
   useEffect(() => {
@@ -255,6 +257,7 @@ export function VehicleDigitalFileSection({
                 <th>Proceso</th>
                 <th>Observaciones / Detalle</th>
                 <th>Subsanación</th>
+                <th>Detalle</th>
               </tr>
             </thead>
             <tbody>
@@ -333,6 +336,17 @@ export function VehicleDigitalFileSection({
                       <span style={{ color: '#9ca3af' }}>-</span>
                     )}
                   </td>
+                  <td>
+                    <button
+                      type="button"
+                      className={styles.secondaryButton}
+                      style={{ padding: '2px 8px', fontSize: '12px' }}
+                      onClick={() => setSelectedRecordForDetail(r)}
+                      data-testid={`view-detail-btn-${r.id}`}
+                    >
+                      Ver detalle
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -354,6 +368,13 @@ export function VehicleDigitalFileSection({
         branchId={branchId}
         idToken={initialIdToken || resolvedToken}
         defaultFormat={targetFormat}
+      />
+
+      {/* Detalle de solo lectura de cualquier formato (bug 2.25) */}
+      <OperationalRecordDetailModal
+        record={selectedRecordForDetail}
+        vehiclePlate={vehiclePlate}
+        onClose={() => setSelectedRecordForDetail(null)}
       />
 
       {/* Modal para subsanar observación Formato 05 RIO */}
