@@ -114,8 +114,10 @@ test.describe('ENTREGA-01 Cliente y documentos', () => {
 
     // El selector de archivo es compartido: primero se indica el documento a subir.
     const fakeFile = { name: 'doc.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('fake') };
-    await uploadRequiredDocument(page, 'Licencia de conducir vigente', fakeFile);
-    await uploadRequiredDocument(page, 'DNI', fakeFile);
+    await uploadRequiredDocument(page, 'Licencia de conducir vigente (anverso)', fakeFile);
+    await uploadRequiredDocument(page, 'Licencia de conducir vigente (reverso)', fakeFile);
+    await uploadRequiredDocument(page, 'DNI (anverso)', fakeFile);
+    await uploadRequiredDocument(page, 'DNI (reverso)', fakeFile);
     await uploadRequiredDocument(page, 'Recibo de servicio: agua, luz o gas', fakeFile);
 
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled({ timeout: 10_000 });
@@ -274,8 +276,10 @@ test.describe('Flujo completo asistente de entrega', () => {
     // — Stage 1 —
     await expect(page.getByText('Carlos López')).toBeVisible();
     const fakeFile = { name: 'doc.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('fake') };
-    await uploadRequiredDocument(page, 'Licencia de conducir vigente', fakeFile);
-    await uploadRequiredDocument(page, 'DNI', fakeFile);
+    await uploadRequiredDocument(page, 'Licencia de conducir vigente (anverso)', fakeFile);
+    await uploadRequiredDocument(page, 'Licencia de conducir vigente (reverso)', fakeFile);
+    await uploadRequiredDocument(page, 'DNI (anverso)', fakeFile);
+    await uploadRequiredDocument(page, 'DNI (reverso)', fakeFile);
     await uploadRequiredDocument(page, 'Recibo de servicio: agua, luz o gas', fakeFile);
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled({ timeout: 10_000 });
     await page.getByRole('button', { name: 'Continuar' }).click();
