@@ -63,9 +63,14 @@ async function attachRentPaymentAndAccounts(
 async function evaluateNotary(
   page: Parameters<typeof loginViaUI>[0],
 ) {
+  // Paso 3 (1-dic): con notaría (modalidad por defecto) se adjunta la hoja del biométrico y se marca la biometría.
+  await page.getByLabel('Hoja del biométrico').setInputFiles({
+    name: 'hoja-biometrico.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 fake'),
+  });
+  await expect(page.getByTestId('stage3-attachment-status-BIOMETRIC_SHEET')).toContainText('Adjunta');
   await page.getByLabel('Verificación biométrica favorable').check();
-  // Ola 2 (T3): la verificación RENIEC se confirma en la evaluación notarial.
-  await page.getByLabel(/Consulta RENIEC verificada/).check();
   await page.getByRole('button', { name: 'Evaluar notaría' }).click();
   await expect(page.getByText('Notaría obligatoria', { exact: true })).toBeVisible();
 }
@@ -167,6 +172,36 @@ test.describe('ENTREGA-03 Garantía y contrato', () => {
     await expect(page.getByText('Evaluación notarial', { exact: true })).toBeVisible();
     await expect(page.getByText(/Pago de garantía/i)).toBeVisible();
     await expect(page.getByRole('button', { name: /Formalizar/i })).toBeDisabled();
+  });
+
+  test('con Hilux la modalidad sin notaría (RENIEC) no está disponible', async ({ page }) => {
+    await setupTest(page, { detail: { ...RENTAL_FIXTURE, status: 'NOTARY_EVALUATION' } });
+    await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-03`);
+
+    await expect(page.getByLabel(/Sin notaría/)).toBeDisabled();
+    await expect(page.getByTestId('reniec-mode-unavailable')).toBeVisible();
+  });
+
+  test('sin notaría: exige la constancia RENIEC y envía identityMode RENIEC', async ({ page }) => {
+    await setupTest(page, { detail: { ...RENTAL_FIXTURE, vehicleModel: 'Corolla', status: 'NOTARY_EVALUATION' } });
+    await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-03`);
+
+    await page.getByLabel(/Sin notaría/).check();
+    await page.getByLabel(/Consulta RENIEC verificada/).check();
+    // Sin la constancia (captura de la app RENIEC) no se puede evaluar.
+    await expect(page.getByRole('button', { name: 'Evaluar notaría' })).toBeDisabled();
+    await page.getByLabel('Constancia RENIEC').setInputFiles({
+      name: 'constancia-reniec.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('fake'),
+    });
+    await expect(page.getByTestId('stage3-attachment-status-RENIEC_RECORD')).toContainText('Adjunta');
+
+    const requestPromise = page.waitForRequest((req) => /\/commands\/evaluate-notary/.test(req.url()));
+    await page.getByRole('button', { name: 'Evaluar notaría' }).click();
+    const body = (await requestPromise).postDataJSON();
+    expect(body).toMatchObject({ identityMode: 'RENIEC', reniecVerified: true });
+    expect(body).not.toHaveProperty('biometricVerified');
   });
 
   test('Formalizar se habilita tras evaluación, monto y huella (sin firma digital)', async ({ page }) => {

@@ -209,7 +209,7 @@ export async function interceptRentals(
 ): Promise<void> {
   const list = options.list ?? [EF.RENTAL_FIXTURE];
   let detail = options.detail ?? EF.RENTAL_FIXTURE;
-  const evidence = options.evidence ?? [];
+  const evidence: object[] = [...(options.evidence ?? [])];
 
   // ENTREGA-04 consulta el estado confirmado por el servidor antes de habilitar
   // el avance. El fixture ya representa evidencia persistida, por lo que el
@@ -233,7 +233,19 @@ export async function interceptRentals(
   // POST /rentals/:id/evidence - registro de una evidencia ya subida (Ola 2: video del alcoholimetro y documento MTC del paso 2).
   await page.route(/\/rentals\/[^/]+\/evidence(\?.*)?$/, (route) => {
     if (route.request().method() === 'POST') {
-      return route.fulfill({ status: 201, contentType: 'application/json', body: '{}' });
+      // Paso 3 (1-dic): la evidencia registrada (hoja del biométrico / constancia RENIEC) aparece luego en el listado.
+      const body = (route.request().postDataJSON() ?? {}) as { type?: string; zone?: string };
+      const created = {
+        id: `ev-e2e-${evidence.length + 1}`,
+        rentalId: EF.RENTAL_FIXTURE.id,
+        type: body.type ?? 'PHOTO',
+        zone: body.zone ?? 'FRONTAL',
+        objectUrl: 'gs://fake-bucket/fake-evidence',
+        uploadedBy: 'fake-uid-e2e',
+        uploadedAt: '2026-12-01T15:00:00Z',
+      };
+      evidence.push(created);
+      return route.fulfill({ status: 201, contentType: 'application/json', body: JSON.stringify(created) });
     }
     if (route.request().method() !== 'GET') return route.continue();
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(evidence) });
