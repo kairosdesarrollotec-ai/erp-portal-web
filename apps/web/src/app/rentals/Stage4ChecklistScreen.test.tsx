@@ -34,7 +34,7 @@ vi.mock('../evidence/evidence-client', async (importOriginal) => ({
 
 function openRequest(status: 'PENDING' | 'APPROVED_1') {
   return {
-    id: 'req-1', companyId: 'c1', branchId: 'b1', targetKind: 'RENTAL' as const, targetId: 'rent-1', evidenceId: 'ev-PHOTO-0',
+    id: 'req-1', companyId: 'c1', branchId: 'b1', targetKind: 'RENTAL' as const, targetId: 'rent-1', evidenceId: 'ev-PHOTO-2',
     evidence: { type: 'PHOTO', zone: 'FRONTAL', uploadedBy: 'uid-1', uploadedAt: '2026-10-22T10:00:00Z' },
     reason: 'Foto movida por error', status, requestedBy: 'uid-1', requestedAt: '2026-10-22T10:05:00Z',
     firstApprovedBy: null, firstApprovedAt: null, firstApprovalNote: null, secondApprovedBy: null, secondApprovedAt: null,
@@ -405,7 +405,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
         branchId: 'b1',
         targetKind: 'RENTAL',
         targetId: 'rent-1',
-        evidenceId: 'ev-PHOTO-0',
+        evidenceId: 'ev-PHOTO-2',
         reason: 'Foto movida por error',
       }),
     );
