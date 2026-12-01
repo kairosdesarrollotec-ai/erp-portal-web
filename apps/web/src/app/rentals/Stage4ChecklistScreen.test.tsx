@@ -389,7 +389,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
   it('solicita eliminar una foto con motivo obligatorio y no llama al borrado directo', async () => {
     setPermissions(['EVIDENCE.REQUEST_DELETION']);
     requestDeletionMock.mockResolvedValue(openRequest('PENDING'));
-    listRentalEvidenceMock.mockResolvedValue([evidenceItem('PHOTO', 0)]);
+    listRentalEvidenceMock.mockResolvedValue([evidenceItem('PHOTO', 2)]);
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
 
@@ -418,7 +418,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     listDeletionMock.mockImplementation(async (_t: string, p: { status: string }) =>
       p.status === 'APPROVED_1' ? [openRequest('APPROVED_1')] : [],
     );
-    listRentalEvidenceMock.mockResolvedValue([evidenceItem('PHOTO', 0)]);
+    listRentalEvidenceMock.mockResolvedValue([evidenceItem('PHOTO', 2)]);
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
 
@@ -428,7 +428,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
 
   it('sin el permiso EVIDENCE.REQUEST_DELETION no ofrece eliminar evidencia', async () => {
     setPermissions([]);
-    listRentalEvidenceMock.mockResolvedValue([evidenceItem('PHOTO', 0)]);
+    listRentalEvidenceMock.mockResolvedValue([evidenceItem('PHOTO', 2)]);
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
 
@@ -441,7 +441,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     requestDeletionMock.mockRejectedValue(
       new EvidenceDeletionError(409, { code: 'EVIDENCE_DELETION_ALREADY_REQUESTED', detail: 'x' }),
     );
-    listRentalEvidenceMock.mockResolvedValue([evidenceItem('PHOTO', 0)]);
+    listRentalEvidenceMock.mockResolvedValue([evidenceItem('PHOTO', 2)]);
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
 
