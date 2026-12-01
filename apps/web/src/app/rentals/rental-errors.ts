@@ -58,6 +58,15 @@ const DOMAIN_MESSAGES: Record<string, string> = {
     'La tarifa diaria del conductor ya no se puede cambiar: solo se edita hasta completar la entrega (el alquiler ya terminó su proceso o está cerrado o cancelado).',
   ALCOHOL_TEST_PHOTO_REQUIRED:
     'Falta la foto de la prueba del alcoholímetro. Con resultado desfavorable o si se negó, la foto es obligatoria (sin hora). Adjúntala y vuelve a intentar.',
+  ALCOHOL_TEST_VIDEO_REQUIRED:
+    'Falta el video de la prueba del alcoholímetro. Es obligatorio con cualquier resultado: adjúntalo y vuelve a intentar.',
+  MTC_ATTACHMENT_REQUIRED:
+    'Falta el documento de la consulta al MTC. Con resultado favorable es obligatorio: adjúntalo (PDF o imagen) y vuelve a intentar.',
+  EVIDENCE_VIDEO_LIMIT_REACHED: 'Se alcanzó el máximo de 3 videos de evidencia en este alquiler.',
+  IDENTITY_VERIFICATION_REQUIRED:
+    'Falta confirmar la verificación de identidad. Confirma RENIEC (o la excepción de Gerencia) antes de continuar.',
+  BIOMETRIC_VERIFICATION_REQUIRED: 'Marca la verificación biométrica favorable antes de evaluar la notaría.',
+  RENIEC_EXCEPTION_FORBIDDEN: 'Solo Gerencia puede exceptuar la verificación de RENIEC.',
   PASSENGER_CAPACITY_REQUIRED:
     'La capacidad de pasajeros del vehículo es obligatoria: indica un número entero de 1 a 60 (edítala en Flota).',
   COMPANY_DRIVER_RATE_NOT_APPLICABLE:

@@ -263,6 +263,9 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
     // A-01: sin marcar la biometría el botón está deshabilitado.
     expect(screen.getByRole('button', { name: 'Evaluar notaría' })).toBeDisabled();
     fireEvent.click(screen.getByLabelText(/Verificación biométrica favorable/));
+    // Ola 2 (T3): tampoco alcanza la biometría sola; falta confirmar RENIEC (o la excepción de Gerencia).
+    expect(screen.getByRole('button', { name: 'Evaluar notaría' })).toBeDisabled();
+    fireEvent.click(screen.getByLabelText(/Consulta RENIEC verificada/));
     fireEvent.click(screen.getByRole('button', { name: 'Evaluar notaría' }));
     await waitFor(() => expect(evaluateNotaryMock).toHaveBeenCalled());
     expect(await screen.findByText('Notaría obligatoria')).toBeInTheDocument();
@@ -275,6 +278,7 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
 
     renderScreen();
     fireEvent.click(screen.getByLabelText(/Verificación biométrica favorable/));
+    fireEvent.click(screen.getByLabelText(/Consulta RENIEC verificada/));
     fireEvent.click(screen.getByRole('button', { name: 'Evaluar notaría' }));
 
     expect(await screen.findByText(/No pudimos evaluar la matriz notarial/)).toBeInTheDocument();
@@ -646,8 +650,40 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
     useRentalWizardMock.mockReturnValue(makeWizard({ rental: rentalSinEval }));
     renderScreen();
     fireEvent.click(screen.getByLabelText(/Verificación biométrica favorable/));
+    fireEvent.click(screen.getByLabelText(/Consulta RENIEC verificada/));
     fireEvent.click(screen.getByRole('button', { name: 'Evaluar notaría' }));
-    await waitFor(() => expect(evaluateNotaryMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 3, true));
+    await waitFor(() =>
+      expect(evaluateNotaryMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 3, true, { reniecVerified: true }),
+    );
+  });
+
+  it('Ola 2 (T3): con permiso de Gerencia la excepción de RENIEC exige motivo y viaja a evaluate-notary', async () => {
+    setPermissions(['RENTAL.APPROVE_NOTARY_EXCEPTION']);
+    evaluateNotaryMock.mockResolvedValue({
+      rental: { ...rentalSinEval, notaryEvaluation: mandatoryEvaluation, version: 4 },
+      evaluation: mandatoryEvaluation,
+    });
+    useRentalWizardMock.mockReturnValue(makeWizard({ rental: rentalSinEval }));
+    renderScreen();
+    fireEvent.click(screen.getByLabelText(/Verificación biométrica favorable/));
+    fireEvent.click(screen.getByLabelText(/Excepción de Gerencia \(solo RENIEC\)/));
+    expect(screen.getByRole('button', { name: 'Evaluar notaría' })).toBeDisabled(); // falta el motivo
+    fireEvent.change(screen.getByLabelText(/Motivo de la excepción/), { target: { value: 'RENIEC caído' } });
+    expect(screen.getByRole('button', { name: 'Evaluar notaría' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Evaluar notaría' }));
+    await waitFor(() =>
+      expect(evaluateNotaryMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 3, true, {
+        reniecVerified: false,
+        reniecExceptionReason: 'RENIEC caído',
+      }),
+    );
+  });
+
+  it('Ola 2 (T3): sin permiso de Gerencia no se ofrece la excepción de RENIEC', () => {
+    useRentalWizardMock.mockReturnValue(makeWizard({ rental: rentalSinEval }));
+    renderScreen();
+    expect(screen.getByLabelText(/Consulta RENIEC verificada/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Excepción de Gerencia \(solo RENIEC\)/)).not.toBeInTheDocument();
   });
 
   it.each([

@@ -23,6 +23,20 @@ async function uploadRequiredDocument(
   await expect(documentItem.getByRole('button', { name: 'Subir' })).toHaveCount(0);
 }
 
+/** Ola 2 (T3): el video de la prueba y, con resultado favorable, el documento MTC son obligatorios en el paso 2. */
+async function attachStage2Evidence(page: Parameters<typeof loginViaUI>[0]) {
+  await page.getByLabel(/Documento de la consulta al MTC/).setInputFiles({
+    name: 'consulta-mtc.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('fake'),
+  });
+  await page.getByLabel(/Video de la prueba del alcoholímetro/).setInputFiles({
+    name: 'prueba.mp4',
+    mimeType: 'video/mp4',
+    buffer: Buffer.from('fake'),
+  });
+}
+
 async function attachGuaranteePaymentProof(
   page: Parameters<typeof loginViaUI>[0],
   file: { name: string; mimeType: string; buffer: Buffer },
@@ -50,6 +64,8 @@ async function evaluateNotary(
   page: Parameters<typeof loginViaUI>[0],
 ) {
   await page.getByLabel('Verificación biométrica favorable').check();
+  // Ola 2 (T3): la verificación RENIEC se confirma en la evaluación notarial.
+  await page.getByLabel(/Consulta RENIEC verificada/).check();
   await page.getByRole('button', { name: 'Evaluar notaría' }).click();
   await expect(page.getByText('Notaría obligatoria', { exact: true })).toBeVisible();
 }
@@ -109,20 +125,19 @@ test.describe('ENTREGA-01 Cliente y documentos', () => {
 // ── ENTREGA-02 Stage 2 ─────────────────────────────────────────────────────
 
 test.describe('ENTREGA-02 Validaciones y alcoholímetro', () => {
-  test('muestra RENIEC y MTC con verificación manual por checkbox', async ({ page }) => {
+  test('muestra MTC con verificación manual por checkbox y sin RENIEC (pasó al paso 3)', async ({ page }) => {
     await setupTest(page);
     await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-02`);
 
-    await expect(page.getByText('RENIEC')).toBeVisible();
-    await expect(page.getByText('MTC')).toBeVisible();
-    // Inician como "Pendiente de verificación"; al marcar cambian a "Verificado"
-    await expect(page.getByText('Pendiente de verificación')).toHaveCount(2);
-    await page.getByLabel(/Confirmar verificación manual/).first().check();
-    await page.getByLabel(/Confirmar verificación manual/).last().check();
-    await expect(page.getByText('Verificado')).toHaveCount(2);
+    await expect(page.getByText('MTC', { exact: true })).toBeVisible();
+    await expect(page.getByText(/Consulta RENIEC/)).toHaveCount(0);
+    // Inicia como "Pendiente de verificación"; al marcar cambia a "Verificado"
+    await expect(page.getByText('Pendiente de verificación')).toHaveCount(1);
+    await page.getByLabel(/Confirmar verificación manual/).check();
+    await expect(page.getByText('Verificado', { exact: true })).toHaveCount(1);
   });
 
-  test('Continuar se habilita con resultado Favorable y hora', async ({ page }) => {
+  test('Continuar se habilita con resultado Favorable, hora, MTC confirmado, documento MTC y video', async ({ page }) => {
     await setupTest(page);
     await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-02`);
 
@@ -131,9 +146,11 @@ test.describe('ENTREGA-02 Validaciones y alcoholímetro', () => {
 
     await page.getByRole('radio', { name: 'Favorable', exact: true }).check();
     await page.getByLabel(/Fecha y hora de la prueba/i).fill('2026-10-05T10:30');
-    await page.getByLabel(/Confirmar verificación manual/).first().check();
-    await page.getByLabel(/Confirmar verificación manual/).last().check();
+    await page.getByLabel(/Confirmar verificación manual/).check();
+    // Sin el documento MTC ni el video todavía no se puede continuar.
+    await expect(page.getByRole('button', { name: 'Continuar' })).toBeDisabled();
 
+    await attachStage2Evidence(page);
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled();
   });
 });
@@ -268,8 +285,8 @@ test.describe('Flujo completo asistente de entrega', () => {
     await expect(page.getByRole('radio', { name: 'Favorable', exact: true })).toBeVisible();
     await page.getByRole('radio', { name: 'Favorable', exact: true }).check();
     await page.getByLabel(/Fecha y hora de la prueba/i).fill('2026-10-05T09:15');
-    await page.getByLabel(/Confirmar verificación manual/).first().check();
-    await page.getByLabel(/Confirmar verificación manual/).last().check();
+    await page.getByLabel(/Confirmar verificación manual/).check();
+    await attachStage2Evidence(page);
     await page.getByRole('button', { name: 'Continuar' }).click();
 
     // — Stage 3 —

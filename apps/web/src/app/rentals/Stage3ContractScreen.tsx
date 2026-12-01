@@ -37,6 +37,7 @@ import { Button } from '../../design-system';
 import { Stage3CompanyDriverSection } from './Stage3CompanyDriverSection';
 import { Stage3ConfirmModal } from './Stage3ConfirmModal';
 import { Stage3NotarySection } from './Stage3NotarySection';
+import { EMPTY_RENIEC, isReniecOk, reniecPayload, type ReniecVerification } from './stage3-reniec';
 import { Stage3GuaranteeSection } from './Stage3GuaranteeSection';
 import { Stage3RentPaymentSection } from './Stage3RentPaymentSection';
 import { uploadPaymentVoucher } from './stage3-voucher';
@@ -87,6 +88,8 @@ export function Stage3ContractScreen() {
   const uploadedVouchers = useRef(new WeakMap<File, string | undefined>());
   // DEC-ALQ-THIRDPATH-001: casilla de verificación biométrica favorable registrada por el personal.
   const [biometricVerified, setBiometricVerified] = useState(false);
+  // Ola 2 (T3): verificación RENIEC (o excepción de Gerencia) unificada en la evaluación notarial.
+  const [reniec, setReniec] = useState<ReniecVerification>(EMPTY_RENIEC);
   const [fingerprintTaken, setFingerprintTaken] = useState(false);
 
   const [signatureData, setSignatureData] = useState<string | null>(null);
@@ -150,12 +153,12 @@ export function Stage3ContractScreen() {
    * (MANUAL_REVIEW / THIRD_PATH_ELIGIBLE) se puede evaluar de nuevo mientras siga en evaluación notarial.
    */
   async function handleEvaluate() {
-    if (!rental || !context) return;
+    if (!rental || !context || !isReniecOk(reniec, canApproveNotaryException)) return;
     setEvaluating(true);
     setError(null);
     try {
       const idToken = await getIdToken();
-      const result = await evaluateNotary(idToken, id, context.companyId, context.branchId, rental.version, biometricVerified);
+      const result = await evaluateNotary(idToken, id, context.companyId, context.branchId, rental.version, biometricVerified, reniecPayload(reniec));
       setRental(result.rental);
       setEvaluation(result.evaluation);
     } catch (err) {
@@ -454,6 +457,8 @@ export function Stage3ContractScreen() {
         evaluation={evaluation}
         needsException={needsException}
         biometricVerified={biometricVerified}
+        reniec={reniec}
+        onReniecChange={setReniec}
         canApproveNotaryException={canApproveNotaryException}
         justification={justification}
         busy={busy}

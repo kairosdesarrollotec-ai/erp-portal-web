@@ -1,6 +1,7 @@
 import { Button } from '../../design-system';
 import { NOTARY_RESULT_LABELS, RENTAL_STATUS_LABELS } from './rental-status';
 import type { NotaryEvaluationResponse, RentalResponse } from './rentals-client';
+import { isReniecOk, RENIEC_EXCEPTION_MIN_REASON, type ReniecVerification } from './stage3-reniec';
 import styles from './RentalStageForms.module.css';
 
 /** DEC-ALQ-THIRDPATH-001 / BR-ALQ-004: explicaciones de resultados de matriz. */
@@ -20,6 +21,8 @@ interface Stage3NotarySectionProps {
   evaluation: NotaryEvaluationResponse | null;
   needsException: boolean;
   biometricVerified: boolean;
+  reniec: ReniecVerification;
+  onReniecChange: (val: ReniecVerification) => void;
   canApproveNotaryException: boolean;
   justification: string;
   busy: boolean;
@@ -35,6 +38,8 @@ export function Stage3NotarySection({
   evaluation,
   needsException,
   biometricVerified,
+  reniec,
+  onReniecChange,
   canApproveNotaryException,
   justification,
   busy,
@@ -43,6 +48,7 @@ export function Stage3NotarySection({
   onJustificationChange,
   onApproveException,
 }: Stage3NotarySectionProps) {
+  const reniecOk = isReniecOk(reniec, canApproveNotaryException);
   return (
     <>
       <section className={styles.reviewSection}>
@@ -85,6 +91,36 @@ export function Stage3NotarySection({
             <label className={styles.checkboxRow}>
               <input
                 type="checkbox"
+                checked={reniec.confirmed}
+                disabled={evaluating}
+                onChange={(e) => onReniecChange({ ...reniec, confirmed: e.target.checked })}
+              />{' '}
+              <span className={styles.keyText}>Consulta RENIEC verificada (datos del DNI)</span>
+            </label>
+            {canApproveNotaryException && !reniec.confirmed && (
+              <label className={styles.checkboxRow}>
+                <input
+                  type="checkbox"
+                  checked={reniec.exception}
+                  disabled={evaluating}
+                  onChange={(e) => onReniecChange({ ...reniec, exception: e.target.checked })}
+                />{' '}
+                Excepción de Gerencia (solo RENIEC)
+              </label>
+            )}
+            {canApproveNotaryException && !reniec.confirmed && reniec.exception && (
+              <label className={styles.fieldLabel}>
+                Motivo de la excepción (mín. {RENIEC_EXCEPTION_MIN_REASON} caracteres)
+                <input
+                  className={styles.input}
+                  value={reniec.reason}
+                  onChange={(e) => onReniecChange({ ...reniec, reason: e.target.value })}
+                />
+              </label>
+            )}
+            <label className={styles.checkboxRow}>
+              <input
+                type="checkbox"
                 checked={biometricVerified}
                 disabled={evaluating}
                 onChange={(e) => onBiometricChange(e.target.checked)}
@@ -92,7 +128,7 @@ export function Stage3NotarySection({
               <span className={styles.keyText}>Verificación biométrica favorable</span>
             </label>
             <span className={`${styles.fieldHint} ${styles.keyText}`} data-testid="notary-biometric-warning">
-              Marca solo si verificaste la biometría del cliente; queda registrada con tu usuario. Debe marcarse antes de evaluar.
+              Marca solo si verificaste la biometría del cliente; queda registrada con tu usuario. Deben marcarse la biometría y RENIEC (o la excepción de Gerencia) antes de evaluar.
             </span>
             <div className={styles.modalActions}>
               <Button
@@ -101,7 +137,7 @@ export function Stage3NotarySection({
                 size="sm"
                 className={styles.retryButton}
                 onClick={onEvaluate}
-                disabled={evaluating || !biometricVerified || rental.status !== 'NOTARY_EVALUATION'}
+                disabled={evaluating || !biometricVerified || !reniecOk || rental.status !== 'NOTARY_EVALUATION'}
               >
                 {evaluation ? 'Volver a evaluar' : 'Evaluar notaría'}
               </Button>
