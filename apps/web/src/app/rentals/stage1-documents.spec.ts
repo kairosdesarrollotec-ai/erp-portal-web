@@ -60,8 +60,10 @@ describe('stage1-documents (O-54 / O-55)', () => {
     ];
     const restored = restoreUploadedCodesFromDocuments(docs, uploadedList);
     expect(restored.has('FICHA_RUC')).toBe(true);
-    expect(restored.has('DNI_CONDUCTOR')).toBe(true);
-    expect(restored.has('LICENCIA_CONDUCIR')).toBe(true);
+    expect(restored.has('DNI_CONDUCTOR:FRONT')).toBe(true);
+    expect(restored.has('DNI_CONDUCTOR:BACK')).toBe(true);
+    expect(restored.has('LICENCIA_CONDUCIR:FRONT')).toBe(true);
+    expect(restored.has('LICENCIA_CONDUCIR:BACK')).toBe(true);
     expect(restored.has('ADENDA')).toBe(true);
     expect(allDocumentsUploaded(docs, restored)).toBe(true);
   });

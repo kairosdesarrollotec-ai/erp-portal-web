@@ -101,7 +101,7 @@ test.describe('ENTREGA-01 Cliente y documentos', () => {
 
     await expect(page.getByText('Carlos López')).toBeVisible();
     await expect(page.getByText('ABC-123')).toBeVisible();
-    await expect(page.getByText('Licencia de conducir')).toBeVisible();
+    await expect(page.getByText('Licencia de conducir vigente (anverso)', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeDisabled();
   });
 
@@ -110,7 +110,7 @@ test.describe('ENTREGA-01 Cliente y documentos', () => {
     await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-01`);
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByText('Licencia de conducir')).toBeVisible();
+    await expect(page.getByText('Licencia de conducir vigente (anverso)', { exact: true })).toBeVisible();
 
     // El selector de archivo es compartido: primero se indica el documento a subir.
     const fakeFile = { name: 'doc.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('fake') };

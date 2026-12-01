@@ -234,8 +234,11 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
 
     // Muestra los 4 documentos del set jurídico
     expect(screen.getByText(/Ficha RUC o vigencia de poder/i)).toBeInTheDocument();
-    expect(screen.getByText(/DNI del conductor/i)).toBeInTheDocument();
-    expect(screen.getByText(/Licencia del conductor/i)).toBeInTheDocument();
+    // DNI y licencia llevan un casillero por lado (pedido 2.2).
+    expect(screen.getByText('DNI del conductor (anverso)')).toBeInTheDocument();
+    expect(screen.getByText('DNI del conductor (reverso)')).toBeInTheDocument();
+    expect(screen.getByText('Licencia del conductor (anverso)')).toBeInTheDocument();
+    expect(screen.getByText('Licencia del conductor (reverso)')).toBeInTheDocument();
     expect(screen.getByText(/Adenda de persona jurídica/i)).toBeInTheDocument();
   });
 
@@ -245,9 +248,11 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
 
     const { container } = renderScreen();
     await screen.findByText(/Maria Quispe/);
-    await upload(container, /Licencia de conducir/, 1);
-    await upload(container, /^DNI$/, 2);
-    await upload(container, /Recibo de servicio: agua, luz o gas/, 3);
+    await upload(container, /Licencia de conducir vigente \(anverso\)/, 1);
+    await upload(container, /Licencia de conducir vigente \(reverso\)/, 2);
+    await upload(container, /^DNI \(anverso\)$/, 3);
+    await upload(container, /^DNI \(reverso\)$/, 4);
+    await upload(container, /Recibo de servicio: agua, luz o gas/, 5);
 
     const continueBtn = screen.getByRole('button', { name: 'Continuar' });
     expect(continueBtn).not.toBeDisabled();
@@ -261,6 +266,6 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
 
     // Conserva los documentos subidos
-    expect(container.querySelectorAll('svg[class*="checkDone"]')).toHaveLength(3);
+    expect(container.querySelectorAll('svg[class*="checkDone"]')).toHaveLength(5);
   });
 });
