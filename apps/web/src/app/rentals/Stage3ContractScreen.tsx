@@ -16,7 +16,6 @@ import {
   ContractTemplateSelectionResponse,
 } from './rentals-client';
 import { usePermissions } from '../shared/usePermissions';
-import { SignaturePad } from '../shared/SignaturePad';
 import { computeGuaranteeBreakdown } from './guarantee-breakdown';
 import { describeRentalError } from './rental-errors';
 import { MfaStepUpCancelledError, useMfaStepUp } from '../auth/useMfaStepUp';
@@ -92,7 +91,6 @@ export function Stage3ContractScreen() {
   const [reniec, setReniec] = useState<ReniecVerification>(EMPTY_RENIEC);
   const [fingerprintTaken, setFingerprintTaken] = useState(false);
 
-  const [signatureData, setSignatureData] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -264,7 +262,6 @@ export function Stage3ContractScreen() {
     fingerprintTaken &&
     (!withCompanyDriver || (driverRateTrim !== '' && driverRateValid)) &&
     exceptionResolved &&
-    !!signatureData &&
     (noDeposit || (!!paymentAmount && !depositBelowMinimum)) &&
     paymentReady &&
     rentReady &&
@@ -343,7 +340,6 @@ export function Stage3ContractScreen() {
         noDeposit ? null : paymentAmount,
         noDeposit ? null : 'PEN',
         undefined,
-        signatureData ?? undefined,
         { holderType, withCompanyDriver },
         payment,
         fingerprintTaken,
@@ -479,17 +475,14 @@ export function Stage3ContractScreen() {
 
       {contractRevalidation && (
         <p className={styles.statusText} role="status" data-testid="contract-reopened-notice">
-          Gerencia reabrió esta contratación: el número de contrato anterior quedó anulado. El cliente debe firmar y dar su
-          huella de nuevo antes de formalizar.
+          Gerencia reabrió esta contratación: el número de contrato anterior quedó anulado. El cliente debe dar su huella
+          de nuevo antes de formalizar.
         </p>
       )}
 
       <fieldset className={styles.fieldset}>
-        <legend>Firma y huella dactilar</legend>
-        <SignaturePad onChange={setSignatureData} />
-        {!signatureData && (
-          <p className={styles.fieldHint}>La firma del cliente es obligatoria para continuar.</p>
-        )}
+        <legend>Huella dactilar</legend>
+        <p className={styles.fieldHint}>El contrato se firma en papel; aquí solo se registra la toma de huella.</p>
         <label className={styles.checkboxRow} style={{ marginTop: '0.75rem' }}>
           <input
             type="checkbox"

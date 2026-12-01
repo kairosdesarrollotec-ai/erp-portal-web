@@ -64,7 +64,7 @@ describe('rentals-client', () => {
 
   it('formalizeContract envia withCompanyDriver en el body y expone CONTRACT_VARIANT_DRIVER_CONFLICT', async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, { id: 'r1' }));
-    await formalizeContract('token', 'r1', 'c1', 'b1', 3, 'DOC', '0.00', 'PEN', undefined, undefined, { holderType: 'NATURAL', withCompanyDriver: false });
+    await formalizeContract('token', 'r1', 'c1', 'b1', 3, 'DOC', '0.00', 'PEN', undefined, { holderType: 'NATURAL', withCompanyDriver: false });
     const body = await (fetchMock.mock.calls[0][0] as Request).json();
     expect(body).toMatchObject({ holderType: 'NATURAL', withCompanyDriver: false, depositAmount: '0.00' });
     expect(body).not.toHaveProperty('withDriver');
@@ -74,21 +74,21 @@ describe('rentals-client', () => {
 
   it('formalizeContract NO envia garantia con conductor de la empresa', async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, { id: 'r1', deposit: null, depositRequired: false }));
-    await formalizeContract('token', 'r1', 'c1', 'b1', 3, 'DOC', null, null, undefined, undefined, { holderType: 'LEGAL', withCompanyDriver: true });
+    await formalizeContract('token', 'r1', 'c1', 'b1', 3, 'DOC', null, null, undefined, { holderType: 'LEGAL', withCompanyDriver: true });
     const body = await (fetchMock.mock.calls[0][0] as Request).json();
     expect(body).toMatchObject({ withCompanyDriver: true, holderType: 'LEGAL' });
     expect(body).not.toHaveProperty('depositAmount');
     expect(body).not.toHaveProperty('depositCurrency');
     // aunque se pase un monto, con conductor de la empresa se omite
     fetchMock.mockResolvedValue(jsonResponse(200, { id: 'r1' }));
-    await formalizeContract('token', 'r1', 'c1', 'b1', 3, 'DOC', '500', 'PEN', undefined, undefined, { holderType: 'LEGAL', withCompanyDriver: true });
+    await formalizeContract('token', 'r1', 'c1', 'b1', 3, 'DOC', '500', 'PEN', undefined, { holderType: 'LEGAL', withCompanyDriver: true });
     expect(await (fetchMock.mock.calls[1][0] as Request).json()).not.toHaveProperty('depositAmount');
   });
 
   it('formalizeContract envia rentPayment (cobro del alquiler) y la cuenta destino de la garantia', async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, { id: 'r1' }));
     await formalizeContract(
-      'token', 'r1', 'c1', 'b1', 3, 'DOC', '500', 'PEN', undefined, undefined, undefined,
+      'token', 'r1', 'c1', 'b1', 3, 'DOC', '500', 'PEN', undefined, undefined,
       { method: 'TRANSFERENCIA', payerName: 'Ana', payerIsExternalAgent: false, destinationBankAccountId: 'acc-1' },
       true,
       { method: 'YAPE', amount: '450.00', currency: 'PEN', payerName: 'Ana', voucherDocumentId: 'doc-1' },

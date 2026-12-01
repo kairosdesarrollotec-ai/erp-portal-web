@@ -459,6 +459,30 @@ describe('RentalFileScreen (EXP-01)', () => {
     });
   });
 
+  it('contrato sin firma digital (flujo en papel): oculta las filas de firma y conserva la huella', async () => {
+    const base = makeRentalFile();
+    mockGetRentalFile.mockResolvedValue({
+      ...base,
+      contract: { ...base.contract!, signedAt: null, signedBy: null, signatureConfirmed: false },
+    });
+
+    renderScreen();
+
+    await screen.findByText('Huella dactilar tomada');
+    expect(screen.queryByText('Fecha y hora de firma')).not.toBeInTheDocument();
+    expect(screen.queryByText('Firmado por')).not.toBeInTheDocument();
+    expect(screen.queryByText('Firma confirmada')).not.toBeInTheDocument();
+  });
+
+  it('expediente antiguo con firma capturada la sigue mostrando', async () => {
+    // clearAllMocks no restaura la implementación: se fija el expediente con firma (el test anterior dejó uno sin firma).
+    mockGetRentalFile.mockResolvedValue(makeRentalFile());
+    renderScreen();
+
+    expect(await screen.findByText('Firma confirmada')).toBeInTheDocument();
+    expect(screen.getByText('Firmado por')).toBeInTheDocument();
+  });
+
   // ── Accesibilidad WCAG 2.1 AA (axe) ─────────────────────────────────────
   it('no tiene violaciones de accesibilidad (axe)', async () => {
     const fixture = makeRentalFile();

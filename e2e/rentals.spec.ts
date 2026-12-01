@@ -169,7 +169,7 @@ test.describe('ENTREGA-03 Garantía y contrato', () => {
     await expect(page.getByRole('button', { name: /Formalizar/i })).toBeDisabled();
   });
 
-  test('Formalizar se habilita tras evaluación, monto y firma', async ({ page }) => {
+  test('Formalizar se habilita tras evaluación, monto y huella (sin firma digital)', async ({ page }) => {
     await setupTest(page, { detail: { ...RENTAL_FIXTURE, status: 'NOTARY_EVALUATION' } });
     await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-03`);
 
@@ -181,16 +181,8 @@ test.describe('ENTREGA-03 Garantía y contrato', () => {
     // La huella digital del cliente en el contrato es obligatoria para formalizar.
     await page.getByTestId('fingerprint-taken-checkbox').check();
 
-    // SignaturePad usa canvas — simular trazo con eventos de ratón
-    const canvas = page.locator('canvas').first();
-    const box = await canvas.boundingBox();
-    if (box) {
-      await page.mouse.move(box.x + 50, box.y + 50);
-      await page.mouse.down();
-      await page.mouse.move(box.x + 100, box.y + 80);
-      await page.mouse.up();
-    }
-
+    // Decisión 2026-12-01: el paso 3 ya no captura firma digital.
+    await expect(page.locator('canvas')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Formalizar y continuar/i })).toBeEnabled();
   });
 });
@@ -301,16 +293,6 @@ test.describe('Flujo completo asistente de entrega', () => {
     await attachRentPaymentAndAccounts(page, { name: 'alquiler.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('fake') });
     // La huella digital del cliente en el contrato es obligatoria para formalizar.
     await page.getByTestId('fingerprint-taken-checkbox').check();
-
-    // SignaturePad usa canvas — simular trazo con eventos de ratón
-    const canvas3 = page.locator('canvas').first();
-    const box3 = await canvas3.boundingBox();
-    if (box3) {
-      await page.mouse.move(box3.x + 50, box3.y + 50);
-      await page.mouse.down();
-      await page.mouse.move(box3.x + 100, box3.y + 80);
-      await page.mouse.up();
-    }
 
     await page.getByRole('button', { name: /Formalizar y continuar/i }).click();
     // Modal de confirmación

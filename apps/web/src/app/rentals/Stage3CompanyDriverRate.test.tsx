@@ -108,7 +108,6 @@ async function fillRentPayment() {
 
 async function formalizeWithDriver(rate = '100') {
   fireEvent.change(await enableCompanyDriver(), { target: { value: rate } });
-  fireEvent.click(screen.getByLabelText(/Área de firma digital/));
   fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
   await fillRentPayment();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Formalizar y continuar' })).toBeEnabled());
@@ -137,9 +136,8 @@ describe('ENTREGA-03: tarifa diaria del conductor de la empresa (DEC-ALQ-DRIVERR
     useRentalWizardMock.mockReturnValue(wizard(baseRental));
     renderScreen();
     await enableCompanyDriver();
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
-    await waitFor(() => expect(screen.getByLabelText(/Área de firma digital/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('fingerprint-taken-checkbox')).toBeInTheDocument());
     await fillRentPayment();
     expect(rateInput()).toBeRequired();
     expect(screen.getByRole('button', { name: 'Formalizar y continuar' })).toBeDisabled();

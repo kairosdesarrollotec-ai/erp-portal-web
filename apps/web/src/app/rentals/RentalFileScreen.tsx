@@ -641,18 +641,25 @@ export function RentalFileScreen() {
                 <dt className={styles.dt}>Notaría interviniente</dt>
                 <dd className={styles.dd}>{displayValue(file.contract.notaryName)}</dd>
               </div>
-              <div className={styles.dlItem}>
-                <dt className={styles.dt}>Fecha y hora de firma</dt>
-                <dd className={styles.dd}>{displayDateTime(file.contract.signedAt)}</dd>
-              </div>
-              <div className={styles.dlItem}>
-                <dt className={styles.dt}>Firmado por</dt>
-                <dd className={styles.dd}>{displayValue(file.contract.signedBy)}</dd>
-              </div>
-              <div className={styles.dlItem}>
-                <dt className={styles.dt}>Firma confirmada</dt>
-                <dd className={styles.dd}>{displayBoolean(file.contract.signatureConfirmed)}</dd>
-              </div>
+              {/* Firma digital eliminada del paso 3: estos datos solo se muestran en expedientes antiguos que ya los tienen. */}
+              {file.contract.signedAt && (
+                <div className={styles.dlItem}>
+                  <dt className={styles.dt}>Fecha y hora de firma</dt>
+                  <dd className={styles.dd}>{displayDateTime(file.contract.signedAt)}</dd>
+                </div>
+              )}
+              {file.contract.signedBy && (
+                <div className={styles.dlItem}>
+                  <dt className={styles.dt}>Firmado por</dt>
+                  <dd className={styles.dd}>{displayValue(file.contract.signedBy)}</dd>
+                </div>
+              )}
+              {file.contract.signatureConfirmed === true && (
+                <div className={styles.dlItem}>
+                  <dt className={styles.dt}>Firma confirmada</dt>
+                  <dd className={styles.dd}>{displayBoolean(file.contract.signatureConfirmed)}</dd>
+                </div>
+              )}
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Huella dactilar tomada</dt>
                 <dd className={styles.dd}>{displayBoolean(file.contract.fingerprintTaken)}</dd>

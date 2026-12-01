@@ -237,10 +237,12 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
 
     expect(screen.getByText('Notaría obligatoria')).toBeInTheDocument();
     expect(screen.getByText(/BR-ALQ-003/)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Área de firma digital/)).toBeInTheDocument();
+    // Decisión 2026-12-01: el paso 3 ya no captura firma digital (el contrato se firma en papel).
+    expect(screen.queryByLabelText(/Área de firma digital/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('fingerprint-taken-checkbox')).toBeInTheDocument();
   });
 
-  it('"Formalizar y continuar" está deshabilitado sin firma ni monto', () => {
+  it('"Formalizar y continuar" está deshabilitado sin huella ni monto', () => {
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
     expect(screen.getByRole('button', { name: 'Formalizar y continuar' })).toBeDisabled();
@@ -319,11 +321,10 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
 
   // ── validación: campos necesarios para formalizar ────────────────────────
 
-  it('"Formalizar y continuar" se habilita con firma capturada, huella física y monto ingresado', async () => {
+  it('"Formalizar y continuar" se habilita con huella física y monto ingresado', async () => {
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
 
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await fillPaymentProof();
 
@@ -340,7 +341,6 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
 
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await fillPaymentProof();
@@ -365,7 +365,6 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
 
     renderScreen();
 
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await fillPaymentProof();
@@ -375,7 +374,7 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
 
     expect(await screen.findByText('etapa 4')).toBeInTheDocument();
     expect(setRentalMock).toHaveBeenCalled();
-    expect(formalizeContractMock.mock.calls[0][12]).toBe(true);
+    expect(formalizeContractMock.mock.calls[0][11]).toBe(true);
   });
 
   // ── error de API ──────────────────────────────────────────────────────────
@@ -389,7 +388,6 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
 
     renderScreen();
 
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await fillPaymentProof();
@@ -410,7 +408,6 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
     mfaRequestMock.mockResolvedValue('fresh-token');
 
     renderScreen();
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await fillPaymentProof();
@@ -446,7 +443,6 @@ describe('Stage3ContractScreen - traslado de reserva y plantilla (P0-03 a, BR-DO
   });
 
   async function fillBasics() {
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '1000' } });
     await fillPaymentProof();
@@ -495,7 +491,6 @@ describe('Stage3ContractScreen - traslado de reserva y plantilla (P0-03 a, BR-DO
   it('reserva mayor que la garantia: cobro 0 y nunca se muestra saldo a favor', async () => {
     useRentalWizardMock.mockReturnValue(makeWizard({ rental: reservationRental }));
     renderScreen();
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '200' } });
     await fillPaymentProof();
@@ -509,7 +504,6 @@ describe('Stage3ContractScreen - traslado de reserva y plantilla (P0-03 a, BR-DO
     useRentalWizardMock.mockReturnValue(makeWizard());
     formalizeContractMock.mockRejectedValue(new (await import('./rentals-client')).RentalCommandError(400, { code: 'CONTRACT_VARIANT_DRIVER_CONFLICT', detail: 'x' }));
     renderScreen();
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await fillPaymentProof();
@@ -539,7 +533,6 @@ describe('Stage3ContractScreen - traslado de reserva y plantilla (P0-03 a, BR-DO
     fireEvent.click(screen.getByLabelText(/Con conductor de la empresa/));
     fireEvent.change(screen.getByLabelText('Tarifa diaria del conductor (S/)'), { target: { value: '100' } });
     await fillRentPayment();
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     await screen.findByText(/Contrato persona jurídica con conductor/);
     await waitFor(() =>
@@ -548,11 +541,11 @@ describe('Stage3ContractScreen - traslado de reserva y plantilla (P0-03 a, BR-DO
     fireEvent.click(screen.getByRole('button', { name: 'Formalizar y continuar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Formalizar' }));
     await screen.findByText('etapa 4');
-    expect(formalizeContractMock.mock.calls[0][10]).toEqual({ holderType: 'LEGAL', withCompanyDriver: true });
+    expect(formalizeContractMock.mock.calls[0][9]).toEqual({ holderType: 'LEGAL', withCompanyDriver: true });
     // Con conductor de la empresa NO se envia garantia (DEC-ALQ-COMPANY-DRIVER-004).
     expect(formalizeContractMock.mock.calls[0][6]).toBeNull();
     expect(formalizeContractMock.mock.calls[0][7]).toBeNull();
-    expect(formalizeContractMock.mock.calls[0][12]).toBe(true);
+    expect(formalizeContractMock.mock.calls[0][11]).toBe(true);
   });
 
   it('con conductor de la empresa oculta el cobro de garantia y muestra el mensaje', async () => {
@@ -564,8 +557,7 @@ describe('Stage3ContractScreen - traslado de reserva y plantilla (P0-03 a, BR-DO
     expect(screen.getByTestId('no-deposit-company-driver')).toHaveTextContent('Con conductor de la empresa no se cobra garantía');
     fireEvent.change(screen.getByLabelText('Tarifa diaria del conductor (S/)'), { target: { value: '100' } });
     await fillRentPayment();
-    // formalizar exige la firma y huella
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
+    // formalizar exige la huella
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Formalizar y continuar' })).toBeEnabled());
   });
@@ -593,7 +585,6 @@ describe('Stage3ContractScreen - traslado de reserva y plantilla (P0-03 a, BR-DO
     fireEvent.click(screen.getByLabelText(/Con conductor de la empresa/));
     fireEvent.change(screen.getByLabelText('Tarifa diaria del conductor (S/)'), { target: { value: '100' } });
     await fillRentPayment();
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     await waitFor(() => expect(screen.getByRole('button', { name: 'Formalizar y continuar' })).toBeEnabled());
     fireEvent.click(screen.getByRole('button', { name: 'Formalizar y continuar' }));
@@ -612,7 +603,6 @@ describe('Stage3ContractScreen - traslado de reserva y plantilla (P0-03 a, BR-DO
     getContractTemplateMock.mockResolvedValue(templateSelection({ template: null }));
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await fillPaymentProof();
     expect(await screen.findByText(/No hay plantilla de contrato vigente/)).toBeInTheDocument();
@@ -724,7 +714,6 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
     useRentalWizardMock.mockReturnValue(makeWizard());
     formalizeContractMock.mockResolvedValue({ ...baseRental, status: 'PENDING_DELIVERY', version: 4 });
     renderScreen();
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await screen.findByText(/Contrato persona natural/);
@@ -741,17 +730,17 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
     expect(requestUploadSessionMock).toHaveBeenCalledWith(
       'tok', 'rent-1', 'c1', 'b1', 'PAYMENT_VOUCHER', 'image/png', expect.any(Number),
     );
-    expect(formalizeContractMock.mock.calls[0][11]).toEqual({
+    expect(formalizeContractMock.mock.calls[0][10]).toEqual({
       method: 'YAPE',
       operationNumber: 'OP-123',
       payerName: 'Carlos Vega',
       payerIsExternalAgent: false,
       voucherDocumentId: 'doc-77',
     });
-    expect(formalizeContractMock.mock.calls[0][12]).toBe(true);
+    expect(formalizeContractMock.mock.calls[0][11]).toBe(true);
     // Ola 2: el alquiler se cobra en el mismo paso, con su propio voucher y cuenta destino.
     expect(requestUploadSessionMock).toHaveBeenCalledTimes(2);
-    expect(formalizeContractMock.mock.calls[0][13]).toEqual({
+    expect(formalizeContractMock.mock.calls[0][12]).toEqual({
       method: 'TRANSFERENCIA',
       amount: '450.00',
       currency: 'PEN',
@@ -765,7 +754,6 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
   it('agente externo exige documento y verificacion adicional', async () => {
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await screen.findByText(/Contrato persona natural/);
@@ -785,7 +773,6 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
     };
     useRentalWizardMock.mockReturnValue(makeWizard({ rental }));
     renderScreen();
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await screen.findByText(/Contrato persona natural/);
@@ -799,7 +786,6 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
     useRentalWizardMock.mockReturnValue(makeWizard());
     formalizeContractMock.mockRejectedValue(new RentalCommandError(422, { code: 'INVALID_DEPOSIT_AMOUNT' }));
     renderScreen();
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await fillPaymentProof();
@@ -825,7 +811,6 @@ describe('Stage3ContractScreen - dos cobros en el mismo paso (Ola 2, 30-nov)', (
   function prepare() {
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
   }
@@ -876,7 +861,7 @@ describe('Stage3ContractScreen - dos cobros en el mismo paso (Ola 2, 30-nov)', (
     await screen.findByText(/Contrato persona natural/);
     await submitFormalize();
     await screen.findByText('etapa 4');
-    expect(formalizeContractMock.mock.calls[0][11]).toEqual({
+    expect(formalizeContractMock.mock.calls[0][10]).toEqual({
       method: 'TRANSFERENCIA',
       operationNumber: 'OP-123',
       payerName: 'Carlos Vega',
@@ -884,7 +869,7 @@ describe('Stage3ContractScreen - dos cobros en el mismo paso (Ola 2, 30-nov)', (
       voucherDocumentId: 'doc-77',
       destinationBankAccountId: 'acc-1',
     });
-    expect(formalizeContractMock.mock.calls[0][13]).toMatchObject({ amount: '450.00', destinationBankAccountId: 'acc-2' });
+    expect(formalizeContractMock.mock.calls[0][12]).toMatchObject({ amount: '450.00', destinationBankAccountId: 'acc-2' });
   });
 
   it('muestra el monto exigido cuando el alquiler cobrado es menor (INVALID_RENT_AMOUNT)', async () => {
@@ -936,7 +921,7 @@ describe('Stage3ContractScreen - dos cobros en el mismo paso (Ola 2, 30-nov)', (
     expect(requestUploadSessionMock).toHaveBeenCalledTimes(2);
     expect(formalizeContractMock).toHaveBeenCalledTimes(2);
   });
-  it('tras una reapertura de Gerencia avisa que el cliente debe firmar y dar huella de nuevo', async () => {
+  it('tras una reapertura de Gerencia avisa que el cliente debe dar huella de nuevo', async () => {
     getRentalFileMock.mockResolvedValue({ costs: { rentalTotal: 450 }, revalidationRequired: { contract: true } });
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
