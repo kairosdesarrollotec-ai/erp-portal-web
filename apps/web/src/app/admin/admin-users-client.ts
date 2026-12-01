@@ -12,6 +12,8 @@ export interface OrganizationUserAssignment {
   role: RoleRef;
   active: boolean;
   mfaEnrolled: boolean;
+  /** Último ingreso; null si no consta o si quien consulta no tiene AUDIT.VIEW_ACTORS. */
+  lastLoginAt?: string | null;
 }
 
 /**

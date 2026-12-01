@@ -1,7 +1,7 @@
 import type { RentalStatus, NotaryResult, AlcoholTestResult } from './rental-status';
 import { rentalsApiClient } from '../../api/rentals-api-client';
 import type { components } from '../../api/rentals.generated';
-import type { GuaranteePaymentBody } from '../shared/payment-proof';
+import type { GuaranteePaymentBody, RentPaymentBody } from '../shared/payment-proof';
 export type { RentalStatus, NotaryResult, AlcoholTestResult };
 
 export type RentalFileResponse = components['schemas']['RentalFileResponse'] & {
@@ -258,6 +258,24 @@ export async function getContractTemplate(
   return data as unknown as ContractTemplateSelectionResponse;
 }
 
+/** Cuenta bancaria activa de la empresa donde se cobra (catalogo para TRANSFERENCIA y DEPOSITO). */
+export interface CompanyBankAccount {
+  id: string;
+  bankName: string;
+  accountNumber: string;
+  cci?: string | null;
+}
+
+/** ENTREGA-03 (Ola 2) - cuentas bancarias destino de la empresa (GET /rentals/catalogs/company-bank-accounts). */
+export async function listCompanyBankAccounts(idToken: string, companyId: string): Promise<CompanyBankAccount[]> {
+  const { data, error, response } = await rentalsApiClient.GET('/rentals/catalogs/company-bank-accounts', {
+    params: { query: { companyId } },
+    headers: { Authorization: `Bearer ${idToken}` },
+  });
+  if (error || !data) throw new RentalApiError(response.status);
+  return data as unknown as CompanyBankAccount[];
+}
+
 /**
  * ENTREGA-03 - formaliza el contrato (accion irreversible).
  * `templateVersionId` es opcional: si se omite, el backend resuelve
@@ -280,6 +298,8 @@ export async function formalizeContract(
   payment?: GuaranteePaymentBody,
   /** C5 (BR-CON-005): Toma de huella dactilar física en contrato impreso. */
   fingerprintTaken?: boolean,
+  /** Ola 2 (30-nov): cobro del alquiler, obligatorio (sin el, 422 RENT_PAYMENT_REQUIRED). Va en el mismo paso que la garantia. */
+  rentPayment?: RentPaymentBody,
 ): Promise<RentalResponse> {
   const { data, error, response } = await rentalsApiClient.POST('/rentals/{id}/commands/formalize-contract', {
     params: { path: { id }, header: { 'If-Match': `"${version}"` } },
@@ -295,6 +315,7 @@ export async function formalizeContract(
       ...(variant ? { holderType: variant.holderType, withCompanyDriver: variant.withCompanyDriver } : {}),
       ...(payment && !variant?.withCompanyDriver ? { payment } : {}),
       ...(fingerprintTaken !== undefined ? { fingerprintTaken } : {}),
+      ...(rentPayment ? { rentPayment } : {}),
     } as unknown as FormalizeContractBody,
   });
   if (error || !data) {

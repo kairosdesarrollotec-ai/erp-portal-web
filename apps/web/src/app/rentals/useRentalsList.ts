@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { getFirebaseAuth } from '../providers/firebase';
 import { listRentals, RentalResponse } from './rentals-client';
 import { useWorkContextForRentals } from './useWorkContextForRentals';
+import { useResponsibleOptions } from '../shared/actors/useResponsibleOptions';
 
 /** ALQ-01 - estados READY/LOADING/EMPTY/RECOVERABLE_ERROR (mismo contrato que RES-01/CON-01). */
 export type RentalsListState = 'LOADING' | 'READY' | 'EMPTY' | 'RECOVERABLE_ERROR';
@@ -10,6 +11,12 @@ export function useRentalsList() {
   const { context, loading: contextLoading } = useWorkContextForRentals();
   const [state, setState] = useState<RentalsListState>('LOADING');
   const [rentals, setRentals] = useState<RentalResponse[]>([]);
+  const [createdBy, setCreatedBy] = useState('');
+  const responsibleOptions = useResponsibleOptions(rentals);
+  const visibleRentals = useMemo(
+    () => (createdBy ? rentals.filter((r) => r.createdBy === createdBy) : rentals),
+    [rentals, createdBy],
+  );
 
   const reload = useCallback(async () => {
     if (!context) return;
@@ -38,5 +45,5 @@ export function useRentalsList() {
     }
   }, [context, contextLoading, reload]);
 
-  return { state, rentals, context, reload };
+  return { state, rentals: visibleRentals, context, reload, createdBy, setCreatedBy, responsibleOptions };
 }

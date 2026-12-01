@@ -1,7 +1,9 @@
 import { formatPen } from './guarantee-breakdown';
 import { PaymentProofFields } from '../shared/PaymentProofFields';
 import type { PaymentProofDraft, PaymentProofErrors } from '../shared/payment-proof';
-import type { RentalResponse, RentalRequiredGuarantee } from './rentals-client';
+import { DestinationAccountSelect } from '../shared/DestinationAccountSelect';
+import { requiresDestinationAccount } from '../shared/payment-proof';
+import type { CompanyBankAccount, RentalResponse, RentalRequiredGuarantee } from './rentals-client';
 import styles from './RentalStageForms.module.css';
 
 interface Stage3GuaranteeSectionProps {
@@ -19,6 +21,12 @@ interface Stage3GuaranteeSectionProps {
   paymentDraft: PaymentProofDraft;
   setPaymentDraft: (draft: PaymentProofDraft) => void;
   paymentErrors: PaymentProofErrors;
+  accounts: CompanyBankAccount[];
+  accountsLoading: boolean;
+  accountsFailed: boolean;
+  destinationAccountId: string;
+  onDestinationAccountChange: (accountId: string) => void;
+  destinationAccountError?: string;
 }
 
 export function Stage3GuaranteeSection({
@@ -36,6 +44,12 @@ export function Stage3GuaranteeSection({
   paymentDraft,
   setPaymentDraft,
   paymentErrors,
+  accounts,
+  accountsLoading,
+  accountsFailed,
+  destinationAccountId,
+  onDestinationAccountChange,
+  destinationAccountError,
 }: Stage3GuaranteeSectionProps) {
   if (noDeposit) {
     return (
@@ -47,7 +61,7 @@ export function Stage3GuaranteeSection({
   }
 
   return (
-    <fieldset className={styles.fieldset}>
+    <fieldset className={styles.fieldset} data-testid="guarantee-payment-section">
       <legend>Pago de garantía</legend>
       <label className={styles.fieldLabel}>
         Garantía total (PEN)
@@ -104,6 +118,17 @@ export function Stage3GuaranteeSection({
           onChange={setPaymentDraft}
           errors={paymentErrors}
           externalAgentFields
+        />
+      )}
+      {needsPaymentProof && requiresDestinationAccount(paymentDraft.method) && (
+        <DestinationAccountSelect
+          label="Cuenta destino de la garantía"
+          accounts={accounts}
+          loading={accountsLoading}
+          loadFailed={accountsFailed}
+          value={destinationAccountId}
+          onChange={onDestinationAccountChange}
+          error={destinationAccountError}
         />
       )}
     </fieldset>

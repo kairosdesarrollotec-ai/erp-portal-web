@@ -221,6 +221,8 @@ export interface ReturnResponse {
   notes?: string | null;
   createdAt: string;
   createdBy: string;
+  /** Quién registró; null si no consta. Solo se muestra con AUDIT.VIEW_ACTORS. */
+  createdByName?: string | null;
   updatedAt: string;
   updatedBy: string;
   version: number;
@@ -319,6 +321,8 @@ export interface ReturnEvidenceResponse {
 
 export interface ListReturnsOptions {
   status?: ReturnStatus;
+  /** Responsable (usuario que registró); exige AUDIT.VIEW_ACTORS. */
+  createdBy?: string;
   limit?: number;
   cursor?: { createdAt: string; id: string };
 }

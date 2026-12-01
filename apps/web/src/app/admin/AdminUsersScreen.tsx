@@ -6,6 +6,7 @@ import { usePermissions } from '../shared/usePermissions';
 import { useWorkSession } from '../shared/useWorkSession';
 import type { OrganizationUserAssignment } from './admin-users-client';
 import { AppHeader } from '../shared/AppHeader';
+import { formatLimaDateTime } from '../shared/lima-time';
 import { MfaChallengeModal } from '../auth/MfaChallengeModal';
 import { Button, LoadingState, StatusBadge, EmptyState } from '../../design-system';
 import styles from './AdminUsersScreen.module.css';
@@ -46,6 +47,7 @@ export function AdminUsersScreen() {
     resetMfa,
   } = useAdminUsers();
   const { can } = usePermissions();
+  const canViewActors = can('AUDIT', 'VIEW_ACTORS');
   const actorRoleKey = useWorkSession((s) => s.role?.key ?? null);
   const [roleChangeTarget, setRoleChangeTarget] = useState<OrganizationUserAssignment | null>(null);
   const [newRoleId, setNewRoleId] = useState('');
@@ -351,6 +353,7 @@ export function AdminUsersScreen() {
                 <th>Rol</th>
                 <th>Estado</th>
                 <th>MFA</th>
+                {canViewActors && <th>Último ingreso</th>}
                 <th></th>
               </tr>
             </thead>
@@ -369,6 +372,9 @@ export function AdminUsersScreen() {
                     />
                   </td>
                   <td data-label="MFA">{user.mfaEnrolled ? '✓' : '—'}</td>
+                  {canViewActors && (
+                    <td data-label="Último ingreso">{user.lastLoginAt ? formatLimaDateTime(user.lastLoginAt) : <em>Sin registro</em>}</td>
+                  )}
                   <td data-label="Acciones">
                     {canChangeRoleOf(user) && (
                       <Button type="button" variant="secondary" size="sm" onClick={() => openRoleChange(user)}>

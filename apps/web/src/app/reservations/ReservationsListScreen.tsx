@@ -1,6 +1,9 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { ActorStamp } from '../shared/actors/ActorStamp';
+import { useCanViewActors } from '../shared/actors/useCanViewActors';
 import { CalendarCheck, Search, Info, Plus } from 'lucide-react';
 import { useReservationsList } from './useReservationsList';
+import { ResponsibleFilter } from '../shared/actors/ResponsibleFilter';
 import { RESERVATION_STATUS_LABELS, type ReservationStatus } from './reservation-status';
 import { AppHeader } from '../shared/AppHeader';
 import { Button, LoadingState, EmptyState } from '../../design-system';
@@ -13,7 +16,8 @@ import { formatLimaDate } from '../shared/lima-time';
  * READY, LOADING, EMPTY, RECOVERABLE_ERROR (contrato punto 9).
  */
 export function ReservationsListScreen() {
-  const { state, reservations, totalCount, context, filters, setFilters } = useReservationsList();
+  const canViewActors = useCanViewActors();
+  const { state, reservations, totalCount, responsibleOptions, context, filters, setFilters } = useReservationsList();
   const navigate = useNavigate();
 
   return (
@@ -64,6 +68,12 @@ export function ReservationsListScreen() {
                 </option>
               ))}
             </select>
+            <ResponsibleFilter
+              className={styles.filterInput}
+              value={filters.createdBy}
+              options={responsibleOptions}
+              onChange={(createdBy) => setFilters({ ...filters, createdBy })}
+            />
           </div>
         )}
 
@@ -103,7 +113,7 @@ export function ReservationsListScreen() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setFilters({ query: '', status: '' })}
+                onClick={() => setFilters({ query: '', status: '', createdBy: '' })}
               >
                 Limpiar filtros
               </Button>
@@ -121,6 +131,7 @@ export function ReservationsListScreen() {
                 <th>Fechas</th>
                 <th>Empresa</th>
                 <th>Estado</th>
+                {canViewActors && <th>Registrado por</th>}
               </tr>
             </thead>
             <tbody>
@@ -156,6 +167,11 @@ export function ReservationsListScreen() {
                       </Link>
                     )}
                   </td>
+                  {canViewActors && (
+                    <td data-label="Registrado por">
+                      <ActorStamp name={reservation.createdByName} at={reservation.createdAt} />
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

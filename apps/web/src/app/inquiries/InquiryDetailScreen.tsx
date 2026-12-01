@@ -10,6 +10,7 @@ import { CloseWithoutConversionModal } from './CloseWithoutConversionModal';
 import { CompleteQuickInquiryModal } from './CompleteQuickInquiryModal';
 import styles from './InquiryDetailScreen.module.css';
 import { formatLimaDate, formatLimaDateTime, limaDateTimeToInstant } from '../shared/lima-time';
+import { EntityTimeline } from '../shared/actors/EntityTimeline';
 
 /**
  * CON-04 - Detalle, cierre o conversión. Fuente: PANTALLAS-V3-B-CONSULTA.md.
@@ -468,6 +469,7 @@ export function InquiryDetailScreen() {
 
           {inquiry.status === 'CERRADA_SIN_CONVERSION' && <p className={styles.closedMessage}>Esta consulta fue cerrada sin conversión.</p>}
           {inquiry.status === 'CANCELADA' && <p className={styles.closedMessage}>Esta consulta fue cancelada.</p>}
+          {context && <EntityTimeline entityType="inquiry" entityId={inquiry.id} companyId={context.companyId} branchId={context.branchId} />}
         </div>
       </div>
     </main>

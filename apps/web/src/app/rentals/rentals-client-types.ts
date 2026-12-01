@@ -196,6 +196,8 @@ export interface RentalResponse {
   alcoholTestResult: AlcoholTestResult | null;
   createdAt: string;
   createdBy: string;
+  /** Quién registró; null si no consta. Solo se muestra con AUDIT.VIEW_ACTORS. */
+  createdByName?: string | null;
   updatedAt: string;
   updatedBy: string;
   version: number;

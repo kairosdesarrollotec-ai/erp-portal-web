@@ -15,6 +15,9 @@ const DOMAIN_MESSAGES: Record<string, string> = {
   RESERVATION_EXCEEDS_GUARANTEE:
     'El monto de la reserva no puede superar la garantía del vehículo. No existe saldo a favor.',
   DEPOSIT_NOT_APPLICABLE_WITH_COMPANY_DRIVER: 'Con conductor de la empresa no se cobra garantía.',
+  RENT_PAYMENT_REQUIRED: 'Falta registrar el pago del alquiler: el alquiler y la garantía se cobran en este mismo paso.',
+  DESTINATION_BANK_ACCOUNT_REQUIRED: 'Con transferencia o depósito debes elegir la cuenta bancaria destino de la empresa.',
+  DESTINATION_ACCOUNT_NOT_FOUND: 'La cuenta bancaria destino ya no está activa o no pertenece a la empresa. Elige otra.',
   NATURAL_PERSON_OWN_DRIVER_NOT_ALLOWED:
     'Una persona natural no puede tener un conductor propio distinto del titular: conduce quien alquila o se pide conductor de la empresa.',
   ADDENDUM_DOCUMENT_REQUIRED: 'Indica la referencia de la adenda firmada por el conductor autorizado.',
@@ -59,6 +62,10 @@ const DOMAIN_MESSAGES: Record<string, string> = {
     'La capacidad de pasajeros del vehículo es obligatoria: indica un número entero de 1 a 60 (edítala en Flota).',
   COMPANY_DRIVER_RATE_NOT_APPLICABLE:
     'La tarifa diaria solo se digita en un alquiler con conductor de la empresa y con el contrato ya formalizado.',
+  REASON_REQUIRED: 'Escribe el motivo (al menos 5 caracteres).',
+  RENTAL_VERSION_CONFLICT: 'El alquiler cambió mientras lo editabas. Recarga la pantalla e inténtalo de nuevo.',
+  RENTAL_ALREADY_ACTIVE:
+    'El vehículo ya fue entregado: el alquiler está activo y sus pasos de entrega ya no se pueden modificar.',
   CONTRACT_VARIANT_DRIVER_CONFLICT:
     'La variante del contrato es inconsistente: la opción de conductor de la empresa no coincide. Recarga la pantalla e inténtalo de nuevo.',
 };

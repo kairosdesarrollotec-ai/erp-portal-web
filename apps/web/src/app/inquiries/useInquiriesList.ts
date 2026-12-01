@@ -18,9 +18,11 @@ export interface InquiriesFilters {
   customerQuery: string;
   channel: InquiryChannel | '';
   status: InquiryStatus | '';
+  /** Id del usuario responsable; vacío = todos. */
+  createdBy: string;
 }
 
-const EMPTY_FILTERS: InquiriesFilters = { customerQuery: '', channel: '', status: '' };
+const EMPTY_FILTERS: InquiriesFilters = { customerQuery: '', channel: '', status: '', createdBy: '' };
 
 /** CON-01 punto 6 y 15: los filtros se conservan durante la sesion. */
 const FILTERS_SESSION_KEY = 'kairos.consultas.filtros';
@@ -50,6 +52,7 @@ function loadStoredFilters(): InquiriesFilters {
       customerQuery: typeof parsed.customerQuery === 'string' ? parsed.customerQuery : '',
       channel: parsed.channel ?? '',
       status: parsed.status ?? '',
+      createdBy: typeof parsed.createdBy === 'string' ? parsed.createdBy : '',
     };
   } catch {
     return EMPTY_FILTERS;
@@ -102,6 +105,7 @@ export function useInquiriesList() {
       const results = await listInquiries(idToken, context.companyId, context.branchId, {
         channel: filters.channel || undefined,
         status: filters.status || undefined,
+        createdBy: filters.createdBy || undefined,
         limit: PAGE_SIZE,
       });
       // Proteccion contra respuestas fuera de orden: si mientras esta
@@ -152,7 +156,7 @@ export function useInquiriesList() {
         setState('RECOVERABLE_ERROR');
       }
     }
-  }, [context, filters.channel, filters.status, customerNames]);
+  }, [context, filters.channel, filters.status, filters.createdBy, customerNames]);
 
   useEffect(() => {
     if (contextLoading) return;
@@ -164,7 +168,7 @@ export function useInquiriesList() {
     return () => clearTimeout(timer);
     // reload ya depende de `filters`, no hace falta duplicarlo aqui
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [context, contextLoading, filters.channel, filters.status]);
+  }, [context, contextLoading, filters.channel, filters.status, filters.createdBy]);
 
   /** Siguiente pagina por cursor (createdAt + id de la ultima fila cargada). */
   const loadMore = useCallback(async () => {
@@ -179,6 +183,7 @@ export function useInquiriesList() {
       const page = await listInquiries(idToken, context.companyId, context.branchId, {
         channel: filters.channel || undefined,
         status: filters.status || undefined,
+        createdBy: filters.createdBy || undefined,
         limit: PAGE_SIZE,
         cursorCreatedAt: last.createdAt,
         cursorId: last.id,
@@ -208,7 +213,7 @@ export function useInquiriesList() {
     } finally {
       setLoadingMore(false);
     }
-  }, [context, inquiries, filters.channel, filters.status, loadingMore, customerNames]);
+  }, [context, inquiries, filters.channel, filters.status, filters.createdBy, loadingMore, customerNames]);
 
   const customerQuery = filters.customerQuery.trim().toLowerCase();
   const visibleInquiries = useMemo(() => {

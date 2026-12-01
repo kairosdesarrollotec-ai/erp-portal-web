@@ -95,6 +95,7 @@ const NewEmployeeScreen = lazyNamed(() => import('../hr-administration/NewEmploy
 const RolePermissionMatrixScreen = lazyNamed(() => import('../admin/RolePermissionMatrixScreen'), 'RolePermissionMatrixScreen');
 const AdminUsersScreen = lazyNamed(() => import('../admin/AdminUsersScreen'), 'AdminUsersScreen');
 const AuditEventsScreen = lazyNamed(() => import('../admin/AuditEventsScreen'), 'AuditEventsScreen');
+const UserActivityScreen = lazyNamed(() => import('../admin/UserActivityScreen'), 'UserActivityScreen');
 const ReservationDepositPolicyScreen = lazyNamed(() => import('../admin/ReservationDepositPolicyScreen'), 'ReservationDepositPolicyScreen');
 const NotificationTemplatesScreen = lazyNamed(() => import('../admin/NotificationTemplatesScreen'), 'NotificationTemplatesScreen');
 const DocumentTemplatesScreen = lazyNamed(() => import('../admin/DocumentTemplatesScreen'), 'DocumentTemplatesScreen');
@@ -244,6 +245,10 @@ export const router = createBrowserRouter([
               },
               { path: '/admin/usuarios', element: <AdminUsersScreen /> },
               { path: '/admin/auditoria', element: <AuditEventsScreen /> },
+              {
+                element: <RequirePermission anyOf={[{ module: 'AUDIT', action: 'VIEW_ACTORS' }]} />,
+                children: [{ path: '/admin/auditoria/uso-personal', element: <UserActivityScreen /> }],
+              },
               { path: '/admin/parametros', element: <ReservationDepositPolicyScreen /> },
               // TR-10: guard proactivo por el permiso que la pantalla ya usa (el backend valida ADMIN.MANAGE_PERMISSIONS).
               {

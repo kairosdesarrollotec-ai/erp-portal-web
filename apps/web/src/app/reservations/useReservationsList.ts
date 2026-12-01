@@ -3,14 +3,17 @@ import { getFirebaseAuth } from '../providers/firebase';
 import { listReservations, ReservationSummary } from './reservations-client';
 import { useWorkContextForReservations } from './useWorkContextForReservations';
 import type { ReservationStatus } from './reservation-status';
+import { useResponsibleOptions } from '../shared/actors/useResponsibleOptions';
 
 /** RES-01 (PEND-11): filtros de la bandeja, conservados durante la sesion. */
 export interface ReservationsFilters {
   query: string;
   status: ReservationStatus | '';
+  /** Id del usuario responsable; vacío = todos. */
+  createdBy: string;
 }
 
-const EMPTY_FILTERS: ReservationsFilters = { query: '', status: '' };
+const EMPTY_FILTERS: ReservationsFilters = { query: '', status: '', createdBy: '' };
 const FILTERS_SESSION_KEY = 'kairos.reservas.filtros';
 
 function loadStoredFilters(): ReservationsFilters {
@@ -21,6 +24,7 @@ function loadStoredFilters(): ReservationsFilters {
     return {
       query: typeof parsed.query === 'string' ? parsed.query : '',
       status: parsed.status ?? '',
+      createdBy: typeof parsed.createdBy === 'string' ? parsed.createdBy : '',
     };
   } catch {
     return EMPTY_FILTERS;
@@ -76,19 +80,21 @@ export function useReservationsList() {
     }
   }, [context, contextLoading, reload]);
 
+  const responsibleOptions = useResponsibleOptions(reservations);
   const query = filters.query.trim().toLowerCase();
   const visibleReservations = useMemo(
     () =>
       reservations.filter((reservation) => {
         if (filters.status && reservation.status !== filters.status) return false;
+        if (filters.createdBy && reservation.createdBy !== filters.createdBy) return false;
         if (!query) return true;
         return (
           reservation.customer.name.toLowerCase().includes(query) ||
           reservation.vehicle.label.toLowerCase().includes(query)
         );
       }),
-    [reservations, filters.status, query],
+    [reservations, filters.status, filters.createdBy, query],
   );
 
-  return { state, reservations: visibleReservations, totalCount: reservations.length, context, reload, filters, setFilters };
+  return { state, reservations: visibleReservations, totalCount: reservations.length, responsibleOptions, context, reload, filters, setFilters };
 }
