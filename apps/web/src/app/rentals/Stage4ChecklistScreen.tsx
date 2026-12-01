@@ -23,6 +23,7 @@ import { validateChecklistVideoDuration } from "../shared/video-duration";
 import { REQUIRED_EVIDENCE_PHOTOS, REQUIRED_EVIDENCE_VIDEOS, deriveEvidenceSyncState, type EvidenceSyncInput } from "../shared/evidence-sync-state";
 import { VehicleChecklistForm } from "../shared/VehicleChecklistForm";
 import { Stage4EvidenceSection } from "./Stage4EvidenceSection";
+import { countChecklistPhotos, countChecklistVideos } from "./evidence-zones";
 import { Stage4RncPhotosSection } from "./Stage4RncPhotosSection";
 import { describeMissingRncPhotos, missingRncPhotoZones, type RncPhotoZone } from "./rnc-photos";
 import {
@@ -113,9 +114,9 @@ export function Stage4ChecklistScreen() {
       return next;
     });
   }
-  // La foto del alcoholímetro (zona ALCOHOL_TEST, ENTREGA-02) NO cuenta para las 35 fotos del checklist (rentals.yaml 1.12.0).
-  const photosCount = evidence.filter((item) => item.type === "PHOTO" && item.zone !== "ALCOHOL_TEST").length;
-  const videosCount = evidence.filter((item) => item.type === "VIDEO").length;
+  // Las zonas de los pasos 2 y 3 (ALCOHOL_TEST, MTC, BIOMETRIC_SHEET, RENIEC_RECORD) NO cuentan para las 35 fotos ni los 3 videos (rentals.yaml 1.18.0).
+  const photosCount = countChecklistPhotos(evidence);
+  const videosCount = countChecklistVideos(evidence);
   // El checklist está completo solo cuando el servidor confirma las evidencias
   // y no hay items locales pendientes de sincronización (ADR-KAI-004).
   const syncInput: EvidenceSyncInput = {

@@ -23,6 +23,13 @@ describe('describeRentalError', () => {
     ['VOID_REASON_REQUIRED', /motivo de la anulación.*5 caracteres/],
     ['CONTRACT_NUMBER_NOT_ASSIGNED', /todavía no tiene número asignado/],
     ['CONTRACT_ALREADY_VOIDED', /ya fue anulado/],
+    ['BIOMETRIC_SHEET_REQUIRED', /Falta la hoja del biométrico/],
+    ['RENIEC_RECORD_REQUIRED', /Falta la constancia RENIEC.*excepción de Gerencia/],
+    ['PROHIBITED_VEHICLE_NOTARY_EXEMPTION', /Hilux, Colorado, Verna o Yaris/],
+    ['INVALID_STEP3_EVIDENCE_TYPE', /PDF o una imagen.*no se admite video/],
+    ['BIOMETRIC_VERIFICATION_REQUIRED', /verificación biométrica/],
+    ['IDENTITY_VERIFICATION_REQUIRED', /verificación de identidad/],
+    ['RENIEC_EXCEPTION_FORBIDDEN', /Solo Gerencia/],
   ])('traduce %s', (code, re) => {
     expect(describeRentalError(new RentalCommandError(422, { code, detail: 'raw' }), 'fb')).toMatch(re);
   });

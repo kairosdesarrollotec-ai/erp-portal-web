@@ -72,6 +72,14 @@ const DOMAIN_MESSAGES: Record<string, string> = {
   IDENTITY_VERIFICATION_REQUIRED:
     'Falta confirmar la verificación de identidad. Confirma RENIEC (o la excepción de Gerencia) antes de continuar.',
   BIOMETRIC_VERIFICATION_REQUIRED: 'Marca la verificación biométrica favorable antes de evaluar la notaría.',
+  BIOMETRIC_SHEET_REQUIRED:
+    'Falta la hoja del biométrico. Con notaría es obligatorio adjuntarla (PDF o imagen) antes de evaluar.',
+  RENIEC_RECORD_REQUIRED:
+    'Falta la constancia RENIEC. Sin notaría es obligatorio adjuntar la captura de la app RENIEC (PDF o imagen), también con excepción de Gerencia.',
+  PROHIBITED_VEHICLE_NOTARY_EXEMPTION:
+    'Con este vehículo (Hilux, Colorado, Verna o Yaris) no se puede evitar la notaría: elige la modalidad «Con notaría».',
+  INVALID_STEP3_EVIDENCE_TYPE:
+    'Este adjunto solo admite un PDF o una imagen (JPEG, PNG o WebP) de hasta 12 MB; no se admite video.',
   RENIEC_EXCEPTION_FORBIDDEN: 'Solo Gerencia puede exceptuar la verificación de RENIEC.',
   PASSENGER_CAPACITY_REQUIRED:
     'La capacidad de pasajeros del vehículo es obligatoria: indica un número entero de 1 a 60 (edítala en Flota).',

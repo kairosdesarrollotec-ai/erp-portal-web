@@ -16,6 +16,9 @@ export type RentalEvidenceZone =
   | 'ALCOHOL_TEST'
   /** Ola 2 (T3): adjunto de la consulta al MTC en el paso 2 (PDF o imagen). */
   | 'MTC'
+  /** Ola 2 (paso 3, rentals.yaml 1.18.0): hoja del biométrico de notaría y constancia RENIEC sin notaría (PDF o imagen, ≤ 12 MB). */
+  | 'BIOMETRIC_SHEET'
+  | 'RENIEC_RECORD'
   /** Ola 2 (T7): fotos obligatorias del RNC (Formato 06), nivel de combustible y odómetro. */
   | 'FUEL_LEVEL'
   | 'ODOMETER';
@@ -129,7 +132,7 @@ export async function listRentalEvidence(
   return data as unknown as RentalEvidenceResponse[];
 }
 
-/** ALQ-09 - elimina una evidencia registrada por error (solo mientras el alquiler esta pendiente de entrega). */
+/** ALQ-09 - elimina una evidencia registrada por error (pendiente de entrega; los adjuntos del paso 3 tambien en NOTARY_EVALUATION y CONTRACTING). */
 export async function deleteRentalEvidence(
   idToken: string,
   rentalId: string,
