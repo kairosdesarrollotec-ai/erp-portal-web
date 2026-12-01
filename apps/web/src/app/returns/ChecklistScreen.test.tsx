@@ -93,6 +93,13 @@ vi.mock('../fleet/fleet-client', async () => {
 });
 
 // Mock del modulo de queue offline
+// Decisión 1-dic: los videos del checklist duran >= 5 min. jsdom no carga metadatos de video: se inyecta el lector de duración.
+const durationMock = vi.hoisted(() => vi.fn());
+vi.mock('../shared/video-duration', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../shared/video-duration')>();
+  return { ...actual, validateChecklistVideoDuration: (file: File) => actual.validateChecklistVideoDuration(file, durationMock) };
+});
+
 const addEvidenceToQueueMock = vi.fn();
 vi.mock('../../offline/queue/evidence-upload-queue', () => ({
   addEvidenceToQueue: (...args: unknown[]) => addEvidenceToQueueMock(...args),
@@ -157,7 +164,7 @@ function setOnline(value: boolean) {
 }
 
 beforeEach(() => {
-  [flowMock, listReturnEvidenceMock, requestSessionMock, uploadGcsMock, recordEvidenceMock, deleteEvidenceMock, getResponsibilityTemplateMock, addEvidenceToQueueMock].forEach((m) => m.mockReset());
+  [flowMock, listReturnEvidenceMock, requestSessionMock, uploadGcsMock, recordEvidenceMock, deleteEvidenceMock, getResponsibilityTemplateMock, addEvidenceToQueueMock, durationMock].forEach((m) => m.mockReset());
   syncManagerMock.mockReset();
   sessionStorage.clear();
   setPermissions(RETURN_FULL);
@@ -167,6 +174,7 @@ beforeEach(() => {
   getResponsibilityTemplateMock.mockResolvedValue({ type: 'RETURN_RESPONSIBILITY', name: 'Documento de Responsabilidad', content: '', version: 1, documentUrl: 'https://storage.googleapis.com/test-bucket/doc.pdf', documentFormat: 'pdf' });
   syncManagerMock.mockReturnValue(syncManagerIdle());
   addEvidenceToQueueMock.mockResolvedValue(1);
+  durationMock.mockResolvedValue(360);
 });
 
 afterEach(() => {
@@ -249,6 +257,32 @@ describe('ChecklistScreen — estado OFFLINE (PROTO-DEV-04-CHECKLIST-RECEPCION-S
 
     // Verifica que NO se llamó al servidor (requestReturnEvidenceUploadSession)
     expect(requestSessionMock).not.toHaveBeenCalled();
+  });
+
+  it('sin conexion: un video de menos de 5:00 no se encola y muestra el mensaje', async () => {
+    setOnline(false);
+    durationMock.mockResolvedValue(130);
+    renderChecklist();
+    act(() => { window.dispatchEvent(new Event('offline')); });
+    await screen.findByText(/Sin conexión/);
+    const videoInput = document.querySelector('input[aria-label="Seleccionar video"]') as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(videoInput, { target: { files: [makeFile('v.mp4', 'video/mp4')] } });
+    });
+    expect(await screen.findByText('El video dura 2:10; el mínimo es 5:00. Grábalo de nuevo.')).toBeInTheDocument();
+    expect(addEvidenceToQueueMock).not.toHaveBeenCalled();
+  });
+
+  it('sin conexion: un video de 6:00 se encola en Dexie', async () => {
+    setOnline(false);
+    renderChecklist();
+    act(() => { window.dispatchEvent(new Event('offline')); });
+    await screen.findByText(/Sin conexión/);
+    const videoInput = document.querySelector('input[aria-label="Seleccionar video"]') as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(videoInput, { target: { files: [makeFile('v.mp4', 'video/mp4')] } });
+    });
+    await waitFor(() => expect(addEvidenceToQueueMock).toHaveBeenCalledWith(expect.objectContaining({ type: 'VIDEO', returnId: 'ret-1' })));
   });
 
   it('el contador de cola local aumenta al encolar archivos offline', async () => {

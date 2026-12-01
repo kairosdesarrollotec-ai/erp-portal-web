@@ -19,6 +19,7 @@ import { canSyncAction } from "../sync/sync-permissions";
 import { usePermissions } from "../shared/usePermissions";
 import styles from "./RentalStageForms.module.css";
 import { useOnlineStatus } from "../shared/useOnlineStatus";
+import { validateChecklistVideoDuration } from "../shared/video-duration";
 import { REQUIRED_EVIDENCE_PHOTOS, REQUIRED_EVIDENCE_VIDEOS, deriveEvidenceSyncState, type EvidenceSyncInput } from "../shared/evidence-sync-state";
 import { VehicleChecklistForm } from "../shared/VehicleChecklistForm";
 import { Stage4EvidenceSection } from "./Stage4EvidenceSection";
@@ -145,6 +146,16 @@ export function Stage4ChecklistScreen() {
     if (file.size > maxBytes) {
       setUploadError(`El archivo supera el tamaño máximo de ${Math.round(maxBytes / (1024 * 1024))} MB.`);
       return;
+    }
+    // Decisión 1-dic: los videos del checklist duran 5 min como mínimo; se valida ANTES de encolar o subir (online y offline).
+    if (type === "VIDEO") {
+      setUploadingVideo(true);
+      const durationError = await validateChecklistVideoDuration(file);
+      setUploadingVideo(false);
+      if (durationError) {
+        setUploadError(durationError);
+        return;
+      }
     }
     setUploadError(null);
     // ── OFFLINE: guardar en cola Dexie ─────────────────────────────────────

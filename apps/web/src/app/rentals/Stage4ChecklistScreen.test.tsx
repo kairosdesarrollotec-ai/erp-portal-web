@@ -69,6 +69,13 @@ vi.mock('../fleet/fleet-client', async () => {
 
 // ── mocks de infraestructura offline ────────────────────────────────────────
 
+// Decisión 1-dic: los videos del checklist duran >= 5 min. jsdom no carga metadatos de video: se inyecta el lector de duración.
+const durationMock = vi.hoisted(() => vi.fn());
+vi.mock('../shared/video-duration', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../shared/video-duration')>();
+  return { ...actual, validateChecklistVideoDuration: (file: File) => actual.validateChecklistVideoDuration(file, durationMock) };
+});
+
 const addEvidenceToQueueMock = vi.fn();
 const refreshCountsMock = vi.fn().mockResolvedValue(undefined);
 
@@ -198,6 +205,8 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     listDeletionMock.mockResolvedValue([]);
     clearPermissions();
     addEvidenceToQueueMock.mockReset();
+    durationMock.mockReset();
+    durationMock.mockResolvedValue(360);
     useSyncManagerMock.mockReset();
     listRentalEvidenceMock.mockResolvedValue([]);
     useSyncManagerMock.mockReturnValue(makeSyncManager());
@@ -549,6 +558,62 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
 
     expect(await screen.findByText(/Solo se admiten imágenes JPEG o WebP/)).toBeInTheDocument();
     expect(addEvidenceToQueueMock).not.toHaveBeenCalled();
+  });
+
+  describe('duración mínima de videos (5 min)', () => {
+    const videoInput = (c: HTMLElement) => c.querySelector('input[type="file"][accept^="video"]') as HTMLInputElement;
+    const video = () => new File(['data'], 'frontal.mp4', { type: 'video/mp4' });
+
+    it('online: un video de 2:10 se rechaza con el mensaje y no se pide URL firmada', async () => {
+      durationMock.mockResolvedValue(130);
+      useRentalWizardMock.mockReturnValue(makeWizard());
+      const { container } = renderScreen();
+      await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
+      fireEvent.change(videoInput(container), { target: { files: [video()] } });
+      expect(await screen.findByText('El video dura 2:10; el mínimo es 5:00. Grábalo de nuevo.')).toBeInTheDocument();
+      expect(requestEvidenceUploadSessionMock).not.toHaveBeenCalled();
+    });
+
+    it('online: si no se puede leer la duración no se sube', async () => {
+      durationMock.mockResolvedValue(null);
+      useRentalWizardMock.mockReturnValue(makeWizard());
+      const { container } = renderScreen();
+      await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
+      fireEvent.change(videoInput(container), { target: { files: [video()] } });
+      expect(await screen.findByText(/No pudimos leer la duración del video/)).toBeInTheDocument();
+      expect(requestEvidenceUploadSessionMock).not.toHaveBeenCalled();
+    });
+
+    it('online: un video de 5:00 o más se sube', async () => {
+      durationMock.mockResolvedValue(300);
+      requestEvidenceUploadSessionMock.mockResolvedValue({ uploadUrl: 'https://storage.googleapis.com/u', objectUrl: 'https://storage.googleapis.com/o.mp4' });
+      uploadEvidenceToGcsMock.mockResolvedValue(undefined);
+      recordEvidenceMock.mockResolvedValue(evidenceItem('VIDEO', 0));
+      useRentalWizardMock.mockReturnValue(makeWizard());
+      const { container } = renderScreen();
+      await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
+      fireEvent.change(videoInput(container), { target: { files: [video()] } });
+      await waitFor(() => expect(recordEvidenceMock).toHaveBeenCalled());
+    });
+
+    it('offline: un video corto NO se encola en Dexie', async () => {
+      Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+      durationMock.mockResolvedValue(130);
+      useRentalWizardMock.mockReturnValue(makeWizard());
+      const { container } = renderScreen();
+      fireEvent.change(videoInput(container), { target: { files: [video()] } });
+      expect(await screen.findByText(/el mínimo es 5:00/)).toBeInTheDocument();
+      expect(addEvidenceToQueueMock).not.toHaveBeenCalled();
+    });
+
+    it('offline: un video de 6:00 se encola en Dexie', async () => {
+      Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+      addEvidenceToQueueMock.mockResolvedValue(1);
+      useRentalWizardMock.mockReturnValue(makeWizard());
+      const { container } = renderScreen();
+      fireEvent.change(videoInput(container), { target: { files: [video()] } });
+      await waitFor(() => expect(addEvidenceToQueueMock).toHaveBeenCalledWith(expect.objectContaining({ type: 'VIDEO', mimeType: 'video/mp4' })));
+    });
   });
 
   // ── SYNCING: sincronización en progreso ───────────────────────────────────
