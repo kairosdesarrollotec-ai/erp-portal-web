@@ -365,6 +365,78 @@ export async function interceptRentals(
     }),
   );
 
+  // REQ-VR-23: correlativo de contrato (print / void / lista por sede). Estado en memoria por prueba.
+  let issuedNumber: { printCount: number; isVoided: boolean; voidReason: string | null } | null = null;
+  const e2eCorrelative = 'LIM-000001';
+  await page.route(/\/rentals\/branches\/[^/]+\/contract-sequences/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        companyId: 'e2e-company',
+        branchId: 'e2e-branch',
+        branchName: 'Lima',
+        lastSequenceNumber: issuedNumber ? 1 : 0,
+        detectedGaps: [],
+        issuedContracts: issuedNumber
+          ? [
+              {
+                rentalId: EF.RENTAL_FIXTURE.id,
+                contractId: 'contract-e2e-001',
+                internalReference: `CONTRATO-${EF.RENTAL_FIXTURE.id.slice(0, 8)}`,
+                correlativeNumber: e2eCorrelative,
+                sequenceNumber: 1,
+                printCount: issuedNumber.printCount,
+                isVoided: issuedNumber.isVoided,
+                voidReason: issuedNumber.voidReason,
+                printedBy: 'e2e-user',
+                printedAt: '2026-11-30T15:00:00.000Z',
+              },
+            ]
+          : [],
+      }),
+    }),
+  );
+  await page.route(/\/rentals\/[^/]+\/contract\/print/, (route) => {
+    const preview = (route.request().postDataJSON() as { preview?: boolean }).preview === true;
+    const reprint = !preview && issuedNumber !== null;
+    if (!preview) issuedNumber = { printCount: (issuedNumber?.printCount ?? 0) + 1, isVoided: false, voidReason: null };
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        rentalId: EF.RENTAL_FIXTURE.id,
+        internalReference: `CONTRATO-${EF.RENTAL_FIXTURE.id.slice(0, 8)}`,
+        correlativeNumber: preview ? null : e2eCorrelative,
+        sequenceNumber: preview ? null : 1,
+        printType: preview ? 'PREVIEW' : reprint ? 'REPRINT' : 'FIRST_PRINT',
+        watermark: preview ? 'Borrador' : reprint ? 'Reimpresión' : null,
+        isReprint: reprint,
+        templateVersion: 1,
+        pageFormat: 'Página X de Y',
+        printedAt: '2026-11-30T15:00:00.000Z',
+        printedBy: 'e2e-user',
+      }),
+    });
+  });
+  await page.route(/\/rentals\/[^/]+\/contract\/void/, (route) => {
+    const { reason } = route.request().postDataJSON() as { reason: string };
+    issuedNumber = { printCount: issuedNumber?.printCount ?? 1, isVoided: true, voidReason: reason };
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        rentalId: EF.RENTAL_FIXTURE.id,
+        contractId: 'contract-e2e-001',
+        correlativeNumber: e2eCorrelative,
+        isVoided: true,
+        voidReason: reason,
+        voidedBy: 'e2e-user',
+        voidedAt: '2026-11-30T16:00:00.000Z',
+      }),
+    });
+  });
+
   // Command: formalize-contract
   await page.route(/\/rentals\/[^/]+\/commands\/formalize-contract/, (route) => {
     detail = { ...contractDetail, alcoholTestResult: detail.alcoholTestResult ?? 'FAVORABLE' };

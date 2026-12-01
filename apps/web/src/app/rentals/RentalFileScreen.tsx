@@ -16,6 +16,8 @@ import { getRentalFile, RentalApiError, type RentalFileResponse } from './rental
 import { getFirebaseAuth } from '../providers/firebase';
 import { formatLimaDateTime, limaToday } from '../shared/lima-time';
 import { formatPen } from './guarantee-breakdown';
+import { ContractNumberPanel } from './ContractNumberPanel';
+import { useContractNumbering } from './useContractNumbering';
 import styles from './RentalFileScreen.module.css';
 
 function displayValue(val: unknown, fallback = 'No registrado'): string {
@@ -52,6 +54,19 @@ export function RentalFileScreen() {
   const [reloadSeq, setReloadSeq] = useState(0);
 
   const canViewFile = can('RENTAL', 'VIEW_FILE');
+
+  const getIdToken = useCallback(async () => {
+    const user = getFirebaseAuth().currentUser;
+    if (!user) throw new Error('Sesión no disponible');
+    return user.getIdToken();
+  }, []);
+  // REQ-VR-23: correlativo del contrato (solo si el contrato ya se firmo).
+  const contractNumbering = useContractNumbering({
+    rentalId: id ?? '',
+    context,
+    getIdToken,
+    enabled: !!id && !!file?.contract.signedAt,
+  });
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -616,6 +631,7 @@ export function RentalFileScreen() {
             <h2 id="sec-contract-title" className={styles.sectionTitle}>
               4. Contrato
             </h2>
+            {file.contract.signedAt && <ContractNumberPanel numbering={contractNumbering} />}
             <dl className={styles.dlGrid}>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Tipo de contrato</dt>

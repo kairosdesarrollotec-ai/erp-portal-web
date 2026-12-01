@@ -58,6 +58,13 @@ export function RentalsListScreen() {
       <AppHeader pageTitle="Alquileres" />
 
       <div className={styles.content}>
+        {can('RENTAL', 'READ') && (
+          <p>
+            <Link to="/alquileres/correlativos" state={context ?? undefined} className={styles.secondaryLink} data-testid="contract-sequences-link">
+              Correlativos de contrato de la sede
+            </Link>
+          </p>
+        )}
         {(state === 'READY' || createdBy !== '') && (
           <div className={styles.filters}>
             <ResponsibleFilter className={styles.filterInput} value={createdBy} options={responsibleOptions} onChange={setCreatedBy} />

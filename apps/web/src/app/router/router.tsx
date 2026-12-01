@@ -28,6 +28,7 @@ import { VehicleDetailScreen } from '../fleet/VehicleDetailScreen';
 import { RentalsListScreen } from '../rentals/RentalsListScreen';
 import { NewRentalScreen } from '../rentals/NewRentalScreen';
 import { ActiveRentalScreen } from '../rentals/ActiveRentalScreen';
+import { ContractSequencesScreen } from '../rentals/ContractSequencesScreen';
 import { RentalFileScreen } from '../rentals/RentalFileScreen';
 import { Stage1DocumentsScreen } from '../rentals/Stage1DocumentsScreen';
 import { Stage2ValidationsScreen } from '../rentals/Stage2ValidationsScreen';
@@ -162,6 +163,10 @@ export const router = createBrowserRouter([
               { path: '/flota/:id', element: <VehicleDetailScreen /> },
               { path: '/alquileres', element: <RentalsListScreen /> },
               { path: '/alquileres/nuevo', element: <NewRentalScreen /> },
+              {
+                element: <RequirePermission anyOf={[{ module: 'RENTAL', action: 'READ' }]} />,
+                children: [{ path: '/alquileres/correlativos', element: <ContractSequencesScreen /> }],
+              },
               {
                 element: <RequirePermission anyOf={[{ module: 'RENTAL', action: 'VIEW_FILE' }]} />,
                 children: [{ path: '/alquileres/:id/expediente', element: <RentalFileScreen /> }],
