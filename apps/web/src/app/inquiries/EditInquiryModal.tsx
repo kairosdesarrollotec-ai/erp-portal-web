@@ -89,7 +89,7 @@ export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSucc
             ✕
           </Button>
         </div>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} noValidate>
           <div className={styles.modalBody}>
             {errorMessage && (
               <div className={styles.errorBanner} role="alert">
