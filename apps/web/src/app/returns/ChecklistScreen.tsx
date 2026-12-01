@@ -10,6 +10,7 @@ import { useReturnPermissions } from "./return-permissions";
 import { getResponsibilityTemplate, type ResponsibilityTemplateResult } from "./returns-client";
 import { addEvidenceToQueue } from "../../offline/queue/evidence-upload-queue";
 import { useSyncManager } from "../../offline/synchronization/use-sync-manager";
+import { validateChecklistVideoDuration } from "../shared/video-duration";
 import { useOnlineStatus } from "../shared/useOnlineStatus";
 import { useOpenEvidenceDeletions } from "../evidence/useOpenEvidenceDeletions";
 import { deriveEvidenceSyncState, type EvidenceSyncInput } from "../shared/evidence-sync-state";
@@ -197,6 +198,13 @@ export function ChecklistScreen() {
       if (!allowed.includes(file.type)) {
         setQueueError(type === "PHOTO" ? "Solo se admiten imágenes JPEG o WebP." : "Solo se admiten videos MP4 o WebM.");
         continue;
+      }
+      if (type === "VIDEO") {
+        const durationError = await validateChecklistVideoDuration(file);
+        if (durationError) {
+          setQueueError(durationError);
+          continue;
+        }
       }
       try {
         await addEvidenceToQueue({

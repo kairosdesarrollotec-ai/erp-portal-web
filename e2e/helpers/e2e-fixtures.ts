@@ -84,7 +84,8 @@ export function makeEvidenceFixture(
       id: `evidence-photo-${i}`,
       rentalId,
       type: 'PHOTO',
-      zone: 'FRONTAL',
+      // Las 2 primeras fotos son las obligatorias del RNC (combustible y odómetro).
+      zone: i === 0 ? 'FUEL_LEVEL' : i === 1 ? 'ODOMETER' : 'FRONTAL',
       objectUrl: `https://storage.test/evidence-photo-${i}.jpg`,
       uploadedBy: 'fake-uid-e2e',
       uploadedAt: '2026-10-01T09:00:00Z',

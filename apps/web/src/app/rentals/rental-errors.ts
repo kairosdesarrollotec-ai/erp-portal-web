@@ -10,7 +10,13 @@ const DOMAIN_MESSAGES: Record<string, string> = {
   RESERVATION_START_NOT_REACHED:
     'Todavía no llegó la fecha pactada de la reserva. Solo se puede continuar con el alquiler el día pactado (hora de Lima).',
   RESERVATION_START_DATE_PASSED:
-    'La fecha pactada de la reserva ya pasó. Aplica el protocolo de no-show en el detalle de la reserva.',
+    'La fecha pactada de la reserva ya pasó. Si el cliente llegó tarde, escribe el motivo de la llegada tardía para continuar con el alquiler; si no se presentó, aplica el protocolo de no-show.',
+  RESERVATION_NOT_FOUND: 'La reserva no existe en esta empresa y sede. Vuelve a la bandeja de reservas.',
+  RESERVATION_NOT_CONFIRMED:
+    'La reserva ya no está confirmada (cambió de estado o ya se convirtió en alquiler). Recarga la reserva para ver su estado actual.',
+  CUSTOMER_BLOCKED: 'El cliente está en estado ROJO: no se le puede iniciar un alquiler.',
+  VEHICLE_NOT_AVAILABLE:
+    'El vehículo tiene otra reserva o alquiler en las fechas reales del alquiler (por la llegada tardía). Revisa la disponibilidad o elige otro vehículo.',
   INVALID_DEPOSIT_AMOUNT: 'El monto de la garantía no es válido para este vehículo. Revisa el monto mínimo e inténtalo de nuevo.',
   RESERVATION_EXCEEDS_GUARANTEE:
     'El monto de la reserva no puede superar la garantía del vehículo. No existe saldo a favor.',
@@ -66,12 +72,24 @@ const DOMAIN_MESSAGES: Record<string, string> = {
   IDENTITY_VERIFICATION_REQUIRED:
     'Falta confirmar la verificación de identidad. Confirma RENIEC (o la excepción de Gerencia) antes de continuar.',
   BIOMETRIC_VERIFICATION_REQUIRED: 'Marca la verificación biométrica favorable antes de evaluar la notaría.',
+  BIOMETRIC_SHEET_REQUIRED:
+    'Falta la hoja del biométrico. Con notaría es obligatorio adjuntarla (PDF o imagen) antes de evaluar.',
+  RENIEC_RECORD_REQUIRED:
+    'Falta la constancia RENIEC. Sin notaría es obligatorio adjuntar la captura de la app RENIEC (PDF o imagen), también con excepción de Gerencia.',
+  PROHIBITED_VEHICLE_NOTARY_EXEMPTION:
+    'Con este vehículo (Hilux, Colorado, Verna o Yaris) no se puede evitar la notaría: elige la modalidad «Con notaría».',
+  INVALID_STEP3_EVIDENCE_TYPE:
+    'Este adjunto solo admite un PDF o una imagen (JPEG, PNG o WebP) de hasta 12 MB; no se admite video.',
   RENIEC_EXCEPTION_FORBIDDEN: 'Solo Gerencia puede exceptuar la verificación de RENIEC.',
   PASSENGER_CAPACITY_REQUIRED:
     'La capacidad de pasajeros del vehículo es obligatoria: indica un número entero de 1 a 60 (edítala en Flota).',
   COMPANY_DRIVER_RATE_NOT_APPLICABLE:
     'La tarifa diaria solo se digita en un alquiler con conductor de la empresa y con el contrato ya formalizado.',
   REASON_REQUIRED: 'Escribe el motivo (al menos 5 caracteres).',
+  CONTRACT_NOT_FOUND: 'El alquiler aún no tiene un contrato formalizado para imprimir. Puedes ver el borrador o formalizar el contrato primero.',
+  VOID_REASON_REQUIRED: 'Escribe el motivo de la anulación del número de contrato (al menos 5 caracteres).',
+  CONTRACT_NUMBER_NOT_ASSIGNED: 'El contrato todavía no tiene número asignado: se asigna en la primera impresión definitiva.',
+  CONTRACT_ALREADY_VOIDED: 'El número de este contrato ya fue anulado anteriormente.',
   RENTAL_VERSION_CONFLICT: 'El alquiler cambió mientras lo editabas. Recarga la pantalla e inténtalo de nuevo.',
   RENTAL_ALREADY_ACTIVE:
     'El vehículo ya fue entregado: el alquiler está activo y sus pasos de entrega ya no se pueden modificar.',

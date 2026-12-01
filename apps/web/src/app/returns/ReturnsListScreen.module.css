@@ -250,3 +250,12 @@
   background: var(--color-warning-bg);
   color: var(--color-warning);
 }
+
+/* Colores de urgencia: borde izquierdo de la fila; la etiqueta de texto va en UrgencyBadge. */
+.row[data-urgency='OVERDUE'] td:first-child {
+  box-shadow: inset 4px 0 0 var(--color-error);
+}
+
+.row[data-urgency='SOON'] td:first-child {
+  box-shadow: inset 4px 0 0 var(--color-warning);
+}

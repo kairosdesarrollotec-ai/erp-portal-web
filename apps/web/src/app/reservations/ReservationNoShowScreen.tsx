@@ -6,12 +6,17 @@ import { useRolePermissions } from '../shared/useRolePermissions';
 import { ResolutionShell } from './ResolutionShell';
 import detail from './ReservationDetailScreen.module.css';
 import styles from './ReservationResolution.module.css';
-import { formatLimaDate } from '../shared/lima-time';
+import { formatLimaDate, limaToday, toLimaDateOnly } from '../shared/lima-time';
+
+/** CR-06: la observación del no-show es opcional, pero si se escribe el API exige mínimo 5 caracteres. */
+const NOTE_MIN = 5;
 
 /**
  * RES-08 - Protocolo de no-show y conversión (BR-RES-002/003, EX-RES-004).
  * "Se presentó" -> ALQ-02 (crea el alquiler desde la reserva, que pasa a CONVERTED).
- * "No se presentó" -> cancel NO_SHOW: solo Gerencia, se pierde el monto, confirmación explícita.
+ * "No se presentó" -> cancel NO_SHOW: solo Gerencia, se pierde el monto, confirmación explícita. El API solo lo
+ * acepta cuando terminó el día pactado (hora de Lima): 422 RESERVATION_NO_SHOW_TOO_EARLY.
+ * Si "Se presentó" llega pasada la fecha pactada, ALQ-02 pide el motivo de llegada tardía (B2).
  */
 export function ReservationNoShowScreen() {
   const { state, reservation, context, savingRequirement, actionError, cancel, reload } = useReservationDetail();
@@ -21,8 +26,15 @@ export function ReservationNoShowScreen() {
   const [note, setNote] = useState('');
   const [done, setDone] = useState(false);
 
+  const trimmedNote = note.trim();
+  const noteTooShort = trimmedNote.length > 0 && trimmedNote.length < NOTE_MIN;
+  // El no-show solo procede después del día pactado; el mismo día el cliente aún puede presentarse.
+  const noShowAllowed = reservation ? limaToday() > toLimaDateOnly(reservation.startAt) : false;
+  const canNoShow = can('RESERVATION', 'CANCEL_NO_SHOW') && noShowAllowed;
+
   async function confirmNoShow() {
-    const result = await cancel('NO_SHOW', note.trim() || undefined);
+    if (noteTooShort) return;
+    const result = await cancel('NO_SHOW', trimmedNote || undefined);
     if (result) setDone(true);
   }
 
@@ -80,7 +92,7 @@ export function ReservationNoShowScreen() {
                 >
                   Se presentó
                 </button>
-                {can('RESERVATION', 'CANCEL_NO_SHOW') ? (
+                {canNoShow ? (
                   <button type="button" className={detail.dangerLink} onClick={() => setConfirming(true)}>
                     No se presentó
                   </button>
@@ -96,21 +108,32 @@ export function ReservationNoShowScreen() {
                 Solo Gerencia puede registrar el no-show.
               </p>
             )}
+            {!confirming && can('RESERVATION', 'CANCEL_NO_SHOW') && !noShowAllowed && (
+              <p id="noshow-role-note" className={styles.disabledNote} data-testid="noshow-too-early">
+                El no-show se puede registrar desde el día siguiente a la fecha pactada ({formatLimaDate(reservation.startAt)}):
+                hasta que termine ese día el cliente aún puede presentarse.
+              </p>
+            )}
             {confirming && (
               <div className={detail.cancelForm}>
                 <p className={styles.warningBox} role="alert">
                   Esta acción cancela la reserva y el cliente pierde el monto de reserva (S/ {reservation.requiredPayment.amount}). No se puede deshacer.
                 </p>
                 <label className={styles.field}>
-                  Observación (opcional)
+                  Observación (opcional; si la escribes, mínimo {NOTE_MIN} caracteres)
                   <textarea className={styles.textarea} value={note} onChange={(e) => setNote(e.target.value)} />
                 </label>
+                {noteTooShort && (
+                  <p className={detail.errorText} data-testid="noshow-note-hint">
+                    La observación debe tener al menos {NOTE_MIN} caracteres, o déjala vacía.
+                  </p>
+                )}
                 <div className={styles.actions}>
                   <Button
                     type="button"
                     variant="destructive"
                     className={detail.dangerButton}
-                    disabled={savingRequirement === 'CANCEL'}
+                    disabled={savingRequirement === 'CANCEL' || noteTooShort}
                     loading={savingRequirement === 'CANCEL'}
                     onClick={() => void confirmNoShow()}
                   >

@@ -124,6 +124,53 @@ describe('NewRentalScreen (ALQ-02) - la Consulta es el unico punto de entrada', 
     expect(await screen.findByText('protocolo no-show')).toBeInTheDocument();
   });
 
+  it('RESERVATION_START_DATE_PASSED pide el motivo de llegada tardia y reintenta con lateArrivalReason', async () => {
+    createRentalFromReservationMock
+      .mockRejectedValueOnce(new RentalCommandError(422, { code: 'RESERVATION_START_DATE_PASSED' }))
+      .mockResolvedValueOnce({ id: 'rent-late' });
+    renderScreen({ reservationId: 'res-1', startAt: '2026-10-22T14:00:00Z' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Crear expediente' }));
+
+    expect(await screen.findByTestId('late-arrival-form')).toBeInTheDocument();
+    const submit = screen.getByRole('button', { name: 'Crear expediente con motivo' });
+    expect(submit).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Motivo de la llegada tardía'), { target: { value: 'abc' } });
+    expect(submit).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Motivo de la llegada tardía'), { target: { value: '  Vuelo retrasado 24 horas ' } });
+    expect(submit).toBeEnabled();
+    fireEvent.click(submit);
+
+    await waitFor(() => expect(screen.getByText('etapa 1')).toBeInTheDocument());
+    expect(createRentalFromReservationMock).toHaveBeenLastCalledWith(
+      'fake-id-token', 'c1', 'b1', 'res-1', undefined, 'Vuelo retrasado 24 horas',
+    );
+  });
+
+  it('si el reintento con motivo falla (VEHICLE_NOT_AVAILABLE) el formulario sigue disponible', async () => {
+    createRentalFromReservationMock
+      .mockRejectedValueOnce(new RentalCommandError(422, { code: 'RESERVATION_START_DATE_PASSED' }))
+      .mockRejectedValueOnce(new RentalCommandError(409, { code: 'VEHICLE_NOT_AVAILABLE' }));
+    renderScreen({ reservationId: 'res-1', startAt: '2026-10-22T14:00:00Z' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Crear expediente' }));
+    fireEvent.change(await screen.findByLabelText('Motivo de la llegada tardía'), { target: { value: 'Llegó tarde' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear expediente con motivo' }));
+
+    expect(await screen.findByText(/otra reserva o alquiler en las fechas reales/)).toBeInTheDocument();
+    expect(screen.getByTestId('late-arrival-form')).toBeInTheDocument();
+  });
+
+  it('traduce RESERVATION_NOT_CONFIRMED y CUSTOMER_BLOCKED', async () => {
+    createRentalFromReservationMock.mockRejectedValueOnce(new RentalCommandError(409, { code: 'RESERVATION_NOT_CONFIRMED' }));
+    renderScreen({ reservationId: 'res-1', startAt: '2026-10-22T14:00:00Z' });
+    fireEvent.click(screen.getByRole('button', { name: 'Crear expediente' }));
+    expect(await screen.findByText(/ya no está confirmada/)).toBeInTheDocument();
+    createRentalFromReservationMock.mockRejectedValueOnce(new RentalCommandError(422, { code: 'CUSTOMER_BLOCKED' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Crear expediente' }));
+    expect(await screen.findByText(/estado ROJO/)).toBeInTheDocument();
+  });
+
   it('muestra mensaje generico cuando el error no es de dominio', async () => {
     createRentalFromReservationMock.mockRejectedValue(new Error('Network error'));
     renderScreen({ reservationId: 'res-1', startAt: '2026-10-22T14:00:00Z' });

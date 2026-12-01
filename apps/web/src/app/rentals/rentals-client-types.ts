@@ -1,5 +1,6 @@
 import type { components } from '../../api/rentals.generated';
 import type { RentalStatus, NotaryResult, AlcoholTestResult } from './rental-status';
+import type { IdentityMode, ReniecResult } from './stage3-reniec';
 
 export type CreateRentalBody = components['schemas']['CreateRentalRequest'];
 export type CreateRentalFromReservationBody = components['schemas']['CreateRentalFromReservationRequest'];
@@ -33,6 +34,16 @@ export interface NotaryEvaluationResponse {
   /** DEC-ALQ-THIRDPATH-001: casilla de verificacion biometrica favorable registrada por el personal. */
   biometricVerified?: boolean;
   biometricVerifiedBy?: string | null;
+  /** rentals.yaml 1.18.0: modalidad de identidad del paso 3 y registro de la verificación RENIEC sin notaría. */
+  identityMode?: IdentityMode | null;
+  reniecVerified?: boolean | null;
+  reniecVerifiedBy?: string | null;
+  reniecVerifiedAt?: string | null;
+  reniecExceptionReason?: string | null;
+  reniecExceptionApprovedBy?: string | null;
+  reniecVerifierName?: string | null;
+  reniecResult?: ReniecResult | null;
+  backgroundCheckReviewed?: boolean | null;
   /** Alquileres previos CERRADOS del cliente usados en la decision (cliente antiguo = mas de 2). */
   previousRentalsCount?: number | null;
   /** true = falta aprobacion de Gerencia (THIRD_PATH_ELIGIBLE / MANUAL_REVIEW sin approvedBy). */

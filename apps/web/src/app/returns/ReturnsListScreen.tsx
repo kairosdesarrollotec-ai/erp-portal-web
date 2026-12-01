@@ -5,7 +5,9 @@ import { RotateCcw } from 'lucide-react';
 import type { ReturnAlertItem } from './returns-client';
 import { ResponsibleFilter } from '../shared/actors/ResponsibleFilter';
 import { useReturnsList } from './useReturnsList';
-import { RETURN_STATUS_LABELS, returnPathForStatus, type ReturnStatus } from './return-status';
+import { RETURN_STATUS_LABELS, returnPathForStatus, isReturnFinal, type ReturnStatus } from './return-status';
+import { urgencyFor } from '../shared/urgency';
+import { UrgencyBadge } from '../shared/UrgencyBadge';
 import { ActiveRentalsPanel } from './ActiveRentalsPanel';
 import { useReturnPermissions } from './return-permissions';
 import { useReturnReminders } from './useReturnReminders';
@@ -129,8 +131,10 @@ export function ReturnsListScreen() {
                   </tr>
                 </thead>
                 <tbody>
-                  {returns.map((item) => (
-                    <tr key={item.id} className={styles.row} onClick={() => openReturn(item)}>
+                  {returns.map((item) => {
+                    const urgency = urgencyFor(item.scheduledAt, !isReturnFinal(item.status));
+                    return (
+                    <tr key={item.id} className={styles.row} data-urgency={urgency ?? undefined} onClick={() => openReturn(item)}>
                       <td data-label="Cliente">{item.customerName ?? '—'}</td>
                       <td data-label="Vehículo">{item.vehiclePlate ?? '—'}</td>
                       <td data-label="Etapa">
@@ -156,7 +160,10 @@ export function ReturnsListScreen() {
                           <span className={`${styles.badge} ${styles.badge_alert}`}>Inmovilización &gt; 24 h</span>
                         )}
                       </td>
-                      <td data-label="Fecha programada">{formatLimaDateTime(item.scheduledAt)}</td>
+                      <td data-label="Fecha programada">
+                        {formatLimaDateTime(item.scheduledAt)}
+                        <UrgencyBadge level={urgency} />
+                      </td>
                       {canViewActors && (
                         <td data-label="Registrado por">
                           <ActorStamp name={item.createdByName} at={item.createdAt} />
@@ -174,7 +181,8 @@ export function ReturnsListScreen() {
                         </Button>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

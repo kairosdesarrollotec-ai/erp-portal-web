@@ -67,6 +67,40 @@ function inferNationality(docNumber: string | undefined | null, docType: string 
   return d === '' || /^\d{8}$/.test(d) || /^\d{11}$/.test(d) ? 'PERUANO' : 'EXTRANJERO';
 }
 
+/**
+ * Pedido 2.2 (27-nov): DNI (azul o electronico) y brevete/licencia se piden por anverso Y reverso, cada lado se SUBE.
+ * El API no distingue lados (mismo documentType, varios archivos permitidos), por eso son dos casilleros del mismo tipo.
+ */
+export type DocumentSide = 'FRONT' | 'BACK';
+const TWO_SIDED_CODES: readonly string[] = ['DNI', 'DNI_CONDUCTOR', 'LICENCIA_CONDUCIR'];
+export const SIDE_LABEL: Record<DocumentSide, string> = { FRONT: 'anverso', BACK: 'reverso' };
+
+export function documentSides(code: string): DocumentSide[] {
+  return TWO_SIDED_CODES.includes(code) ? ['FRONT', 'BACK'] : [];
+}
+
+/** Clave del casillero de subida: el codigo solo, o `CODIGO:FRONT|BACK` si el documento lleva dos lados. */
+export function slotKey(code: string, side?: DocumentSide): string {
+  return side ? `${code}:${side}` : code;
+}
+
+export function documentSlots(code: string): string[] {
+  const sides = documentSides(code);
+  return sides.length === 0 ? [code] : sides.map((side) => slotKey(code, side));
+}
+
+/** Un documento esta completo cuando todos sus casilleros (uno o dos lados) tienen archivo. */
+export function isDocumentComplete(code: string, uploaded: ReadonlySet<string>): boolean {
+  return documentSlots(code).every((slot) => uploaded.has(slot));
+}
+
+/** Ayuda bajo el documento: que se acepta y que lados se piden. */
+export function documentHint(code: string): string | null {
+  if (code === 'DNI' || code === 'DNI_CONDUCTOR') return 'Acepta DNI azul o electrónico. Sube anverso y reverso.';
+  if (code === 'LICENCIA_CONDUCIR') return 'Brevete o licencia de conducir. Sube anverso y reverso.';
+  return null;
+}
+
 /** Tipo de archivo que se sube para cada documento requerido. */
 export function uploadTypeFor(code: string): RentalDocumentType {
   if (code === 'LICENCIA_CONDUCIR') return 'LICENSE';
@@ -84,7 +118,7 @@ export function buildValidatePayload(
   const payload: ValidateDocumentsPayload = {};
   for (const doc of docs) {
     if (doc.kind !== 'DOCUMENT' || !doc.field) continue;
-    (payload as Record<string, boolean>)[doc.field] = uploaded.has(doc.code);
+    (payload as Record<string, boolean>)[doc.field] = isDocumentComplete(doc.code, uploaded);
   }
   if (notes.trim()) payload.notes = notes.trim();
   return payload;
@@ -93,14 +127,17 @@ export function buildValidatePayload(
 /** Todos los documentos-archivo exigidos estan subidos (los DATA no se suben: los valida el back contra el cliente). */
 export function allDocumentsUploaded(docs: RentalRequiredDocument[], uploaded: ReadonlySet<string>): boolean {
   const identityAlternatives = docs.filter((d) => IDENTITY_EITHER.includes(d.code));
-  const identityOk = identityAlternatives.length === 0 || identityAlternatives.some((d) => uploaded.has(d.code));
-  return identityOk && docs.filter((d) => d.kind === 'DOCUMENT' && !IDENTITY_EITHER.includes(d.code)).every((d) => uploaded.has(d.code));
+  const identityOk = identityAlternatives.length === 0 || identityAlternatives.some((d) => isDocumentComplete(d.code, uploaded));
+  return (
+    identityOk &&
+    docs.filter((d) => d.kind === 'DOCUMENT' && !IDENTITY_EITHER.includes(d.code)).every((d) => isDocumentComplete(d.code, uploaded))
+  );
 }
 
 /** CR-08 (29-oct): el extranjero presenta pasaporte O carné de extranjería (basta uno). */
 export const IDENTITY_EITHER: readonly string[] = ['PASAPORTE', 'CARNE_EXTRANJERIA'];
 
-/** O-55: Reconstruye los códigos de documentos ya subidos a partir del listado devuelto por el servidor */
+/** O-55: Reconstruye los casilleros de documentos ya subidos a partir del listado devuelto por el servidor */
 export function restoreUploadedCodesFromDocuments(
   docs: RentalRequiredDocument[],
   uploadedList: { documentType: RentalDocumentType }[],
@@ -112,10 +149,11 @@ export function restoreUploadedCodesFromDocuments(
   }
   for (const doc of docs) {
     const type = uploadTypeFor(doc.code);
-    if ((countsByType[type] ?? 0) > 0) {
-      result.add(doc.code);
-      countsByType[type]--;
-    }
+    const slots = documentSlots(doc.code);
+    // El API no distingue anverso/reverso: cada archivo del mismo tipo ocupa un casillero, en orden (anverso primero).
+    const take = Math.min(slots.length, countsByType[type] ?? 0);
+    for (const slot of slots.slice(0, take)) result.add(slot);
+    countsByType[type] = (countsByType[type] ?? 0) - take;
   }
   return result;
 }

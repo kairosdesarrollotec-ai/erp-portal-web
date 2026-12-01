@@ -63,9 +63,14 @@ async function attachRentPaymentAndAccounts(
 async function evaluateNotary(
   page: Parameters<typeof loginViaUI>[0],
 ) {
+  // Paso 3 (1-dic): con notaría (modalidad por defecto) se adjunta la hoja del biométrico y se marca la biometría.
+  await page.getByLabel('Hoja del biométrico').setInputFiles({
+    name: 'hoja-biometrico.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4 fake'),
+  });
+  await expect(page.getByTestId('stage3-attachment-status-BIOMETRIC_SHEET')).toContainText('Adjunta');
   await page.getByLabel('Verificación biométrica favorable').check();
-  // Ola 2 (T3): la verificación RENIEC se confirma en la evaluación notarial.
-  await page.getByLabel(/Consulta RENIEC verificada/).check();
   await page.getByRole('button', { name: 'Evaluar notaría' }).click();
   await expect(page.getByText('Notaría obligatoria', { exact: true })).toBeVisible();
 }
@@ -101,7 +106,7 @@ test.describe('ENTREGA-01 Cliente y documentos', () => {
 
     await expect(page.getByText('Carlos López')).toBeVisible();
     await expect(page.getByText('ABC-123')).toBeVisible();
-    await expect(page.getByText('Licencia de conducir')).toBeVisible();
+    await expect(page.getByText('Licencia de conducir vigente (anverso)', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeDisabled();
   });
 
@@ -110,12 +115,14 @@ test.describe('ENTREGA-01 Cliente y documentos', () => {
     await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-01`);
     await page.waitForLoadState('networkidle');
 
-    await expect(page.getByText('Licencia de conducir')).toBeVisible();
+    await expect(page.getByText('Licencia de conducir vigente (anverso)', { exact: true })).toBeVisible();
 
     // El selector de archivo es compartido: primero se indica el documento a subir.
     const fakeFile = { name: 'doc.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('fake') };
-    await uploadRequiredDocument(page, 'Licencia de conducir vigente', fakeFile);
-    await uploadRequiredDocument(page, 'DNI', fakeFile);
+    await uploadRequiredDocument(page, 'Licencia de conducir vigente (anverso)', fakeFile);
+    await uploadRequiredDocument(page, 'Licencia de conducir vigente (reverso)', fakeFile);
+    await uploadRequiredDocument(page, 'DNI (anverso)', fakeFile);
+    await uploadRequiredDocument(page, 'DNI (reverso)', fakeFile);
     await uploadRequiredDocument(page, 'Recibo de servicio: agua, luz o gas', fakeFile);
 
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled({ timeout: 10_000 });
@@ -167,7 +174,37 @@ test.describe('ENTREGA-03 Garantía y contrato', () => {
     await expect(page.getByRole('button', { name: /Formalizar/i })).toBeDisabled();
   });
 
-  test('Formalizar se habilita tras evaluación, monto y firma', async ({ page }) => {
+  test('con Hilux la modalidad sin notaría (RENIEC) no está disponible', async ({ page }) => {
+    await setupTest(page, { detail: { ...RENTAL_FIXTURE, status: 'NOTARY_EVALUATION' } });
+    await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-03`);
+
+    await expect(page.getByLabel(/Sin notaría/)).toBeDisabled();
+    await expect(page.getByTestId('reniec-mode-unavailable')).toBeVisible();
+  });
+
+  test('sin notaría: exige la constancia RENIEC y envía identityMode RENIEC', async ({ page }) => {
+    await setupTest(page, { detail: { ...RENTAL_FIXTURE, vehicleModel: 'Corolla', status: 'NOTARY_EVALUATION' } });
+    await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-03`);
+
+    await page.getByLabel(/Sin notaría/).check();
+    await page.getByLabel(/Consulta RENIEC verificada/).check();
+    // Sin la constancia (captura de la app RENIEC) no se puede evaluar.
+    await expect(page.getByRole('button', { name: 'Evaluar notaría' })).toBeDisabled();
+    await page.getByLabel('Constancia RENIEC').setInputFiles({
+      name: 'constancia-reniec.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('fake'),
+    });
+    await expect(page.getByTestId('stage3-attachment-status-RENIEC_RECORD')).toContainText('Adjunta');
+
+    const requestPromise = page.waitForRequest((req) => /\/commands\/evaluate-notary/.test(req.url()));
+    await page.getByRole('button', { name: 'Evaluar notaría' }).click();
+    const body = (await requestPromise).postDataJSON();
+    expect(body).toMatchObject({ identityMode: 'RENIEC', reniecVerified: true });
+    expect(body).not.toHaveProperty('biometricVerified');
+  });
+
+  test('Formalizar se habilita tras evaluación, monto y huella (sin firma digital)', async ({ page }) => {
     await setupTest(page, { detail: { ...RENTAL_FIXTURE, status: 'NOTARY_EVALUATION' } });
     await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-03`);
 
@@ -179,16 +216,8 @@ test.describe('ENTREGA-03 Garantía y contrato', () => {
     // La huella digital del cliente en el contrato es obligatoria para formalizar.
     await page.getByTestId('fingerprint-taken-checkbox').check();
 
-    // SignaturePad usa canvas — simular trazo con eventos de ratón
-    const canvas = page.locator('canvas').first();
-    const box = await canvas.boundingBox();
-    if (box) {
-      await page.mouse.move(box.x + 50, box.y + 50);
-      await page.mouse.down();
-      await page.mouse.move(box.x + 100, box.y + 80);
-      await page.mouse.up();
-    }
-
+    // Decisión 2026-12-01: el paso 3 ya no captura firma digital.
+    await expect(page.locator('canvas')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Formalizar y continuar/i })).toBeEnabled();
   });
 });
@@ -274,8 +303,10 @@ test.describe('Flujo completo asistente de entrega', () => {
     // — Stage 1 —
     await expect(page.getByText('Carlos López')).toBeVisible();
     const fakeFile = { name: 'doc.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('fake') };
-    await uploadRequiredDocument(page, 'Licencia de conducir vigente', fakeFile);
-    await uploadRequiredDocument(page, 'DNI', fakeFile);
+    await uploadRequiredDocument(page, 'Licencia de conducir vigente (anverso)', fakeFile);
+    await uploadRequiredDocument(page, 'Licencia de conducir vigente (reverso)', fakeFile);
+    await uploadRequiredDocument(page, 'DNI (anverso)', fakeFile);
+    await uploadRequiredDocument(page, 'DNI (reverso)', fakeFile);
     await uploadRequiredDocument(page, 'Recibo de servicio: agua, luz o gas', fakeFile);
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled({ timeout: 10_000 });
     await page.getByRole('button', { name: 'Continuar' }).click();
@@ -297,16 +328,6 @@ test.describe('Flujo completo asistente de entrega', () => {
     await attachRentPaymentAndAccounts(page, { name: 'alquiler.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('fake') });
     // La huella digital del cliente en el contrato es obligatoria para formalizar.
     await page.getByTestId('fingerprint-taken-checkbox').check();
-
-    // SignaturePad usa canvas — simular trazo con eventos de ratón
-    const canvas3 = page.locator('canvas').first();
-    const box3 = await canvas3.boundingBox();
-    if (box3) {
-      await page.mouse.move(box3.x + 50, box3.y + 50);
-      await page.mouse.down();
-      await page.mouse.move(box3.x + 100, box3.y + 80);
-      await page.mouse.up();
-    }
 
     await page.getByRole('button', { name: /Formalizar y continuar/i }).click();
     // Modal de confirmación

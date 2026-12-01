@@ -54,6 +54,41 @@ describe('ReservationNoShowScreen (RES-08)', () => {
     expect(cancelMock).toHaveBeenCalledWith('tok', 'res-1', 'c1', 'b1', 3, 'NO_SHOW', undefined);
   });
 
+  it('el mismo día pactado "No se presentó" queda deshabilitado (el API exige que termine el día)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-09-20T20:00:00Z'));
+    try {
+      render();
+      expect(await screen.findByRole('button', { name: 'No se presentó' })).toBeDisabled();
+      expect(screen.getByTestId('noshow-too-early')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Se presentó' })).toBeEnabled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('la observación escrita exige mínimo 5 caracteres; vacía es válida y se envía la nota recortada', async () => {
+    cancelMock.mockResolvedValue(buildReservation({ status: 'CANCELLED' }));
+    render();
+    fireEvent.click(await screen.findByRole('button', { name: 'No se presentó' }));
+    const confirmBtn = screen.getByRole('button', { name: /Confirmar no-show/ });
+    fireEvent.change(screen.getByLabelText(/Observación/), { target: { value: 'abc' } });
+    expect(screen.getByTestId('noshow-note-hint')).toBeInTheDocument();
+    expect(confirmBtn).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/Observación/), { target: { value: '  No contestó el teléfono ' } });
+    fireEvent.click(confirmBtn);
+    expect(await screen.findByText(/No-show registrado/)).toBeInTheDocument();
+    expect(cancelMock).toHaveBeenCalledWith('tok', 'res-1', 'c1', 'b1', 3, 'NO_SHOW', 'No contestó el teléfono');
+  });
+
+  it('traduce RESERVATION_NO_SHOW_TOO_EARLY cuando el API lo rechaza', async () => {
+    cancelMock.mockRejectedValue(new ReservationCommandError(422, { code: 'RESERVATION_NO_SHOW_TOO_EARLY' }));
+    render();
+    fireEvent.click(await screen.findByRole('button', { name: 'No se presentó' }));
+    fireEvent.click(screen.getByRole('button', { name: /Confirmar no-show/ }));
+    expect(await screen.findByText(/solo después de que termine el día pactado/)).toBeInTheDocument();
+  });
+
   it('sin permiso de Gerencia el no-show queda deshabilitado con explicación', async () => {
     canMock.mockImplementation((_m: string, a: string) => a !== 'CANCEL_NO_SHOW');
     render();

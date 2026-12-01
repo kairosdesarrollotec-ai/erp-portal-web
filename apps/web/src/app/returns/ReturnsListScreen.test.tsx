@@ -98,6 +98,23 @@ describe('ReturnsListScreen (DEV-01)', () => {
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeInTheDocument();
   });
 
+  it('colores de urgencia: atrasado y proximo llevan etiqueta de texto; cerrada y lejana no', async () => {
+    const hours = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+    listReturnsMock.mockResolvedValue([
+      makeReturn({ id: 'late', customerName: 'Cliente Atrasado', status: 'PROGRAMADA', scheduledAt: hours(-3) }),
+      makeReturn({ id: 'soon', customerName: 'Cliente Proximo', status: 'PROGRAMADA', scheduledAt: hours(5) }),
+      makeReturn({ id: 'far', customerName: 'Cliente Lejano', status: 'PROGRAMADA', scheduledAt: hours(200) }),
+      makeReturn({ id: 'closed', customerName: 'Cliente Cerrado', status: 'CERRADA', scheduledAt: hours(-300) }),
+    ]);
+    renderScreen();
+    const rowOf = async (name: string) => (await screen.findByText(name)).closest('tr') as HTMLElement;
+
+    expect(within(await rowOf('Cliente Atrasado')).getByText('Atrasado')).toBeInTheDocument();
+    expect(within(await rowOf('Cliente Proximo')).getByText('Próximo a vencer')).toBeInTheDocument();
+    expect(within(await rowOf('Cliente Lejano')).queryByTestId('urgency-badge')).not.toBeInTheDocument();
+    expect(within(await rowOf('Cliente Cerrado')).queryByTestId('urgency-badge')).not.toBeInTheDocument();
+  });
+
   it('consulta el backend con el contexto empresa/sede del usuario (aislamiento por sede)', async () => {
     listReturnsMock.mockResolvedValue([makeReturn()]);
     renderScreen();

@@ -8,6 +8,9 @@ import { completeDelivery, listRentalEvidence, RentalCommandError } from './rent
 import { describeRentalError } from './rental-errors';
 import { loadChecklistDraft, clearChecklistDraft } from './rental-checklist-draft';
 import { ALCOHOL_RESULT_LABELS, NOTARY_RESULT_LABELS } from './rental-status';
+import { ContractNumberPanel } from './ContractNumberPanel';
+import { useContractNumbering } from './useContractNumbering';
+import { contractNumberLabel } from './contract-numbering';
 import styles from './RentalStageForms.module.css';
 
 /**
@@ -22,6 +25,8 @@ export function Stage5ConfirmationScreen() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // REQ-VR-23: correlativo real del contrato (en vez de la referencia interna CONTRATO-<id>).
+  const contractNumbering = useContractNumbering({ rentalId: id, context, getIdToken, enabled: !!rental?.contract });
   // D2 — sustituye useState/useCallback/useEffect (evita setState-in-effect warning)
   const { data: evidence = [] } = useQuery({
     queryKey: ['rental', id, 'evidence'] as const,
@@ -136,13 +141,14 @@ export function Stage5ConfirmationScreen() {
         </p>
         <p className={styles.summaryLine}>
           Notaría: {rental.notaryEvaluation ? (NOTARY_RESULT_LABELS[rental.notaryEvaluation.result] ?? rental.notaryEvaluation.result) : 'sin evaluar'} · Contrato:{' '}
-          {rental.contract ? rental.contract.documentRef : 'pendiente'} · Depósito:{' '}
+          {rental.contract ? contractNumberLabel(contractNumbering.entry, rental.contract.documentRef) : 'pendiente'} · Depósito:{' '}
           {rental.depositRequired === false
             ? 'sin garantía (conductor de la empresa)'
             : rental.deposit
               ? `${rental.deposit.originalAmount} ${rental.deposit.currency}`
               : 'pendiente'}
         </p>
+        {rental.contract && <ContractNumberPanel numbering={contractNumbering} />}
         {rental.depositRequired === false && (
           <p className={styles.summaryLine} data-testid="no-deposit-company-driver">
             Con conductor de la empresa no se cobra garantía.

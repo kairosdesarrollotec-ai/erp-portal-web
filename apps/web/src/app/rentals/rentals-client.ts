@@ -2,10 +2,20 @@ import type { RentalStatus, NotaryResult, AlcoholTestResult } from './rental-sta
 import { rentalsApiClient } from '../../api/rentals-api-client';
 import type { components } from '../../api/rentals.generated';
 import type { GuaranteePaymentBody, RentPaymentBody } from '../shared/payment-proof';
+import type { EvaluateNotaryIdentity, IdentityMode, ReniecResult } from './stage3-reniec';
 export type { RentalStatus, NotaryResult, AlcoholTestResult };
+
+/** rentals.yaml 1.18.0: campos nuevos de verifications.reniec en el expediente (el generado aun no los trae). */
+export interface RentalFileReniecExtras {
+  identityMode?: IdentityMode | null;
+  verifierName?: string | null;
+  result?: ReniecResult | null;
+  backgroundCheckReviewed?: boolean | null;
+}
 
 export type RentalFileResponse = components['schemas']['RentalFileResponse'] & {
   signedLinksLimited?: boolean;
+  verifications: { reniec?: RentalFileReniecExtras };
 };
 
 /** Error HTTP de lectura (GET) - mismo patron que ReservationApiError. */
@@ -131,18 +141,25 @@ export async function createRental(
   return data as unknown as RentalResponse;
 }
 
-/** ALQ-02 - crea el expediente a partir de una Reserva ("Continuar con alquiler"). */
+/** ALQ-02 - crea el expediente a partir de una Reserva ("Continuar con alquiler"); `lateArrivalReason` convierte una reserva con fecha pasada (B2). */
 export async function createRentalFromReservation(
   idToken: string,
   companyId: string,
   branchId: string,
   reservationId: string,
   planCode?: string,
+  lateArrivalReason?: string,
 ): Promise<RentalResponse> {
   const { data, error, response } = await rentalsApiClient.POST('/rentals/from-reservation/{reservationId}', {
     params: { path: { reservationId } },
     headers: { Authorization: `Bearer ${idToken}`, 'Idempotency-Key': crypto.randomUUID() },
-    body: { companyId, branchId, ...(planCode ? { planCode } : {}) } as unknown as CreateRentalFromReservationBody,
+    body: {
+      companyId,
+      branchId,
+      ...(planCode ? { planCode } : {}),
+      // B2: el API exige el motivo (min. 5) cuando el cliente llega pasada la fecha pactada.
+      ...(lateArrivalReason ? { lateArrivalReason } : {}),
+    } as unknown as CreateRentalFromReservationBody,
   });
   if (error || !data) {
     const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
@@ -203,15 +220,16 @@ export async function evaluateNotary(
   companyId: string,
   branchId: string,
   version: number,
-  /** DEC-ALQ-THIRDPATH-001: verificacion biometrica favorable registrada por el personal (RENIEC/MTC fuera del MVP). */
-  biometricVerified = false,
-  /** Ola 2 (T3): verificación RENIEC unificada en esta evaluación; RENIEC admite excepción de Gerencia con motivo. */
-  identity?: { reniecVerified: boolean; reniecExceptionReason?: string },
+  /**
+   * rentals.yaml 1.18.0: modalidad de identidad. NOTARY envia biometricVerified (+ hoja BIOMETRIC_SHEET ya subida);
+   * RENIEC envia reniecVerified o la excepcion de Gerencia (+ constancia RENIEC_RECORD ya subida) y los opcionales del registro.
+   */
+  identity: EvaluateNotaryIdentity,
 ): Promise<{ rental: RentalResponse; evaluation: NotaryEvaluationResponse }> {
   const { data, error, response } = await rentalsApiClient.POST('/rentals/{id}/commands/evaluate-notary', {
     params: { path: { id }, header: { 'If-Match': `"${version}"` } },
     headers: { Authorization: `Bearer ${idToken}`, 'Idempotency-Key': crypto.randomUUID() },
-    body: { companyId, branchId, biometricVerified, ...(identity ?? {}) } as unknown as EvaluateNotaryBody,
+    body: { companyId, branchId, ...identity } as unknown as EvaluateNotaryBody,
   });
   if (error || !data) {
     const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
@@ -294,7 +312,6 @@ export async function formalizeContract(
   depositAmount: string | null,
   depositCurrency: 'PEN' | 'USD' | null,
   templateVersionId?: string,
-  signatureData?: string,
   variant?: { holderType: ContractHolderType; withCompanyDriver: boolean },
   /** Decision 8 (BR-ALQ-011): comprobante del cobro de la garantia. Obligatorio si hay diferencia a cobrar. */
   payment?: GuaranteePaymentBody,
@@ -313,7 +330,6 @@ export async function formalizeContract(
       documentRef,
       // Con conductor de la empresa NO se envia garantia (si no, 422 DEPOSIT_NOT_APPLICABLE_WITH_COMPANY_DRIVER).
       ...(variant?.withCompanyDriver || depositAmount == null ? {} : { depositAmount, depositCurrency: depositCurrency ?? 'PEN' }),
-      ...(signatureData ? { signatureData } : {}),
       ...(variant ? { holderType: variant.holderType, withCompanyDriver: variant.withCompanyDriver } : {}),
       ...(payment && !variant?.withCompanyDriver ? { payment } : {}),
       ...(fingerprintTaken !== undefined ? { fingerprintTaken } : {}),

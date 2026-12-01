@@ -12,7 +12,7 @@ type RawPost = (
 
 /**
  * POST /rentals/{id}/commands/reopen-contracting (rentals.yaml, T9). Solo Gerencia (RENTAL.APPROVE_NOTARY_EXCEPTION) y
- * solo desde PENDING_DELIVERY: anula el numero de contrato, conserva los pagos y exige nueva firma y huella.
+ * solo desde PENDING_DELIVERY: anula el numero de contrato, conserva los pagos y exige nueva huella.
  */
 export async function reopenContracting(
   idToken: string,

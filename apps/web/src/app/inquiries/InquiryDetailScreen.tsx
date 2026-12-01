@@ -8,6 +8,8 @@ import { useRolePermissions } from '../shared/useRolePermissions';
 import { LoadingState, Button } from '../../design-system';
 import { CloseWithoutConversionModal } from './CloseWithoutConversionModal';
 import { CompleteQuickInquiryModal } from './CompleteQuickInquiryModal';
+import { EditInquiryModal } from './EditInquiryModal';
+import { isInquiryEditable } from './inquiries-edit-client';
 import styles from './InquiryDetailScreen.module.css';
 import { formatLimaDate, formatLimaDateTime, limaDateTimeToInstant } from '../shared/lima-time';
 import { EntityTimeline } from '../shared/actors/EntityTimeline';
@@ -84,6 +86,7 @@ export function InquiryDetailScreen() {
   const [showCloseForm, setShowCloseForm] = useState(false);
   const [closeReason, setCloseReason] = useState('');
   const [showCompleteModal, setShowCompleteModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
   const [showReserveForm, setShowReserveForm] = useState(false);
   /** null = sin responder todavia (caso excepcional, ver nota arriba). */
   const [canComeToOffice, setCanComeToOffice] = useState<boolean | null>(null);
@@ -428,6 +431,12 @@ export function InquiryDetailScreen() {
             </>
           )}
 
+          {isInquiryEditable(inquiry.status) && can('INQUIRY', 'REGISTER') && (
+            <Button type="button" variant="outline" onClick={() => setShowEditModal(true)}>
+              Editar consulta
+            </Button>
+          )}
+
           {!isTerminal && !showCloseForm && can('INQUIRY', 'CLOSE') && (
             <button type="button" className={styles.dangerLink} onClick={() => setShowCloseForm(true)}>
               Cerrar sin conversión
@@ -445,6 +454,19 @@ export function InquiryDetailScreen() {
               onClose={() => setShowCompleteModal(false)}
               onSuccess={() => {
                 setShowCompleteModal(false);
+                void reload();
+              }}
+            />
+          )}
+
+          {showEditModal && (
+            <EditInquiryModal
+              inquiry={inquiry}
+              companyId={inquiry.companyId}
+              branchId={inquiry.branchId ?? context?.branchId ?? ''}
+              onClose={() => setShowEditModal(false)}
+              onSuccess={() => {
+                setShowEditModal(false);
                 void reload();
               }}
             />

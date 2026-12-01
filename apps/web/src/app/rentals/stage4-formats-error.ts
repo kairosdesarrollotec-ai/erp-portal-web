@@ -14,6 +14,9 @@ export function describeFormatsSaveError(error: unknown): string {
     if (code === 'ROLE_NOT_ALLOWED' || error.status === 403) {
       return `${BASE} Tu rol no tiene permiso para registrar los formatos operativos del vehículo. Pide a Administración que habilite la acción «Registrar formato operativo» para tu rol en la matriz de permisos y vuelve a intentar.`;
     }
+    if (code === 'FUEL_AND_ODOMETER_PHOTOS_REQUIRED') {
+      return `${BASE} El registro de combustible (RNC) exige la foto del nivel de combustible y la foto del odómetro. Súbelas en la sección «Fotos obligatorias del RNC» y vuelve a continuar.`;
+    }
     if (error.status === 401) {
       return `${BASE} Tu sesión expiró. Vuelve a iniciar sesión y retoma la entrega.`;
     }

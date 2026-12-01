@@ -1,4 +1,6 @@
+import { Fragment } from 'react';
 import { FIV_ITEMS, FCKE_ITEMS, type ChecklistItemStatus } from './vehicle-checklist-items';
+import { itemObservationKey, zoneForCategory, zoneObservationKey } from './checklist-observations';
 import styles from './VehicleChecklistForm.module.css';
 
 export interface VehicleChecklistValues {
@@ -9,13 +11,19 @@ interface VehicleChecklistFormProps {
   values: VehicleChecklistValues;
   onChange: (key: string, value: string | number | boolean) => void;
   disabled?: boolean;
+  /** Muestra el campo de observación opcional por implemento (FCKE) y por zona (FIV). Solo la entrega lo usa. */
+  showObservations?: boolean;
 }
 
-export function VehicleChecklistForm({ values, onChange, disabled = false }: VehicleChecklistFormProps) {
+export function VehicleChecklistForm({ values, onChange, disabled = false, showObservations = false }: VehicleChecklistFormProps) {
   // H-06 (28-oct): el nivel NO se asume; hasta que la persona lo elige queda "sin registrar" y se exige para continuar.
   const fuelLines: number | null = typeof values['rnc_nivel_combustible_lineas'] === 'number' ? Number(values['rnc_nivel_combustible_lineas']) : null;
   const odometerVal = typeof values['odometerKm'] === 'number' ? values['odometerKm'] : values['rnc_kilometraje'];
   const odometer = typeof odometerVal === 'number' ? Number(odometerVal) : '';
+
+  function observationValue(key: string): string {
+    return typeof values[key] === 'string' ? (values[key] as string) : '';
+  }
 
   function setStatus(key: string, status: ChecklistItemStatus) {
     if (disabled) return;
@@ -142,8 +150,10 @@ export function VehicleChecklistForm({ values, onChange, disabled = false }: Veh
         <div className={styles.itemList}>
           {FCKE_ITEMS.map((item) => {
             const currentStatus = (values[item.key] as ChecklistItemStatus) || 'B';
+            const obsKey = itemObservationKey(item.key);
             return (
-              <div key={item.key} className={styles.itemRow}>
+              <Fragment key={item.key}>
+              <div className={styles.itemRow}>
                 <span className={styles.itemLabel}>{item.label}</span>
                 <div className={styles.btnGroup} role="radiogroup" aria-label={item.label}>
                   <button
@@ -175,6 +185,18 @@ export function VehicleChecklistForm({ values, onChange, disabled = false }: Veh
                   </button>
                 </div>
               </div>
+              {showObservations && (
+                <input
+                  type="text"
+                  aria-label={`Observación: ${item.label}`}
+                  placeholder="Observación (opcional)"
+                  value={observationValue(obsKey)}
+                  disabled={disabled}
+                  className={styles.obsInput}
+                  onChange={(e) => onChange(obsKey, e.target.value)}
+                />
+              )}
+              </Fragment>
             );
           })}
         </div>
@@ -187,10 +209,13 @@ export function VehicleChecklistForm({ values, onChange, disabled = false }: Veh
           Evalúa cada sistema del vehículo (B: Buen Estado, M: Mal Estado, N/A: No Aplica).
         </p>
         <div className={styles.itemList}>
-          {FIV_ITEMS.map((item) => {
+          {FIV_ITEMS.map((item, index) => {
             const currentStatus = (values[item.key] as ChecklistItemStatus) || 'B';
+            const isLastOfZone = FIV_ITEMS[index + 1]?.category !== item.category;
+            const zone = isLastOfZone ? zoneForCategory(item.category) : undefined;
             return (
-              <div key={item.key} className={styles.itemRow}>
+              <Fragment key={item.key}>
+              <div className={styles.itemRow}>
                 <div className={styles.itemMeta}>
                   <span className={styles.itemCategory}>{item.category}</span>
                   <span className={styles.itemLabel}>{item.label}</span>
@@ -225,6 +250,18 @@ export function VehicleChecklistForm({ values, onChange, disabled = false }: Veh
                   </button>
                 </div>
               </div>
+              {showObservations && zone && (
+                <input
+                  type="text"
+                  aria-label={`Observación de la zona ${zone.label}`}
+                  placeholder={`Observación de ${zone.label} (opcional)`}
+                  value={observationValue(zoneObservationKey(zone.code))}
+                  disabled={disabled}
+                  className={styles.obsInput}
+                  onChange={(e) => onChange(zoneObservationKey(zone.code), e.target.value)}
+                />
+              )}
+              </Fragment>
             );
           })}
         </div>

@@ -16,6 +16,9 @@ import { getRentalFile, RentalApiError, type RentalFileResponse } from './rental
 import { getFirebaseAuth } from '../providers/firebase';
 import { formatLimaDateTime, limaToday } from '../shared/lima-time';
 import { formatPen } from './guarantee-breakdown';
+import { ContractNumberPanel } from './ContractNumberPanel';
+import { useContractNumbering } from './useContractNumbering';
+import { RentalFileReniecRows, RentalFileStep3Attachments } from './RentalFileIdentity';
 import styles from './RentalFileScreen.module.css';
 
 function displayValue(val: unknown, fallback = 'No registrado'): string {
@@ -52,6 +55,19 @@ export function RentalFileScreen() {
   const [reloadSeq, setReloadSeq] = useState(0);
 
   const canViewFile = can('RENTAL', 'VIEW_FILE');
+
+  const getIdToken = useCallback(async () => {
+    const user = getFirebaseAuth().currentUser;
+    if (!user) throw new Error('Sesión no disponible');
+    return user.getIdToken();
+  }, []);
+  // REQ-VR-23: correlativo del contrato (solo si el contrato ya se firmo).
+  const contractNumbering = useContractNumbering({
+    rentalId: id ?? '',
+    context,
+    getIdToken,
+    enabled: !!id && !!file?.contract.signedAt,
+  });
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -519,12 +535,7 @@ export function RentalFileScreen() {
               3. Verificaciones
             </h2>
             <dl className={styles.dlGrid}>
-              <div className={styles.dlItem}>
-                <dt className={styles.dt}>Validación RENIEC</dt>
-                <dd className={styles.dd}>
-                  <span className={styles.tagNotApplicable}>No aplica</span> (fuera de MVP)
-                </dd>
-              </div>
+              <RentalFileReniecRows reniec={file.verifications.reniec} />
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Validación MTC / Récord</dt>
                 <dd className={styles.dd}>
@@ -561,6 +572,7 @@ export function RentalFileScreen() {
                   {displayValue(file.verifications.notaryBiometric?.transactionId)}
                 </dd>
               </div>
+              {context && id && <RentalFileStep3Attachments rentalId={id} companyId={context.companyId} branchId={context.branchId} />}
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Alcoholemia realizada</dt>
                 <dd className={styles.dd}>
@@ -616,6 +628,7 @@ export function RentalFileScreen() {
             <h2 id="sec-contract-title" className={styles.sectionTitle}>
               4. Contrato
             </h2>
+            {file.contract.signedAt && <ContractNumberPanel numbering={contractNumbering} />}
             <dl className={styles.dlGrid}>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Tipo de contrato</dt>
@@ -625,18 +638,25 @@ export function RentalFileScreen() {
                 <dt className={styles.dt}>Notaría interviniente</dt>
                 <dd className={styles.dd}>{displayValue(file.contract.notaryName)}</dd>
               </div>
-              <div className={styles.dlItem}>
-                <dt className={styles.dt}>Fecha y hora de firma</dt>
-                <dd className={styles.dd}>{displayDateTime(file.contract.signedAt)}</dd>
-              </div>
-              <div className={styles.dlItem}>
-                <dt className={styles.dt}>Firmado por</dt>
-                <dd className={styles.dd}>{displayValue(file.contract.signedBy)}</dd>
-              </div>
-              <div className={styles.dlItem}>
-                <dt className={styles.dt}>Firma confirmada</dt>
-                <dd className={styles.dd}>{displayBoolean(file.contract.signatureConfirmed)}</dd>
-              </div>
+              {/* Firma digital eliminada del paso 3: estos datos solo se muestran en expedientes antiguos que ya los tienen. */}
+              {file.contract.signedAt && (
+                <div className={styles.dlItem}>
+                  <dt className={styles.dt}>Fecha y hora de firma</dt>
+                  <dd className={styles.dd}>{displayDateTime(file.contract.signedAt)}</dd>
+                </div>
+              )}
+              {file.contract.signedBy && (
+                <div className={styles.dlItem}>
+                  <dt className={styles.dt}>Firmado por</dt>
+                  <dd className={styles.dd}>{displayValue(file.contract.signedBy)}</dd>
+                </div>
+              )}
+              {file.contract.signatureConfirmed === true && (
+                <div className={styles.dlItem}>
+                  <dt className={styles.dt}>Firma confirmada</dt>
+                  <dd className={styles.dd}>{displayBoolean(file.contract.signatureConfirmed)}</dd>
+                </div>
+              )}
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Huella dactilar tomada</dt>
                 <dd className={styles.dd}>{displayBoolean(file.contract.fingerprintTaken)}</dd>
