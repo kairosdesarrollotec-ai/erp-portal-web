@@ -374,7 +374,7 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
 
     expect(await screen.findByText('etapa 4')).toBeInTheDocument();
     expect(setRentalMock).toHaveBeenCalled();
-    expect(formalizeContractMock.mock.calls[0][12]).toBe(true);
+    expect(formalizeContractMock.mock.calls[0][11]).toBe(true);
   });
 
   // ── error de API ──────────────────────────────────────────────────────────
@@ -541,11 +541,11 @@ describe('Stage3ContractScreen - traslado de reserva y plantilla (P0-03 a, BR-DO
     fireEvent.click(screen.getByRole('button', { name: 'Formalizar y continuar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Formalizar' }));
     await screen.findByText('etapa 4');
-    expect(formalizeContractMock.mock.calls[0][10]).toEqual({ holderType: 'LEGAL', withCompanyDriver: true });
+    expect(formalizeContractMock.mock.calls[0][9]).toEqual({ holderType: 'LEGAL', withCompanyDriver: true });
     // Con conductor de la empresa NO se envia garantia (DEC-ALQ-COMPANY-DRIVER-004).
     expect(formalizeContractMock.mock.calls[0][6]).toBeNull();
     expect(formalizeContractMock.mock.calls[0][7]).toBeNull();
-    expect(formalizeContractMock.mock.calls[0][12]).toBe(true);
+    expect(formalizeContractMock.mock.calls[0][11]).toBe(true);
   });
 
   it('con conductor de la empresa oculta el cobro de garantia y muestra el mensaje', async () => {
@@ -730,17 +730,17 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
     expect(requestUploadSessionMock).toHaveBeenCalledWith(
       'tok', 'rent-1', 'c1', 'b1', 'PAYMENT_VOUCHER', 'image/png', expect.any(Number),
     );
-    expect(formalizeContractMock.mock.calls[0][11]).toEqual({
+    expect(formalizeContractMock.mock.calls[0][10]).toEqual({
       method: 'YAPE',
       operationNumber: 'OP-123',
       payerName: 'Carlos Vega',
       payerIsExternalAgent: false,
       voucherDocumentId: 'doc-77',
     });
-    expect(formalizeContractMock.mock.calls[0][12]).toBe(true);
+    expect(formalizeContractMock.mock.calls[0][11]).toBe(true);
     // Ola 2: el alquiler se cobra en el mismo paso, con su propio voucher y cuenta destino.
     expect(requestUploadSessionMock).toHaveBeenCalledTimes(2);
-    expect(formalizeContractMock.mock.calls[0][13]).toEqual({
+    expect(formalizeContractMock.mock.calls[0][12]).toEqual({
       method: 'TRANSFERENCIA',
       amount: '450.00',
       currency: 'PEN',
@@ -861,7 +861,7 @@ describe('Stage3ContractScreen - dos cobros en el mismo paso (Ola 2, 30-nov)', (
     await screen.findByText(/Contrato persona natural/);
     await submitFormalize();
     await screen.findByText('etapa 4');
-    expect(formalizeContractMock.mock.calls[0][11]).toEqual({
+    expect(formalizeContractMock.mock.calls[0][10]).toEqual({
       method: 'TRANSFERENCIA',
       operationNumber: 'OP-123',
       payerName: 'Carlos Vega',
@@ -869,7 +869,7 @@ describe('Stage3ContractScreen - dos cobros en el mismo paso (Ola 2, 30-nov)', (
       voucherDocumentId: 'doc-77',
       destinationBankAccountId: 'acc-1',
     });
-    expect(formalizeContractMock.mock.calls[0][13]).toMatchObject({ amount: '450.00', destinationBankAccountId: 'acc-2' });
+    expect(formalizeContractMock.mock.calls[0][12]).toMatchObject({ amount: '450.00', destinationBankAccountId: 'acc-2' });
   });
 
   it('muestra el monto exigido cuando el alquiler cobrado es menor (INVALID_RENT_AMOUNT)', async () => {

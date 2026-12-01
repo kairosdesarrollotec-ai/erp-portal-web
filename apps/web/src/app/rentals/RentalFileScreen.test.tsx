@@ -475,6 +475,8 @@ describe('RentalFileScreen (EXP-01)', () => {
   });
 
   it('expediente antiguo con firma capturada la sigue mostrando', async () => {
+    // clearAllMocks no restaura la implementación: se fija el expediente con firma (el test anterior dejó uno sin firma).
+    mockGetRentalFile.mockResolvedValue(makeRentalFile());
     renderScreen();
 
     expect(await screen.findByText('Firma confirmada')).toBeInTheDocument();
