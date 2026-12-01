@@ -1,7 +1,17 @@
 import { Button } from '../../design-system';
 import { NOTARY_RESULT_LABELS, RENTAL_STATUS_LABELS } from './rental-status';
 import type { NotaryEvaluationResponse, RentalResponse } from './rentals-client';
-import { isReniecOk, RENIEC_EXCEPTION_MIN_REASON, type ReniecVerification } from './stage3-reniec';
+import { Stage3IdentityFields } from './Stage3IdentityFields';
+import { Stage3AttachmentSection } from './Stage3AttachmentSection';
+import { canUploadStep3 } from './stage3-attachments';
+import {
+  IDENTITY_ATTACHMENT_ZONE,
+  IDENTITY_MODE_LABELS,
+  isIdentityDataReady,
+  isReniecProhibitedVehicle,
+  type IdentityDraft,
+} from './stage3-reniec';
+import type { Stage3Attachments } from './useStage3Attachments';
 import styles from './RentalStageForms.module.css';
 
 /** DEC-ALQ-THIRDPATH-001 / BR-ALQ-004: explicaciones de resultados de matriz. */
@@ -20,13 +30,12 @@ interface Stage3NotarySectionProps {
   evaluating: boolean;
   evaluation: NotaryEvaluationResponse | null;
   needsException: boolean;
-  biometricVerified: boolean;
-  reniec: ReniecVerification;
-  onReniecChange: (val: ReniecVerification) => void;
+  identity: IdentityDraft;
+  onIdentityChange: (val: IdentityDraft) => void;
+  attachments: Stage3Attachments;
   canApproveNotaryException: boolean;
   justification: string;
   busy: boolean;
-  onBiometricChange: (val: boolean) => void;
   onEvaluate: () => void;
   onJustificationChange: (val: string) => void;
   onApproveException: () => void;
@@ -37,18 +46,21 @@ export function Stage3NotarySection({
   evaluating,
   evaluation,
   needsException,
-  biometricVerified,
-  reniec,
-  onReniecChange,
+  identity,
+  onIdentityChange,
+  attachments,
   canApproveNotaryException,
   justification,
   busy,
-  onBiometricChange,
   onEvaluate,
   onJustificationChange,
   onApproveException,
 }: Stage3NotarySectionProps) {
-  const reniecOk = isReniecOk(reniec, canApproveNotaryException);
+  const reniecBlocked = isReniecProhibitedVehicle(rental.vehicleModel);
+  // La zona del adjunto sigue a la modalidad evaluada; antes de evaluar, a la elegida en pantalla.
+  const attachmentZone = IDENTITY_ATTACHMENT_ZONE[evaluation?.identityMode ?? identity.mode];
+  const attachmentMissing = attachments.isMissing(IDENTITY_ATTACHMENT_ZONE[identity.mode]);
+  const canEvaluate = isIdentityDataReady(identity, canApproveNotaryException) && !attachmentMissing;
   return (
     <>
       <section className={styles.reviewSection}>
@@ -79,6 +91,11 @@ export function Stage3NotarySection({
                 Verificación biométrica favorable registrada{evaluation.biometricVerifiedBy ? ' por el personal' : ''}.
               </p>
             )}
+            {evaluation.identityMode && (
+              <p className={styles.fieldHint} data-testid="notary-identity-mode">
+                Modalidad de verificación: {IDENTITY_MODE_LABELS[evaluation.identityMode]}.
+              </p>
+            )}
             {needsException && !evaluation.approvedBy && (
               <p className={styles.blockedNotice} role="status" data-testid="notary-pending-approval">
                 Pendiente de aprobación de Gerencia para continuar.
@@ -88,48 +105,13 @@ export function Stage3NotarySection({
         )}
         {(!evaluation || (needsException && !evaluation.approvedBy)) && (
           <div data-testid="notary-evaluate-step">
-            <label className={styles.checkboxRow}>
-              <input
-                type="checkbox"
-                checked={reniec.confirmed}
-                disabled={evaluating}
-                onChange={(e) => onReniecChange({ ...reniec, confirmed: e.target.checked })}
-              />{' '}
-              <span className={styles.keyText}>Consulta RENIEC verificada (datos del DNI)</span>
-            </label>
-            {canApproveNotaryException && !reniec.confirmed && (
-              <label className={styles.checkboxRow}>
-                <input
-                  type="checkbox"
-                  checked={reniec.exception}
-                  disabled={evaluating}
-                  onChange={(e) => onReniecChange({ ...reniec, exception: e.target.checked })}
-                />{' '}
-                Excepción de Gerencia (solo RENIEC)
-              </label>
-            )}
-            {canApproveNotaryException && !reniec.confirmed && reniec.exception && (
-              <label className={styles.fieldLabel}>
-                Motivo de la excepción (mín. {RENIEC_EXCEPTION_MIN_REASON} caracteres)
-                <input
-                  className={styles.input}
-                  value={reniec.reason}
-                  onChange={(e) => onReniecChange({ ...reniec, reason: e.target.value })}
-                />
-              </label>
-            )}
-            <label className={styles.checkboxRow}>
-              <input
-                type="checkbox"
-                checked={biometricVerified}
-                disabled={evaluating}
-                onChange={(e) => onBiometricChange(e.target.checked)}
-              />{' '}
-              <span className={styles.keyText}>Verificación biométrica favorable</span>
-            </label>
-            <span className={`${styles.fieldHint} ${styles.keyText}`} data-testid="notary-biometric-warning">
-              Marca solo si verificaste la biometría del cliente; queda registrada con tu usuario. Deben marcarse la biometría y RENIEC (o la excepción de Gerencia) antes de evaluar.
-            </span>
+            <Stage3IdentityFields
+              identity={identity}
+              onChange={onIdentityChange}
+              disabled={evaluating}
+              reniecBlocked={reniecBlocked}
+              canApproveNotaryException={canApproveNotaryException}
+            />
             <div className={styles.modalActions}>
               <Button
                 type="button"
@@ -137,7 +119,7 @@ export function Stage3NotarySection({
                 size="sm"
                 className={styles.retryButton}
                 onClick={onEvaluate}
-                disabled={evaluating || !biometricVerified || !reniecOk || rental.status !== 'NOTARY_EVALUATION'}
+                disabled={evaluating || !canEvaluate || rental.status !== 'NOTARY_EVALUATION'}
               >
                 {evaluation ? 'Volver a evaluar' : 'Evaluar notaría'}
               </Button>
@@ -149,6 +131,16 @@ export function Stage3NotarySection({
             </div>
           </div>
         )}
+        {attachmentMissing && (
+          <p className={styles.fieldHint} data-testid="stage3-attachment-required">
+            El adjunto de la modalidad elegida es obligatorio para evaluar.
+          </p>
+        )}
+        <Stage3AttachmentSection
+          zone={attachmentZone}
+          attachments={attachments}
+          canUpload={canUploadStep3(rental.status)}
+        />
       </section>
 
       {needsException && !evaluation?.approvedBy && (

@@ -26,6 +26,7 @@ vi.mock('./rentals-client', async () => {
   return {
     ...actual,
     evaluateNotary: vi.fn(),
+    listRentalEvidence: vi.fn().mockResolvedValue([]),
     approveNotaryException: vi.fn(),
     formalizeContract: (...args: unknown[]) => formalizeContractMock(...args),
     setCompanyDriverDailyRate: (...args: unknown[]) => setRateMock(...args),

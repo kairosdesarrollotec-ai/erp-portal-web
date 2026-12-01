@@ -36,7 +36,8 @@ import { Button } from '../../design-system';
 import { Stage3CompanyDriverSection } from './Stage3CompanyDriverSection';
 import { Stage3ConfirmModal } from './Stage3ConfirmModal';
 import { Stage3NotarySection } from './Stage3NotarySection';
-import { EMPTY_RENIEC, isReniecOk, reniecPayload, type ReniecVerification } from './stage3-reniec';
+import { EMPTY_IDENTITY, IDENTITY_ATTACHMENT_ZONE, identityPayload, isIdentityDataReady, isReniecProhibitedVehicle, type IdentityDraft } from './stage3-reniec';
+import { useStage3Attachments } from './useStage3Attachments';
 import { Stage3GuaranteeSection } from './Stage3GuaranteeSection';
 import { Stage3RentPaymentSection } from './Stage3RentPaymentSection';
 import { uploadPaymentVoucher } from './stage3-voucher';
@@ -85,10 +86,13 @@ export function Stage3ContractScreen() {
   const [guaranteeAccountId, setGuaranteeAccountId] = useState('');
   // Un voucher ya subido no se vuelve a subir si el envio falla despues (evita documentos duplicados al reintentar).
   const uploadedVouchers = useRef(new WeakMap<File, string | undefined>());
-  // DEC-ALQ-THIRDPATH-001: casilla de verificación biométrica favorable registrada por el personal.
-  const [biometricVerified, setBiometricVerified] = useState(false);
-  // Ola 2 (T3): verificación RENIEC (o excepción de Gerencia) unificada en la evaluación notarial.
-  const [reniec, setReniec] = useState<ReniecVerification>(EMPTY_RENIEC);
+  // Modalidad de identidad (con notaría / RENIEC), casilla biométrica o verificación RENIEC (o excepción de Gerencia) y sus opcionales.
+  const [identityDraft, setIdentity] = useState<IdentityDraft>(EMPTY_IDENTITY);
+  // Con Hilux, Colorado, Verna o Yaris la modalidad RENIEC no existe: manda siempre NOTARY.
+  const reniecBlocked = isReniecProhibitedVehicle(rental?.vehicleModel);
+  const identity: IdentityDraft = reniecBlocked ? { ...identityDraft, mode: 'NOTARY' } : identityDraft;
+  // Adjuntos obligatorios del paso 3 (hoja del biométrico / constancia RENIEC).
+  const attachments = useStage3Attachments({ rentalId: id, companyId: context?.companyId, branchId: context?.branchId, getIdToken });
   const [fingerprintTaken, setFingerprintTaken] = useState(false);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -146,17 +150,18 @@ export function Stage3ContractScreen() {
 
 
   /**
-   * La evaluación ya no es automática: la casilla de verificación biométrica debe registrarse ANTES de evaluar
+   * La evaluación ya no es automática: la verificación de identidad (y su adjunto obligatorio) debe registrarse ANTES de evaluar
    * (con resultado determinista el alquiler avanza y no se puede reevaluar). Si queda pendiente de Gerencia
    * (MANUAL_REVIEW / THIRD_PATH_ELIGIBLE) se puede evaluar de nuevo mientras siga en evaluación notarial.
    */
   async function handleEvaluate() {
-    if (!rental || !context || !isReniecOk(reniec, canApproveNotaryException)) return;
+    if (!rental || !context || !isIdentityDataReady(identity, canApproveNotaryException)) return;
+    if (attachments.isMissing(IDENTITY_ATTACHMENT_ZONE[identity.mode])) return;
     setEvaluating(true);
     setError(null);
     try {
       const idToken = await getIdToken();
-      const result = await evaluateNotary(idToken, id, context.companyId, context.branchId, rental.version, biometricVerified, reniecPayload(reniec));
+      const result = await evaluateNotary(idToken, id, context.companyId, context.branchId, rental.version, identityPayload(identity));
       setRental(result.rental);
       setEvaluation(result.evaluation);
     } catch (err) {
@@ -452,13 +457,12 @@ export function Stage3ContractScreen() {
         evaluating={evaluating}
         evaluation={evaluation}
         needsException={needsException}
-        biometricVerified={biometricVerified}
-        reniec={reniec}
-        onReniecChange={setReniec}
+        identity={identity}
+        onIdentityChange={setIdentity}
+        attachments={attachments}
         canApproveNotaryException={canApproveNotaryException}
         justification={justification}
         busy={busy}
-        onBiometricChange={setBiometricVerified}
         onEvaluate={() => void handleEvaluate()}
         onJustificationChange={setJustification}
         onApproveException={handleApproveException}

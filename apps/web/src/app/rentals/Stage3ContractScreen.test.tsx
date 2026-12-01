@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { Stage3ContractScreen } from './Stage3ContractScreen';
+import { RentalCommandError } from './rentals-client';
 import { clearPermissions, setPermissions } from '../../test/permissions';
 
 // ── mocks de infraestructura ────────────────────────────────────────────────
@@ -41,6 +42,13 @@ const uploadFileToGcsMock = vi.fn();
 const recordRentalDocumentMock = vi.fn();
 const listCompanyBankAccountsMock = vi.fn();
 const getRentalFileMock = vi.fn();
+// Adjuntos del paso 3: el servidor falso guarda lo que se registra y lo devuelve en el listado.
+const listRentalEvidenceMock = vi.fn();
+const requestEvidenceUploadSessionMock = vi.fn();
+const uploadEvidenceToGcsMock = vi.fn();
+const recordEvidenceMock = vi.fn();
+const deleteRentalEvidenceMock = vi.fn();
+let evidenceStore: { id: string; type: string; zone: string; uploadedAt: string }[] = [];
 
 vi.mock('./rentals-client', async () => {
   const actual = await vi.importActual<typeof import('./rentals-client')>('./rentals-client');
@@ -56,6 +64,11 @@ vi.mock('./rentals-client', async () => {
     recordRentalDocument: (...args: unknown[]) => recordRentalDocumentMock(...args),
     listCompanyBankAccounts: (...args: unknown[]) => listCompanyBankAccountsMock(...args),
     getRentalFile: (...args: unknown[]) => getRentalFileMock(...args),
+    listRentalEvidence: (...args: unknown[]) => listRentalEvidenceMock(...args),
+    requestEvidenceUploadSession: (...args: unknown[]) => requestEvidenceUploadSessionMock(...args),
+    uploadEvidenceToGcs: (...args: unknown[]) => uploadEvidenceToGcsMock(...args),
+    recordEvidence: (...args: unknown[]) => recordEvidenceMock(...args),
+    deleteRentalEvidence: (...args: unknown[]) => deleteRentalEvidenceMock(...args),
   };
 });
 
@@ -152,6 +165,40 @@ function setupCollectionMocks() {
   getRentalFileMock.mockReset();
   listCompanyBankAccountsMock.mockResolvedValue(bankAccounts);
   getRentalFileMock.mockResolvedValue({ costs: { rentalTotal: 450 } });
+  setupEvidenceMocks();
+}
+
+function setupEvidenceMocks(initial: typeof evidenceStore = []) {
+  evidenceStore = [...initial];
+  listRentalEvidenceMock.mockReset();
+  requestEvidenceUploadSessionMock.mockReset();
+  uploadEvidenceToGcsMock.mockReset();
+  recordEvidenceMock.mockReset();
+  deleteRentalEvidenceMock.mockReset();
+  listRentalEvidenceMock.mockImplementation(async () => [...evidenceStore]);
+  requestEvidenceUploadSessionMock.mockResolvedValue({ uploadUrl: 'https://gcs/ev', objectUrl: 'gs://bucket/ev' });
+  uploadEvidenceToGcsMock.mockResolvedValue(undefined);
+  recordEvidenceMock.mockImplementation(async (_t, _id, _c, _b, type: string, zone: string) => {
+    evidenceStore.push({ id: `ev-${evidenceStore.length + 1}`, type, zone, uploadedAt: '2026-12-01T15:00:00Z' });
+    return {};
+  });
+  deleteRentalEvidenceMock.mockImplementation(async (_t, _r, evidenceId: string) => {
+    evidenceStore = evidenceStore.filter((item) => item.id !== evidenceId);
+  });
+}
+
+const sheetFile = () => new File(['%PDF'], 'hoja-biometrico.pdf', { type: 'application/pdf' });
+const reniecFile = () => new File(['png'], 'constancia.png', { type: 'image/png' });
+
+/** Sube un adjunto del paso 3 desde el input oculto de la zona y espera a que quede registrado. */
+async function attachStep3(zone: 'BIOMETRIC_SHEET' | 'RENIEC_RECORD', file: File) {
+  fireEvent.change(screen.getByTestId(`stage3-attachment-input-${zone}`), { target: { files: [file] } });
+  await waitFor(() => expect(screen.getByTestId(`stage3-attachment-status-${zone}`)).toHaveTextContent('Adjunta'));
+}
+
+/** Espera a que termine la primera consulta del listado de adjuntos (sin ella el botón Evaluar sigue bloqueado). */
+async function waitForAttachmentsLoaded() {
+  await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
 }
 
 const voucherFile = () => new File(['v'], 'voucher.png', { type: 'image/png' });
@@ -265,9 +312,11 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
     // A-01: sin marcar la biometría el botón está deshabilitado.
     expect(screen.getByRole('button', { name: 'Evaluar notaría' })).toBeDisabled();
     fireEvent.click(screen.getByLabelText(/Verificación biométrica favorable/));
-    // Ola 2 (T3): tampoco alcanza la biometría sola; falta confirmar RENIEC (o la excepción de Gerencia).
+    // Paso 3 (1-dic): tampoco alcanza la casilla; falta adjuntar la hoja del biométrico.
+    await waitForAttachmentsLoaded();
     expect(screen.getByRole('button', { name: 'Evaluar notaría' })).toBeDisabled();
-    fireEvent.click(screen.getByLabelText(/Consulta RENIEC verificada/));
+    expect(screen.getByTestId('stage3-attachment-required')).toBeInTheDocument();
+    await attachStep3('BIOMETRIC_SHEET', sheetFile());
     fireEvent.click(screen.getByRole('button', { name: 'Evaluar notaría' }));
     await waitFor(() => expect(evaluateNotaryMock).toHaveBeenCalled());
     expect(await screen.findByText('Notaría obligatoria')).toBeInTheDocument();
@@ -280,7 +329,7 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
 
     renderScreen();
     fireEvent.click(screen.getByLabelText(/Verificación biométrica favorable/));
-    fireEvent.click(screen.getByLabelText(/Consulta RENIEC verificada/));
+    await attachStep3('BIOMETRIC_SHEET', sheetFile());
     fireEvent.click(screen.getByRole('button', { name: 'Evaluar notaría' }));
 
     expect(await screen.findByText(/No pudimos evaluar la matriz notarial/)).toBeInTheDocument();
@@ -632,7 +681,7 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
     clearPermissions();
   });
 
-  it('envia biometricVerified=true a evaluate-notary cuando el personal marca la casilla', async () => {
+  it('con notaría envía identityMode NOTARY + biometricVerified y no envía reniecVerified', async () => {
     evaluateNotaryMock.mockResolvedValue({
       rental: { ...rentalSinEval, notaryEvaluation: mandatoryEvaluation, version: 4 },
       evaluation: mandatoryEvaluation,
@@ -640,40 +689,156 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
     useRentalWizardMock.mockReturnValue(makeWizard({ rental: rentalSinEval }));
     renderScreen();
     fireEvent.click(screen.getByLabelText(/Verificación biométrica favorable/));
-    fireEvent.click(screen.getByLabelText(/Consulta RENIEC verificada/));
+    await attachStep3('BIOMETRIC_SHEET', sheetFile());
     fireEvent.click(screen.getByRole('button', { name: 'Evaluar notaría' }));
     await waitFor(() =>
-      expect(evaluateNotaryMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 3, true, { reniecVerified: true }),
-    );
-  });
-
-  it('Ola 2 (T3): con permiso de Gerencia la excepción de RENIEC exige motivo y viaja a evaluate-notary', async () => {
-    setPermissions(['RENTAL.APPROVE_NOTARY_EXCEPTION']);
-    evaluateNotaryMock.mockResolvedValue({
-      rental: { ...rentalSinEval, notaryEvaluation: mandatoryEvaluation, version: 4 },
-      evaluation: mandatoryEvaluation,
-    });
-    useRentalWizardMock.mockReturnValue(makeWizard({ rental: rentalSinEval }));
-    renderScreen();
-    fireEvent.click(screen.getByLabelText(/Verificación biométrica favorable/));
-    fireEvent.click(screen.getByLabelText(/Excepción de Gerencia \(solo RENIEC\)/));
-    expect(screen.getByRole('button', { name: 'Evaluar notaría' })).toBeDisabled(); // falta el motivo
-    fireEvent.change(screen.getByLabelText(/Motivo de la excepción/), { target: { value: 'RENIEC caído' } });
-    expect(screen.getByRole('button', { name: 'Evaluar notaría' })).toBeEnabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Evaluar notaría' }));
-    await waitFor(() =>
-      expect(evaluateNotaryMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 3, true, {
-        reniecVerified: false,
-        reniecExceptionReason: 'RENIEC caído',
+      expect(evaluateNotaryMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 3, {
+        identityMode: 'NOTARY',
+        biometricVerified: true,
       }),
     );
+    // El adjunto viajó como PHOTO en la zona BIOMETRIC_SHEET.
+    expect(requestEvidenceUploadSessionMock).toHaveBeenCalledWith(
+      'tok', 'rent-1', 'c1', 'b1', 'PHOTO', 'BIOMETRIC_SHEET', 'application/pdf', expect.any(Number),
+    );
+    expect(recordEvidenceMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'PHOTO', 'BIOMETRIC_SHEET', 'gs://bucket/ev');
   });
 
-  it('Ola 2 (T3): sin permiso de Gerencia no se ofrece la excepción de RENIEC', () => {
-    useRentalWizardMock.mockReturnValue(makeWizard({ rental: rentalSinEval }));
-    renderScreen();
-    expect(screen.getByLabelText(/Consulta RENIEC verificada/)).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Excepción de Gerencia \(solo RENIEC\)/)).not.toBeInTheDocument();
+  describe('modalidad sin notaría (RENIEC)', () => {
+    const corolla = { ...rentalSinEval, vehicleModel: 'Corolla' };
+
+    function chooseReniec() {
+      fireEvent.click(screen.getByLabelText(/Sin notaría/));
+    }
+
+    it('exige la constancia RENIEC y envía identityMode RENIEC con los campos opcionales', async () => {
+      evaluateNotaryMock.mockResolvedValue({
+        rental: { ...corolla, notaryEvaluation: mandatoryEvaluation, version: 4 },
+        evaluation: mandatoryEvaluation,
+      });
+      useRentalWizardMock.mockReturnValue(makeWizard({ rental: corolla }));
+      renderScreen();
+      chooseReniec();
+      fireEvent.click(screen.getByLabelText(/Consulta RENIEC verificada/));
+      fireEvent.change(screen.getByLabelText(/Nombre de quien verificó/), { target: { value: 'José Pariona' } });
+      fireEvent.change(screen.getByLabelText(/Resultado de la verificación/), { target: { value: 'FAVORABLE' } });
+      fireEvent.click(screen.getByLabelText(/Se revisaron los antecedentes/));
+      await waitForAttachmentsLoaded();
+      // Sin constancia no se puede evaluar.
+      expect(screen.getByRole('button', { name: 'Evaluar notaría' })).toBeDisabled();
+      await attachStep3('RENIEC_RECORD', reniecFile());
+      fireEvent.click(screen.getByRole('button', { name: 'Evaluar notaría' }));
+      await waitFor(() =>
+        expect(evaluateNotaryMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 3, {
+          identityMode: 'RENIEC',
+          reniecVerified: true,
+          reniecVerifierName: 'José Pariona',
+          reniecResult: 'FAVORABLE',
+          backgroundCheckReviewed: true,
+        }),
+      );
+      expect(recordEvidenceMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'PHOTO', 'RENIEC_RECORD', 'gs://bucket/ev');
+    });
+
+    it('con permiso de Gerencia la excepción exige motivo y también exige la constancia RENIEC', async () => {
+      setPermissions(['RENTAL.APPROVE_NOTARY_EXCEPTION']);
+      evaluateNotaryMock.mockResolvedValue({
+        rental: { ...corolla, notaryEvaluation: mandatoryEvaluation, version: 4 },
+        evaluation: mandatoryEvaluation,
+      });
+      useRentalWizardMock.mockReturnValue(makeWizard({ rental: corolla }));
+      renderScreen();
+      chooseReniec();
+      fireEvent.click(screen.getByLabelText(/Excepción de Gerencia \(solo RENIEC\)/));
+      fireEvent.change(screen.getByLabelText(/Motivo de la excepción/), { target: { value: 'RENIEC caído' } });
+      await attachStep3('RENIEC_RECORD', reniecFile());
+      fireEvent.click(screen.getByRole('button', { name: 'Evaluar notaría' }));
+      await waitFor(() =>
+        expect(evaluateNotaryMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 3, {
+          identityMode: 'RENIEC',
+          reniecVerified: false,
+          reniecExceptionReason: 'RENIEC caído',
+        }),
+      );
+    });
+
+    it('sin permiso de Gerencia no se ofrece la excepción de RENIEC', () => {
+      useRentalWizardMock.mockReturnValue(makeWizard({ rental: corolla }));
+      renderScreen();
+      chooseReniec();
+      expect(screen.getByLabelText(/Consulta RENIEC verificada/)).toBeInTheDocument();
+      expect(screen.queryByLabelText(/Excepción de Gerencia \(solo RENIEC\)/)).not.toBeInTheDocument();
+    });
+
+    it.each(['Hilux', 'Colorado', 'Verna', 'Yaris'])('con %s la modalidad sin notaría no está disponible', (model) => {
+      useRentalWizardMock.mockReturnValue(makeWizard({ rental: { ...rentalSinEval, vehicleModel: model } }));
+      renderScreen();
+      expect(screen.getByLabelText(/Sin notaría/)).toBeDisabled();
+      expect(screen.getByTestId('reniec-mode-unavailable')).toBeInTheDocument();
+      expect(screen.getByLabelText(/Verificación biométrica favorable/)).toBeInTheDocument();
+    });
+  });
+
+  describe('adjuntos del paso 3', () => {
+    it('rechaza en el cliente un video o un archivo de más de 12 MB sin llamar al API', async () => {
+      useRentalWizardMock.mockReturnValue(makeWizard({ rental: rentalSinEval }));
+      renderScreen();
+      await waitForAttachmentsLoaded();
+      const input = screen.getByTestId('stage3-attachment-input-BIOMETRIC_SHEET');
+      fireEvent.change(input, { target: { files: [new File(['v'], 'prueba.mp4', { type: 'video/mp4' })] } });
+      expect(await screen.findByTestId('stage3-attachment-error')).toHaveTextContent(/No se admite video/);
+      const big = new File(['x'], 'grande.pdf', { type: 'application/pdf' });
+      Object.defineProperty(big, 'size', { value: 13 * 1024 * 1024 });
+      fireEvent.change(input, { target: { files: [big] } });
+      expect(await screen.findByTestId('stage3-attachment-error')).toHaveTextContent(/12 MB/);
+      expect(requestEvidenceUploadSessionMock).not.toHaveBeenCalled();
+    });
+
+    it('un adjunto ya subido antes alcanza para re-evaluar y no obliga a resubir', async () => {
+      setupEvidenceMocks([{ id: 'ev-9', type: 'PHOTO', zone: 'BIOMETRIC_SHEET', uploadedAt: '2026-12-01T14:00:00Z' }]);
+      useRentalWizardMock.mockReturnValue(makeWizard({ rental: rentalSinEval }));
+      renderScreen();
+      expect(await screen.findByTestId('stage3-attachment-status-BIOMETRIC_SHEET')).toHaveTextContent('Adjunta (1)');
+      fireEvent.click(screen.getByLabelText(/Verificación biométrica favorable/));
+      expect(screen.getByRole('button', { name: 'Evaluar notaría' })).toBeEnabled();
+    });
+
+    it('permite eliminar el archivo subido por error', async () => {
+      setupEvidenceMocks([{ id: 'ev-9', type: 'PHOTO', zone: 'BIOMETRIC_SHEET', uploadedAt: '2026-12-01T14:00:00Z' }]);
+      useRentalWizardMock.mockReturnValue(makeWizard({ rental: rentalSinEval }));
+      renderScreen();
+      fireEvent.click(await screen.findByRole('button', { name: /Eliminar archivo de Hoja del biométrico/ }));
+      await waitFor(() => expect(deleteRentalEvidenceMock).toHaveBeenCalledWith('tok', 'rent-1', 'ev-9', 'c1', 'b1'));
+      await waitFor(() => expect(screen.getByTestId('stage3-attachment-status-BIOMETRIC_SHEET')).toHaveTextContent('Pendiente'));
+    });
+
+    it('traduce el 400 INVALID_STEP3_EVIDENCE_TYPE (y degrada bien si el API viejo rechaza la zona)', async () => {
+      requestEvidenceUploadSessionMock.mockRejectedValue(
+        new RentalCommandError(400, { code: 'INVALID_STEP3_EVIDENCE_TYPE', detail: 'x' }),
+      );
+      useRentalWizardMock.mockReturnValue(makeWizard({ rental: rentalSinEval }));
+      renderScreen();
+      await waitForAttachmentsLoaded();
+      fireEvent.change(screen.getByTestId('stage3-attachment-input-BIOMETRIC_SHEET'), { target: { files: [sheetFile()] } });
+      expect(await screen.findByTestId('stage3-attachment-error')).toHaveTextContent(/solo admite un PDF o una imagen/);
+    });
+
+    it('si no se puede consultar la lista no bloquea la evaluación en el cliente (el API responde el motivo)', async () => {
+      listRentalEvidenceMock.mockRejectedValue(new Error('403'));
+      evaluateNotaryMock.mockRejectedValue(new RentalCommandError(422, { code: 'BIOMETRIC_SHEET_REQUIRED' }));
+      useRentalWizardMock.mockReturnValue(makeWizard({ rental: rentalSinEval }));
+      renderScreen();
+      fireEvent.click(screen.getByLabelText(/Verificación biométrica favorable/));
+      await waitFor(() => expect(screen.getByRole('button', { name: 'Evaluar notaría' })).toBeEnabled());
+      fireEvent.click(screen.getByRole('button', { name: 'Evaluar notaría' }));
+      expect(await screen.findByText(/Falta la hoja del biométrico/)).toBeInTheDocument();
+    });
+
+    it('en CONTRACTING también se puede subir el adjunto', async () => {
+      useRentalWizardMock.mockReturnValue(makeWizard({ rental: { ...baseRental, status: 'CONTRACTING' } }));
+      renderScreen();
+      expect(await screen.findByRole('button', { name: 'Subir archivo' })).toBeEnabled();
+    });
   });
 
   it.each([
