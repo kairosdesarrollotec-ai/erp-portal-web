@@ -19,6 +19,10 @@ describe('describeRentalError', () => {
     ['COMPANY_DRIVER_RATE_CLOSED', /ya no se puede cambiar.*hasta completar la entrega/],
     ['ALCOHOL_TEST_PHOTO_REQUIRED', /foto de la prueba del alcoholímetro/],
     ['PASSENGER_CAPACITY_REQUIRED', /capacidad de pasajeros.*de 1 a 60/],
+    ['CONTRACT_NOT_FOUND', /aún no tiene un contrato formalizado/],
+    ['VOID_REASON_REQUIRED', /motivo de la anulación.*5 caracteres/],
+    ['CONTRACT_NUMBER_NOT_ASSIGNED', /todavía no tiene número asignado/],
+    ['CONTRACT_ALREADY_VOIDED', /ya fue anulado/],
   ])('traduce %s', (code, re) => {
     expect(describeRentalError(new RentalCommandError(422, { code, detail: 'raw' }), 'fb')).toMatch(re);
   });
