@@ -809,7 +809,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     await waitFor(() => expect(screen.getByTestId('rnc-photo-status-FUEL_LEVEL')).toHaveTextContent('Pendiente'));
     expect(screen.getByTestId('rnc-photo-status-ODOMETER')).toHaveTextContent('Pendiente');
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
-    expect(screen.getByText(/Falta la foto del nivel de combustible y la foto del odómetro/)).toBeInTheDocument();
+    expect(await screen.findByText(/Falta la foto del nivel de combustible y la foto del odómetro/)).toBeInTheDocument();
   });
 
   it('con solo la foto de combustible sigue bloqueado y pide la del odómetro', async () => {
