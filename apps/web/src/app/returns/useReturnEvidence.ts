@@ -9,6 +9,7 @@ import {
   ReturnEvidenceResponse,
   ReturnEvidenceType,
 } from './returns-client';
+import { validateChecklistVideoDuration } from '../shared/video-duration';
 import { describeReturnError } from './return-errors';
 import { MAX_PHOTO_BYTES, MAX_VIDEO_BYTES, PHOTO_TYPES, VIDEO_TYPES } from './return-evidence';
 import type { ReturnsWorkContext } from './useWorkContextForReturns';
@@ -72,6 +73,14 @@ export function useReturnEvidence(
           if (file.size > maxBytes) {
             setError(`El archivo supera el tamaño máximo de ${Math.round(maxBytes / (1024 * 1024))} MB.`);
             continue;
+          }
+          // Decision 1-dic: los videos del checklist duran 5 min como minimo; se valida antes de pedir la URL firmada.
+          if (type === 'VIDEO') {
+            const durationError = await validateChecklistVideoDuration(file);
+            if (durationError) {
+              setError(durationError);
+              continue;
+            }
           }
           try {
             const idToken = await getIdToken();

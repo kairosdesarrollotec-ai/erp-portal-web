@@ -19,9 +19,20 @@ import { canSyncAction } from "../sync/sync-permissions";
 import { usePermissions } from "../shared/usePermissions";
 import styles from "./RentalStageForms.module.css";
 import { useOnlineStatus } from "../shared/useOnlineStatus";
+import { validateChecklistVideoDuration } from "../shared/video-duration";
 import { REQUIRED_EVIDENCE_PHOTOS, REQUIRED_EVIDENCE_VIDEOS, deriveEvidenceSyncState, type EvidenceSyncInput } from "../shared/evidence-sync-state";
 import { VehicleChecklistForm } from "../shared/VehicleChecklistForm";
 import { Stage4EvidenceSection } from "./Stage4EvidenceSection";
+import { Stage4RncPhotosSection } from "./Stage4RncPhotosSection";
+import { describeMissingRncPhotos, missingRncPhotoZones, type RncPhotoZone } from "./rnc-photos";
+import {
+  REQUIRE_OBSERVATION_ON_MAL,
+  buildFckeObservations,
+  buildFivObservations,
+  describeMissingMalObservations,
+  findMissingMalObservations,
+  restoreObservationDraft,
+} from "../shared/checklist-observations";
 import { Stage4ExceptionModal } from "./Stage4ExceptionModal";
 import { describeFormatsSaveError } from "./stage4-formats-error";
 import { getFirebaseAuth } from "../providers/firebase";
@@ -84,6 +95,7 @@ export function Stage4ChecklistScreen() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadingRncZone, setUploadingRncZone] = useState<RncPhotoZone | null>(null);
   // Eliminar evidencia = SOLICITUD con doble aprobacion (DEC-EVID-DELETE-002); el borrado directo ya no se usa aqui.
   const openDeletions = useOpenEvidenceDeletions(context, "RENTAL", id);
   function update(patch: Partial<RentalChecklistDraft>) {
@@ -122,7 +134,8 @@ export function Stage4ChecklistScreen() {
   const syncState = deriveEvidenceSyncState(syncInput);
   const checklistComplete = syncState === "SYNCED";
   const timeBelowMinimum = draft.technicalMinutes < MIN_TECHNICAL_MINUTES || draft.documentaryMinutes < MIN_DOCUMENTARY_MINUTES;
-  async function handleFileSelected(type: RentalEvidenceType, file: File) {
+  async function handleFileSelected(type: RentalEvidenceType, file: File, zoneOverride?: RentalEvidenceZone) {
+    const targetZone = zoneOverride ?? zone;
     if (!context || !id) return;
     const allowedTypes = type === "PHOTO" ? ["image/jpeg", "image/webp"] : ["video/mp4", "video/webm"];
     if (!allowedTypes.includes(file.type)) {
@@ -134,6 +147,16 @@ export function Stage4ChecklistScreen() {
       setUploadError(`El archivo supera el tamaño máximo de ${Math.round(maxBytes / (1024 * 1024))} MB.`);
       return;
     }
+    // Decisión 1-dic: los videos del checklist duran 5 min como mínimo; se valida ANTES de encolar o subir (online y offline).
+    if (type === "VIDEO") {
+      setUploadingVideo(true);
+      const durationError = await validateChecklistVideoDuration(file);
+      setUploadingVideo(false);
+      if (durationError) {
+        setUploadError(durationError);
+        return;
+      }
+    }
     setUploadError(null);
     // ── OFFLINE: guardar en cola Dexie ─────────────────────────────────────
     if (!isOnline) {
@@ -142,7 +165,7 @@ export function Stage4ChecklistScreen() {
           rentalId: id,
           returnId: null,
           type,
-          zone,
+          zone: targetZone,
           mimeType: file.type,
           blob: file,
         });
@@ -157,15 +180,23 @@ export function Stage4ChecklistScreen() {
     setUploading(true);
     try {
       const idToken = await getIdToken();
-      const session = await requestEvidenceUploadSession(idToken, id, context.companyId, context.branchId, type, zone, file.type as never, file.size);
+      const session = await requestEvidenceUploadSession(idToken, id, context.companyId, context.branchId, type, targetZone, file.type as never, file.size);
       await uploadEvidenceToGcs(session.uploadUrl, file);
-      await recordEvidence(idToken, id, context.companyId, context.branchId, type, zone, session.objectUrl);
+      await recordEvidence(idToken, id, context.companyId, context.branchId, type, targetZone, session.objectUrl);
       await queryClient.invalidateQueries({ queryKey: ["rental", id, "evidence"] });
     } catch (err) {
       if (err instanceof RentalCommandError) setUploadError(err.message);
       else setUploadError("No pudimos subir el archivo. Verifica tu conexión e intenta de nuevo.");
     } finally {
       setUploading(false);
+    }
+  }
+  async function handleRncPhotoSelected(rncZone: RncPhotoZone, file: File) {
+    setUploadingRncZone(rncZone);
+    try {
+      await handleFileSelected("PHOTO", file, rncZone);
+    } finally {
+      setUploadingRncZone(null);
     }
   }
   // Cargar datos previos de formatos FIV, FCKE y RNC guardados (C2)
@@ -193,7 +224,7 @@ export function Stage4ChecklistScreen() {
             patch.rnc_nivel_combustible_lineas = rec.fuelLevelLines;
           }
           if (rec.data && typeof rec.data === "object") {
-            Object.assign(patch, rec.data);
+            Object.assign(patch, rec.data, restoreObservationDraft(rec.data));
             const dataObj = rec.data as Record<string, unknown>;
             if (typeof dataObj.technicalMinutes === "number") patch.technicalMinutes = dataObj.technicalMinutes;
             if (typeof dataObj.documentaryMinutes === "number") patch.documentaryMinutes = dataObj.documentaryMinutes;
@@ -251,7 +282,7 @@ export function Stage4ChecklistScreen() {
             processId: id,
             odometerKm: odometer,
             fuelLevelLines: fuelLines,
-            data: fivData,
+            data: { ...fivData, ...buildFivObservations(draft) },
             observations: draft.notes || undefined,
             performedBy,
           },
@@ -266,7 +297,7 @@ export function Stage4ChecklistScreen() {
             formatType: "FORMATO_08_FCKE",
             processType: "RENTAL",
             processId: id,
-            data: fckeData,
+            data: { ...fckeData, ...buildFckeObservations(draft) },
             observations: draft.notes || undefined,
             performedBy,
           },
@@ -345,7 +376,13 @@ export function Stage4ChecklistScreen() {
   // Decisión 28-oct #7 (H-20): RNC (combustible y km) obligatorio para continuar; tiempos 30+15 o excepción con motivo.
   const rawKm = draft.odometerKm ?? draft.rnc_kilometraje;
   const rncComplete = typeof draft.rnc_nivel_combustible_lineas === "number" && typeof rawKm === "number";
-  const continueDisabled = !checklistComplete || !isOnline || syncing || pendingCount > 0 || legalDocsBlocked || !rncComplete;
+  // Fotos obligatorias del RNC (nivel de combustible y odómetro): el API responde FUEL_AND_ODOMETER_PHOTOS_REQUIRED sin ellas.
+  const missingRncPhotos = evidenceLoaded ? missingRncPhotoZones(evidence) : [];
+  const rncPhotosMissingText = describeMissingRncPhotos(missingRncPhotos);
+  // Regla preparada y desactivada: observación obligatoria cuando un ítem está en M (REQUIRE_OBSERVATION_ON_MAL).
+  const malObservationsText = REQUIRE_OBSERVATION_ON_MAL ? describeMissingMalObservations(findMissingMalObservations(draft)) : null;
+  const continueDisabled =
+    !checklistComplete || !isOnline || syncing || pendingCount > 0 || legalDocsBlocked || !rncComplete || !!rncPhotosMissingText || !!malObservationsText;
 
   let disabledReason: string | null = null;
   if (legalDocsBlocked) {
@@ -358,6 +395,10 @@ export function Stage4ChecklistScreen() {
     disabledReason = `Hay ${pendingCount} archivo(s) pendiente(s) de sincronizar.`;
   } else if (!rncComplete) {
     disabledReason = "Falta el registro RNC: indica el nivel de combustible (líneas) y el kilometraje.";
+  } else if (rncPhotosMissingText) {
+    disabledReason = rncPhotosMissingText;
+  } else if (malObservationsText) {
+    disabledReason = malObservationsText;
   } else if (!checklistComplete) {
     const missingPhotos = Math.max(0, REQUIRED_PHOTOS - photosCount);
     const missingVideos = Math.max(0, REQUIRED_VIDEOS - videosCount);
@@ -492,6 +533,7 @@ export function Stage4ChecklistScreen() {
         isOnline={isOnline}
         openDeletions={openDeletions}
       />
+      <Stage4RncPhotosSection evidence={evidence} uploadingZone={uploadingRncZone} onPhotoSelected={handleRncPhotoSelected} />
       <fieldset className={styles.fieldset}>
         <legend>Temporizador (mínimo 30 min técnico + 15 min documentario)</legend>
         <label className={styles.fieldLabel}>
@@ -503,7 +545,7 @@ export function Stage4ChecklistScreen() {
           <input type="number" min="0" className={styles.input} value={draft.documentaryMinutes} onChange={(e) => update({ documentaryMinutes: Number(e.target.value) })} />
         </label>
       </fieldset>
-      <VehicleChecklistForm values={draft} onChange={(k, v) => update({ [k]: v })} />
+      <VehicleChecklistForm values={draft} onChange={(k, v) => update({ [k]: v })} showObservations />
       <label className={styles.fieldLabel}>
         Notas (FIV / FCKE)
         <textarea className={styles.textarea} rows={3} value={draft.notes} onChange={(e) => update({ notes: e.target.value })} />
