@@ -25,6 +25,15 @@ describe('describeFormatsSaveError', () => {
     expect(msg).toContain('Falta el odómetro.');
   });
 
+  it('traduce FUEL_AND_ODOMETER_PHOTOS_REQUIRED a un pedido claro de las dos fotos', () => {
+    const msg = describeFormatsSaveError(
+      new FleetCommandError(400, { code: 'FUEL_AND_ODOMETER_PHOTOS_REQUIRED', detail: 'x' } as never),
+    );
+    expect(msg).toContain('foto del nivel de combustible y la foto del odómetro');
+    expect(msg).toContain('Fotos obligatorias del RNC');
+    expect(msg).not.toContain('conexión');
+  });
+
   it('solo habla de conexión cuando no hubo respuesta del servidor', () => {
     expect(describeFormatsSaveError(new TypeError('Failed to fetch'))).toContain('Revisa la conexión');
   });

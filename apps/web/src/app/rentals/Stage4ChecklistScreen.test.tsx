@@ -140,7 +140,8 @@ function evidenceItem(type: 'PHOTO' | 'VIDEO', i: number) {
     id: `ev-${type}-${i}`,
     rentalId: 'rent-1',
     type,
-    zone: 'FRONTAL' as const,
+    // Las 2 primeras fotos son las obligatorias del RNC (combustible y odómetro); el resto, de carrocería.
+    zone: (type === 'PHOTO' && i === 0 ? 'FUEL_LEVEL' : type === 'PHOTO' && i === 1 ? 'ODOMETER' : 'FRONTAL') as 'FUEL_LEVEL' | 'ODOMETER' | 'FRONTAL',
     objectUrl: `https://storage.googleapis.com/bucket/${type}-${i}.jpg`,
     uploadedBy: 'uid-1',
     uploadedAt: new Date().toISOString(),
@@ -787,6 +788,84 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     fireEvent.change(select, { target: { value: 'INTERIOR' } });
     expect(screen.getByTestId('zone-photo-guide')).toHaveTextContent(/Salón completo, tapicería/);
   });
+  // ── RNC: fotos obligatorias de combustible y odómetro (T7) ─────────────────
+
+  function storeCompleteDraft() {
+    sessionStorage.setItem(
+      CHECKLIST_KEY,
+      JSON.stringify({ rnc_kilometraje: 50000, rnc_nivel_combustible_lineas: 8, technicalMinutes: 35, documentaryMinutes: 20, exceptionReason: '', notes: '' }),
+    );
+  }
+
+  it('con 35 fotos y 3 videos pero sin las fotos del RNC, Continuar queda deshabilitado y explica qué falta', async () => {
+    listRentalEvidenceMock.mockResolvedValue([
+      ...Array.from({ length: 35 }, (_, i) => ({ ...evidenceItem('PHOTO', i), zone: 'FRONTAL' as const })),
+      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
+    ]);
+    storeCompleteDraft();
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByTestId('rnc-photo-status-FUEL_LEVEL')).toHaveTextContent('Pendiente'));
+    expect(screen.getByTestId('rnc-photo-status-ODOMETER')).toHaveTextContent('Pendiente');
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+    expect(screen.getByText(/Falta la foto del nivel de combustible y la foto del odómetro/)).toBeInTheDocument();
+  });
+
+  it('con solo la foto de combustible sigue bloqueado y pide la del odómetro', async () => {
+    listRentalEvidenceMock.mockResolvedValue([
+      { ...evidenceItem('PHOTO', 0), zone: 'FUEL_LEVEL' as const },
+      ...Array.from({ length: 34 }, (_, i) => ({ ...evidenceItem('PHOTO', i + 2), zone: 'FRONTAL' as const })),
+      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
+    ]);
+    storeCompleteDraft();
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByTestId('rnc-photo-status-FUEL_LEVEL')).toHaveTextContent('Registrada (1)'));
+    expect(screen.getByTestId('rnc-photo-status-ODOMETER')).toHaveTextContent('Pendiente');
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+    expect(screen.getByText(/Falta la foto del odómetro/)).toBeInTheDocument();
+  });
+
+  it('sube la foto del odómetro con la zona ODOMETER', async () => {
+    requestEvidenceUploadSessionMock.mockResolvedValue({ uploadUrl: 'https://storage.googleapis.com/bucket/signed', objectUrl: 'https://storage.googleapis.com/bucket/odo.jpg' });
+    uploadEvidenceToGcsMock.mockResolvedValue(undefined);
+    recordEvidenceMock.mockResolvedValue({ ...evidenceItem('PHOTO', 1) });
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+    await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
+
+    const file = new File(['data'], 'odometro.jpg', { type: 'image/jpeg' });
+    fireEvent.change(screen.getByTestId('rnc-photo-input-ODOMETER'), { target: { files: [file] } });
+
+    await waitFor(() => expect(recordEvidenceMock).toHaveBeenCalled());
+    expect(requestEvidenceUploadSessionMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'PHOTO', 'ODOMETER', 'image/jpeg', file.size);
+    expect(recordEvidenceMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'PHOTO', 'ODOMETER', 'https://storage.googleapis.com/bucket/odo.jpg');
+  });
+
+  it('traduce FUEL_AND_ODOMETER_PHOTOS_REQUIRED del API a un mensaje claro y no avanza', async () => {
+    const { FleetCommandError } = await vi.importActual<typeof import('../fleet/fleet-client')>('../fleet/fleet-client');
+    recordVehicleOperationalFormatMock.mockImplementation(async (_t: string, _v: string, payload: { formatType: string }) => {
+      if (payload.formatType === 'FORMATO_06_RNC') {
+        throw new FleetCommandError(400, { code: 'FUEL_AND_ODOMETER_PHOTOS_REQUIRED', detail: 'El registro de combustible (RNC) requiere fotos obligatorias de nivel de combustible y odómetro.' } as never);
+      }
+      return { id: 'rec-1' };
+    });
+    listRentalEvidenceMock.mockResolvedValue([
+      ...Array.from({ length: 35 }, (_, i) => evidenceItem('PHOTO', i)),
+      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
+    ]);
+    storeCompleteDraft();
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    await waitFor(() => expect(screen.getByTestId('formats-error')).toHaveTextContent(/foto del nivel de combustible y la foto del odómetro/));
+    expect(screen.queryByText('etapa 5')).not.toBeInTheDocument();
+    recordVehicleOperationalFormatMock.mockReset();
+    recordVehicleOperationalFormatMock.mockResolvedValue({ id: 'rec-1' });
+  });
 });
-
-

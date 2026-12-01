@@ -15,7 +15,10 @@ export type RentalEvidenceZone =
   | 'INTERIOR'
   | 'ALCOHOL_TEST'
   /** Ola 2 (T3): adjunto de la consulta al MTC en el paso 2 (PDF o imagen). */
-  | 'MTC';
+  | 'MTC'
+  /** Ola 2 (T7): fotos obligatorias del RNC (Formato 06), nivel de combustible y odómetro. */
+  | 'FUEL_LEVEL'
+  | 'ODOMETER';
 export type RentalEvidenceContentType =
   | 'image/jpeg'
   | 'image/webp'
