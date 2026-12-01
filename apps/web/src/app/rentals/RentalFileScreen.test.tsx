@@ -52,11 +52,13 @@ vi.mock('../shared/usePermissions', () => ({
 }));
 
 const mockGetRentalFile = vi.fn();
+const mockListRentalEvidence = vi.fn();
 vi.mock('./rentals-client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./rentals-client')>();
   return {
     ...actual,
     getRentalFile: (...args: unknown[]) => mockGetRentalFile(...args),
+    listRentalEvidence: (...args: unknown[]) => mockListRentalEvidence(...args),
   };
 });
 
@@ -254,6 +256,7 @@ function renderScreen(rentalId = 'alq-100') {
 describe('RentalFileScreen (EXP-01)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockListRentalEvidence.mockResolvedValue([]);
     mockCan.mockImplementation((module: string, action: string) => {
       return module === 'RENTAL' && action === 'VIEW_FILE';
     });
@@ -481,6 +484,39 @@ describe('RentalFileScreen (EXP-01)', () => {
 
     expect(await screen.findByText('Firma confirmada')).toBeInTheDocument();
     expect(screen.getByText('Firmado por')).toBeInTheDocument();
+  });
+
+  // ── Paso 3 (rentals.yaml 1.18.0): verificación RENIEC sin notaría y adjuntos ──
+  it('muestra la verificación RENIEC sin notaría (modalidad, verificador, resultado) y los adjuntos del paso 3', async () => {
+    const base = makeRentalFile();
+    mockGetRentalFile.mockResolvedValue({
+      ...base,
+      verifications: {
+        ...base.verifications,
+        reniec: {
+          status: 'VERIFIED',
+          verifiedAt: '2026-11-01T08:40:00-05:00',
+          verifiedBy: 'uid-1',
+          identityMode: 'RENIEC',
+          verifierName: 'José Pariona',
+          result: 'APP_FALLO_CON_ANTECEDENTES',
+          backgroundCheckReviewed: true,
+        },
+      },
+    });
+    mockListRentalEvidence.mockResolvedValue([
+      { id: 'e1', rentalId: 'alq-100', type: 'PHOTO', zone: 'FRONTAL', objectUrl: 'gs://x', uploadedBy: 'u', uploadedAt: '2026-11-01T08:00:00Z' },
+      { id: 'e2', rentalId: 'alq-100', type: 'PHOTO', zone: 'RENIEC_RECORD', objectUrl: 'gs://y', uploadedBy: 'u', uploadedAt: '2026-11-01T08:20:00-05:00' },
+    ]);
+
+    renderScreen();
+
+    expect(await screen.findByTestId('file-identity-mode')).toHaveTextContent('Sin notaría');
+    expect(screen.getByTestId('file-reniec-verifier')).toHaveTextContent('José Pariona');
+    expect(screen.getByText('La app falló (se revisaron antecedentes)')).toBeInTheDocument();
+    const attachments = await screen.findByTestId('file-step3-attachments');
+    expect(attachments).toHaveTextContent('Constancia RENIEC');
+    expect(attachments).not.toHaveTextContent('Frontal');
   });
 
   // ── Accesibilidad WCAG 2.1 AA (axe) ─────────────────────────────────────

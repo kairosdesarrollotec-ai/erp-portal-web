@@ -18,6 +18,7 @@ import { formatLimaDateTime, limaToday } from '../shared/lima-time';
 import { formatPen } from './guarantee-breakdown';
 import { ContractNumberPanel } from './ContractNumberPanel';
 import { useContractNumbering } from './useContractNumbering';
+import { RentalFileReniecRows, RentalFileStep3Attachments } from './RentalFileIdentity';
 import styles from './RentalFileScreen.module.css';
 
 function displayValue(val: unknown, fallback = 'No registrado'): string {
@@ -534,12 +535,7 @@ export function RentalFileScreen() {
               3. Verificaciones
             </h2>
             <dl className={styles.dlGrid}>
-              <div className={styles.dlItem}>
-                <dt className={styles.dt}>Validación RENIEC</dt>
-                <dd className={styles.dd}>
-                  <span className={styles.tagNotApplicable}>No aplica</span> (fuera de MVP)
-                </dd>
-              </div>
+              <RentalFileReniecRows reniec={file.verifications.reniec} />
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Validación MTC / Récord</dt>
                 <dd className={styles.dd}>
@@ -576,6 +572,7 @@ export function RentalFileScreen() {
                   {displayValue(file.verifications.notaryBiometric?.transactionId)}
                 </dd>
               </div>
+              {context && id && <RentalFileStep3Attachments rentalId={id} companyId={context.companyId} branchId={context.branchId} />}
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Alcoholemia realizada</dt>
                 <dd className={styles.dd}>
