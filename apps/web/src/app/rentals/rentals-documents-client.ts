@@ -13,8 +13,16 @@ export type RentalEvidenceZone =
   | 'LATERAL_DERECHO'
   | 'POSTERIOR'
   | 'INTERIOR'
-  | 'ALCOHOL_TEST';
-export type RentalEvidenceContentType = 'image/jpeg' | 'image/webp' | 'video/mp4' | 'video/webm';
+  | 'ALCOHOL_TEST'
+  /** Ola 2 (T3): adjunto de la consulta al MTC en el paso 2 (PDF o imagen). */
+  | 'MTC';
+export type RentalEvidenceContentType =
+  | 'image/jpeg'
+  | 'image/webp'
+  | 'image/png'
+  | 'application/pdf'
+  | 'video/mp4'
+  | 'video/webm';
 
 export interface EvidenceUploadSessionResponse {
   uploadUrl: string;

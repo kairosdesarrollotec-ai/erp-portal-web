@@ -230,9 +230,23 @@ export async function interceptRentals(
   );
 
   // GET /rentals/:id/evidence - ALQ-09, lista de evidencia real (foto/video).
+  // POST /rentals/:id/evidence - registro de una evidencia ya subida (Ola 2: video del alcoholimetro y documento MTC del paso 2).
   await page.route(/\/rentals\/[^/]+\/evidence(\?.*)?$/, (route) => {
+    if (route.request().method() === 'POST') {
+      return route.fulfill({ status: 201, contentType: 'application/json', body: '{}' });
+    }
     if (route.request().method() !== 'GET') return route.continue();
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(evidence) });
+  });
+
+  // POST /rentals/:id/evidence/upload-url - sesion firmada para subir una evidencia (reusa el GCS falso de abajo).
+  await page.route(/\/rentals\/[^/]+\/evidence\/upload-url/, (route) => {
+    if (route.request().method() !== 'POST') return route.continue();
+    return route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({ uploadUrl: 'http://localhost:9999/fake-gcs-upload', objectUrl: 'gs://fake-bucket/fake-evidence' }),
+    });
   });
 
   const notaryDetail = {

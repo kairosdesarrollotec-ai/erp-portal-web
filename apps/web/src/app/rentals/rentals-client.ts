@@ -181,8 +181,8 @@ export async function registerAlcoholTest(
   version: number,
   result: AlcoholTestResult,
   notes?: string,
-  /** A-02 (29-oct): confirmación manual RENIEC/MTC (obligatoria con FAVORABLE); RENIEC admite excepción de Gerencia con motivo. */
-  verification?: { reniecVerified: boolean; mtcVerified: boolean; reniecExceptionReason?: string },
+  /** Ola 2 (T3): en el paso 2 solo se confirma MTC (obligatoria con FAVORABLE); RENIEC pasó a la evaluación notarial (paso 3). */
+  verification?: { mtcVerified: boolean },
 ): Promise<RentalResponse> {
   const { data, error, response } = await rentalsApiClient.POST('/rentals/{id}/commands/register-alcohol-test', {
     params: { path: { id }, header: { 'If-Match': `"${version}"` } },
@@ -205,11 +205,13 @@ export async function evaluateNotary(
   version: number,
   /** DEC-ALQ-THIRDPATH-001: verificacion biometrica favorable registrada por el personal (RENIEC/MTC fuera del MVP). */
   biometricVerified = false,
+  /** Ola 2 (T3): verificación RENIEC unificada en esta evaluación; RENIEC admite excepción de Gerencia con motivo. */
+  identity?: { reniecVerified: boolean; reniecExceptionReason?: string },
 ): Promise<{ rental: RentalResponse; evaluation: NotaryEvaluationResponse }> {
   const { data, error, response } = await rentalsApiClient.POST('/rentals/{id}/commands/evaluate-notary', {
     params: { path: { id }, header: { 'If-Match': `"${version}"` } },
     headers: { Authorization: `Bearer ${idToken}`, 'Idempotency-Key': crypto.randomUUID() },
-    body: { companyId, branchId, biometricVerified } as unknown as EvaluateNotaryBody,
+    body: { companyId, branchId, biometricVerified, ...(identity ?? {}) } as unknown as EvaluateNotaryBody,
   });
   if (error || !data) {
     const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
