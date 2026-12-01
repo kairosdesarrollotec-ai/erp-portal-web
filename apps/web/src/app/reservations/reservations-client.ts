@@ -260,7 +260,14 @@ export const RESERVATION_ERROR_MESSAGES: Record<string, string> = {
   RESERVATION_START_NOT_REACHED:
     'Todavía no llegó la fecha pactada de la reserva: solo se puede continuar con el alquiler el día pactado.',
   RESERVATION_START_DATE_PASSED:
-    'La fecha pactada de la reserva ya pasó. Aplica el protocolo de no-show.',
+    'La fecha pactada de la reserva ya pasó. Si el cliente se presentó, indica el motivo de la llegada tardía para continuar con el alquiler; si no se presentó, aplica el protocolo de no-show.',
+  RESERVATION_NO_SHOW_TOO_EARLY:
+    'Todavía no se puede registrar el no-show: solo después de que termine el día pactado de la reserva (hora de Lima).',
+  RESERVATION_CANCEL_NOTE_REQUIRED: 'Indica el motivo de la cancelación (mínimo 5 caracteres).',
+  RESERVATION_NOT_CONFIRMED:
+    'La reserva ya no está confirmada (cambió de estado o ya se convirtió en alquiler). Recarga para ver su estado actual.',
+  RESERVATION_NOT_FOUND: 'La reserva no existe en esta empresa y sede.',
+  CUSTOMER_BLOCKED: 'El cliente está en estado ROJO: no se le puede iniciar un alquiler.',
   INQUIRY_CONVERSION_REQUIRED:
     'La reserva solo se crea desde una Consulta (botón "Reservar este vehículo" en su detalle).',
   RESERVATION_REQUIREMENTS_NOT_MET:

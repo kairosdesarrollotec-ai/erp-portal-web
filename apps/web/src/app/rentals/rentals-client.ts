@@ -131,18 +131,25 @@ export async function createRental(
   return data as unknown as RentalResponse;
 }
 
-/** ALQ-02 - crea el expediente a partir de una Reserva ("Continuar con alquiler"). */
+/** ALQ-02 - crea el expediente a partir de una Reserva ("Continuar con alquiler"); `lateArrivalReason` convierte una reserva con fecha pasada (B2). */
 export async function createRentalFromReservation(
   idToken: string,
   companyId: string,
   branchId: string,
   reservationId: string,
   planCode?: string,
+  lateArrivalReason?: string,
 ): Promise<RentalResponse> {
   const { data, error, response } = await rentalsApiClient.POST('/rentals/from-reservation/{reservationId}', {
     params: { path: { reservationId } },
     headers: { Authorization: `Bearer ${idToken}`, 'Idempotency-Key': crypto.randomUUID() },
-    body: { companyId, branchId, ...(planCode ? { planCode } : {}) } as unknown as CreateRentalFromReservationBody,
+    body: {
+      companyId,
+      branchId,
+      ...(planCode ? { planCode } : {}),
+      // B2: el API exige el motivo (min. 5) cuando el cliente llega pasada la fecha pactada.
+      ...(lateArrivalReason ? { lateArrivalReason } : {}),
+    } as unknown as CreateRentalFromReservationBody,
   });
   if (error || !data) {
     const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
