@@ -23,6 +23,7 @@ import { REQUIRED_EVIDENCE_PHOTOS, REQUIRED_EVIDENCE_VIDEOS, deriveEvidenceSyncS
 import { VehicleChecklistForm } from "../shared/VehicleChecklistForm";
 import { Stage4EvidenceSection } from "./Stage4EvidenceSection";
 import { Stage4ExceptionModal } from "./Stage4ExceptionModal";
+import { describeFormatsSaveError } from "./stage4-formats-error";
 import { getFirebaseAuth } from "../providers/firebase";
 import type { OperationalRecordItem } from "../fleet/operational-formats/operational-format-types";
 const REQUIRED_PHOTOS = REQUIRED_EVIDENCE_PHOTOS;
@@ -213,8 +214,9 @@ export function Stage4ChecklistScreen() {
       cancelled = true;
     };
   }, [id, context, rental?.vehicleId, isOnline, getIdToken]);
-  async function persistChecklistFormats(): Promise<boolean> {
-    if (!context || !id || !rental?.vehicleId) return true; // nada que persistir sin vehículo/contexto
+  /** Devuelve null si se guardó; si no, el motivo en lenguaje de negocio (permiso, sesión, conexión...). */
+  async function persistChecklistFormats(): Promise<string | null> {
+    if (!context || !id || !rental?.vehicleId) return null; // nada que persistir sin vehículo/contexto
     try {
       const idToken = await getIdToken();
       const vehicleId = rental.vehicleId;
@@ -298,9 +300,9 @@ export function Stage4ChecklistScreen() {
           `rental-${id}-rnc`,
         ),
       ]);
-      return true;
-    } catch {
-      return false;
+      return null;
+    } catch (error) {
+      return describeFormatsSaveError(error);
     }
   }
   async function handleContinue() {
@@ -309,9 +311,9 @@ export function Stage4ChecklistScreen() {
       return;
     }
     setFormatsError(null);
-    const saved = await persistChecklistFormats();
-    if (!saved) {
-      setFormatsError("No se pudieron guardar los formatos FIV, FCKE y RNC. Revisa la conexión e intenta de nuevo.");
+    const saveError = await persistChecklistFormats();
+    if (saveError) {
+      setFormatsError(saveError);
       return;
     }
     navigate(`/alquileres/${id}/entrega-05`, { state: context ?? undefined });
@@ -514,8 +516,9 @@ export function Stage4ChecklistScreen() {
         onConfirm={async () => {
           setShowExceptionModal(false);
           setFormatsError(null);
-          if (!(await persistChecklistFormats())) {
-            setFormatsError("No se pudieron guardar los formatos FIV, FCKE y RNC. Revisa la conexión e intenta de nuevo.");
+          const saveError = await persistChecklistFormats();
+          if (saveError) {
+            setFormatsError(saveError);
             return;
           }
           navigate(`/alquileres/${id}/entrega-05`, { state: context ?? undefined });
