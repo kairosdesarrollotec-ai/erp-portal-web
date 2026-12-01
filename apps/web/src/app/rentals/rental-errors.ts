@@ -10,7 +10,13 @@ const DOMAIN_MESSAGES: Record<string, string> = {
   RESERVATION_START_NOT_REACHED:
     'Todavía no llegó la fecha pactada de la reserva. Solo se puede continuar con el alquiler el día pactado (hora de Lima).',
   RESERVATION_START_DATE_PASSED:
-    'La fecha pactada de la reserva ya pasó. Aplica el protocolo de no-show en el detalle de la reserva.',
+    'La fecha pactada de la reserva ya pasó. Si el cliente llegó tarde, escribe el motivo de la llegada tardía para continuar con el alquiler; si no se presentó, aplica el protocolo de no-show.',
+  RESERVATION_NOT_FOUND: 'La reserva no existe en esta empresa y sede. Vuelve a la bandeja de reservas.',
+  RESERVATION_NOT_CONFIRMED:
+    'La reserva ya no está confirmada (cambió de estado o ya se convirtió en alquiler). Recarga la reserva para ver su estado actual.',
+  CUSTOMER_BLOCKED: 'El cliente está en estado ROJO: no se le puede iniciar un alquiler.',
+  VEHICLE_NOT_AVAILABLE:
+    'El vehículo tiene otra reserva o alquiler en las fechas reales del alquiler (por la llegada tardía). Revisa la disponibilidad o elige otro vehículo.',
   INVALID_DEPOSIT_AMOUNT: 'El monto de la garantía no es válido para este vehículo. Revisa el monto mínimo e inténtalo de nuevo.',
   RESERVATION_EXCEEDS_GUARANTEE:
     'El monto de la reserva no puede superar la garantía del vehículo. No existe saldo a favor.',

@@ -388,4 +388,28 @@ describe('InquiryDetailScreen (CON-04)', () => {
     expect(screen.queryByText('Cerrar sin conversión')).not.toBeInTheDocument();
     expect(screen.queryByText('Cambiar vehículo')).not.toBeInTheDocument();
   });
+  it('T11: ofrece "Editar consulta" en estados abiertos y la oculta en estados terminales o sin permiso', async () => {
+    getInquiryMock.mockResolvedValue(buildInquiry());
+    const { unmount } = renderScreen();
+    expect(await screen.findByRole('button', { name: 'Editar consulta' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Editar consulta' }));
+    expect(await screen.findByRole('dialog', { name: 'Editar consulta' })).toBeInTheDocument();
+    unmount();
+
+    getInquiryMock.mockResolvedValue(buildInquiry({ status: 'CONVERTIDA' }));
+    const second = renderScreen();
+    await screen.findByText('Maria Quispe');
+    expect(screen.queryByRole('button', { name: 'Editar consulta' })).not.toBeInTheDocument();
+    second.unmount();
+
+    deniedPermissions.add('INQUIRY.REGISTER');
+    getInquiryMock.mockResolvedValue(buildInquiry());
+    try {
+      renderScreen();
+      await screen.findByText('Maria Quispe');
+      expect(screen.queryByRole('button', { name: 'Editar consulta' })).not.toBeInTheDocument();
+    } finally {
+      deniedPermissions.delete('INQUIRY.REGISTER');
+    }
+  });
 });

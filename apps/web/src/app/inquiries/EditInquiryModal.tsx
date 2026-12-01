@@ -1,0 +1,157 @@
+import { useState, type FormEvent } from 'react';
+import { Button } from '../../design-system';
+import { getFirebaseAuth } from '../providers/firebase';
+import { limaToday } from '../shared/lima-time';
+import type { InquirySummary } from './inquiries-client';
+import { INQUIRY_CHANNEL_LABELS } from './inquiry-status';
+import { buildInquiryChanges, describeInquiryEditError, updateInquiry } from './inquiries-edit-client';
+import styles from './QuickInquiryModal.module.css';
+
+interface EditInquiryModalProps {
+  inquiry: InquirySummary;
+  companyId: string;
+  branchId: string;
+  onClose: () => void;
+  onSuccess: () => void;
+}
+
+/**
+ * T11 - Editar consulta (PATCH /inquiries/:id con If-Match). Solo los estados abiertos (SOLO_PRECIO, REGISTRADA,
+ * COTIZADA) la ofrecen. No toca «Registro rápido» ni «Completar consulta». El cambio de cliente no se expone aquí.
+ */
+export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSuccess }: EditInquiryModalProps) {
+  const [channel, setChannel] = useState(inquiry.channel ?? '');
+  const [destination, setDestination] = useState(inquiry.destination ?? '');
+  const [estimatedDays, setEstimatedDays] = useState(inquiry.estimatedDays != null ? String(inquiry.estimatedDays) : '');
+  const [travelStartDate, setTravelStartDate] = useState((inquiry.travelStartDate ?? '').slice(0, 10));
+  const [partySize, setPartySize] = useState(inquiry.partySize != null ? String(inquiry.partySize) : '');
+  const [touristUse, setTouristUse] = useState(inquiry.touristUse);
+  const [isDirtRoad, setIsDirtRoad] = useState(Boolean(inquiry.isDirtRoad));
+  const [contactName, setContactName] = useState(inquiry.contactName ?? '');
+  const [contactPhone, setContactPhone] = useState(inquiry.contactPhone ?? '');
+  const [inquiryDetails, setInquiryDetails] = useState(inquiry.inquiryDetails ?? '');
+  const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  function validate(): string | null {
+    if (!destination.trim()) return 'El destino del viaje es obligatorio.';
+    if (estimatedDays.trim() !== '' && (!Number.isInteger(Number(estimatedDays)) || Number(estimatedDays) < 1)) {
+      return 'Los días estimados deben ser un entero mayor o igual a 1.';
+    }
+    if (partySize.trim() !== '' && (!Number.isInteger(Number(partySize)) || Number(partySize) < 1)) {
+      return 'El número de personas debe ser un entero mayor o igual a 1.';
+    }
+    if (travelStartDate && travelStartDate !== (inquiry.travelStartDate ?? '').slice(0, 10) && travelStartDate < limaToday()) {
+      return 'La fecha del viaje no puede ser una fecha pasada.';
+    }
+    return null;
+  }
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    const invalid = validate();
+    if (invalid) {
+      setErrorMessage(invalid);
+      return;
+    }
+    const changes = buildInquiryChanges(inquiry, {
+      channel, destination, estimatedDays, travelStartDate, partySize, touristUse, isDirtRoad,
+      contactName, contactPhone, inquiryDetails,
+    });
+    if (Object.keys(changes).length === 0) {
+      setErrorMessage('No hay cambios para guardar.');
+      return;
+    }
+    setSaving(true);
+    setErrorMessage(null);
+    try {
+      const user = getFirebaseAuth().currentUser;
+      if (!user) {
+        setErrorMessage('Sesión no disponible. Por favor inicie sesión nuevamente.');
+        return;
+      }
+      const token = await user.getIdToken();
+      await updateInquiry(token, inquiry.id, inquiry.version, companyId, branchId, changes);
+      onSuccess();
+    } catch (err: unknown) {
+      setErrorMessage(describeInquiryEditError(err, 'No se pudo guardar la consulta. Intenta de nuevo.'));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className={styles.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="edit-inquiry-title">
+      <div className={styles.modalCard}>
+        <div className={styles.modalHeader}>
+          <h2 id="edit-inquiry-title" className={styles.modalTitle}>Editar consulta</h2>
+          <Button type="button" variant="ghost" size="sm" onClick={onClose} disabled={saving} aria-label="Cerrar">
+            ✕
+          </Button>
+        </div>
+        <form onSubmit={handleSubmit} noValidate>
+          <div className={styles.modalBody}>
+            {errorMessage && (
+              <div className={styles.errorBanner} role="alert">
+                {errorMessage}
+              </div>
+            )}
+            <div className={styles.field}>
+              <label htmlFor="edit-inq-channel" className={styles.label}>Canal de contacto</label>
+              <select id="edit-inq-channel" className={styles.select} value={channel} onChange={(e) => setChannel(e.target.value)} disabled={saving}>
+                {!channel && <option value="">Sin canal</option>}
+                {Object.entries(INQUIRY_CHANNEL_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="edit-inq-destination" className={styles.label}>Destino del viaje *</label>
+              <input id="edit-inq-destination" type="text" className={styles.input} value={destination} onChange={(e) => setDestination(e.target.value)} disabled={saving} />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
+              <div className={styles.field}>
+                <label htmlFor="edit-inq-days" className={styles.label}>Días estimados</label>
+                <input id="edit-inq-days" type="number" min="1" className={styles.input} value={estimatedDays} onChange={(e) => setEstimatedDays(e.target.value)} disabled={saving} />
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="edit-inq-party" className={styles.label}>Personas</label>
+                <input id="edit-inq-party" type="number" min="1" className={styles.input} value={partySize} onChange={(e) => setPartySize(e.target.value)} disabled={saving} />
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="edit-inq-date" className={styles.label}>Fecha de viaje</label>
+                <input id="edit-inq-date" type="date" className={styles.input} value={travelStartDate} onChange={(e) => setTravelStartDate(e.target.value)} disabled={saving} />
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '1.5rem' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: 13, cursor: 'pointer' }}>
+                <input type="checkbox" checked={touristUse} onChange={(e) => setTouristUse(e.target.checked)} disabled={saving} />
+                Uso turístico
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: 13, cursor: 'pointer' }}>
+                <input type="checkbox" checked={isDirtRoad} onChange={(e) => setIsDirtRoad(e.target.checked)} disabled={saving} />
+                Ruta incluye trocha
+              </label>
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="edit-inq-contact-name" className={styles.label}>Nombre de contacto</label>
+              <input id="edit-inq-contact-name" type="text" className={styles.input} value={contactName} onChange={(e) => setContactName(e.target.value)} disabled={saving} />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="edit-inq-contact-phone" className={styles.label}>Teléfono de contacto</label>
+              <input id="edit-inq-contact-phone" type="tel" className={styles.input} value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} disabled={saving} />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="edit-inq-details" className={styles.label}>Detalle de la consulta</label>
+              <textarea id="edit-inq-details" className={styles.textarea} value={inquiryDetails} onChange={(e) => setInquiryDetails(e.target.value)} disabled={saving} />
+            </div>
+          </div>
+          <div className={styles.modalFooter}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancelar</Button>
+            <Button type="submit" variant="primary" loading={saving}>Guardar cambios</Button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

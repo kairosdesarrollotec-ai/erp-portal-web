@@ -1,0 +1,100 @@
+import { inquiriesApiClient } from '../../api/inquiries-api-client';
+import type { components } from '../../api/inquiries.generated';
+import { InquiryCommandError, type InquirySummary } from './inquiries-client';
+import type { InquiryChannel } from './inquiry-status';
+
+type UpdateInquiryBody = components['schemas']['UpdateInquiryRequest'];
+
+/** Campos editables de `PATCH /inquiries/:id` (T11); todos opcionales: solo se envían los que cambian. */
+export type UpdateInquiryFields = Omit<UpdateInquiryBody, 'companyId' | 'branchId'>;
+
+/**
+ * T11 - edita una consulta abierta (SOLO_PRECIO, REGISTRADA o COTIZADA). La versión viaja en `If-Match`.
+ * Errores: 400 DESTINATION_REQUIRED / INVALID_ESTIMATED_DAYS, 403 ROLE_NOT_ALLOWED, 404 INQUIRY_NOT_FOUND /
+ * CUSTOMER_NOT_FOUND, 412 INQUIRY_VERSION_CONFLICT, 422 INQUIRY_NOT_TRANSITIONABLE / CUSTOMER_BLOCKED.
+ */
+export async function updateInquiry(
+  idToken: string,
+  id: string,
+  version: number,
+  companyId: string,
+  branchId: string,
+  fields: UpdateInquiryFields,
+): Promise<InquirySummary> {
+  const { data, error, response } = await inquiriesApiClient.PATCH('/inquiries/{id}', {
+    params: { path: { id }, header: { 'If-Match': `"${version}"`, 'Idempotency-Key': crypto.randomUUID() } },
+    headers: { Authorization: `Bearer ${idToken}` },
+    body: { companyId, branchId, ...fields },
+  });
+  if (error || !data) {
+    const problem = (error as unknown as { code?: string; detail?: string; message?: string | string[] } | null) ?? null;
+    throw new InquiryCommandError(response.status, problem);
+  }
+  return data as unknown as InquirySummary;
+}
+
+const EDIT_ERROR_MESSAGES: Record<string, string> = {
+  DESTINATION_REQUIRED: 'El destino no puede quedar vacío.',
+  INVALID_ESTIMATED_DAYS: 'Los días estimados deben ser un número entero mayor que cero.',
+  ROLE_NOT_ALLOWED: 'Tu rol no tiene permiso para editar consultas.',
+  INQUIRY_NOT_FOUND: 'La consulta ya no existe en esta empresa y sede. Vuelve a la bandeja de consultas.',
+  CUSTOMER_NOT_FOUND: 'El cliente indicado no existe en esta empresa.',
+  INQUIRY_VERSION_CONFLICT: 'La consulta cambió mientras la editabas. Recarga la pantalla e inténtalo de nuevo.',
+  INQUIRY_NOT_TRANSITIONABLE:
+    'Esta consulta ya no se puede editar: está convertida, cerrada o cancelada. Recarga para ver su estado actual.',
+  CUSTOMER_BLOCKED: 'El cliente está en estado ROJO y no se atiende en ningún proceso. Elige otro cliente.',
+};
+
+/** Mensaje en español para un error de `updateInquiry`; sin traducción usa el detalle del API o el texto de respaldo. */
+export function describeInquiryEditError(error: unknown, fallback: string): string {
+  if (error instanceof InquiryCommandError) {
+    const code = error.problem?.code;
+    if (code && EDIT_ERROR_MESSAGES[code]) return EDIT_ERROR_MESSAGES[code];
+    if (error.status === 412) return EDIT_ERROR_MESSAGES.INQUIRY_VERSION_CONFLICT;
+    return error.message || fallback;
+  }
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
+/** Estados en los que el API permite editar (los terminales responden 422 INQUIRY_NOT_TRANSITIONABLE). */
+export function isInquiryEditable(status: string): boolean {
+  return status === 'SOLO_PRECIO' || status === 'REGISTRADA' || status === 'COTIZADA';
+}
+
+const trimOrEmpty = (value: string | null | undefined) => (value ?? '').trim();
+
+/** Compara el formulario con la consulta cargada y devuelve solo los campos cambiados (PATCH parcial). */
+export function buildInquiryChanges(
+  inquiry: InquirySummary,
+  form: {
+    channel: string;
+    destination: string;
+    estimatedDays: string;
+    travelStartDate: string;
+    partySize: string;
+    touristUse: boolean;
+    isDirtRoad: boolean;
+    contactName: string;
+    contactPhone: string;
+    inquiryDetails: string;
+  },
+): UpdateInquiryFields {
+  const changes: UpdateInquiryFields = {};
+  if (form.channel && form.channel !== (inquiry.channel ?? '')) changes.channel = form.channel as InquiryChannel;
+  if (form.destination.trim() !== trimOrEmpty(inquiry.destination)) changes.destination = form.destination.trim();
+  if (form.estimatedDays.trim() !== '' && Number(form.estimatedDays) !== inquiry.estimatedDays) {
+    changes.estimatedDays = Number(form.estimatedDays);
+  }
+  if (form.travelStartDate && form.travelStartDate !== (inquiry.travelStartDate ?? '').slice(0, 10)) {
+    changes.travelStartDate = form.travelStartDate;
+  }
+  if (form.partySize.trim() !== '' && Number(form.partySize) !== (inquiry.partySize ?? null)) {
+    changes.partySize = Number(form.partySize);
+  }
+  if (form.touristUse !== inquiry.touristUse) changes.touristUse = form.touristUse;
+  if (form.isDirtRoad !== Boolean(inquiry.isDirtRoad)) changes.isDirtRoad = form.isDirtRoad;
+  if (form.contactName.trim() !== trimOrEmpty(inquiry.contactName)) changes.contactName = form.contactName.trim();
+  if (form.contactPhone.trim() !== trimOrEmpty(inquiry.contactPhone)) changes.contactPhone = form.contactPhone.trim();
+  if (form.inquiryDetails.trim() !== trimOrEmpty(inquiry.inquiryDetails)) changes.inquiryDetails = form.inquiryDetails.trim();
+  return changes;
+}
