@@ -868,4 +868,65 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     recordVehicleOperationalFormatMock.mockReset();
     recordVehicleOperationalFormatMock.mockResolvedValue({ id: 'rec-1' });
   });
+
+  // ── observaciones opcionales por zona FIV e implemento FCKE ────────────────
+
+  it('envía zoneObservations (FIV) e itemObservations (FCKE) dentro de data cuando hay texto', async () => {
+    listRentalEvidenceMock.mockResolvedValue([
+      ...Array.from({ length: 35 }, (_, i) => evidenceItem('PHOTO', i)),
+      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
+    ]);
+    storeCompleteDraft();
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+
+    fireEvent.change(screen.getByLabelText('Observación de la zona Exteriores'), { target: { value: 'Rayón en puerta' } });
+    fireEvent.change(screen.getByLabelText(/^Observación: Extintor de incendios/), { target: { value: 'Vence en marzo' } });
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    await waitFor(() => {
+      expect(recordVehicleOperationalFormatMock).toHaveBeenCalledWith(
+        expect.any(String), 'veh-1',
+        expect.objectContaining({ formatType: 'FORMATO_02_FIV', data: expect.objectContaining({ zoneObservations: { EXTERIORES: 'Rayón en puerta' } }) }),
+        'rental-rent-1-fiv',
+      );
+      expect(recordVehicleOperationalFormatMock).toHaveBeenCalledWith(
+        expect.any(String), 'veh-1',
+        expect.objectContaining({ formatType: 'FORMATO_08_FCKE', data: expect.objectContaining({ itemObservations: { fcke_extintor: 'Vence en marzo' } }) }),
+        'rental-rent-1-fcke',
+      );
+    });
+  });
+
+  it('las observaciones son opcionales: un ítem en M sin observación no bloquea Continuar', async () => {
+    listRentalEvidenceMock.mockResolvedValue([
+      ...Array.from({ length: 35 }, (_, i) => evidenceItem('PHOTO', i)),
+      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
+    ]);
+    sessionStorage.setItem(
+      CHECKLIST_KEY,
+      JSON.stringify({ rnc_kilometraje: 50000, rnc_nivel_combustible_lineas: 8, technicalMinutes: 35, documentaryMinutes: 20, exceptionReason: '', notes: '', fcke_extintor: 'M', fiv_pintura_detalles: 'M' }),
+    );
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).not.toBeDisabled());
+  });
+
+  it('restaura las observaciones guardadas desde data del registro de formatos', async () => {
+    listVehicleOperationalRecordsMock.mockResolvedValueOnce({
+      items: [
+        { id: 'rec-fiv-1', formatType: 'FORMATO_02_FIV', processType: 'RENTAL', processId: 'rent-1', odometerKm: null, fuelLevelLines: null, data: { zoneObservations: { INTERIOR: 'Mancha en asiento' } } },
+      ],
+      total: 1,
+    });
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByLabelText('Observación de la zona Interior')).toHaveValue('Mancha en asiento'));
+  });
 });
+
+

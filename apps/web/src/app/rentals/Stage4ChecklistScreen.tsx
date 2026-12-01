@@ -24,6 +24,14 @@ import { VehicleChecklistForm } from "../shared/VehicleChecklistForm";
 import { Stage4EvidenceSection } from "./Stage4EvidenceSection";
 import { Stage4RncPhotosSection } from "./Stage4RncPhotosSection";
 import { describeMissingRncPhotos, missingRncPhotoZones, type RncPhotoZone } from "./rnc-photos";
+import {
+  REQUIRE_OBSERVATION_ON_MAL,
+  buildFckeObservations,
+  buildFivObservations,
+  describeMissingMalObservations,
+  findMissingMalObservations,
+  restoreObservationDraft,
+} from "../shared/checklist-observations";
 import { Stage4ExceptionModal } from "./Stage4ExceptionModal";
 import { describeFormatsSaveError } from "./stage4-formats-error";
 import { getFirebaseAuth } from "../providers/firebase";
@@ -205,7 +213,7 @@ export function Stage4ChecklistScreen() {
             patch.rnc_nivel_combustible_lineas = rec.fuelLevelLines;
           }
           if (rec.data && typeof rec.data === "object") {
-            Object.assign(patch, rec.data);
+            Object.assign(patch, rec.data, restoreObservationDraft(rec.data));
             const dataObj = rec.data as Record<string, unknown>;
             if (typeof dataObj.technicalMinutes === "number") patch.technicalMinutes = dataObj.technicalMinutes;
             if (typeof dataObj.documentaryMinutes === "number") patch.documentaryMinutes = dataObj.documentaryMinutes;
@@ -263,7 +271,7 @@ export function Stage4ChecklistScreen() {
             processId: id,
             odometerKm: odometer,
             fuelLevelLines: fuelLines,
-            data: fivData,
+            data: { ...fivData, ...buildFivObservations(draft) },
             observations: draft.notes || undefined,
             performedBy,
           },
@@ -278,7 +286,7 @@ export function Stage4ChecklistScreen() {
             formatType: "FORMATO_08_FCKE",
             processType: "RENTAL",
             processId: id,
-            data: fckeData,
+            data: { ...fckeData, ...buildFckeObservations(draft) },
             observations: draft.notes || undefined,
             performedBy,
           },
@@ -360,8 +368,10 @@ export function Stage4ChecklistScreen() {
   // Fotos obligatorias del RNC (nivel de combustible y odómetro): el API responde FUEL_AND_ODOMETER_PHOTOS_REQUIRED sin ellas.
   const missingRncPhotos = evidenceLoaded ? missingRncPhotoZones(evidence) : [];
   const rncPhotosMissingText = describeMissingRncPhotos(missingRncPhotos);
+  // Regla preparada y desactivada: observación obligatoria cuando un ítem está en M (REQUIRE_OBSERVATION_ON_MAL).
+  const malObservationsText = REQUIRE_OBSERVATION_ON_MAL ? describeMissingMalObservations(findMissingMalObservations(draft)) : null;
   const continueDisabled =
-    !checklistComplete || !isOnline || syncing || pendingCount > 0 || legalDocsBlocked || !rncComplete || !!rncPhotosMissingText;
+    !checklistComplete || !isOnline || syncing || pendingCount > 0 || legalDocsBlocked || !rncComplete || !!rncPhotosMissingText || !!malObservationsText;
 
   let disabledReason: string | null = null;
   if (legalDocsBlocked) {
@@ -376,6 +386,8 @@ export function Stage4ChecklistScreen() {
     disabledReason = "Falta el registro RNC: indica el nivel de combustible (líneas) y el kilometraje.";
   } else if (rncPhotosMissingText) {
     disabledReason = rncPhotosMissingText;
+  } else if (malObservationsText) {
+    disabledReason = malObservationsText;
   } else if (!checklistComplete) {
     const missingPhotos = Math.max(0, REQUIRED_PHOTOS - photosCount);
     const missingVideos = Math.max(0, REQUIRED_VIDEOS - videosCount);
@@ -522,7 +534,7 @@ export function Stage4ChecklistScreen() {
           <input type="number" min="0" className={styles.input} value={draft.documentaryMinutes} onChange={(e) => update({ documentaryMinutes: Number(e.target.value) })} />
         </label>
       </fieldset>
-      <VehicleChecklistForm values={draft} onChange={(k, v) => update({ [k]: v })} />
+      <VehicleChecklistForm values={draft} onChange={(k, v) => update({ [k]: v })} showObservations />
       <label className={styles.fieldLabel}>
         Notas (FIV / FCKE)
         <textarea className={styles.textarea} rows={3} value={draft.notes} onChange={(e) => update({ notes: e.target.value })} />
