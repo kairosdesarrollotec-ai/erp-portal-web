@@ -46,7 +46,8 @@ describe('rentals-contract-client', () => {
   });
 
   it('voidContractNumber envia el motivo recortado y authorizedBy solo si existe', async () => {
-    fetchMock.mockResolvedValue(jsonResponse(200, { isVoided: true }));
+    // Respuesta nueva por llamada: un mismo Response no puede leerse dos veces.
+    fetchMock.mockImplementation(async () => jsonResponse(200, { isVoided: true }));
     await voidContractNumber('tk', 'r1', 'c1', 'b1', '  error de impresión  ');
     expect(((fetchMock.mock.calls[0][0]) as Request).url).toContain('/rentals/r1/contract/void');
     expect(await bodyOf(0)).toEqual({ companyId: 'c1', branchId: 'b1', reason: 'error de impresión' });
