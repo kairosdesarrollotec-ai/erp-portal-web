@@ -3,6 +3,7 @@ import { ActorStamp } from '../shared/actors/ActorStamp';
 import { useCanViewActors } from '../shared/actors/useCanViewActors';
 import { CalendarCheck, Search, Info, Plus } from 'lucide-react';
 import { useReservationsList } from './useReservationsList';
+import { ResponsibleFilter } from '../shared/actors/ResponsibleFilter';
 import { RESERVATION_STATUS_LABELS, type ReservationStatus } from './reservation-status';
 import { AppHeader } from '../shared/AppHeader';
 import { Button, LoadingState, EmptyState } from '../../design-system';
@@ -16,7 +17,7 @@ import { formatLimaDate } from '../shared/lima-time';
  */
 export function ReservationsListScreen() {
   const canViewActors = useCanViewActors();
-  const { state, reservations, totalCount, context, filters, setFilters } = useReservationsList();
+  const { state, reservations, totalCount, responsibleOptions, context, filters, setFilters } = useReservationsList();
   const navigate = useNavigate();
 
   return (
@@ -67,6 +68,12 @@ export function ReservationsListScreen() {
                 </option>
               ))}
             </select>
+            <ResponsibleFilter
+              className={styles.filterInput}
+              value={filters.createdBy}
+              options={responsibleOptions}
+              onChange={(createdBy) => setFilters({ ...filters, createdBy })}
+            />
           </div>
         )}
 
@@ -106,7 +113,7 @@ export function ReservationsListScreen() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setFilters({ query: '', status: '' })}
+                onClick={() => setFilters({ query: '', status: '', createdBy: '' })}
               >
                 Limpiar filtros
               </Button>

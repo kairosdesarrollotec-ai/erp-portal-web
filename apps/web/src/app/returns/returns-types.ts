@@ -321,6 +321,8 @@ export interface ReturnEvidenceResponse {
 
 export interface ListReturnsOptions {
   status?: ReturnStatus;
+  /** Responsable (usuario que registró); exige AUDIT.VIEW_ACTORS. */
+  createdBy?: string;
   limit?: number;
   cursor?: { createdAt: string; id: string };
 }

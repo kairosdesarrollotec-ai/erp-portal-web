@@ -25,6 +25,7 @@ export interface ReservationSummary {
   confirmedAt: string | null;
   createdAt: string;
   /** Quién registró; null si no consta. Solo se muestra con AUDIT.VIEW_ACTORS. */
+  createdBy?: string | null;
   createdByName?: string | null;
   /** RES-08: ya llegó la fecha pactada (now >= startAt). Solo en GET /reservations/{id}. */
   startDatePassed?: boolean;

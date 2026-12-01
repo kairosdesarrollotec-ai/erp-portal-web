@@ -3,6 +3,7 @@ import { ActorStamp } from '../shared/actors/ActorStamp';
 import { useCanViewActors } from '../shared/actors/useCanViewActors';
 import { RotateCcw } from 'lucide-react';
 import type { ReturnAlertItem } from './returns-client';
+import { ResponsibleFilter } from '../shared/actors/ResponsibleFilter';
 import { useReturnsList } from './useReturnsList';
 import { RETURN_STATUS_LABELS, returnPathForStatus, type ReturnStatus } from './return-status';
 import { ActiveRentalsPanel } from './ActiveRentalsPanel';
@@ -38,7 +39,7 @@ const FILTER_OPTIONS: { value: ReturnStatus | ''; label: string }[] = [
  */
 export function ReturnsListScreen() {
   const canViewActors = useCanViewActors();
-  const { state, returns, activeRentals, context, reload, statusFilter, setStatusFilter, hasMore, loadingMore, loadMore } =
+  const { state, returns, activeRentals, context, reload, statusFilter, setStatusFilter, createdBy, setCreatedBy, responsibleOptions, hasMore, loadingMore, loadMore } =
     useReturnsList();
   const navigate = useNavigate();
   const { can } = useReturnPermissions();
@@ -94,6 +95,7 @@ export function ReturnsListScreen() {
               </option>
             ))}
           </select>
+          <ResponsibleFilter className={styles.select} value={createdBy} options={responsibleOptions} onChange={setCreatedBy} />
         </div>
 
         {state === 'LOADING' && <LoadingState message="Cargando devoluciones…" />}

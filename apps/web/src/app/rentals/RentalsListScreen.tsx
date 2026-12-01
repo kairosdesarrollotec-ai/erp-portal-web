@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ActorStamp } from '../shared/actors/ActorStamp';
 import { useCanViewActors } from '../shared/actors/useCanViewActors';
 import { useRentalsList } from './useRentalsList';
+import { ResponsibleFilter } from '../shared/actors/ResponsibleFilter';
 import { RENTAL_STATUS_LABELS, rentalStageForStatus, rentalWizardPathForStatus } from './rental-status';
 import { type RentalResponse } from './rentals-client';
 import { AppHeader } from '../shared/AppHeader';
@@ -22,7 +23,7 @@ import styles from './RentalsListScreen.module.css';
  */
 export function RentalsListScreen() {
   const canViewActors = useCanViewActors();
-  const { state, rentals, context, reload } = useRentalsList();
+  const { state, rentals, context, reload, createdBy, setCreatedBy, responsibleOptions } = useRentalsList();
   const navigate = useNavigate();
   const { can: canIncident } = useIncidentPermissions();
   const { can } = usePermissions();
@@ -55,6 +56,11 @@ export function RentalsListScreen() {
       <AppHeader pageTitle="Alquileres" />
 
       <div className={styles.content}>
+        {(state === 'READY' || createdBy !== '') && (
+          <div className={styles.filters}>
+            <ResponsibleFilter className={styles.filterInput} value={createdBy} options={responsibleOptions} onChange={setCreatedBy} />
+          </div>
+        )}
         {state === 'LOADING' && <LoadingState message="Cargando alquileres…" />}
 
         {state === 'RECOVERABLE_ERROR' && (

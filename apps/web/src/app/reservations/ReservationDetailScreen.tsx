@@ -12,6 +12,7 @@ import {
 import { getFirebaseAuth } from '../providers/firebase';
 import styles from './ReservationDetailScreen.module.css';
 import { formatLimaDate, formatLimaDayMonth, limaToday, toLimaDateOnly } from '../shared/lima-time';
+import { EntityTimeline } from '../shared/actors/EntityTimeline';
 import { toReservationPaymentBody, type PaymentProofDraft } from '../shared/payment-proof';
 import { VehicleDataWarnings } from '../shared/VehicleDataWarnings';
 import { ReservationRequirementsChecklist } from './ReservationRequirementsChecklist';
@@ -399,6 +400,7 @@ export function ReservationDetailScreen() {
               formatLimaDayMonth={formatLimaDayMonth}
             />
           )}
+          {context && <EntityTimeline entityType="reservation" entityId={reservation.id} companyId={context.companyId} branchId={context.branchId} />}
         </div>
       </div>
     </main>

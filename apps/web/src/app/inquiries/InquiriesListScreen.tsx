@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ActorStamp } from '../shared/actors/ActorStamp';
 import { useCanViewActors } from '../shared/actors/useCanViewActors';
+import { ResponsibleFilter } from '../shared/actors/ResponsibleFilter';
+import { useResponsibleOptions } from '../shared/actors/useResponsibleOptions';
 import { HelpCircle, Search, Plus, Zap } from 'lucide-react';
 import { useInquiriesList } from './useInquiriesList';
 import {
@@ -32,14 +34,15 @@ import { formatLimaDate } from '../shared/lima-time';
 export function InquiriesListScreen() {
   const canViewActors = useCanViewActors();
   const { state, inquiries, customerNames, context, filters, setFilters, hasMore, loadingMore, loadMore, reload } = useInquiriesList();
+  const responsibleOptions = useResponsibleOptions(inquiries);
   const navigate = useNavigate();
   const { can } = useRolePermissions();
   const [showQuickModal, setShowQuickModal] = useState(false);
   const [completeInquiry, setCompleteInquiry] = useState<{ id: string; version: number; phone?: string | null; name?: string | null } | null>(null);
 
   // O-68: con filtros activos, una lista vacía significa "ningún resultado", no "aún no hay consultas".
-  const hasActiveFilters = filters.customerQuery.trim() !== '' || filters.channel !== '' || filters.status !== '';
-  const clearFilters = () => setFilters({ customerQuery: '', channel: '', status: '' });
+  const hasActiveFilters = filters.customerQuery.trim() !== '' || filters.channel !== '' || filters.status !== '' || filters.createdBy !== '';
+  const clearFilters = () => setFilters({ customerQuery: '', channel: '', status: '', createdBy: '' });
 
   return (
     <main className={styles.wrapper}>
@@ -106,6 +109,12 @@ export function InquiriesListScreen() {
             <option value="CERRADA_SIN_CONVERSION">Cerrada sin conversión</option>
             <option value="CANCELADA">Cancelada</option>
           </select>
+          <ResponsibleFilter
+            className={styles.filterInput}
+            value={filters.createdBy}
+            options={responsibleOptions}
+            onChange={(createdBy) => setFilters({ ...filters, createdBy })}
+          />
         </div>
 
         {state === 'LOADING' && <LoadingState message="Cargando consultas…" />}

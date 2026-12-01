@@ -131,6 +131,7 @@ export async function listReturns(
         companyId,
         branchId,
         ...(options.status ? { status: options.status } : {}),
+        ...(options.createdBy ? { createdBy: options.createdBy } : {}),
         ...(options.limit !== undefined ? { limit: options.limit } : {}),
         ...(options.cursor ? { cursorCreatedAt: options.cursor.createdAt, cursorId: options.cursor.id } : {}),
       },

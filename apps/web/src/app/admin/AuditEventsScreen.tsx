@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useCanViewActors } from '../shared/actors/useCanViewActors';
 import { useAuditEvents } from './useAuditEvents';
 import type { AuditEvent } from './audit-events-client';
 import { AppHeader } from '../shared/AppHeader';
@@ -285,6 +287,7 @@ function AuditChangesDetails({ changes }: { changes: Record<string, unknown> | n
  * Estados READY, LOADING, EMPTY (contrato punto 9).
  */
 export function AuditEventsScreen() {
+  const canViewActors = useCanViewActors();
   const { state, events, filter, applyFilter } = useAuditEvents();
   const [entityType, setEntityType] = useState(filter.entityType ?? '');
   const [dateFrom, setDateFrom] = useState(toLimaDateOnly(filter.dateFrom));
@@ -310,6 +313,11 @@ export function AuditEventsScreen() {
       <AppHeader pageTitle="Auditoría administrativa" />
 
       <div className={styles.content}>
+        {canViewActors && (
+          <p>
+            <Link to="/admin/auditoria/uso-personal">Ver uso del personal</Link>
+          </p>
+        )}
         <section className={styles.filters}>
           <label className={styles.field}>
             <span>Tipo de cambio</span>

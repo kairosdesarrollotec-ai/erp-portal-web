@@ -27,6 +27,7 @@ export interface InquirySummary {
   touristUse: boolean;
   createdAt: string;
   /** Quién registró; null si no consta. Solo se muestra con AUDIT.VIEW_ACTORS. */
+  createdBy?: string | null;
   createdByName?: string | null;
   /** BR-CON-004: documentos exigidos segun la nacionalidad del cliente (los devuelve el backend). */
   requiredDocuments?: Array<{ code: string; label: string } | string>;
@@ -108,6 +109,8 @@ export async function listInquiries(
     customerId?: string;
     channel?: string;
     status?: InquiryStatus;
+    /** Responsable (usuario que registró); exige AUDIT.VIEW_ACTORS. */
+    createdBy?: string;
     createdFrom?: string;
     createdTo?: string;
     limit?: number;
@@ -125,6 +128,7 @@ export async function listInquiries(
         ...(filters?.customerId ? { customerId: filters.customerId } : {}),
         ...(filters?.channel ? { channel: filters.channel as components['schemas']['InquiryChannel'] } : {}),
         ...(filters?.status ? { status: filters.status as components['schemas']['InquiryStatus'] } : {}),
+        ...(filters?.createdBy ? { createdBy: filters.createdBy } : {}),
         ...(filters?.createdFrom ? { createdFrom: filters.createdFrom } : {}),
         ...(filters?.createdTo ? { createdTo: filters.createdTo } : {}),
         ...(filters?.limit ? { limit: filters.limit } : {}),

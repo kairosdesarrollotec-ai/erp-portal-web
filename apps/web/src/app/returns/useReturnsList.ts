@@ -3,6 +3,7 @@ import { getFirebaseAuth } from '../providers/firebase';
 import { listReturns, ReturnResponse, ReturnStatus } from './returns-client';
 import { listRentals, RentalResponse } from '../rentals/rentals-client';
 import { useWorkContextForReturns } from './useWorkContextForReturns';
+import { useResponsibleOptions } from '../shared/actors/useResponsibleOptions';
 
 /** DEV-01 - estados READY/LOADING/EMPTY/RECOVERABLE_ERROR (mismo contrato que ALQ-01). */
 export type ReturnsListState = 'LOADING' | 'READY' | 'EMPTY' | 'RECOVERABLE_ERROR';
@@ -34,6 +35,8 @@ export function useReturnsList() {
   const [returns, setReturns] = useState<ReturnResponse[]>([]);
   const [activeRentals, setActiveRentals] = useState<RentalResponse[]>([]);
   const [statusFilter, setStatusFilterState] = useState<ReturnStatus | ''>(loadStatusFilter);
+  const [createdBy, setCreatedBy] = useState('');
+  const responsibleOptions = useResponsibleOptions(returns);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
 
@@ -54,6 +57,7 @@ export function useReturnsList() {
       const idToken = await user.getIdToken();
       const results = await listReturns(idToken, context.companyId, context.branchId, {
         status: statusFilter || undefined,
+        createdBy: createdBy || undefined,
         limit: PAGE_SIZE,
       });
       // Defensa en profundidad del aislamiento por sede: el backend ya filtra,
@@ -78,7 +82,7 @@ export function useReturnsList() {
     } catch {
       setActiveRentals([]);
     }
-  }, [context, statusFilter]);
+  }, [context, statusFilter, createdBy]);
 
   const loadMore = useCallback(async () => {
     if (!context || returns.length === 0) return;
@@ -90,6 +94,7 @@ export function useReturnsList() {
       const idToken = await user.getIdToken();
       const next = await listReturns(idToken, context.companyId, context.branchId, {
         status: statusFilter || undefined,
+        createdBy: createdBy || undefined,
         limit: PAGE_SIZE,
         cursor: { createdAt: last.createdAt, id: last.id },
       });
@@ -100,7 +105,7 @@ export function useReturnsList() {
     } finally {
       setLoadingMore(false);
     }
-  }, [context, returns, statusFilter]);
+  }, [context, returns, statusFilter, createdBy]);
 
   useEffect(() => {
     if (!contextLoading && context) {
@@ -111,5 +116,5 @@ export function useReturnsList() {
     }
   }, [context, contextLoading, reload]);
 
-  return { state, returns, activeRentals, context, reload, statusFilter, setStatusFilter, hasMore, loadingMore, loadMore };
+  return { state, returns, activeRentals, context, reload, statusFilter, setStatusFilter, createdBy, setCreatedBy, responsibleOptions, hasMore, loadingMore, loadMore };
 }
