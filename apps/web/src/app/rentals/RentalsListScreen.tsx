@@ -4,6 +4,8 @@ import { ActorStamp } from '../shared/actors/ActorStamp';
 import { useCanViewActors } from '../shared/actors/useCanViewActors';
 import { useRentalsList } from './useRentalsList';
 import { ResponsibleFilter } from '../shared/actors/ResponsibleFilter';
+import { urgencyFor } from '../shared/urgency';
+import { UrgencyBadge } from '../shared/UrgencyBadge';
 import { RENTAL_STATUS_LABELS, rentalStageForStatus, rentalWizardPathForStatus } from './rental-status';
 import { type RentalResponse } from './rentals-client';
 import { AppHeader } from '../shared/AppHeader';
@@ -87,8 +89,11 @@ export function RentalsListScreen() {
               <tbody>
                 {rentals.map((rental) => {
                   const stage = rentalStageForStatus(rental.status);
+                  // Solo alquileres en uso (el vehiculo aun no regresa); cerrados y cancelados no se colorean.
+                  const inUse = rental.status === 'ACTIVE' || rental.status === 'EXTENSION_PENDING' || rental.status === 'RETURN_IN_PROGRESS';
+                  const urgency = urgencyFor(rental.expectedEndAt, inUse);
                   return (
-                    <tr key={rental.id} className={styles.row} onClick={() => openRental(rental)}>
+                    <tr key={rental.id} className={styles.row} data-urgency={urgency ?? undefined} onClick={() => openRental(rental)}>
                       <td data-label="Cliente">{rental.customerName}</td>
                       <td data-label="Vehículo">
                         {rental.vehicleBrand} {rental.vehicleModel} - {rental.vehiclePlate}
@@ -97,6 +102,7 @@ export function RentalsListScreen() {
                         <span className={`${styles.badge} ${styles[`badge_${rental.status}`] ?? ''}`}>
                           {RENTAL_STATUS_LABELS[rental.status]}
                         </span>
+                        <UrgencyBadge level={urgency} />
                         {rental.hasExtensionBreach && (
                           <span className={`${styles.badge} ${styles.badge_BREACH}`} data-testid={`rental-breach-${rental.id}`}>
                             Incumplimiento grave
