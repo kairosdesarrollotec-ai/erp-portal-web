@@ -294,7 +294,6 @@ export async function formalizeContract(
   depositAmount: string | null,
   depositCurrency: 'PEN' | 'USD' | null,
   templateVersionId?: string,
-  signatureData?: string,
   variant?: { holderType: ContractHolderType; withCompanyDriver: boolean },
   /** Decision 8 (BR-ALQ-011): comprobante del cobro de la garantia. Obligatorio si hay diferencia a cobrar. */
   payment?: GuaranteePaymentBody,
@@ -313,7 +312,6 @@ export async function formalizeContract(
       documentRef,
       // Con conductor de la empresa NO se envia garantia (si no, 422 DEPOSIT_NOT_APPLICABLE_WITH_COMPANY_DRIVER).
       ...(variant?.withCompanyDriver || depositAmount == null ? {} : { depositAmount, depositCurrency: depositCurrency ?? 'PEN' }),
-      ...(signatureData ? { signatureData } : {}),
       ...(variant ? { holderType: variant.holderType, withCompanyDriver: variant.withCompanyDriver } : {}),
       ...(payment && !variant?.withCompanyDriver ? { payment } : {}),
       ...(fingerprintTaken !== undefined ? { fingerprintTaken } : {}),

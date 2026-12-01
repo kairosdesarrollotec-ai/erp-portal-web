@@ -17,7 +17,7 @@ interface Props {
 /**
  * T9: «Reabrir contratación». Solo Gerencia (RENTAL.APPROVE_NOTARY_EXCEPTION) y solo con el contrato formalizado
  * (PENDING_DELIVERY, antes de entregar el vehiculo). Exige motivo; el API anula el numero de contrato, conserva
- * los pagos y devuelve el alquiler a la etapa 3 para firmar y tomar huella de nuevo.
+ * los pagos y devuelve el alquiler a la etapa 3 para tomar huella de nuevo.
  */
 export function ReopenContractingControl({ rental, context, getIdToken }: Props) {
   const { can } = usePermissions();
@@ -68,7 +68,7 @@ export function ReopenContractingControl({ rental, context, getIdToken }: Props)
               Reabrir contratación
             </h2>
             <p className={styles.fieldHint}>
-              Se anula el número de contrato asignado, se conservan los pagos y el cliente deberá firmar y dar su huella
+              Se anula el número de contrato asignado, se conservan los pagos y el cliente deberá dar su huella
               otra vez. Solo es posible antes de entregar el vehículo.
             </p>
             <label className={styles.fieldLabel}>
