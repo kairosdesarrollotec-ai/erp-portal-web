@@ -69,12 +69,12 @@ export function RentalFileScreen() {
     if (!user) throw new Error('Sesión no disponible');
     return user.getIdToken();
   }, []);
-  // REQ-VR-23: correlativo del contrato (solo si el contrato ya se firmo).
+  // REQ-VR-23 + WT1: correlativo y documento del contrato (disponible desde el expediente incluso sin firma digital).
   const contractNumbering = useContractNumbering({
     rentalId: id ?? '',
     context,
     getIdToken,
-    enabled: !!id && !!file?.contract.signedAt,
+    enabled: !!id && !!file,
   });
 
   const reload = useCallback(() => {
@@ -224,7 +224,7 @@ export function RentalFileScreen() {
   const rentPayment = file.payments.rental ?? file.rentPayment ?? null;
   const hasRentPayment = rentPayment?.amount != null;
   const contractNumber =
-    file.contract.contractNumber ?? file.contractNumber ?? contractNumbering.entry?.contractNumber ?? null;
+    file.contract.contractNumber ?? file.contractNumber ?? contractNumbering.entry?.correlativeNumber ?? null;
   const notaryBiometricNotApplicable = isNotaryBiometricNotApplicable({
     notaryBiometricStatus: file.notaryBiometricStatus ?? file.verifications.notaryBiometric?.status,
     notaryBiometricVerified: file.verifications.notaryBiometric?.verified,
@@ -692,7 +692,17 @@ export function RentalFileScreen() {
             <h2 id="sec-contract-title" className={styles.sectionTitle}>
               4. Contrato
             </h2>
-            {file.contract.signedAt && <ContractNumberPanel numbering={contractNumbering} />}
+            <ContractNumberPanel
+              numbering={contractNumbering}
+              metadata={{
+                contractNumber: file.contract.contractNumber ?? file.contractNumber,
+                contractStatus: file.contract.status ?? file.contractStatus,
+                contractPrintCount: file.contract.printCount ?? file.contractPrintCount,
+                contractLastPrintedAt: file.contract.lastPrintedAt ?? file.contractLastPrintedAt,
+                contractVoidedAt: file.contract.voidedAt ?? file.contractVoidedAt,
+                contractVoidReason: file.contract.voidReason ?? file.contractVoidReason,
+              }}
+            />
             <dl className={styles.dlGrid}>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Número de contrato</dt>

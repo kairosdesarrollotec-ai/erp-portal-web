@@ -150,7 +150,19 @@ export function Stage5ConfirmationScreen() {
               ? `${rental.deposit.originalAmount} ${rental.deposit.currency}`
               : 'pendiente'}
         </p>
-        {rental.contract && <ContractNumberPanel numbering={contractNumbering} />}
+        {rental.contract && (
+          <ContractNumberPanel
+            numbering={contractNumbering}
+            metadata={{
+              contractNumber: rental.contract.contractNumber,
+              contractStatus: rental.contract.contractStatus,
+              contractPrintCount: rental.contract.contractPrintCount,
+              contractLastPrintedAt: rental.contract.contractLastPrintedAt,
+              contractVoidedAt: rental.contract.contractVoidedAt,
+              contractVoidReason: rental.contract.contractVoidReason,
+            }}
+          />
+        )}
         {rental.depositRequired === false && (
           <p className={styles.summaryLine} data-testid="no-deposit-company-driver">
             Con conductor de la empresa no se cobra garantía.

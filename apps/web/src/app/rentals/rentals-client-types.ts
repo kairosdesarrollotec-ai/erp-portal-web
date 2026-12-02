@@ -99,6 +99,12 @@ export interface RentalContractResponse {
   signedAt: string | null;
   contractVariant?: string | null;
   fingerprintTaken?: boolean;
+  contractNumber?: string | null;
+  contractStatus?: 'DRAFT' | 'ISSUED' | 'VOIDED' | null;
+  contractPrintCount?: number | null;
+  contractLastPrintedAt?: string | null;
+  contractVoidedAt?: string | null;
+  contractVoidReason?: string | null;
   createdAt: string;
 }
 

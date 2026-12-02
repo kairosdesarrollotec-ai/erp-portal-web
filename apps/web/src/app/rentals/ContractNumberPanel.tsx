@@ -3,49 +3,85 @@ import { Button } from '../../design-system';
 import { usePermissions } from '../shared/usePermissions';
 import { formatLimaDateTime } from '../shared/lima-time';
 import { ContractVoidModal } from './ContractVoidModal';
-import { CONTRACT_PRINT_TYPE_LABELS, contractNumberLabel, isContractReprint } from './contract-numbering';
+import {
+  CONTRACT_PRINT_TYPE_LABELS,
+  CONTRACT_STATUS_LABELS,
+  resolveContractMetadata,
+  type ContractMetadataOverride,
+} from './contract-numbering';
 import type { ContractNumbering } from './useContractNumbering';
 import styles from './RentalStageForms.module.css';
 
 interface Props {
   numbering: ContractNumbering;
+  /** WT1 · Metadatos del contrato provistos directamente por el alquiler o expediente (si el API ya los entrega). */
+  metadata?: ContractMetadataOverride | null;
 }
 
 /**
- * REQ-VR-23: numero de contrato por sede, impresion (Borrador / definitiva / Reimpresión) y anulacion del numero.
- * La primera impresion definitiva asigna el correlativo, por eso pide confirmacion. Anular exige RENTAL.FORMALIZE_CONTRACT.
+ * REQ-VR-23 + WT1: correlativo del contrato por sede, estado (DRAFT/ISSUED/VOIDED),
+ * visualización del PDF (Ver documento sin subir contador), impresión definitiva / reimpresión y anulación.
  */
-export function ContractNumberPanel({ numbering }: Props) {
+export function ContractNumberPanel({ numbering, metadata }: Props) {
   const { can } = usePermissions();
-  const { entry, load, lastPrint, busy, error, print, voidNumber } = numbering;
+  const {
+    entry,
+    load,
+    lastPrint,
+    busy,
+    error,
+    documentBusy,
+    documentError,
+    documentRetryable,
+    print,
+    viewDocument,
+    voidNumber,
+  } = numbering;
   const [confirmPrint, setConfirmPrint] = useState(false);
   const [voidOpen, setVoidOpen] = useState(false);
 
-  const reprint = isContractReprint(entry);
-  const voided = entry?.isVoided === true;
+  const resolved = resolveContractMetadata(entry, metadata);
+  const voided = resolved.contractStatus === 'VOIDED';
+  const reprint = resolved.contractPrintCount > 0;
   const canVoid = can('RENTAL', 'FORMALIZE_CONTRACT') && !!entry && !voided;
   const definitiveLabel = reprint ? 'Reimpresión' : 'Imprimir contrato';
+  const anyBusy = busy || documentBusy;
 
   async function onDefinitive() {
     setConfirmPrint(false);
-    await print(false);
+    const printed = await print(false);
+    if (printed && viewDocument) {
+      await viewDocument();
+    }
   }
 
   return (
     <div data-testid="contract-number-panel">
       <p className={styles.summaryLine}>
         Número de contrato:{' '}
-        <strong data-testid="contract-number-value">{contractNumberLabel(entry, 'sin asignar')}</strong>
-        {!entry && load === 'READY' && ' (se asigna en la primera impresión definitiva)'}
+        <strong data-testid="contract-number-value">{resolved.contractNumber ?? 'sin asignar'}</strong>
+        {' · '}
+        <span data-testid="contract-status-badge">{CONTRACT_STATUS_LABELS[resolved.contractStatus]}</span>
+        {!resolved.contractNumber && load === 'READY' && ' (se asigna en la primera impresión definitiva)'}
         {voided && ' · ANULADO'}
-        {entry && ` · impreso ${entry.printCount} ${entry.printCount === 1 ? 'vez' : 'veces'}`}
+        {(entry || resolved.contractPrintCount > 0) && (
+          <span data-testid="contract-print-count">
+            {' · '}impreso {resolved.contractPrintCount} {resolved.contractPrintCount === 1 ? 'vez' : 'veces'}
+          </span>
+        )}
       </p>
-      {voided && entry?.voidReason && (
-        <p className={styles.fieldHint} data-testid="contract-void-info">
-          Motivo de la anulación: {entry.voidReason}
+      {resolved.contractLastPrintedAt && (
+        <p className={styles.fieldHint} data-testid="contract-last-printed-at">
+          Última impresión: {formatLimaDateTime(resolved.contractLastPrintedAt)}
         </p>
       )}
-      {load === 'ERROR' && (
+      {voided && (resolved.contractVoidReason || resolved.contractVoidedAt) && (
+        <p className={styles.fieldHint} data-testid="contract-void-info">
+          {resolved.contractVoidReason ? `Motivo de la anulación: ${resolved.contractVoidReason}` : 'Contrato anulado'}
+          {resolved.contractVoidedAt ? ` · Anulado el ${formatLimaDateTime(resolved.contractVoidedAt)}` : ''}
+        </p>
+      )}
+      {load === 'ERROR' && !resolved.contractNumber && (
         <p className={styles.fieldHint} role="status">
           No pudimos consultar el número de contrato. Recarga la pantalla para volver a intentarlo.
         </p>
@@ -62,20 +98,47 @@ export function ContractNumberPanel({ numbering }: Props) {
           {error}
         </p>
       )}
+      {documentError && !voidOpen && (
+        <div className={styles.evidenceError} role="alert" data-testid="contract-document-error">
+          <span>{documentError}</span>
+          {documentRetryable && (
+            <>
+              {' '}
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={anyBusy}
+                onClick={() => void viewDocument()}
+                data-testid="contract-document-retry"
+              >
+                Reintentar
+              </Button>
+            </>
+          )}
+        </div>
+      )}
       <div className={styles.modalActions}>
-        <Button variant="secondary" onClick={() => void print(true)} disabled={busy} data-testid="contract-print-preview">
+        <Button
+          variant="secondary"
+          onClick={() => void viewDocument()}
+          disabled={anyBusy || voided}
+          data-testid="contract-view-document"
+        >
+          {documentBusy ? 'Generando PDF…' : 'Ver documento'}
+        </Button>
+        <Button variant="secondary" onClick={() => void print(true)} disabled={anyBusy || voided} data-testid="contract-print-preview">
           Borrador
         </Button>
         <Button
           variant="secondary"
           onClick={() => (reprint ? void onDefinitive() : setConfirmPrint(true))}
-          disabled={busy || voided}
+          disabled={anyBusy || voided}
           data-testid="contract-print-definitive"
         >
           {definitiveLabel}
         </Button>
         {canVoid && (
-          <Button variant="secondary" onClick={() => setVoidOpen(true)} disabled={busy} data-testid="contract-void-btn">
+          <Button variant="secondary" onClick={() => setVoidOpen(true)} disabled={anyBusy} data-testid="contract-void-btn">
             Anular número
           </Button>
         )}
@@ -88,8 +151,8 @@ export function ContractNumberPanel({ numbering }: Props) {
               Imprimir contrato
             </h2>
             <p className={styles.fieldHint}>
-              La impresión definitiva asigna el siguiente número correlativo de la sede. Si solo quieres revisar el
-              documento, usa «Borrador».
+              La impresión definitiva asigna el siguiente número correlativo de la sede y abre el documento PDF. Si solo
+              quieres revisar el documento sin imprimir, usa «Ver documento».
             </p>
             <div className={styles.modalActions}>
               <Button variant="secondary" onClick={() => setConfirmPrint(false)}>

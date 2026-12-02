@@ -29,7 +29,11 @@ function makeNumbering(overrides: Partial<ContractNumbering> = {}): ContractNumb
     lastPrint: null,
     busy: false,
     error: null,
+    documentBusy: false,
+    documentError: null,
+    documentRetryable: false,
     print: vi.fn().mockResolvedValue(null),
+    viewDocument: vi.fn().mockResolvedValue(true),
     voidNumber: vi.fn().mockResolvedValue(true),
     reload: vi.fn(),
     ...overrides,
@@ -100,5 +104,88 @@ describe('ContractNumberPanel', () => {
   it('muestra el error traducido', () => {
     render(<ContractNumberPanel numbering={makeNumbering({ error: 'El alquiler aún no tiene un contrato formalizado para imprimir.' })} />);
     expect(screen.getByRole('alert')).toHaveTextContent(/aún no tiene un contrato formalizado/);
+  });
+
+  // ── WT1: estados por contractStatus, Ver documento, Imprimir -> abrir PDF y errores ──
+
+  it('WT1: «Ver documento» abre el PDF sin llamar al comando de imprimir', () => {
+    const numbering = makeNumbering({ entry });
+    render(<ContractNumberPanel numbering={numbering} />);
+    fireEvent.click(screen.getByTestId('contract-view-document'));
+    expect(numbering.viewDocument).toHaveBeenCalledTimes(1);
+    expect(numbering.print).not.toHaveBeenCalled();
+  });
+
+  it('WT1: «Imprimir contrato» ejecuta print(false) y luego abre el PDF cuando print tiene éxito', async () => {
+    const numbering = makeNumbering({
+      print: vi.fn().mockResolvedValue({
+        printType: 'FIRST_PRINT',
+        correlativeNumber: 'LIM-000008',
+        printedAt: '2026-12-02T15:00:00Z',
+      }),
+    });
+    render(<ContractNumberPanel numbering={numbering} />);
+    fireEvent.click(screen.getByTestId('contract-print-definitive'));
+    fireEvent.click(screen.getByTestId('contract-print-confirm'));
+
+    await waitFor(() => expect(numbering.print).toHaveBeenCalledWith(false));
+    await waitFor(() => expect(numbering.viewDocument).toHaveBeenCalledTimes(1));
+  });
+
+  it('WT1: muestra estados DRAFT, ISSUED (con contador y última impresión) y VOIDED (con motivo, fecha y botones deshabilitados)', () => {
+    const { rerender } = render(
+      <ContractNumberPanel
+        numbering={makeNumbering()}
+        metadata={{ contractStatus: 'DRAFT', contractNumber: 'CASA-000001', contractPrintCount: 0 }}
+      />,
+    );
+    expect(screen.getByTestId('contract-status-badge')).toHaveTextContent('Borrador');
+    expect(screen.getByTestId('contract-number-value')).toHaveTextContent('CASA-000001');
+    expect(screen.getByTestId('contract-print-definitive')).toBeEnabled();
+
+    rerender(
+      <ContractNumberPanel
+        numbering={makeNumbering()}
+        metadata={{
+          contractStatus: 'ISSUED',
+          contractNumber: 'CASA-000001',
+          contractPrintCount: 2,
+          contractLastPrintedAt: '2026-12-02T14:30:00Z',
+        }}
+      />,
+    );
+    expect(screen.getByTestId('contract-status-badge')).toHaveTextContent('Emitido');
+    expect(screen.getByTestId('contract-print-count')).toHaveTextContent('impreso 2 veces');
+    expect(screen.getByTestId('contract-last-printed-at')).toHaveTextContent(/Última impresión:/);
+    expect(screen.getByTestId('contract-print-definitive')).toHaveTextContent('Reimpresión');
+
+    rerender(
+      <ContractNumberPanel
+        numbering={makeNumbering()}
+        metadata={{
+          contractStatus: 'VOIDED',
+          contractNumber: 'CASA-000001',
+          contractPrintCount: 1,
+          contractVoidReason: 'Error en datos del titular',
+          contractVoidedAt: '2026-12-02T15:00:00Z',
+        }}
+      />,
+    );
+    expect(screen.getByTestId('contract-status-badge')).toHaveTextContent('Anulado');
+    expect(screen.getByTestId('contract-void-info')).toHaveTextContent('Error en datos del titular');
+    expect(screen.getByTestId('contract-void-info')).toHaveTextContent(/Anulado el/);
+    expect(screen.getByTestId('contract-print-definitive')).toBeDisabled();
+    expect(screen.getByTestId('contract-view-document')).toBeDisabled();
+  });
+
+  it('WT1: errores del documento (409/502) muestran alerta visible con botón Reintentar', () => {
+    const numbering = makeNumbering({
+      documentError: 'No pudimos obtener la plantilla de contrato desde almacenamiento.',
+      documentRetryable: true,
+    });
+    render(<ContractNumberPanel numbering={numbering} />);
+    expect(screen.getByTestId('contract-document-error')).toHaveTextContent(/almacenamiento/);
+    fireEvent.click(screen.getByTestId('contract-document-retry'));
+    expect(numbering.viewDocument).toHaveBeenCalledTimes(1);
   });
 });
