@@ -12,13 +12,14 @@ import { Button, LoadingState, EmptyState } from '../../design-system';
 import { AppHeader } from '../shared/AppHeader';
 import { usePermissions } from '../shared/usePermissions';
 import { useWorkContextForRentals } from './useWorkContextForRentals';
-import { getRentalFile, RentalApiError, type RentalFileResponse } from './rentals-client';
+import { getRentalFile, listRentalEvidence, RentalApiError, type RentalEvidenceResponse, type RentalFileResponse } from './rentals-client';
 import { getFirebaseAuth } from '../providers/firebase';
 import { formatLimaDateTime, limaToday } from '../shared/lima-time';
 import { formatPen } from './guarantee-breakdown';
 import { ContractNumberPanel } from './ContractNumberPanel';
 import { useContractNumbering } from './useContractNumbering';
 import { RentalFileReniecRows, RentalFileStep3Attachments } from './RentalFileIdentity';
+import { RentalFileInspectionEvidence } from './RentalFileInspectionEvidence';
 import styles from './RentalFileScreen.module.css';
 
 function displayValue(val: unknown, fallback = 'No registrado'): string {
@@ -49,6 +50,7 @@ export function RentalFileScreen() {
   const { can, ready: permissionsReady } = usePermissions();
 
   const [file, setFile] = useState<RentalFileResponse | null>(null);
+  const [deliveryEvidence, setDeliveryEvidence] = useState<RentalEvidenceResponse[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -94,9 +96,13 @@ export function RentalFileScreen() {
           return;
         }
         const idToken = await user.getIdToken();
-        const res = await getRentalFile(idToken, rentalId, companyId, branchId);
+        const [res, evList] = await Promise.all([
+          getRentalFile(idToken, rentalId, companyId, branchId),
+          listRentalEvidence(idToken, rentalId, companyId, branchId).catch(() => null),
+        ]);
         if (!cancelled) {
           setFile(res);
+          setDeliveryEvidence(Array.isArray(evList) ? evList : null);
           setLoading(false);
         }
       } catch (err: unknown) {
@@ -855,32 +861,12 @@ export function RentalFileScreen() {
                     : 'No registrado'}
                 </dd>
               </div>
-              <div className={styles.dlItem}>
-                <dt className={styles.dt}>Registro de evidencias</dt>
-                <dd className={styles.dd}>
-                  {file.deliveryInspection.photoCount ?? 0} fotos, {file.deliveryInspection.videoCount ?? 0} videos
-                </dd>
-              </div>
+              <RentalFileInspectionEvidence
+                inspection={file.deliveryInspection}
+                evidenceItems={deliveryEvidence}
+                testIdPrefix="delivery"
+              />
             </dl>
-
-            {file.deliveryInspection.evidenceUrls && file.deliveryInspection.evidenceUrls.length > 0 && (
-              <div>
-                <p className={styles.dt}>Enlaces a evidencias seguras:</p>
-                <div className={styles.evidenceLinks}>
-                  {file.deliveryInspection.evidenceUrls.map((url, i) => (
-                    <a
-                      key={url}
-                      href={url}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className={styles.evidencePill}
-                    >
-                      Evidencia #{i + 1}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
           </section>
 
           {/* 7. Inspección de devolución */}
@@ -921,32 +907,11 @@ export function RentalFileScreen() {
                     : 'No registrado'}
                 </dd>
               </div>
-              <div className={styles.dlItem}>
-                <dt className={styles.dt}>Registro de evidencias</dt>
-                <dd className={styles.dd}>
-                  {file.returnInspection.photoCount ?? 0} fotos, {file.returnInspection.videoCount ?? 0} videos
-                </dd>
-              </div>
+              <RentalFileInspectionEvidence
+                inspection={file.returnInspection}
+                testIdPrefix="return"
+              />
             </dl>
-
-            {file.returnInspection.evidenceUrls && file.returnInspection.evidenceUrls.length > 0 && (
-              <div>
-                <p className={styles.dt}>Enlaces a evidencias seguras:</p>
-                <div className={styles.evidenceLinks}>
-                  {file.returnInspection.evidenceUrls.map((url, i) => (
-                    <a
-                      key={url}
-                      href={url}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className={styles.evidencePill}
-                    >
-                      Evidencia #{i + 1}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
           </section>
 
           {/* 8. Incidencias */}

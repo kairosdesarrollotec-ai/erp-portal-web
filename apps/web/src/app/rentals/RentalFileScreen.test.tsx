@@ -519,6 +519,39 @@ describe('RentalFileScreen (EXP-01)', () => {
     expect(attachments).not.toHaveTextContent('Frontal');
   });
 
+  it('W4: el expediente muestra 35 fotos · 3 videos y aparte 4 otras evidencias (con cálculo por zona y campos del API)', async () => {
+    const base = makeRentalFile();
+    mockGetRentalFile.mockResolvedValue({
+      ...base,
+      deliveryInspection: {
+        ...base.deliveryInspection,
+        photoCount: 38,
+        videoCount: 4,
+        checklistPhotoCount: 35,
+        checklistVideoCount: 3,
+        otherEvidenceCount: 4,
+      },
+    });
+    mockListRentalEvidence.mockResolvedValue([
+      ...Array.from({ length: 35 }, (_, i) => ({ id: `p${i}`, rentalId: 'alq-100', type: 'PHOTO', zone: 'FRONTAL', objectUrl: 'https://gcs/p', uploadedBy: 'u', uploadedAt: '2026-11-01T08:00:00Z' })),
+      ...Array.from({ length: 3 }, (_, i) => ({ id: `v${i}`, rentalId: 'alq-100', type: 'VIDEO', zone: 'INTERIOR', objectUrl: 'https://gcs/v', uploadedBy: 'u', uploadedAt: '2026-11-01T08:00:00Z' })),
+      { id: 'alc', rentalId: 'alq-100', type: 'VIDEO', zone: 'ALCOHOL_TEST', objectUrl: 'https://gcs/a', uploadedBy: 'u', uploadedAt: '2026-11-01T08:00:00Z' },
+      { id: 'mtc', rentalId: 'alq-100', type: 'PHOTO', zone: 'MTC', objectUrl: 'https://gcs/m', uploadedBy: 'u', uploadedAt: '2026-11-01T08:00:00Z' },
+      { id: 'fuel', rentalId: 'alq-100', type: 'PHOTO', zone: 'FUEL_LEVEL', objectUrl: 'https://gcs/f', uploadedBy: 'u', uploadedAt: '2026-11-01T08:00:00Z' },
+      { id: 'odo', rentalId: 'alq-100', type: 'PHOTO', zone: 'ODOMETER', objectUrl: 'https://gcs/o', uploadedBy: 'u', uploadedAt: '2026-11-01T08:00:00Z' },
+    ]);
+
+    renderScreen();
+
+    const checklistRow = await screen.findByTestId('delivery-checklist-evidence');
+    expect(checklistRow).toHaveTextContent('35 fotos · 3 videos (de 35 y 3)');
+    expect(screen.getByTestId('delivery-complete-badge')).toHaveTextContent('Recepción completa');
+
+    const otherRow = screen.getByTestId('delivery-other-evidence');
+    expect(otherRow).toHaveTextContent('4 evidencias');
+    expect(otherRow).toHaveTextContent('Alcoholímetro (1), MTC (1), Nivel de combustible (1), Odómetro (1)');
+  });
+
   // ── Accesibilidad WCAG 2.1 AA (axe) ─────────────────────────────────────
   it('no tiene violaciones de accesibilidad (axe)', async () => {
     const fixture = makeRentalFile();

@@ -11,6 +11,7 @@ import { ALCOHOL_RESULT_LABELS, NOTARY_RESULT_LABELS } from './rental-status';
 import { ContractNumberPanel } from './ContractNumberPanel';
 import { useContractNumbering } from './useContractNumbering';
 import { contractNumberLabel } from './contract-numbering';
+import { formatOtherEvidenceBreakdown, summarizeEvidence } from '../shared/evidence-summary';
 import styles from './RentalStageForms.module.css';
 
 /**
@@ -71,6 +72,8 @@ export function Stage5ConfirmationScreen() {
   }
 
   const draft = loadChecklistDraft(id);
+  const evidenceSummary = summarizeEvidence({ evidence });
+  const otherBreakdown = formatOtherEvidenceBreakdown(evidenceSummary.otherByType);
 
   return (
     <RentalWizardShell
@@ -169,11 +172,17 @@ export function Stage5ConfirmationScreen() {
             Editar
           </a>
         </p>
-        <p className={styles.summaryLine}>
-          {evidence.filter((e) => e.type === 'PHOTO').length} fotos ·{' '}
-          {evidence.filter((e) => e.type === 'VIDEO').length} videos
+        <p className={styles.summaryLine} data-testid="stage5-checklist-evidence">
+          {evidenceSummary.checklistPhotoCount} fotos · {evidenceSummary.checklistVideoCount} videos (de 35 y 3)
+          {evidenceSummary.isComplete ? ' · Recepción completa' : ''}
           {draft.exceptionReason ? ` · excepción de tiempo: ${draft.exceptionReason}` : ''}
         </p>
+        {evidenceSummary.otherEvidenceCount > 0 && (
+          <p className={styles.summaryLine} data-testid="stage5-other-evidence">
+            Otras evidencias ({evidenceSummary.otherEvidenceCount})
+            {otherBreakdown ? `: ${otherBreakdown}` : ''}
+          </p>
+        )}
       </section>
 
       {confirmOpen && (

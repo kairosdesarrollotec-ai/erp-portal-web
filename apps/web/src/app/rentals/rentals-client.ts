@@ -13,9 +13,18 @@ export interface RentalFileReniecExtras {
   backgroundCheckReviewed?: boolean | null;
 }
 
+export interface RentalFileInspectionExtras {
+  checklistPhotoCount?: number | null;
+  checklistVideoCount?: number | null;
+  otherEvidenceCount?: number | null;
+  otherEvidenceByZone?: Record<string, number> | null;
+}
+
 export type RentalFileResponse = components['schemas']['RentalFileResponse'] & {
   signedLinksLimited?: boolean;
   verifications: { reniec?: RentalFileReniecExtras };
+  deliveryInspection: components['schemas']['RentalFileResponse']['deliveryInspection'] & RentalFileInspectionExtras;
+  returnInspection: components['schemas']['RentalFileResponse']['returnInspection'] & RentalFileInspectionExtras;
 };
 
 /** Error HTTP de lectura (GET) - mismo patron que ReservationApiError. */
