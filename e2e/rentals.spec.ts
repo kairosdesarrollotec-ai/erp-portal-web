@@ -251,6 +251,55 @@ test.describe('ENTREGA-04 Checklist y evidencias', () => {
 
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled();
   });
+
+  test('W3: subida múltiple con 30 fotos subidas sube solo 5 de 10 y avisa el tope de 35', async ({ page }) => {
+    await setupTest(page, { evidence: makeEvidenceFixture(RENTAL_FIXTURE.id, 30, 0, true) });
+    await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-04`);
+
+    await expect(page.getByText('Fotos (30/35)')).toBeVisible();
+    let postCount = 0;
+    page.on('request', (req) => {
+      if (req.method() === 'POST' && /\/rentals\/[^/]+\/evidence$/.test(req.url())) {
+        postCount++;
+      }
+    });
+
+    const files = Array.from({ length: 10 }, (_, i) => ({
+      name: `foto-${i}.jpg`,
+      mimeType: 'image/jpeg',
+      buffer: Buffer.from(`fake-img-${i}`),
+    }));
+    await page.locator('input[accept="image/jpeg,image/webp"][multiple]').setInputFiles(files);
+
+    await expect(page.getByTestId('upload-cap-notice')).toContainText('Se subieron 5 de 10: el tope es 35.');
+    await expect(page.getByText('Fotos (35/35)')).toBeVisible();
+    expect(postCount).toBe(5);
+  });
+
+  test('W5: marcar M sin observación bloquea Continuar y muestra aviso RIO; con texto >= 5 caracteres habilita', async ({ page }) => {
+    await page.addInitScript((rentalId: string) => {
+      try {
+        sessionStorage.setItem(
+          `kairos.alquiler.${rentalId}.checklist`,
+          JSON.stringify({ rnc_kilometraje: 15000, rnc_nivel_combustible_lineas: 8, technicalMinutes: 30, documentaryMinutes: 15, exceptionReason: '', notes: '' }),
+        );
+      } catch {
+        // no-op
+      }
+    }, RENTAL_FIXTURE.id);
+
+    await setupTest(page, { evidence: makeEvidenceFixture() });
+    await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-04`);
+
+    await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled();
+    await page.getByRole('radiogroup', { name: /Extintor de incendios/i }).getByRole('button', { name: 'M', exact: true }).click();
+
+    await expect(page.getByTestId('mal-rio-warning-fcke_extintor')).toContainText(/observación RIO/);
+    await expect(page.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+
+    await page.getByLabel(/^Observación: Extintor de incendios/).fill('Extintor vencido en marzo');
+    await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled();
+  });
 });
 
 // ── ENTREGA-05 Stage 5 ─────────────────────────────────────────────────────
@@ -278,6 +327,58 @@ test.describe('ENTREGA-05 Confirmación de entrega', () => {
     await page.getByRole('dialog').getByRole('button', { name: /Confirmar entrega/i }).click();
 
     await expect(page).toHaveURL(/\/alquileres$/);
+  });
+
+  test('WT1: ver documento sin subir contador, imprimir (1ra vez) y reimprimir contrato en paso 5', async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { __openedPdfUrls?: string[] }).__openedPdfUrls = [];
+      window.open = ((url?: string | URL) => {
+        (window as unknown as { __openedPdfUrls?: string[] }).__openedPdfUrls?.push(String(url ?? ''));
+        return null;
+      }) as typeof window.open;
+    });
+
+    await setupTest(page, {
+      detail: {
+        ...RENTAL_FIXTURE,
+        status: 'PENDING_DELIVERY',
+        alcoholTestResult: 'FAVORABLE',
+        contract: { id: 'ct-1', templateVersionId: 'tv-1', documentRef: 'CONTRATO-rent-e2e', status: 'DRAFT', signedAt: null, createdAt: '2026-10-01T09:00:00Z' },
+      },
+    });
+    await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-05`);
+
+    let printCalls = 0;
+    let docCalls = 0;
+    page.on('request', (req) => {
+      if (req.method() === 'POST' && /\/contract\/print/.test(req.url())) printCalls++;
+      if (req.method() === 'GET' && /\/contract\/document/.test(req.url())) docCalls++;
+    });
+
+    // 1. Ver documento: abre PDF sin llamar a /contract/print
+    await expect(page.getByTestId('contract-status-badge')).toHaveText('Borrador');
+    await page.getByTestId('contract-view-document').click();
+    await expect.poll(() => docCalls).toBe(1);
+    expect(printCalls).toBe(0);
+
+    // 2. Imprimir contrato (primera vez): confirma -> llama /contract/print y abre PDF -> contador = 1
+    await page.getByTestId('contract-print-definitive').click();
+    await page.getByTestId('contract-print-confirm').click();
+    await expect(page.getByTestId('contract-number-value')).toHaveText('LIM-000001');
+    await expect(page.getByTestId('contract-print-count')).toContainText('impreso 1 vez');
+    await expect(page.getByTestId('contract-status-badge')).toHaveText('Emitido');
+    expect(printCalls).toBe(1);
+    await expect.poll(() => docCalls).toBe(2);
+
+    // 3. Reimpresión: llama /contract/print y abre PDF -> contador = 2
+    await expect(page.getByTestId('contract-print-definitive')).toHaveText('Reimpresión');
+    await page.getByTestId('contract-print-definitive').click();
+    await expect(page.getByTestId('contract-print-count')).toContainText('impreso 2 veces');
+    expect(printCalls).toBe(2);
+    await expect.poll(() => docCalls).toBe(3);
+
+    const openedUrls = await page.evaluate(() => (window as unknown as { __openedPdfUrls?: string[] }).__openedPdfUrls ?? []);
+    expect(openedUrls.filter((u) => u.startsWith('blob:'))).toHaveLength(3);
   });
 });
 

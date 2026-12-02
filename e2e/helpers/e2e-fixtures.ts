@@ -77,6 +77,7 @@ export function makeEvidenceFixture(
   rentalId = RENTAL_FIXTURE.id,
   photos = 35,
   videos = 3,
+  includeRncPhotos = true,
 ): object[] {
   const items: object[] = [];
   for (let i = 0; i < photos; i++) {
@@ -84,8 +85,7 @@ export function makeEvidenceFixture(
       id: `evidence-photo-${i}`,
       rentalId,
       type: 'PHOTO',
-      // Las 2 primeras fotos son las obligatorias del RNC (combustible y odómetro).
-      zone: i === 0 ? 'FUEL_LEVEL' : i === 1 ? 'ODOMETER' : 'FRONTAL',
+      zone: 'FRONTAL',
       objectUrl: `https://storage.test/evidence-photo-${i}.jpg`,
       uploadedBy: 'fake-uid-e2e',
       uploadedAt: '2026-10-01T09:00:00Z',
@@ -101,6 +101,28 @@ export function makeEvidenceFixture(
       uploadedBy: 'fake-uid-e2e',
       uploadedAt: '2026-10-01T09:00:00Z',
     });
+  }
+  if (includeRncPhotos) {
+    items.push(
+      {
+        id: 'evidence-rnc-fuel',
+        rentalId,
+        type: 'PHOTO',
+        zone: 'FUEL_LEVEL',
+        objectUrl: 'https://storage.test/evidence-fuel.jpg',
+        uploadedBy: 'fake-uid-e2e',
+        uploadedAt: '2026-10-01T09:00:00Z',
+      },
+      {
+        id: 'evidence-rnc-odometer',
+        rentalId,
+        type: 'PHOTO',
+        zone: 'ODOMETER',
+        objectUrl: 'https://storage.test/evidence-odometer.jpg',
+        uploadedBy: 'fake-uid-e2e',
+        uploadedAt: '2026-10-01T09:00:00Z',
+      },
+    );
   }
   return items;
 }
