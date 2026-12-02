@@ -1,4 +1,7 @@
 import type { ReservationStatus } from './reservation-status';
+import { authenticatedFetch } from '../../api/auth-fetch';
+import { formatLimaTime } from '../shared/lima-time';
+import { heldByDraftMessage } from './hold-countdown';
 import { reservationsApiClient } from '../../api/reservations-api-client';
 import type { ReservationPaymentBody } from '../shared/payment-proof';
 
@@ -31,7 +34,7 @@ export class ReservationApiError extends Error {
 export class ReservationCommandError extends Error {
   constructor(
     public readonly status: number,
-    public readonly problem: { code?: string; detail?: string; missingRequirements?: string[] } | null,
+    public readonly problem: { code?: string; detail?: string; missingRequirements?: string[]; heldUntil?: string } | null,
   ) {
     super(problem?.detail ?? `La operacion no se pudo completar (${status})`);
   }
@@ -44,6 +47,11 @@ export class ReservationCommandError extends Error {
   /** 409 / VEHICLE_NOT_AVAILABLE: el vehículo ya está ocupado para las fechas de la reserva. */
   get isVehicleUnavailable(): boolean {
     return this.problem?.code === 'VEHICLE_NOT_AVAILABLE';
+  }
+
+  /** T5 - 409 / VEHICLE_HELD_BY_DRAFT: otro borrador retiene el vehículo hasta `heldUntil`. */
+  get isVehicleHeldByDraft(): boolean {
+    return this.problem?.code === 'VEHICLE_HELD_BY_DRAFT';
   }
 }
 
@@ -257,6 +265,8 @@ export const RESERVATION_ERROR_MESSAGES: Record<string, string> = {
   RESERVATION_EXCEEDS_GUARANTEE:
     'El monto de la reserva no puede superar la garantía del vehículo. No existe saldo a favor: elige otro vehículo o revisa la política de reserva.',
   INVALID_DEPOSIT_AMOUNT: 'El monto del pago no es válido. Revisa el monto de la reserva e inténtalo de nuevo.',
+  HOLD_EXTENSION_LIMIT_EXCEEDED: 'Tope de 60 min alcanzado: el bloqueo presencial ya no se puede ampliar.',
+  REASON_REQUIRED: 'Indica el motivo de la ampliación (mínimo 5 caracteres).',
   RESERVATION_START_NOT_REACHED:
     'Todavía no llegó la fecha pactada de la reserva: solo se puede continuar con el alquiler el día pactado.',
   RESERVATION_START_DATE_PASSED:
@@ -282,10 +292,13 @@ const PREFERRED_MESSAGE_CODES = new Set([
   'RESERVATION_START_DATE_PASSED',
   'INQUIRY_CONVERSION_REQUIRED',
   'RESERVATION_REQUIREMENTS_NOT_MET',
+  'HOLD_EXTENSION_LIMIT_EXCEEDED',
+  'REASON_REQUIRED',
 ]);
 
 export function describeReservationError(error: ReservationCommandError): string {
   const code = error.problem?.code;
+  if (error.isVehicleHeldByDraft) return heldByDraftMessage(error.problem?.heldUntil, formatLimaTime);
   if (code && PREFERRED_MESSAGE_CODES.has(code)) return RESERVATION_ERROR_MESSAGES[code];
   return (
     error.problem?.detail?.trim() ||
@@ -480,4 +493,37 @@ export async function getReservationAirportService(
   if (response.status === 404) return null;
   if (error || !data) throw new ReservationApiError(response.status);
   return data as unknown as AirportServiceResponse;
+}
+
+/**
+ * T5 - amplía el bloqueo de un borrador presencial (Front Office = permiso RESERVATION.CREATE, hasta 60 min totales). El endpoint aún no está en el
+ * contrato generado, por eso va con `authenticatedFetch`. Errores: 409 VEHICLE_HELD_BY_DRAFT, 422 HOLD_EXTENSION_LIMIT_EXCEEDED.
+ */
+export async function extendReservationHold(
+  idToken: string,
+  id: string,
+  companyId: string,
+  branchId: string,
+  version: number,
+  reason: string,
+): Promise<ReservationSummary> {
+  const base = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000';
+  const response = await authenticatedFetch(`${base}/reservations/${id}/hold/extend`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+      'Content-Type': 'application/json',
+      'If-Match': `"${version}"`,
+      'Idempotency-Key': crypto.randomUUID(),
+    },
+    body: JSON.stringify({ companyId, branchId, reason }),
+  });
+  if (!response.ok) {
+    const problem = await response
+      .json()
+      .then((body) => body as { code?: string; detail?: string; heldUntil?: string })
+      .catch(() => null);
+    throw new ReservationCommandError(response.status, problem);
+  }
+  return (await response.json()) as ReservationSummary;
 }

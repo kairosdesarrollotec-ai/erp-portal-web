@@ -1,3 +1,5 @@
+import { formatLimaTime } from '../shared/lima-time';
+import { heldByDraftMessage } from '../reservations/hold-countdown';
 import type { InquiryStatus } from './inquiry-status';
 import { inquiriesApiClient } from '../../api/inquiries-api-client';
 import type { components } from '../../api/inquiries.generated';
@@ -181,7 +183,7 @@ function inquiryProblemText(problem: { detail?: string; message?: string | strin
 export class InquiryCommandError extends Error {
   constructor(
     public readonly status: number,
-    public readonly problem: { code?: string; detail?: string; message?: string | string[] } | null,
+    public readonly problem: { code?: string; detail?: string; message?: string | string[]; heldUntil?: string } | null,
   ) {
     super(inquiryProblemText(problem, status));
   }
@@ -198,6 +200,7 @@ const INQUIRY_ERROR_MESSAGES: Record<string, string> = {
 /** Mensaje en español para un error de comando de Consulta (usa el código del backend si lo conocemos). */
 export function inquiryCommandErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof InquiryCommandError) {
+    if (error.problem?.code === 'VEHICLE_HELD_BY_DRAFT') return heldByDraftMessage(error.problem.heldUntil, formatLimaTime);
     const mapped = error.problem?.code ? INQUIRY_ERROR_MESSAGES[error.problem.code] : undefined;
     return mapped ?? error.message;
   }

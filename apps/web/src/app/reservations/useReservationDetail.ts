@@ -7,6 +7,7 @@ import {
   confirmReservation,
   confirmSaleRefundTransfer,
   describeReservationError,
+  extendReservationHold,
   flagVehicleSale,
   resolveVehicleSale,
   getReservation,
@@ -91,6 +92,9 @@ export function useReservationDetail() {
       if (error instanceof ReservationCommandError && error.isVersionConflict) {
         // Solo un conflicto de version (412) significa "la reserva cambio": se recarga.
         setState('SYNC_CONFLICT');
+      } else if (error instanceof ReservationCommandError && error.isVehicleHeldByDraft) {
+        // T5: 409 VEHICLE_HELD_BY_DRAFT - otro borrador retiene el vehículo; aviso de negocio con la hora (sin datos personales).
+        setVehicleUnavailable(describeReservationError(error));
       } else if (error instanceof ReservationCommandError && error.isVehicleUnavailable) {
         // 409 VEHICLE_NOT_AVAILABLE: no es un conflicto de sincronizacion, es un aviso de negocio.
         setVehicleUnavailable(error.problem?.detail?.trim() || VEHICLE_NOT_AVAILABLE_MESSAGE);
@@ -162,6 +166,16 @@ export function useReservationDetail() {
           'CHANGE_VEHICLE',
           (idToken) =>
             changeReservationVehicle(idToken, reservation.id, context.companyId, context.branchId, reservation.version, vehicleId),
+          true,
+        )
+      : Promise.resolve(null);
+
+  /** T5: Front Office amplía el bloqueo del borrador presencial (hasta 60 min totales) y refresca el detalle. */
+  const extendHold = (reason: string) =>
+    reservation && context
+      ? runCommand(
+          'EXTEND_HOLD',
+          (idToken) => extendReservationHold(idToken, reservation.id, context.companyId, context.branchId, reservation.version, reason),
           true,
         )
       : Promise.resolve(null);
@@ -254,6 +268,7 @@ export function useReservationDetail() {
     uploadDocuments,
     confirm,
     cancel,
+    extendHold,
     reload,
   };
 }
