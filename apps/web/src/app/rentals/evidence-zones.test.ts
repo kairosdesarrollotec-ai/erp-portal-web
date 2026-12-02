@@ -17,9 +17,11 @@ describe('evidence-zones', () => {
     expect(countChecklistVideos(evidence)).toBe(1);
   });
 
-  it('las zonas del paso 3 no cuentan para el checklist', () => {
+  it('las zonas del paso 3 y RNC (FUEL_LEVEL, ODOMETER) no cuentan para el checklist', () => {
     expect(countsForDeliveryChecklist({ type: 'PHOTO', zone: 'BIOMETRIC_SHEET' })).toBe(false);
     expect(countsForDeliveryChecklist({ type: 'PHOTO', zone: 'RENIEC_RECORD' })).toBe(false);
-    expect(countsForDeliveryChecklist({ type: 'PHOTO', zone: 'ODOMETER' })).toBe(true);
+    expect(countsForDeliveryChecklist({ type: 'PHOTO', zone: 'FUEL_LEVEL' })).toBe(false);
+    expect(countsForDeliveryChecklist({ type: 'PHOTO', zone: 'ODOMETER' })).toBe(false);
+    expect(countsForDeliveryChecklist({ type: 'PHOTO', zone: 'FRONTAL' })).toBe(true);
   });
 });

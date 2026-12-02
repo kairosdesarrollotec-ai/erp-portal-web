@@ -25,6 +25,7 @@ import { describeMissingRncPhotos, missingRncPhotoZones, type RncPhotoZone } fro
 import { ChecklistEvidenceSection } from "./ChecklistEvidenceSection";
 import { ChecklistResponsibilitySection } from "./ChecklistResponsibilitySection";
 import { loadReturnOperationalFormats, persistReturnOperationalFormats } from "./return-checklist-formats";
+import { planCappedUpload } from "../shared/checklist-upload-cap";
 import styles from "./ReturnForms.module.css";
 
 export function ChecklistScreen() {
@@ -40,6 +41,7 @@ export function ChecklistScreen() {
   const [template, setTemplate] = useState<ResponsibilityTemplateResult | null>(null);
   const [templateError, setTemplateError] = useState<string | null>(null);
   const [queueError, setQueueError] = useState<string | null>(null);
+  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [formatsError, setFormatsError] = useState<string | null>(null);
   const [uploadingRncZone, setUploadingRncZone] = useState<RncPhotoZone | null>(null);
   // Decisión 28-oct #1: lectura del RNC de la ENTREGA, para compararla con la de devolución.
@@ -202,11 +204,21 @@ export function ChecklistScreen() {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (files.length === 0) return;
+    const currentCount = type === "PHOTO" ? photosCount : videosCount;
+    const maxCount = type === "PHOTO" ? REQUIRED_PHOTOS : REQUIRED_VIDEOS;
+    const { accepted, capNotice } = planCappedUpload({
+      zone,
+      files,
+      currentChecklistCount: currentCount,
+      max: maxCount,
+    });
+    setUploadNotice(capNotice);
+    if (accepted.length === 0) return;
     if (!online) {
-      void enqueueFiles(type, files);
+      void enqueueFiles(type, accepted);
       return;
     }
-    void upload(type, zone, files);
+    void upload(type, zone, accepted);
   }
   async function handleRncPhotoSelected(rncZone: RncPhotoZone, file: File) {
     setFormatsError(null);
@@ -333,6 +345,7 @@ export function ChecklistScreen() {
         onFiles={onFiles}
         error={error}
         queueError={queueError}
+        uploadNotice={uploadNotice}
         evidence={evidence}
         context={context}
         id={id}

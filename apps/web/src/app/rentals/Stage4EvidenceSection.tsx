@@ -25,8 +25,9 @@ interface Stage4EvidenceSectionProps {
   requiredVideos: number;
   uploadingPhoto: boolean;
   uploadingVideo: boolean;
-  onFileSelected: (type: RentalEvidenceType, file: File) => void;
+  onFilesSelected: (type: RentalEvidenceType, files: File[]) => void;
   uploadError: string | null;
+  uploadNotice?: string | null;
   evidence: RentalEvidenceResponse[];
   context?: { companyId: string; branchId: string } | null;
   id?: string;
@@ -44,8 +45,9 @@ export function Stage4EvidenceSection({
   requiredVideos,
   uploadingPhoto,
   uploadingVideo,
-  onFileSelected,
+  onFilesSelected,
   uploadError,
+  uploadNotice,
   evidence,
   context,
   id,
@@ -56,20 +58,15 @@ export function Stage4EvidenceSection({
   const videoInputRef = useRef<HTMLInputElement>(null);
 
   function onPhotoInputChange(e: ChangeEvent<HTMLInputElement>) {
-    const files = e.target.files;
-    if (files && files.length > 0) {
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        if (file) void onFileSelected("PHOTO", file);
-      }
-    }
+    const files = Array.from(e.target.files ?? []);
     e.target.value = "";
+    if (files.length > 0) void onFilesSelected("PHOTO", files);
   }
 
   function onVideoInputChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files ?? []);
     e.target.value = "";
-    if (file) void onFileSelected("VIDEO", file);
+    if (files.length > 0) void onFilesSelected("VIDEO", files);
   }
 
   return (
@@ -103,7 +100,7 @@ export function Stage4EvidenceSection({
         <div className={styles.evidenceToolbar}>
           <Button
             variant="secondary"
-            disabled={uploadingPhoto}
+            disabled={uploadingPhoto || photosCount >= requiredPhotos}
             onClick={() => photoInputRef.current?.click()}
           >
             {uploadingPhoto ? "Subiendo…" : "Agregar fotos"}
@@ -159,7 +156,12 @@ export function Stage4EvidenceSection({
         </div>
       </fieldset>
 
-      {uploadError && <p className={styles.evidenceError}>{uploadError}</p>}
+      {uploadNotice && (
+        <p className={styles.summaryLine} role="status" data-testid="upload-cap-notice">
+          {uploadNotice}
+        </p>
+      )}
+      {uploadError && <p className={styles.evidenceError} role="alert">{uploadError}</p>}
 
       {evidence.length > 0 && (
         <ul className={styles.evidenceList}>

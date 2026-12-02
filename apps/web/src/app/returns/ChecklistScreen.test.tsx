@@ -710,6 +710,31 @@ describe('ChecklistScreen — W1 fotos obligatorias del RNC (combustible y odóm
       expect.any(String),
     );
   });
+
+  it('W3: con 30 fotos subidas en devolución, seleccionar 10 sube solo 5 y muestra el aviso de tope', async () => {
+    listReturnEvidenceMock.mockResolvedValue([
+      ...Array.from({ length: 30 }, (_, i) => evidence('PHOTO', i, 'FRONTAL')),
+      evidence('PHOTO', 100, 'FUEL_LEVEL'),
+      evidence('PHOTO', 101, 'ODOMETER'),
+    ]);
+    requestSessionMock.mockResolvedValue({ uploadUrl: 'https://gcs/upload', objectUrl: 'https://gcs/p.jpg', expiresAt: 'x' });
+    uploadGcsMock.mockResolvedValue(undefined);
+    recordEvidenceMock.mockImplementation((_t, _id, _c, _b, _type, _z, _u, key) =>
+      Promise.resolve({ id: `rec-${key}`, returnId: 'ret-1', type: 'PHOTO', zone: 'FRONTAL', objectUrl: 'https://gcs/p.jpg', createdAt: '2026-10-04T10:00:00Z' }),
+    );
+
+    renderChecklist();
+    await screen.findByText('Fotos (30/35)');
+
+    const photoInput = document.querySelector('input[aria-label="Seleccionar fotos"]') as HTMLInputElement;
+    const files = Array.from({ length: 10 }, (_, i) => makeFile(`foto-${i}.jpg`, 'image/jpeg'));
+    await act(async () => {
+      fireEvent.change(photoInput, { target: { files } });
+    });
+
+    await waitFor(() => expect(recordEvidenceMock).toHaveBeenCalledTimes(5));
+    expect(screen.getByTestId('upload-cap-notice')).toHaveTextContent('Se subieron 5 de 10: el tope es 35.');
+  });
 });
 
 

@@ -21,6 +21,7 @@ interface ChecklistEvidenceSectionProps {
   onFiles: (kind: "PHOTO" | "VIDEO", e: ChangeEvent<HTMLInputElement>) => void;
   error?: string | null;
   queueError?: string | null;
+  uploadNotice?: string | null;
   evidence: ReturnEvidenceResponse[];
   context?: { companyId: string; branchId: string } | null;
   id?: string;
@@ -42,6 +43,7 @@ export function ChecklistEvidenceSection({
   onFiles,
   error,
   queueError,
+  uploadNotice,
   evidence,
   context,
   id,
@@ -88,7 +90,7 @@ export function ChecklistEvidenceSection({
         <div className={styles.evidenceToolbar}>
           <Button
             variant="secondary"
-            disabled={!canCapture}
+            disabled={!canCapture || photosCount >= requiredPhotos}
             onClick={() => photoInputRef.current?.click()}
           >
             {uploading ? "Subiendo…" : "Agregar fotos"}
@@ -113,7 +115,7 @@ export function ChecklistEvidenceSection({
         <div className={styles.evidenceToolbar}>
           <Button
             variant="secondary"
-            disabled={!canCapture}
+            disabled={!canCapture || videosCount >= requiredVideos}
             onClick={() => videoInputRef.current?.click()}
           >
             {uploading ? "Subiendo…" : "Agregar video"}
@@ -130,6 +132,11 @@ export function ChecklistEvidenceSection({
         </div>
       </fieldset>
 
+      {uploadNotice && (
+        <p className={styles.summaryLine} role="status" data-testid="upload-cap-notice">
+          {uploadNotice}
+        </p>
+      )}
       {(error ?? queueError) && (
         <p className={styles.evidenceError} role="alert">
           {error ?? queueError}
