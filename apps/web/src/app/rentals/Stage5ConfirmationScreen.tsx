@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '../../design-system';
 import { useRentalWizard } from './useRentalWizard';
 import { RentalWizardShell } from './RentalWizardShell';
-import { completeDelivery, listRentalEvidence, RentalCommandError } from './rentals-client';
+import { completeDelivery, listRentalEvidence } from './rentals-client';
 import { describeRentalError } from './rental-errors';
 import { loadChecklistDraft, clearChecklistDraft } from './rental-checklist-draft';
 import { ALCOHOL_RESULT_LABELS, NOTARY_RESULT_LABELS } from './rental-status';
@@ -59,8 +59,7 @@ export function Stage5ConfirmationScreen() {
       setConfirmOpen(false);
       navigate('/alquileres', { state: context });
     } catch (err) {
-      if (err instanceof RentalCommandError) setError(describeRentalError(err, err.message));
-      else setError('No pudimos confirmar la entrega. Intenta de nuevo.');
+      setError(describeRentalError(err, 'No pudimos confirmar la entrega. Intenta de nuevo.'));
     } finally {
       setBusy(false);
     }
@@ -80,7 +79,7 @@ export function Stage5ConfirmationScreen() {
       onContinue={() => setConfirmOpen(true)}
       continueLabel="Confirmar entrega"
       continueDisabled={rental.alcoholTestResult !== 'FAVORABLE'}
-      errorMessage={error}
+      errorMessage={confirmOpen ? null : error}
       continueBusy={busy}
     >
       {rental.alcoholTestResult !== 'FAVORABLE' && (
@@ -182,8 +181,18 @@ export function Stage5ConfirmationScreen() {
           <div className={styles.modalCard}>
             <p className={styles.modalTitle}>¿Confirmar la entrega?</p>
             <p className={styles.summaryLine}>Esta acción es irreversible y activa el alquiler.</p>
+            {error && (
+              <p className={styles.blockedNotice} role="alert" data-testid="confirm-delivery-modal-error">
+                {error}
+              </p>
+            )}
             <div className={styles.modalActions}>
-              <Button variant="secondary" onClick={() => setConfirmOpen(false)}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setConfirmOpen(false);
+                }}
+              >
                 Cancelar
               </Button>
               <Button variant="danger" onClick={handleConfirm} disabled={busy}>

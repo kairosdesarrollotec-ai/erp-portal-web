@@ -6,7 +6,7 @@ import { RentalWizardShell } from "./RentalWizardShell";
 import { ReopenContractingControl } from "./ReopenContractingControl";
 import { CancelRentalControl } from "./CancelRentalControl";
 import { loadChecklistDraft, saveChecklistDraft, RentalChecklistDraft } from "./rental-checklist-draft";
-import { listRentalEvidence, recordEvidence, requestEvidenceUploadSession, uploadEvidenceToGcs, RentalCommandError, RentalEvidenceType, RentalEvidenceZone } from "./rentals-client";
+import { listRentalEvidence, recordEvidence, requestEvidenceUploadSession, uploadEvidenceToGcs, RentalEvidenceType, RentalEvidenceZone } from "./rentals-client";
 import { recordVehicleOperationalFormat, listVehicleOperationalRecords } from "../fleet/fleet-client";
 import { FIV_ITEMS, FCKE_ITEMS } from "../shared/vehicle-checklist-items";
 import { useOpenEvidenceDeletions } from "../evidence/useOpenEvidenceDeletions";
@@ -36,6 +36,7 @@ import {
 } from "../shared/checklist-observations";
 import { Stage4ExceptionModal } from "./Stage4ExceptionModal";
 import { describeFormatsSaveError } from "./stage4-formats-error";
+import { describeRentalError } from "./rental-errors";
 import { getFirebaseAuth } from "../providers/firebase";
 import type { OperationalRecordItem } from "../fleet/operational-formats/operational-format-types";
 const REQUIRED_PHOTOS = REQUIRED_EVIDENCE_PHOTOS;
@@ -186,8 +187,7 @@ export function Stage4ChecklistScreen() {
       await recordEvidence(idToken, id, context.companyId, context.branchId, type, targetZone, session.objectUrl);
       await queryClient.invalidateQueries({ queryKey: ["rental", id, "evidence"] });
     } catch (err) {
-      if (err instanceof RentalCommandError) setUploadError(err.message);
-      else setUploadError("No pudimos subir el archivo. Verifica tu conexión e intenta de nuevo.");
+      setUploadError(describeRentalError(err, "No pudimos subir el archivo. Verifica tu conexión e intenta de nuevo."));
     } finally {
       setUploading(false);
     }
@@ -288,7 +288,7 @@ export function Stage4ChecklistScreen() {
             performedBy,
           },
           `rental-${id}-fiv`,
-        ).catch(() => undefined),
+        ),
         recordVehicleOperationalFormat(
           idToken,
           vehicleId,
@@ -303,7 +303,7 @@ export function Stage4ChecklistScreen() {
             performedBy,
           },
           `rental-${id}-fcke`,
-        ).catch(() => undefined),
+        ),
         recordVehicleOperationalFormat(
           idToken,
           vehicleId,

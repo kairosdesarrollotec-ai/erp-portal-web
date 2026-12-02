@@ -20,6 +20,7 @@ import { SyncConflictPanel } from "../sync/SyncConflictPanel";
 import { useChecklistSyncStatus } from "../sync/useChecklistSyncStatus";
 import { canSyncAction } from "../sync/sync-permissions";
 import { recordVehicleOperationalFormat, listVehicleOperationalRecords } from "../fleet/fleet-client";
+import { describeFormatsSaveError } from "../rentals/stage4-formats-error";
 import { FIV_ITEMS, FCKE_ITEMS } from "../shared/vehicle-checklist-items";
 import { VehicleChecklistForm } from "../shared/VehicleChecklistForm";
 import { ChecklistEvidenceSection } from "./ChecklistEvidenceSection";
@@ -234,8 +235,8 @@ export function ChecklistScreen() {
     void upload(type, zone, files);
   }
   const photoPct = Math.min(100, Math.round((photosCount / REQUIRED_PHOTOS) * 100));
-  async function persistReturnFormats(): Promise<boolean> {
-    if (!context || !id || !ret?.vehicleId) return true;
+  async function persistReturnFormats(): Promise<string | null> {
+    if (!context || !id || !ret?.vehicleId) return null;
     try {
       const idToken = await getIdToken();
       const vehicleId = ret.vehicleId;
@@ -312,17 +313,21 @@ export function ChecklistScreen() {
           `return-${id}-rnc`,
         ),
       ]);
-      return results.every((r) => r.status === "fulfilled");
-    } catch {
-      return false;
+      const rejected = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
+      if (rejected) {
+        return describeFormatsSaveError(rejected.reason);
+      }
+      return null;
+    } catch (err) {
+      return describeFormatsSaveError(err);
     }
   }
   async function handleContinue() {
-    // Los formatos (RNC/FIV/FCKE) alimentan la multa de combustible y el cierre: si no se guardan, no se avanza en silencio.
+    // Los formatos (RNC/FIV/FCKE) alimentan la multa de combustible y el cierre: si no se guardan, se muestra el motivo real.
     setFormatsError(null);
-    const saved = await persistReturnFormats();
-    if (!saved) {
-      setFormatsError("No pudimos guardar el RNC, el FIV o el FCKE. Reintenta antes de continuar.");
+    const saveError = await persistReturnFormats();
+    if (saveError) {
+      setFormatsError(saveError);
       return;
     }
     navigate(`/devoluciones/${id}/resultado`, { state: context });
