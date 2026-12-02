@@ -5,7 +5,7 @@ import { returnFlowGuard } from "./ReturnGuards";
 import { useReturnFlow } from "./useReturnFlow";
 import { useReturnEvidence } from "./useReturnEvidence";
 import { isResponsibilityDocumentComplete, loadReturnChecklist, saveReturnChecklist, type ReturnChecklistDraft, type ResponsibilityDocumentDraft } from "./return-session-draft";
-import { ALCOHOL_TEST_EVIDENCE_ZONE, PHOTO_TYPES, REQUIRED_PHOTOS, REQUIRED_VIDEOS, RETURN_ZONES, VIDEO_TYPES } from "./return-evidence";
+import { countReturnChecklistPhotos, countReturnChecklistVideos, PHOTO_TYPES, REQUIRED_PHOTOS, REQUIRED_VIDEOS, RETURN_ZONES, VIDEO_TYPES } from "./return-evidence";
 import { useReturnPermissions } from "./return-permissions";
 import { getResponsibilityTemplate, type ResponsibilityTemplateResult } from "./returns-client";
 import { addEvidenceToQueue } from "../../offline/queue/evidence-upload-queue";
@@ -19,17 +19,13 @@ import { saveFieldEdit } from "../../offline/queue/sync-draft-store";
 import { SyncConflictPanel } from "../sync/SyncConflictPanel";
 import { useChecklistSyncStatus } from "../sync/useChecklistSyncStatus";
 import { canSyncAction } from "../sync/sync-permissions";
-import { recordVehicleOperationalFormat, listVehicleOperationalRecords } from "../fleet/fleet-client";
-import { describeFormatsSaveError } from "../rentals/stage4-formats-error";
-import { FIV_ITEMS, FCKE_ITEMS } from "../shared/vehicle-checklist-items";
 import { VehicleChecklistForm } from "../shared/VehicleChecklistForm";
+import { Stage4RncPhotosSection } from "../rentals/Stage4RncPhotosSection";
+import { describeMissingRncPhotos, missingRncPhotoZones, type RncPhotoZone } from "../rentals/rnc-photos";
 import { ChecklistEvidenceSection } from "./ChecklistEvidenceSection";
 import { ChecklistResponsibilitySection } from "./ChecklistResponsibilitySection";
-import { getFirebaseAuth } from "../providers/firebase";
-import type { OperationalRecordItem } from "../fleet/operational-formats/operational-format-types";
+import { loadReturnOperationalFormats, persistReturnOperationalFormats } from "./return-checklist-formats";
 import styles from "./ReturnForms.module.css";
-/** Recepción (5 niveles) → líneas del RNC (0–16). */
-const RECEPTION_FUEL_TO_LINES: Record<string, number> = { EMPTY: 0, ONE_QUARTER: 4, HALF: 8, THREE_QUARTERS: 12, FULL: 16 };
 
 export function ChecklistScreen() {
   const { id, state, ret, context, getIdToken } = useReturnFlow();
@@ -45,6 +41,7 @@ export function ChecklistScreen() {
   const [templateError, setTemplateError] = useState<string | null>(null);
   const [queueError, setQueueError] = useState<string | null>(null);
   const [formatsError, setFormatsError] = useState<string | null>(null);
+  const [uploadingRncZone, setUploadingRncZone] = useState<RncPhotoZone | null>(null);
   // Decisión 28-oct #1: lectura del RNC de la ENTREGA, para compararla con la de devolución.
   const [deliveryRnc, setDeliveryRnc] = useState<{ lines: number | null; km: number | null } | null>(null);
   const serverSync = useChecklistSyncStatus({
@@ -102,40 +99,13 @@ export function ChecklistScreen() {
     if (!context || !id || !ret?.vehicleId || !online) return;
     let cancelled = false;
     getIdToken()
-      .then((token) => listVehicleOperationalRecords(token, ret.vehicleId, { companyId: context.companyId, branchId: context.branchId }))
-      .then((res) => {
+      .then((token) => loadReturnOperationalFormats(token, id, ret, context))
+      .then(({ deliveryRnc: loadedDeliveryRnc, draftPatch }) => {
         if (cancelled) return;
-        const returnRecords = res.items as unknown as OperationalRecordItem[];
-        const delivery = returnRecords.find((r) => r.formatType === "FORMATO_06_RNC" && r.processType === "RENTAL" && r.processId === ret.rentalId);
-        if (delivery) setDeliveryRnc({ lines: delivery.fuelLevelLines ?? null, km: delivery.odometerKm ?? null });
-        const patch: Record<string, unknown> = {};
-        for (const rec of returnRecords.filter((r) => r.processType === "RETURN" && r.processId === id)) {
-          if (rec.odometerKm !== null && rec.odometerKm !== undefined) {
-            patch.odometerKm = rec.odometerKm;
-            patch.rnc_kilometraje = rec.odometerKm;
-          }
-          if (rec.fuelLevelLines !== null && rec.fuelLevelLines !== undefined) {
-            patch.rnc_nivel_combustible_lineas = rec.fuelLevelLines;
-          }
-          if (rec.data && typeof rec.data === "object") {
-            Object.assign(patch, rec.data);
-          }
-          if (rec.observations) {
-            patch.notes = rec.observations;
-          }
-        }
-        // Combustible capturado en Recepción: precarga el RNC (una sola fuente de verdad, editable).
-        const recFuel = ret?.fuelLevelAtReturn ? RECEPTION_FUEL_TO_LINES[ret.fuelLevelAtReturn] : undefined;
-        if (recFuel !== undefined && patch.rnc_nivel_combustible_lineas === undefined) {
-          patch.rnc_nivel_combustible_lineas = recFuel;
-        }
-        // Kilometraje capturado en Recepción: precarga el RNC (editable).
-        if (typeof ret?.mileageAtReturn === "number" && patch.rnc_kilometraje === undefined && patch.odometerKm === undefined) {
-          patch.rnc_kilometraje = ret.mileageAtReturn;
-        }
+        if (loadedDeliveryRnc) setDeliveryRnc(loadedDeliveryRnc);
         setDraft((prev) => {
-          const next = { ...patch, ...prev };
-          if (!prev.notes && patch.notes) next.notes = patch.notes as string;
+          const next = { ...draftPatch, ...prev };
+          if (!prev.notes && draftPatch.notes) next.notes = draftPatch.notes as string;
           return next as ReturnChecklistDraft;
         });
       })
@@ -143,12 +113,12 @@ export function ChecklistScreen() {
     return () => {
       cancelled = true;
     };
-  }, [id, context, ret?.vehicleId, ret?.rentalId, ret?.fuelLevelAtReturn, ret?.mileageAtReturn, online, getIdToken]);
+  }, [id, context, ret, online, getIdToken]);
   const guard = returnFlowGuard({ state, hasReturn: Boolean(ret) });
   if (guard || !ret) return guard;
-  // BR-DEV-009: la foto del alcoholímetro (zona ALCOHOL_TEST) es aparte y no cuenta dentro de las 35.
-  const photosCount = evidence.filter((e) => e.type === "PHOTO" && e.zone !== ALCOHOL_TEST_EVIDENCE_ZONE).length;
-  const videosCount = evidence.filter((e) => e.type === "VIDEO").length;
+  // W1 / BR-DEV-009: ALCOHOL_TEST, FUEL_LEVEL y ODOMETER son aparte y no cuentan dentro de las 35 fotos ni los 3 videos.
+  const photosCount = countReturnChecklistPhotos(evidence);
+  const videosCount = countReturnChecklistVideos(evidence);
   const syncInput: EvidenceSyncInput = {
     isOnline: online,
     syncing: syncerSyncing || uploading,
@@ -173,7 +143,11 @@ export function ChecklistScreen() {
   const canCapture = can("UPLOAD_EVIDENCE") && !uploading && !wrongState;
   // H-06 (28-oct): el RNC (combustible y kilometraje) es obligatorio al devolver: se compara con el de la entrega.
   const rncComplete = typeof draft.rnc_nivel_combustible_lineas === "number" && typeof (draft.odometerKm ?? draft.rnc_kilometraje) === "number";
-  const continueDisabled = !online || syncerSyncing || hasPending || !synced || !docComplete || !rncComplete;
+  // W1: el API exige FUEL_AND_ODOMETER_PHOTOS_REQUIRED para registrar el RNC de devolución.
+  const missingRncPhotos = loaded ? missingRncPhotoZones(evidence) : [];
+  const rncPhotosMissingText = describeMissingRncPhotos(missingRncPhotos);
+  const continueDisabled = !online || syncerSyncing || hasPending || !synced || !docComplete || !rncComplete || Boolean(rncPhotosMissingText);
+  const continueHint = online && !syncerSyncing && !hasPending && synced && rncComplete && rncPhotosMissingText ? rncPhotosMissingText : null;
   function update(patch: Partial<ReturnChecklistDraft>) {
     if (id && !online) {
       for (const [key, value] of Object.entries(patch)) {
@@ -191,7 +165,7 @@ export function ChecklistScreen() {
   function updateDoc(patch: Partial<ResponsibilityDocumentDraft>) {
     update({ responsibilityDocument: { ...draft.responsibilityDocument, ...patch } });
   }
-  async function enqueueFiles(type: "PHOTO" | "VIDEO", files: File[]): Promise<void> {
+  async function enqueueFiles(type: "PHOTO" | "VIDEO", files: File[], targetZone = zone): Promise<void> {
     setQueueError(null);
     let added = 0;
     for (const file of files) {
@@ -212,7 +186,7 @@ export function ChecklistScreen() {
           returnId: id,
           rentalId: null,
           type,
-          zone,
+          zone: targetZone,
           mimeType: file.type,
           blob: file,
         });
@@ -234,109 +208,49 @@ export function ChecklistScreen() {
     }
     void upload(type, zone, files);
   }
-  const photoPct = Math.min(100, Math.round((photosCount / REQUIRED_PHOTOS) * 100));
-  async function persistReturnFormats(): Promise<string | null> {
-    if (!context || !id || !ret?.vehicleId) return null;
+  async function handleRncPhotoSelected(rncZone: RncPhotoZone, file: File) {
+    setFormatsError(null);
+    if (!online) {
+      await enqueueFiles("PHOTO", [file], rncZone);
+      return;
+    }
+    setUploadingRncZone(rncZone);
     try {
-      const idToken = await getIdToken();
-      const vehicleId = ret.vehicleId;
-      const companyId = context.companyId;
-      const branchId = context.branchId;
-      const fivData: Record<string, unknown> = {};
-      for (const item of FIV_ITEMS) {
-        if (draft[item.key] !== undefined) fivData[item.key] = draft[item.key];
-      }
-      const fckeData: Record<string, unknown> = {};
-      for (const item of FCKE_ITEMS) {
-        if (draft[item.key] !== undefined) fckeData[item.key] = draft[item.key];
-      }
-      const fuelLines = typeof draft.rnc_nivel_combustible_lineas === "number" ? Number(draft.rnc_nivel_combustible_lineas) : undefined;
-      const rawOdometer = draft.odometerKm ?? draft.rnc_kilometraje;
-      const odometer = typeof rawOdometer === "number" ? Number(rawOdometer) : undefined;
-      const performedBy = getFirebaseAuth().currentUser?.displayName ?? "operador";
-      const results = await Promise.allSettled([
-        recordVehicleOperationalFormat(
-          idToken,
-          vehicleId,
-          {
-            companyId,
-            branchId,
-            formatType: "FORMATO_02_FIV",
-            processType: "RETURN",
-            processId: id,
-            odometerKm: odometer,
-            fuelLevelLines: fuelLines,
-            data: fivData,
-            performedBy,
-          },
-          `return-${id}-fiv`,
-        ),
-        recordVehicleOperationalFormat(
-          idToken,
-          vehicleId,
-          {
-            companyId,
-            branchId,
-            formatType: "FORMATO_08_FCKE",
-            processType: "RETURN",
-            processId: id,
-            data: fckeData,
-            performedBy,
-          },
-          `return-${id}-fcke`,
-        ),
-        recordVehicleOperationalFormat(
-          idToken,
-          vehicleId,
-          {
-            companyId,
-            branchId,
-            formatType: "FORMATO_06_RNC",
-            processType: "RETURN",
-            processId: id,
-            odometerKm: odometer,
-            fuelLevelLines: fuelLines,
-            data: {
-              responsable: performedBy,
-              unidad: {
-                code: ret.vehiclePlate || ret.vehicleId,
-                plate: ret.vehiclePlate || "",
-                model: "",
-              },
-              fuelLevelLines: fuelLines,
-              sugerencia: draft.rnc_sugerencia ?? null,
-              firmaConfirmada: true,
-            },
-            observations: draft.notes || undefined,
-            performedBy,
-          },
-          `return-${id}-rnc`,
-        ),
-      ]);
-      const rejected = results.find((r): r is PromiseRejectedResult => r.status === "rejected");
-      if (rejected) {
-        return describeFormatsSaveError(rejected.reason);
-      }
-      return null;
-    } catch (err) {
-      return describeFormatsSaveError(err);
+      await upload("PHOTO", rncZone, [file]);
+    } finally {
+      setUploadingRncZone(null);
     }
   }
+  const photoPct = Math.min(100, Math.round((photosCount / REQUIRED_PHOTOS) * 100));
   async function handleContinue() {
-    // Los formatos (RNC/FIV/FCKE) alimentan la multa de combustible y el cierre: si no se guardan, se muestra el motivo real.
     setFormatsError(null);
-    const saveError = await persistReturnFormats();
-    if (saveError) {
-      setFormatsError(saveError);
+    const missingPhotosMsg = describeMissingRncPhotos(missingRncPhotoZones(evidence));
+    if (missingPhotosMsg) {
+      setFormatsError(missingPhotosMsg);
       return;
+    }
+    if (context && id && ret?.vehicleId) {
+      const saveError = await persistReturnOperationalFormats(getIdToken, id, ret, context, draft);
+      if (saveError) {
+        setFormatsError(saveError);
+        return;
+      }
     }
     navigate(`/devoluciones/${id}/resultado`, { state: context });
   }
   return (
-    <ReturnFlowShell step={3} title="Checklist de recepción" onContinue={handleContinue} continueLabel="Continuar a Resultado" continueDisabled={continueDisabled} lateness={ret.lateness} latenessCharge={ret.latenessCharge}>
+    <ReturnFlowShell
+      step={3}
+      title="Checklist de recepción"
+      onContinue={handleContinue}
+      continueLabel="Continuar a Resultado"
+      continueDisabled={continueDisabled}
+      continueHint={continueHint}
+      lateness={ret.lateness}
+      latenessCharge={ret.latenessCharge}
+    >
       <h1 className={styles.pageHeading}>Recepción — {ret.vehiclePlate ?? "Vehículo"}</h1>
       <p className={styles.pageSubtitle}>35 fotos, 3 videos, FIV y FCKE del vehículo devuelto.</p>
-      {/* ── Banners de estado ── */}
       {!online && (
         <p className={`${styles.banner} ${styles.banner_warning}`} role="status">
           Sin conexión — tu trabajo se guarda en este dispositivo
@@ -440,6 +354,12 @@ export function ChecklistScreen() {
           {formatsError}
         </p>
       )}
+      <Stage4RncPhotosSection
+        evidence={evidence}
+        uploadingZone={uploadingRncZone}
+        onPhotoSelected={handleRncPhotoSelected}
+        disabled={!canCapture}
+      />
       <VehicleChecklistForm values={draft} onChange={(k, v) => update({ [k]: v, fivDone: true, fckeDone: true })} disabled={wrongState} />
       <ChecklistResponsibilitySection
         signedDoc={signedDoc}

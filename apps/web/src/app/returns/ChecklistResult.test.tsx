@@ -117,6 +117,8 @@ function fullEvidence() {
   return [
     ...Array.from({ length: 35 }, (_, i) => evidence('PHOTO', i)),
     ...Array.from({ length: 3 }, (_, i) => evidence('VIDEO', i)),
+    evidence('PHOTO', 100, 'FUEL_LEVEL'),
+    evidence('PHOTO', 101, 'ODOMETER'),
   ];
 }
 

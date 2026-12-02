@@ -126,10 +126,11 @@ function evidence(type: 'PHOTO' | 'VIDEO', i: number, zone = 'FRONTAL') {
   };
 }
 
-function fullEvidence() {
+function fullEvidence(includeRncPhotos = true) {
   return [
     ...Array.from({ length: 35 }, (_, i) => evidence('PHOTO', i)),
     ...Array.from({ length: 3 }, (_, i) => evidence('VIDEO', i)),
+    ...(includeRncPhotos ? [evidence('PHOTO', 100, 'FUEL_LEVEL'), evidence('PHOTO', 101, 'ODOMETER')] : []),
   ];
 }
 
@@ -507,10 +508,7 @@ describe('ChecklistScreen — solicitar eliminación de evidencia', () => {
       },
     });
 
-    listReturnEvidenceMock.mockResolvedValue([
-      ...Array.from({ length: 35 }, (_, i) => evidence('PHOTO', i)),
-      ...Array.from({ length: 3 }, (_, i) => evidence('VIDEO', i)),
-    ]);
+    listReturnEvidenceMock.mockResolvedValue(fullEvidence());
 
     renderChecklist();
 
@@ -622,6 +620,95 @@ describe('ChecklistScreen — solicitar eliminación de evidencia', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(apiError);
     expect(screen.queryByText('No se pudo cargar el documento de responsabilidad.')).not.toBeInTheDocument();
+  });
+});
+
+// ── Suite W1: fotos obligatorias del RNC (FUEL_LEVEL y ODOMETER) en devolución ──
+describe('ChecklistScreen — W1 fotos obligatorias del RNC (combustible y odómetro)', () => {
+  const signedDoc = {
+    signerName: 'Maria Quispe',
+    signerIsHolder: true,
+    signerRelationToHolder: '',
+    signatureData: 'data:image/png;base64,FIRMA',
+  };
+
+  it('sin fotos FUEL_LEVEL ni ODOMETER deshabilita Continuar, explica qué falta y no llama al API', async () => {
+    saveReturnChecklist('ret-1', {
+      ...EMPTY_RETURN_CHECKLIST,
+      rnc_kilometraje: 51200,
+      rnc_nivel_combustible_lineas: 8,
+      responsibilityDocument: signedDoc,
+    });
+    listReturnEvidenceMock.mockResolvedValue(fullEvidence(false));
+    renderChecklist();
+
+    await screen.findByText('Confirmado por el servidor — recepción completa');
+    expect(screen.getByRole('button', { name: 'Continuar a Resultado' })).toBeDisabled();
+    expect(screen.getByTestId('continue-hint')).toHaveTextContent(
+      'Falta la foto del nivel de combustible y la foto del odómetro (obligatoria en el registro RNC).',
+    );
+    expect(screen.getByTestId('rnc-photo-status-FUEL_LEVEL')).toHaveTextContent('Pendiente');
+    expect(screen.getByTestId('rnc-photo-status-ODOMETER')).toHaveTextContent('Pendiente');
+    expect(recordVehicleOperationalFormatMock).not.toHaveBeenCalled();
+  });
+
+  it('si solo falta ODOMETER indica exactamente la foto faltante', async () => {
+    saveReturnChecklist('ret-1', {
+      ...EMPTY_RETURN_CHECKLIST,
+      rnc_kilometraje: 51200,
+      rnc_nivel_combustible_lineas: 8,
+      responsibilityDocument: signedDoc,
+    });
+    listReturnEvidenceMock.mockResolvedValue([...fullEvidence(false), evidence('PHOTO', 100, 'FUEL_LEVEL')]);
+    renderChecklist();
+
+    await screen.findByText('Confirmado por el servidor — recepción completa');
+    expect(screen.getByRole('button', { name: 'Continuar a Resultado' })).toBeDisabled();
+    expect(screen.getByTestId('continue-hint')).toHaveTextContent(
+      'Falta la foto del odómetro (obligatoria en el registro RNC).',
+    );
+    expect(screen.getByTestId('rnc-photo-status-FUEL_LEVEL')).toHaveTextContent('Registrada (1)');
+    expect(screen.getByTestId('rnc-photo-status-ODOMETER')).toHaveTextContent('Pendiente');
+  });
+
+  it('las fotos FUEL_LEVEL y ODOMETER no cuentan en el tope de 35 ni en el progreso por zona y se suben a su zona', async () => {
+    requestSessionMock.mockResolvedValue({ uploadUrl: 'https://gcs/upload', objectUrl: 'https://gcs/fuel.jpg', expiresAt: 'x' });
+    uploadGcsMock.mockResolvedValue(undefined);
+    recordEvidenceMock.mockResolvedValue(evidence('PHOTO', 200, 'FUEL_LEVEL'));
+    listReturnEvidenceMock.mockResolvedValue([evidence('PHOTO', 100, 'FUEL_LEVEL'), evidence('PHOTO', 101, 'ODOMETER')]);
+
+    renderChecklist();
+    await screen.findByText(/Faltan 35 fotos y 3 videos/);
+    expect(screen.getByText('Fotos (0/35)')).toBeInTheDocument();
+
+    const fuelInput = screen.getByTestId('rnc-photo-input-FUEL_LEVEL') as HTMLInputElement;
+    const fuelFile = makeFile('combustible.jpg', 'image/jpeg');
+    await act(async () => {
+      fireEvent.change(fuelInput, { target: { files: [fuelFile] } });
+    });
+
+    await waitFor(() =>
+      expect(requestSessionMock).toHaveBeenCalledWith(
+        'tok',
+        'ret-1',
+        'c1',
+        'b1',
+        'PHOTO',
+        'FUEL_LEVEL',
+        'image/jpeg',
+        fuelFile.size,
+      ),
+    );
+    expect(recordEvidenceMock).toHaveBeenCalledWith(
+      'tok',
+      'ret-1',
+      'c1',
+      'b1',
+      'PHOTO',
+      'FUEL_LEVEL',
+      'https://gcs/fuel.jpg',
+      expect.any(String),
+    );
   });
 });
 

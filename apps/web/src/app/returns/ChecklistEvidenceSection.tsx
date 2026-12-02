@@ -1,6 +1,6 @@
 import { useRef, type ChangeEvent } from "react";
 import { Button } from "../../design-system";
-import { RETURN_ZONES } from "./return-evidence";
+import { RETURN_ZONES, zoneLabel as formatZoneLabel } from "./return-evidence";
 import { ZONE_PHOTO_GUIDES } from "../shared/zone-photo-guides";
 import { RequestEvidenceDeletionButton } from "../evidence/RequestEvidenceDeletionButton";
 import { useOpenEvidenceDeletions } from "../evidence/useOpenEvidenceDeletions";
@@ -159,7 +159,7 @@ export function ChecklistEvidenceSection({
           <legend>Archivos subidos</legend>
           <ul className={styles.evidenceList}>
             {evidence.map((item) => {
-              const zoneLabel = RETURN_ZONES.find((z) => z.value === item.zone)?.label ?? item.zone;
+              const zoneLabel = formatZoneLabel(item.zone);
               const kind = item.type === "PHOTO" ? "Foto" : "Video";
               return (
                 <li key={item.id} className={styles.evidenceListItem}>

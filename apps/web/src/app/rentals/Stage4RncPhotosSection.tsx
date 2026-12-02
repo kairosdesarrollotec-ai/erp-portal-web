@@ -1,17 +1,17 @@
 import { useRef, type ChangeEvent } from "react";
 import { Button } from "../../design-system";
-import type { RentalEvidenceResponse } from "./rentals-client";
-import { RNC_PHOTO_SLOTS, countRncPhotos, type RncPhotoZone } from "./rnc-photos";
+import { RNC_PHOTO_SLOTS, countRncPhotos, type RncEvidenceLike, type RncPhotoZone } from "./rnc-photos";
 import styles from "./RentalStageForms.module.css";
 
 interface Stage4RncPhotosSectionProps {
-  evidence: RentalEvidenceResponse[];
+  evidence: readonly RncEvidenceLike[];
   uploadingZone: RncPhotoZone | null;
   onPhotoSelected: (zone: RncPhotoZone, file: File) => void;
+  disabled?: boolean;
 }
 
 /** Fotos obligatorias del RNC (Formato 06): nivel de combustible y odómetro. */
-export function Stage4RncPhotosSection({ evidence, uploadingZone, onPhotoSelected }: Stage4RncPhotosSectionProps) {
+export function Stage4RncPhotosSection({ evidence, uploadingZone, onPhotoSelected, disabled = false }: Stage4RncPhotosSectionProps) {
   const inputs = useRef<Partial<Record<RncPhotoZone, HTMLInputElement | null>>>({});
 
   function onChange(zone: RncPhotoZone, e: ChangeEvent<HTMLInputElement>) {
@@ -36,7 +36,7 @@ export function Stage4RncPhotosSection({ evidence, uploadingZone, onPhotoSelecte
               </span>
               <span>
                 <span data-testid={`rnc-photo-status-${slot.zone}`}>{count > 0 ? `Registrada (${count})` : "Pendiente"}</span>{" "}
-                <Button variant="secondary" disabled={uploading} onClick={() => inputs.current[slot.zone]?.click()}>
+                <Button variant="secondary" disabled={disabled || uploading} onClick={() => inputs.current[slot.zone]?.click()}>
                   {uploading ? "Subiendo…" : count > 0 ? "Agregar otra foto" : "Subir foto"}
                 </Button>
                 <input
