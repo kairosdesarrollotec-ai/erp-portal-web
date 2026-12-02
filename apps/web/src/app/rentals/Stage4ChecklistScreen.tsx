@@ -19,7 +19,7 @@ import { canSyncAction } from "../sync/sync-permissions";
 import { usePermissions } from "../shared/usePermissions";
 import styles from "./RentalStageForms.module.css";
 import { useOnlineStatus } from "../shared/useOnlineStatus";
-import { validateChecklistVideoDuration } from "../shared/video-duration";
+import { measureChecklistVideoDuration } from "../shared/video-duration";
 import { REQUIRED_EVIDENCE_PHOTOS, REQUIRED_EVIDENCE_VIDEOS, deriveEvidenceSyncState, type EvidenceSyncInput } from "../shared/evidence-sync-state";
 import { VehicleChecklistForm } from "../shared/VehicleChecklistForm";
 import { Stage4EvidenceSection } from "./Stage4EvidenceSection";
@@ -167,14 +167,16 @@ export function Stage4ChecklistScreen() {
           setUploadError(`El archivo supera el tamaño máximo de ${Math.round(maxBytes / (1024 * 1024))} MB.`);
           continue;
         }
+        let durationSeconds: number | undefined;
         if (type === "VIDEO") {
           setUploadingVideo(true);
-          const durationError = await validateChecklistVideoDuration(file);
+          const measured = await measureChecklistVideoDuration(file);
           setUploadingVideo(false);
-          if (durationError) {
-            setUploadError(durationError);
+          if (measured.error) {
+            setUploadError(measured.error);
             continue;
           }
+          durationSeconds = measured.durationSeconds;
         }
         try {
           await addEvidenceToQueue({
@@ -184,6 +186,7 @@ export function Stage4ChecklistScreen() {
             zone: targetZone,
             mimeType: file.type,
             blob: file,
+            ...(durationSeconds !== undefined ? { durationSeconds } : {}),
           });
           queued++;
         } catch {
@@ -208,17 +211,23 @@ export function Stage4ChecklistScreen() {
           setUploadError(`El archivo supera el tamaño máximo de ${Math.round(maxBytes / (1024 * 1024))} MB.`);
           continue;
         }
+        let durationSeconds: number | undefined;
         if (type === "VIDEO") {
-          const durationError = await validateChecklistVideoDuration(file);
-          if (durationError) {
-            setUploadError(durationError);
+          const measured = await measureChecklistVideoDuration(file);
+          if (measured.error) {
+            setUploadError(measured.error);
             continue;
           }
+          durationSeconds = measured.durationSeconds;
         }
         const idToken = await getIdToken();
         const session = await requestEvidenceUploadSession(idToken, id, context.companyId, context.branchId, type, targetZone, file.type as never, file.size);
         await uploadEvidenceToGcs(session.uploadUrl, file);
-        await recordEvidence(idToken, id, context.companyId, context.branchId, type, targetZone, session.objectUrl);
+        if (durationSeconds !== undefined) {
+          await recordEvidence(idToken, id, context.companyId, context.branchId, type, targetZone, session.objectUrl, undefined, durationSeconds);
+        } else {
+          await recordEvidence(idToken, id, context.companyId, context.branchId, type, targetZone, session.objectUrl);
+        }
         uploadedAny = true;
       }
     } catch (err) {

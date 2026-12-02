@@ -82,17 +82,59 @@ export function formatVideoDuration(totalSeconds: number): string {
   return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, "0")}`;
 }
 
+/** Redondea una duración en segundos a entero >= 0 para enviarla al API (`durationSeconds`). */
+export function normalizeDurationSeconds(seconds: number | null | undefined): number | undefined {
+  if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) return undefined;
+  return Math.round(seconds);
+}
+
+export interface ChecklistVideoDurationResult {
+  error: string | null;
+  durationSeconds?: number;
+}
+
+/**
+ * Mide y valida que el video del checklist dure al menos MIN_CHECKLIST_VIDEO_SECONDS.
+ * Devuelve `{ error: null, durationSeconds }` si es válido, o `{ error }` en español si falla.
+ */
+export async function measureChecklistVideoDuration(
+  file: File,
+  read: VideoDurationReader = readVideoDuration,
+): Promise<ChecklistVideoDurationResult> {
+  const seconds = await read(file);
+  if (seconds === null || !Number.isFinite(seconds)) {
+    return {
+      error: "No pudimos leer la duración del video. Verifica que el archivo sea un MP4 o WebM válido e inténtalo de nuevo.",
+    };
+  }
+  if (seconds < MIN_CHECKLIST_VIDEO_SECONDS) {
+    return {
+      error: `El video dura ${formatVideoDuration(seconds)}; el mínimo es ${formatVideoDuration(MIN_CHECKLIST_VIDEO_SECONDS)}. Grábalo de nuevo.`,
+    };
+  }
+  return { error: null, durationSeconds: normalizeDurationSeconds(seconds) };
+}
+
+/**
+ * Mide la duración (entero >= 0) de un video exento del mínimo de 5 min (p. ej. alcoholímetro).
+ * Nunca bloquea si el navegador no puede leer los metadatos.
+ */
+export async function measureOptionalVideoDuration(
+  file: File,
+  read: VideoDurationReader = (f) => readVideoDuration(f, { timeoutMs: 2_000 }),
+): Promise<number | undefined> {
+  try {
+    return normalizeDurationSeconds(await read(file));
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Valida que el video del checklist dure al menos MIN_CHECKLIST_VIDEO_SECONDS.
  * Devuelve null si es válido, o el mensaje en español para mostrar al usuario (también si no se pudo leer la duración).
  */
 export async function validateChecklistVideoDuration(file: File, read: VideoDurationReader = readVideoDuration): Promise<string | null> {
-  const seconds = await read(file);
-  if (seconds === null || !Number.isFinite(seconds)) {
-    return "No pudimos leer la duración del video. Verifica que el archivo sea un MP4 o WebM válido e inténtalo de nuevo.";
-  }
-  if (seconds < MIN_CHECKLIST_VIDEO_SECONDS) {
-    return `El video dura ${formatVideoDuration(seconds)}; el mínimo es ${formatVideoDuration(MIN_CHECKLIST_VIDEO_SECONDS)}. Grábalo de nuevo.`;
-  }
-  return null;
+  const { error } = await measureChecklistVideoDuration(file, read);
+  return error;
 }

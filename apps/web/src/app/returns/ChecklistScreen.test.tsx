@@ -97,7 +97,11 @@ vi.mock('../fleet/fleet-client', async () => {
 const durationMock = vi.hoisted(() => vi.fn());
 vi.mock('../shared/video-duration', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../shared/video-duration')>();
-  return { ...actual, validateChecklistVideoDuration: (file: File) => actual.validateChecklistVideoDuration(file, durationMock) };
+  return {
+    ...actual,
+    validateChecklistVideoDuration: (file: File) => actual.validateChecklistVideoDuration(file, durationMock),
+    measureChecklistVideoDuration: (file: File) => actual.measureChecklistVideoDuration(file, durationMock),
+  };
 });
 
 const addEvidenceToQueueMock = vi.fn();
@@ -734,6 +738,35 @@ describe('ChecklistScreen — W1 fotos obligatorias del RNC (combustible y odóm
 
     await waitFor(() => expect(recordEvidenceMock).toHaveBeenCalledTimes(5));
     expect(screen.getByTestId('upload-cap-notice')).toHaveTextContent('Se subieron 5 de 10: el tope es 35.');
+  });
+
+  it('W7: al subir un video en devolución envía durationSeconds redondeado a entero', async () => {
+    durationMock.mockResolvedValue(305.6);
+    requestSessionMock.mockResolvedValue({ uploadUrl: 'https://gcs/upload', objectUrl: 'https://gcs/vid.mp4', expiresAt: 'x' });
+    uploadGcsMock.mockResolvedValue(undefined);
+    recordEvidenceMock.mockResolvedValue(evidence('VIDEO', 1, 'FRONTAL'));
+
+    renderChecklist();
+    await screen.findByText('Videos (0/3)');
+
+    const videoInput = document.querySelector('input[aria-label="Seleccionar video"]') as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(videoInput, { target: { files: [makeFile('v.mp4', 'video/mp4')] } });
+    });
+
+    await waitFor(() =>
+      expect(recordEvidenceMock).toHaveBeenCalledWith(
+        'tok',
+        'ret-1',
+        'c1',
+        'b1',
+        'VIDEO',
+        'FRONTAL',
+        'https://gcs/vid.mp4',
+        expect.any(String),
+        306,
+      ),
+    );
   });
 });
 

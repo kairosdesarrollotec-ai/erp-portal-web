@@ -2,6 +2,9 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import {
   MIN_CHECKLIST_VIDEO_SECONDS,
   formatVideoDuration,
+  measureChecklistVideoDuration,
+  measureOptionalVideoDuration,
+  normalizeDurationSeconds,
   readVideoDuration,
   validateChecklistVideoDuration,
 } from "./video-duration";
@@ -56,6 +59,39 @@ describe("video-duration", () => {
     it("rechaza si no se pudo leer la duración", async () => {
       expect(await validateChecklistVideoDuration(file, async () => null)).toMatch(/No pudimos leer la duración/);
       expect(await validateChecklistVideoDuration(file, async () => Number.NaN)).toMatch(/No pudimos leer la duración/);
+    });
+  });
+
+  describe("measureChecklistVideoDuration / measureOptionalVideoDuration (W7)", () => {
+    it("redondea a entero >= 0 y descarta valores inválidos o negativos", () => {
+      expect(normalizeDurationSeconds(299.6)).toBe(300);
+      expect(normalizeDurationSeconds(300.4)).toBe(300);
+      expect(normalizeDurationSeconds(0)).toBe(0);
+      expect(normalizeDurationSeconds(-5)).toBeUndefined();
+      expect(normalizeDurationSeconds(Number.NaN)).toBeUndefined();
+      expect(normalizeDurationSeconds(null)).toBeUndefined();
+    });
+
+    it("devuelve durationSeconds redondeado cuando el video del checklist cumple >= 5:00", async () => {
+      expect(await measureChecklistVideoDuration(file, async () => 300.4)).toEqual({
+        error: null,
+        durationSeconds: 300,
+      });
+      expect(await measureChecklistVideoDuration(file, async () => 361.8)).toEqual({
+        error: null,
+        durationSeconds: 362,
+      });
+    });
+
+    it("rechaza videos de checklist menores a 5:00 sin devolver durationSeconds", async () => {
+      const res = await measureChecklistVideoDuration(file, async () => 120);
+      expect(res.error).toContain("el mínimo es 5:00");
+      expect(res.durationSeconds).toBeUndefined();
+    });
+
+    it("measureOptionalVideoDuration permite videos cortos (ej. alcoholímetro de 30 s) y no falla si es ilegible", async () => {
+      expect(await measureOptionalVideoDuration(file, async () => 29.7)).toBe(30);
+      expect(await measureOptionalVideoDuration(file, async () => null)).toBeUndefined();
     });
   });
 

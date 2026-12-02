@@ -10,7 +10,7 @@ import { useReturnPermissions } from "./return-permissions";
 import { getResponsibilityTemplate, type ResponsibilityTemplateResult } from "./returns-client";
 import { addEvidenceToQueue } from "../../offline/queue/evidence-upload-queue";
 import { useSyncManager } from "../../offline/synchronization/use-sync-manager";
-import { validateChecklistVideoDuration } from "../shared/video-duration";
+import { measureChecklistVideoDuration } from "../shared/video-duration";
 import { useOnlineStatus } from "../shared/useOnlineStatus";
 import { useOpenEvidenceDeletions } from "../evidence/useOpenEvidenceDeletions";
 import { deriveEvidenceSyncState, type EvidenceSyncInput } from "../shared/evidence-sync-state";
@@ -176,12 +176,14 @@ export function ChecklistScreen() {
         setQueueError(type === "PHOTO" ? "Solo se admiten imágenes JPEG o WebP." : "Solo se admiten videos MP4 o WebM.");
         continue;
       }
+      let durationSeconds: number | undefined;
       if (type === "VIDEO") {
-        const durationError = await validateChecklistVideoDuration(file);
-        if (durationError) {
-          setQueueError(durationError);
+        const measured = await measureChecklistVideoDuration(file);
+        if (measured.error) {
+          setQueueError(measured.error);
           continue;
         }
+        durationSeconds = measured.durationSeconds;
       }
       try {
         await addEvidenceToQueue({
@@ -191,6 +193,7 @@ export function ChecklistScreen() {
           zone: targetZone,
           mimeType: file.type,
           blob: file,
+          ...(durationSeconds !== undefined ? { durationSeconds } : {}),
         });
         added++;
       } catch {

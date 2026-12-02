@@ -78,11 +78,21 @@ export async function recordReturnEvidence(
   objectUrl: string,
   /** O-67: clave estable por archivo; un reintento con la misma clave no registra la evidencia dos veces. */
   idempotencyKey?: string,
+  /** W7: duración del video en segundos (entero >= 0). */
+  durationSeconds?: number,
 ): Promise<ReturnEvidenceResponse> {
+  const body = {
+    companyId,
+    branchId,
+    type,
+    zone,
+    objectUrl,
+    ...(typeof durationSeconds === 'number' ? { durationSeconds } : {}),
+  };
   const { data, error, response } = await returnsApiClient.POST('/returns/{id}/evidence', {
     params: { path: { id } } as unknown as never,
     headers: commandHeaders(idToken, idempotencyKey),
-    body: { companyId, branchId, type, zone, objectUrl } as unknown as never,
+    body: body as unknown as never,
   });
   if (error || !data) {
     throw new ReturnCommandError(response.status, (error as unknown as { code?: string; detail?: string } | null) ?? null);

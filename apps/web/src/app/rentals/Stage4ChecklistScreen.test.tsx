@@ -73,7 +73,11 @@ vi.mock('../fleet/fleet-client', async () => {
 const durationMock = vi.hoisted(() => vi.fn());
 vi.mock('../shared/video-duration', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../shared/video-duration')>();
-  return { ...actual, validateChecklistVideoDuration: (file: File) => actual.validateChecklistVideoDuration(file, durationMock) };
+  return {
+    ...actual,
+    validateChecklistVideoDuration: (file: File) => actual.validateChecklistVideoDuration(file, durationMock),
+    measureChecklistVideoDuration: (file: File) => actual.measureChecklistVideoDuration(file, durationMock),
+  };
 });
 
 const addEvidenceToQueueMock = vi.fn();
@@ -986,6 +990,62 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
 
     await waitFor(() => expect(recordEvidenceMock).toHaveBeenCalledTimes(5));
     expect(screen.getByTestId('upload-cap-notice')).toHaveTextContent('Se subieron 5 de 10: el tope es 35.');
+  });
+
+  // ── W7: envío de durationSeconds y manejo de 422 EVIDENCE_VIDEO_TOO_SHORT ──
+
+  it('W7: al subir un video del checklist envía durationSeconds redondeado a entero', async () => {
+    durationMock.mockResolvedValue(300.4);
+    requestEvidenceUploadSessionMock.mockResolvedValue({
+      uploadUrl: 'https://storage.googleapis.com/bucket/signed',
+      objectUrl: 'https://storage.googleapis.com/bucket/vid.mp4',
+    });
+    uploadEvidenceToGcsMock.mockResolvedValue(undefined);
+    recordEvidenceMock.mockResolvedValue(evidenceItem('VIDEO', 0));
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    const { container } = renderScreen();
+    await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
+
+    const input = container.querySelector('input[accept="video/mp4,video/webm"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['v'], 'video.mp4', { type: 'video/mp4' })] } });
+
+    await waitFor(() =>
+      expect(recordEvidenceMock).toHaveBeenCalledWith(
+        'tok',
+        'rent-1',
+        'c1',
+        'b1',
+        'VIDEO',
+        'FRONTAL',
+        'https://storage.googleapis.com/bucket/vid.mp4',
+        undefined,
+        300,
+      ),
+    );
+  });
+
+  it('W7: si el servidor responde 422 EVIDENCE_VIDEO_TOO_SHORT muestra el detail real', async () => {
+    const { RentalCommandError } = await vi.importActual<typeof import('./rentals-client')>('./rentals-client');
+    durationMock.mockResolvedValue(310);
+    requestEvidenceUploadSessionMock.mockResolvedValue({
+      uploadUrl: 'https://storage.googleapis.com/bucket/signed',
+      objectUrl: 'https://storage.googleapis.com/bucket/vid.mp4',
+    });
+    uploadEvidenceToGcsMock.mockResolvedValue(undefined);
+    recordEvidenceMock.mockRejectedValue(
+      new RentalCommandError(422, {
+        code: 'EVIDENCE_VIDEO_TOO_SHORT',
+        detail: 'El video dura 240 s y el mínimo exigido es 300 s.',
+      }),
+    );
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    const { container } = renderScreen();
+    await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
+
+    const input = container.querySelector('input[accept="video/mp4,video/webm"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['v'], 'video.mp4', { type: 'video/mp4' })] } });
+
+    expect(await screen.findByText('El video dura 240 s y el mínimo exigido es 300 s.')).toBeInTheDocument();
   });
 });
 
