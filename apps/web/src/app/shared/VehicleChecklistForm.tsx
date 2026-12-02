@@ -1,6 +1,12 @@
 import { Fragment } from 'react';
 import { FIV_ITEMS, FCKE_ITEMS, type ChecklistItemStatus } from './vehicle-checklist-items';
-import { itemObservationKey, zoneForCategory, zoneObservationKey } from './checklist-observations';
+import {
+  MAL_RIO_WARNING_TEXT,
+  MIN_MAL_OBSERVATION_LENGTH,
+  itemObservationKey,
+  zoneForCategory,
+  zoneObservationKey,
+} from './checklist-observations';
 import styles from './VehicleChecklistForm.module.css';
 
 export interface VehicleChecklistValues {
@@ -186,15 +192,27 @@ export function VehicleChecklistForm({ values, onChange, disabled = false, showO
                 </div>
               </div>
               {showObservations && (
-                <input
-                  type="text"
-                  aria-label={`Observación: ${item.label}`}
-                  placeholder="Observación (opcional)"
-                  value={observationValue(obsKey)}
-                  disabled={disabled}
-                  className={styles.obsInput}
-                  onChange={(e) => onChange(obsKey, e.target.value)}
-                />
+                <>
+                  <input
+                    type="text"
+                    aria-label={`Observación: ${item.label}`}
+                    aria-required={currentStatus === 'M' || undefined}
+                    placeholder={
+                      currentStatus === 'M'
+                        ? `Observación obligatoria (mínimo ${MIN_MAL_OBSERVATION_LENGTH} caracteres)`
+                        : 'Observación (opcional)'
+                    }
+                    value={observationValue(obsKey)}
+                    disabled={disabled}
+                    className={styles.obsInput}
+                    onChange={(e) => onChange(obsKey, e.target.value)}
+                  />
+                  {currentStatus === 'M' && (
+                    <p className={styles.hint} data-testid={`mal-rio-warning-${item.key}`}>
+                      {MAL_RIO_WARNING_TEXT}
+                    </p>
+                  )}
+                </>
               )}
               </Fragment>
             );
@@ -250,17 +268,32 @@ export function VehicleChecklistForm({ values, onChange, disabled = false, showO
                   </button>
                 </div>
               </div>
-              {showObservations && zone && (
-                <input
-                  type="text"
-                  aria-label={`Observación de la zona ${zone.label}`}
-                  placeholder={`Observación de ${zone.label} (opcional)`}
-                  value={observationValue(zoneObservationKey(zone.code))}
-                  disabled={disabled}
-                  className={styles.obsInput}
-                  onChange={(e) => onChange(zoneObservationKey(zone.code), e.target.value)}
-                />
-              )}
+              {showObservations && zone && (() => {
+                const zoneHasMal = FIV_ITEMS.some((i) => i.category === zone.category && values[i.key] === 'M');
+                return (
+                  <>
+                    <input
+                      type="text"
+                      aria-label={`Observación de la zona ${zone.label}`}
+                      aria-required={zoneHasMal || undefined}
+                      placeholder={
+                        zoneHasMal
+                          ? `Observación obligatoria de ${zone.label} (mínimo ${MIN_MAL_OBSERVATION_LENGTH} caracteres)`
+                          : `Observación de ${zone.label} (opcional)`
+                      }
+                      value={observationValue(zoneObservationKey(zone.code))}
+                      disabled={disabled}
+                      className={styles.obsInput}
+                      onChange={(e) => onChange(zoneObservationKey(zone.code), e.target.value)}
+                    />
+                    {zoneHasMal && (
+                      <p className={styles.hint} data-testid={`mal-rio-warning-${zone.code}`}>
+                        {MAL_RIO_WARNING_TEXT}
+                      </p>
+                    )}
+                  </>
+                );
+              })()}
               </Fragment>
             );
           })}

@@ -941,7 +941,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     });
   });
 
-  it('las observaciones son opcionales: un ítem en M sin observación no bloquea Continuar', async () => {
+  it('W5: un ítem en M sin observación (o < 5 caracteres) bloquea Continuar, avisa bloqueo RIO y al escribir >= 5 caracteres habilita', async () => {
     listRentalEvidenceMock.mockResolvedValue(fullDeliveryEvidence());
     sessionStorage.setItem(
       CHECKLIST_KEY,
@@ -950,6 +950,18 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
 
+    await waitFor(() => expect(screen.getByTestId('mal-rio-warning-fcke_extintor')).toHaveTextContent(/observación RIO/));
+    expect(screen.getByTestId('mal-rio-warning-EXTERIORES')).toHaveTextContent(/bloquea la disponibilidad/);
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+
+    // Con menos de 5 caracteres sigue bloqueado
+    fireEvent.change(screen.getByLabelText(/^Observación: Extintor de incendios/), { target: { value: 'Malo' } });
+    fireEvent.change(screen.getByLabelText('Observación de la zona Exteriores'), { target: { value: 'Roto' } });
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+
+    // Con >= 5 caracteres se habilita
+    fireEvent.change(screen.getByLabelText(/^Observación: Extintor de incendios/), { target: { value: 'Extintor vencido' } });
+    fireEvent.change(screen.getByLabelText('Observación de la zona Exteriores'), { target: { value: 'Rayón en puerta delantera' } });
     await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).not.toBeDisabled());
   });
 

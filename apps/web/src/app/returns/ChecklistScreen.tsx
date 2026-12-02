@@ -20,6 +20,11 @@ import { SyncConflictPanel } from "../sync/SyncConflictPanel";
 import { useChecklistSyncStatus } from "../sync/useChecklistSyncStatus";
 import { canSyncAction } from "../sync/sync-permissions";
 import { VehicleChecklistForm } from "../shared/VehicleChecklistForm";
+import {
+  REQUIRE_OBSERVATION_ON_MAL,
+  describeMissingMalObservations,
+  findMissingMalObservations,
+} from "../shared/checklist-observations";
 import { Stage4RncPhotosSection } from "../rentals/Stage4RncPhotosSection";
 import { describeMissingRncPhotos, missingRncPhotoZones, type RncPhotoZone } from "../rentals/rnc-photos";
 import { ChecklistEvidenceSection } from "./ChecklistEvidenceSection";
@@ -148,8 +153,23 @@ export function ChecklistScreen() {
   // W1: el API exige FUEL_AND_ODOMETER_PHOTOS_REQUIRED para registrar el RNC de devolución.
   const missingRncPhotos = loaded ? missingRncPhotoZones(evidence) : [];
   const rncPhotosMissingText = describeMissingRncPhotos(missingRncPhotos);
-  const continueDisabled = !online || syncerSyncing || hasPending || !synced || !docComplete || !rncComplete || Boolean(rncPhotosMissingText);
-  const continueHint = online && !syncerSyncing && !hasPending && synced && rncComplete && rncPhotosMissingText ? rncPhotosMissingText : null;
+  // W5: observación obligatoria (mínimo 5 caracteres) al marcar algún ítem FIV/FCKE en «M».
+  const malObservationsText = REQUIRE_OBSERVATION_ON_MAL
+    ? describeMissingMalObservations(findMissingMalObservations(draft))
+    : null;
+  const continueDisabled =
+    !online ||
+    syncerSyncing ||
+    hasPending ||
+    !synced ||
+    !docComplete ||
+    !rncComplete ||
+    Boolean(rncPhotosMissingText) ||
+    Boolean(malObservationsText);
+  const continueHint =
+    online && !syncerSyncing && !hasPending && synced && rncComplete
+      ? (rncPhotosMissingText ?? malObservationsText)
+      : null;
   function update(patch: Partial<ReturnChecklistDraft>) {
     if (id && !online) {
       for (const [key, value] of Object.entries(patch)) {
@@ -242,6 +262,13 @@ export function ChecklistScreen() {
     const missingPhotosMsg = describeMissingRncPhotos(missingRncPhotoZones(evidence));
     if (missingPhotosMsg) {
       setFormatsError(missingPhotosMsg);
+      return;
+    }
+    const missingObsMsg = REQUIRE_OBSERVATION_ON_MAL
+      ? describeMissingMalObservations(findMissingMalObservations(draft))
+      : null;
+    if (missingObsMsg) {
+      setFormatsError(missingObsMsg);
       return;
     }
     if (context && id && ret?.vehicleId) {
@@ -376,7 +403,12 @@ export function ChecklistScreen() {
         onPhotoSelected={handleRncPhotoSelected}
         disabled={!canCapture}
       />
-      <VehicleChecklistForm values={draft} onChange={(k, v) => update({ [k]: v, fivDone: true, fckeDone: true })} disabled={wrongState} />
+      <VehicleChecklistForm
+        values={draft}
+        onChange={(k, v) => update({ [k]: v, fivDone: true, fckeDone: true })}
+        disabled={wrongState}
+        showObservations
+      />
       <ChecklistResponsibilitySection
         signedDoc={signedDoc}
         doc={doc}

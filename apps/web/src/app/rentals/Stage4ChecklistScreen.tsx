@@ -385,6 +385,10 @@ export function Stage4ChecklistScreen() {
     }
   }
   async function handleContinue() {
+    if (malObservationsText) {
+      setFormatsError(malObservationsText);
+      return;
+    }
     if (timeBelowMinimum && !draft.exceptionReason.trim()) {
       setShowExceptionModal(true);
       return;

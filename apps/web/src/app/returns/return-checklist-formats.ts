@@ -3,6 +3,7 @@ import type { OperationalRecordItem } from '../fleet/operational-formats/operati
 import { getFirebaseAuth } from '../providers/firebase';
 import { describeFormatsSaveError } from '../rentals/stage4-formats-error';
 import { FCKE_ITEMS, FIV_ITEMS } from '../shared/vehicle-checklist-items';
+import { buildFckeObservations, buildFivObservations, restoreObservationDraft } from '../shared/checklist-observations';
 import type { ReturnChecklistDraft } from './return-session-draft';
 import type { ReturnResponse } from './returns-types';
 import type { ReturnsWorkContext } from './useWorkContextForReturns';
@@ -48,7 +49,7 @@ export async function loadReturnOperationalFormats(
       draftPatch.rnc_nivel_combustible_lineas = rec.fuelLevelLines;
     }
     if (rec.data && typeof rec.data === 'object') {
-      Object.assign(draftPatch, rec.data);
+      Object.assign(draftPatch, rec.data, restoreObservationDraft(rec.data));
     }
     if (rec.observations) {
       draftPatch.notes = rec.observations;
@@ -107,7 +108,7 @@ export async function persistReturnOperationalFormats(
           processId: returnId,
           odometerKm: odometer,
           fuelLevelLines: fuelLines,
-          data: fivData,
+          data: { ...fivData, ...buildFivObservations(draft) },
           performedBy,
         },
         `return-${returnId}-fiv`,
@@ -121,7 +122,7 @@ export async function persistReturnOperationalFormats(
           formatType: 'FORMATO_08_FCKE',
           processType: 'RETURN',
           processId: returnId,
-          data: fckeData,
+          data: { ...fckeData, ...buildFckeObservations(draft) },
           performedBy,
         },
         `return-${returnId}-fcke`,

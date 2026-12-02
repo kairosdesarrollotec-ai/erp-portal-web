@@ -14,8 +14,8 @@ import {
 } from './checklist-observations';
 
 describe('checklist-observations', () => {
-  it('la regla «observación obligatoria en M» está desactivada en esta entrega', () => {
-    expect(REQUIRE_OBSERVATION_ON_MAL).toBe(false);
+  it('la regla «observación obligatoria en M» está activada (W5)', () => {
+    expect(REQUIRE_OBSERVATION_ON_MAL).toBe(true);
   });
 
   it('cada categoría de FIV_ITEMS tiene su zona y hay 8 zonas', () => {
@@ -54,7 +54,7 @@ describe('checklist-observations', () => {
     expect(restoreObservationDraft(null)).toEqual({});
   });
 
-  it('findMissingMalObservations lista ítems/zonas en M sin observación', () => {
+  it('findMissingMalObservations exige al menos 5 caracteres en ítems/zonas marcados en M (W5)', () => {
     const firstExterior = FIV_ITEMS.find((i) => i.category === 'Exteriores del Vehículo')!;
     const draft: Record<string, unknown> = {
       fcke_extintor: 'M',
@@ -63,12 +63,23 @@ describe('checklist-observations', () => {
     };
     const missing = findMissingMalObservations(draft);
     expect(missing.map((m) => `${m.kind}:${m.key}`)).toEqual(['ITEM:fcke_extintor', 'ZONE:EXTERIORES']);
+    expect(describeMissingMalObservations(missing)).toContain('mínimo 5 caracteres');
     expect(describeMissingMalObservations(missing)).toContain('Exteriores');
 
-    draft[itemObservationKey('fcke_extintor')] = 'Vencido';
+    // Menos de 5 caracteres recortados sigue faltando
+    draft[itemObservationKey('fcke_extintor')] = '  Malo  ';
+    draft[zoneObservationKey('EXTERIORES')] = 'Roto';
+    expect(findMissingMalObservations(draft)).toHaveLength(2);
+
+    // Con >= 5 caracteres cumple y además envía itemObservations para los ítems FIV en M
+    draft[itemObservationKey('fcke_extintor')] = 'Vencido desde enero';
     draft[zoneObservationKey('EXTERIORES')] = 'Faro roto';
     expect(findMissingMalObservations(draft)).toEqual([]);
     expect(describeMissingMalObservations([])).toBeNull();
+    expect(buildFivObservations(draft)).toEqual({
+      zoneObservations: { EXTERIORES: 'Faro roto' },
+      itemObservations: { [firstExterior.key]: 'Faro roto' },
+    });
   });
 
   it('los implementos del kit usados existen', () => {

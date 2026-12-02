@@ -768,6 +768,44 @@ describe('ChecklistScreen — W1 fotos obligatorias del RNC (combustible y odóm
       ),
     );
   });
+
+  it('W5: en devolución, marcar M sin observación bloquea Continuar, muestra aviso RIO y al completar >= 5 caracteres persiste itemObservations', async () => {
+    saveReturnChecklist('ret-1', {
+      ...EMPTY_RETURN_CHECKLIST,
+      rnc_kilometraje: 51200,
+      rnc_nivel_combustible_lineas: 8,
+      fcke_extintor: 'M',
+      responsibilityDocument: signedDoc,
+    });
+    listReturnEvidenceMock.mockResolvedValue(fullEvidence());
+    renderChecklist();
+
+    await screen.findByText('Confirmado por el servidor — recepción completa');
+    expect(screen.getByTestId('mal-rio-warning-fcke_extintor')).toHaveTextContent(/observación RIO/);
+    expect(screen.getByRole('button', { name: 'Continuar a Resultado' })).toBeDisabled();
+    expect(screen.getByTestId('continue-hint')).toHaveTextContent(/mínimo 5 caracteres/);
+
+    fireEvent.change(screen.getByLabelText(/^Observación: Extintor de incendios/), {
+      target: { value: 'Extintor descargado al devolver' },
+    });
+    const continueBtn = screen.getByRole('button', { name: 'Continuar a Resultado' });
+    await waitFor(() => expect(continueBtn).toBeEnabled());
+    fireEvent.click(continueBtn);
+
+    await waitFor(() =>
+      expect(recordVehicleOperationalFormatMock).toHaveBeenCalledWith(
+        expect.any(String),
+        'veh-1',
+        expect.objectContaining({
+          formatType: 'FORMATO_08_FCKE',
+          data: expect.objectContaining({
+            itemObservations: { fcke_extintor: 'Extintor descargado al devolver' },
+          }),
+        }),
+        'return-ret-1-fcke',
+      ),
+    );
+  });
 });
 
 
