@@ -552,6 +552,73 @@ describe('RentalFileScreen (EXP-01)', () => {
     expect(otherRow).toHaveTextContent('Alcoholímetro (1), MTC (1), Nivel de combustible (1), Odómetro (1)');
   });
 
+  it('W6: muestra contractNumber, pago del alquiler, biometría «No aplica» en RENIEC, evaluador de alcohol y nunca expone UIDs crudos', async () => {
+    const base = makeRentalFile();
+    mockGetRentalFile.mockResolvedValue({
+      ...base,
+      code: 'ALQ-B9FA63A2',
+      fileCode: 'ALQ-B9FA63A2',
+      contractNumber: 'CASA-000001',
+      verifiedByName: 'María Quispe',
+      verifiedAt: '2026-11-01T08:50:00-05:00',
+      contract: {
+        ...base.contract,
+        contractNumber: 'CASA-000001',
+      },
+      verifications: {
+        ...base.verifications,
+        reniec: {
+          status: 'VERIFIED',
+          verifiedAt: '2026-11-01T08:40:00-05:00',
+          verifiedBy: 'aB3dEfGhIjKlMnOpQrStUvWxYz12',
+          identityMode: 'RENIEC',
+          verifierName: 'José Pariona',
+          result: 'CONFORME',
+        },
+        notaryBiometric: {
+          verified: false,
+          verifiedAt: null,
+          verifiedBy: null,
+          transactionId: null,
+        },
+        alcoholTest: {
+          performed: true,
+          result: 'FAVORABLE',
+          testedAt: '2026-11-01T08:15:00-05:00',
+          testedBy: 'aB3dEfGhIjKlMnOpQrStUvWxYz12',
+          testedByName: 'Carlos Inspector',
+          photoUrl: null,
+          notes: null,
+        },
+      },
+      payments: {
+        ...base.payments,
+        rental: {
+          amount: 450,
+          paymentMethod: 'CASH',
+          paidAt: '2026-11-01T08:30:00-05:00',
+          operationNumber: 'OP-9001',
+          voucherUrl: 'https://storage.googleapis.com/bucket/voucher-rent.jpg',
+        },
+      },
+    });
+
+    renderScreen();
+
+    expect(await screen.findByTestId('file-contract-number')).toHaveTextContent('CASA-000001');
+    expect(screen.getByTestId('file-notary-biometric')).toHaveTextContent('No aplica');
+    expect(screen.getByTestId('file-notary-biometric')).not.toHaveTextContent('No conforme');
+    expect(screen.getByTestId('file-reniec-registered-by')).toHaveTextContent('Usuario no identificado');
+    expect(screen.getByTestId('file-reniec-registered-by')).not.toHaveTextContent('aB3dEfGhIjKlMnOpQrStUvWxYz12');
+    expect(screen.getByTestId('file-alcohol-tested-by')).toHaveTextContent('Carlos Inspector');
+    expect(screen.getByTestId('file-alcohol-tested-at')).not.toHaveTextContent('No registrado');
+    expect(screen.getByTestId('file-verified-by')).toHaveTextContent('María Quispe');
+    const rentPaymentBlock = screen.getByTestId('file-rent-payment');
+    expect(rentPaymentBlock).toHaveTextContent('S/ 450.00');
+    expect(rentPaymentBlock).toHaveTextContent('Efectivo');
+    expect(rentPaymentBlock).toHaveTextContent('Ver comprobante');
+  });
+
   // ── Accesibilidad WCAG 2.1 AA (axe) ─────────────────────────────────────
   it('no tiene violaciones de accesibilidad (axe)', async () => {
     const fixture = makeRentalFile();

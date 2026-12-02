@@ -5,10 +5,11 @@ import type { GuaranteePaymentBody, RentPaymentBody } from '../shared/payment-pr
 import type { EvaluateNotaryIdentity, IdentityMode, ReniecResult } from './stage3-reniec';
 export type { RentalStatus, NotaryResult, AlcoholTestResult };
 
-/** rentals.yaml 1.18.0: campos nuevos de verifications.reniec en el expediente (el generado aun no los trae). */
+/** rentals.yaml 1.18.0 + W6: campos nuevos de verifications.reniec en el expediente. */
 export interface RentalFileReniecExtras {
   identityMode?: IdentityMode | null;
   verifierName?: string | null;
+  verifiedByName?: string | null;
   result?: ReniecResult | null;
   backgroundCheckReviewed?: boolean | null;
 }
@@ -20,9 +21,53 @@ export interface RentalFileInspectionExtras {
   otherEvidenceByZone?: Record<string, number> | null;
 }
 
+export interface RentalFileContractExtras {
+  contractNumber?: string | null;
+  status?: 'DRAFT' | 'ISSUED' | 'VOIDED' | null;
+  printCount?: number | null;
+  lastPrintedAt?: string | null;
+  voidedAt?: string | null;
+  voidReason?: string | null;
+}
+
+export interface RentalFileRentPaymentExtra {
+  amount?: number | null;
+  paidAt?: string | null;
+  paymentMethod?: string | null;
+  method?: string | null;
+  operationNumber?: string | null;
+  voucherUrl?: string | null;
+}
+
 export type RentalFileResponse = components['schemas']['RentalFileResponse'] & {
   signedLinksLimited?: boolean;
-  verifications: { reniec?: RentalFileReniecExtras };
+  contractNumber?: string | null;
+  contractStatus?: 'DRAFT' | 'ISSUED' | 'VOIDED' | null;
+  contractPrintCount?: number | null;
+  contractLastPrintedAt?: string | null;
+  contractVoidedAt?: string | null;
+  contractVoidReason?: string | null;
+  verifiedAt?: string | null;
+  verifiedBy?: string | null;
+  verifiedById?: string | null;
+  verifiedByName?: string | null;
+  alcoholTestedAt?: string | null;
+  alcoholTestedById?: string | null;
+  alcoholTestedByName?: string | null;
+  notaryBiometricStatus?: string | null;
+  rentPayment?: RentalFileRentPaymentExtra | null;
+  verifications: {
+    reniec?: RentalFileReniecExtras;
+    notaryBiometric?: components['schemas']['RentalFileResponse']['verifications']['notaryBiometric'] & {
+      status?: string | null;
+      verifiedByName?: string | null;
+    };
+    alcoholTest?: components['schemas']['RentalFileResponse']['verifications']['alcoholTest'] & {
+      testedByName?: string | null;
+      videoUrl?: string | null;
+    };
+  };
+  contract: components['schemas']['RentalFileResponse']['contract'] & RentalFileContractExtras;
   deliveryInspection: components['schemas']['RentalFileResponse']['deliveryInspection'] & RentalFileInspectionExtras;
   returnInspection: components['schemas']['RentalFileResponse']['returnInspection'] & RentalFileInspectionExtras;
 };
