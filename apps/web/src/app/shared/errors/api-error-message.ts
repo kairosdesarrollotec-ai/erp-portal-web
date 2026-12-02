@@ -79,11 +79,14 @@ export function extractApiErrorInfo(error: unknown): ExtractedApiError {
   // Así nunca filtramos errores técnicos de red/JS como "Failed to fetch" o "Network" al usuario.
   const isStructuredApiError = Boolean(problem || code || status !== undefined || typeof candidate.detail === 'string');
   if (!isStructuredApiError) return {};
+  // Las clases *CommandError usan `problem` (puede ser null) y rellenan `Error.message` con un texto sintético
+  // ("La operacion no se pudo completar (NNN)"): si existe la propiedad `problem`, solo leemos detail/message de `problem`.
+  const hasProblemField = 'problem' in candidate;
   const detail =
     cleanText(problem?.detail) ??
     cleanText(problem?.message) ??
     cleanText(candidate.detail) ??
-    cleanText(candidate.message);
+    (hasProblemField ? undefined : cleanText(candidate.message));
   return { code, detail, status, problem };
 }
 

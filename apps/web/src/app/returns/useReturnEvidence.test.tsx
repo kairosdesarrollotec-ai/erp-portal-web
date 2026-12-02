@@ -22,7 +22,11 @@ vi.mock('./returns-client', async (importOriginal) => ({
 const durationMock = vi.hoisted(() => vi.fn());
 vi.mock('../shared/video-duration', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../shared/video-duration')>();
-  return { ...actual, validateChecklistVideoDuration: (file: File) => actual.validateChecklistVideoDuration(file, durationMock) };
+  return {
+    ...actual,
+    validateChecklistVideoDuration: (file: File) => actual.validateChecklistVideoDuration(file, durationMock),
+    measureChecklistVideoDuration: (file: File) => actual.measureChecklistVideoDuration(file, durationMock),
+  };
 });
 
 import { useReturnEvidence } from './useReturnEvidence';

@@ -56,6 +56,8 @@ const conflict = makeConflict({ checklistType: 'RECEPCION', sourceId: 'ret-1', r
 const full = () => [
   ...Array.from({ length: 35 }, (_, i) => ({ id: `p${i}`, returnId: 'ret-1', type: 'PHOTO', zone: 'FRONTAL', objectUrl: 'u', createdAt: '2026-10-19T10:00:00Z' })),
   ...Array.from({ length: 3 }, (_, i) => ({ id: `v${i}`, returnId: 'ret-1', type: 'VIDEO', zone: 'FRONTAL', objectUrl: 'u', createdAt: '2026-10-19T10:00:00Z' })),
+  { id: 'p-fuel', returnId: 'ret-1', type: 'PHOTO', zone: 'FUEL_LEVEL', objectUrl: 'u', createdAt: '2026-10-19T10:00:00Z' },
+  { id: 'p-odo', returnId: 'ret-1', type: 'PHOTO', zone: 'ODOMETER', objectUrl: 'u', createdAt: '2026-10-19T10:00:00Z' },
 ];
 
 function renderScreen() {
