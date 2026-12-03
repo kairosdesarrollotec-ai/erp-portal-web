@@ -6,7 +6,15 @@ import type { InquiryChannel } from './inquiry-status';
 type UpdateInquiryBody = components['schemas']['UpdateInquiryRequest'];
 
 /** Campos editables de `PATCH /inquiries/:id` (T11); todos opcionales: solo se envían los que cambian. */
-export type UpdateInquiryFields = Omit<UpdateInquiryBody, 'companyId' | 'branchId'>;
+type NullableOptionalKeys = 'contactName' | 'contactPhone' | 'inquiryDetails' | 'travelStartDate' | 'partySize';
+export type UpdateInquiryFields = Omit<UpdateInquiryBody, 'companyId' | 'branchId' | NullableOptionalKeys> & {
+  /** `null` explícito borra el campo (T4); ausente = no cambia. */
+  contactName?: string | null;
+  contactPhone?: string | null;
+  inquiryDetails?: string | null;
+  travelStartDate?: string | null;
+  partySize?: number | null;
+};
 
 /**
  * T11 - edita una consulta abierta (SOLO_PRECIO, REGISTRADA o COTIZADA). La versión viaja en `If-Match`.
@@ -24,7 +32,7 @@ export async function updateInquiry(
   const { data, error, response } = await inquiriesApiClient.PATCH('/inquiries/{id}', {
     params: { path: { id }, header: { 'If-Match': `"${version}"`, 'Idempotency-Key': crypto.randomUUID() } },
     headers: { Authorization: `Bearer ${idToken}` },
-    body: { companyId, branchId, ...fields },
+    body: { companyId, branchId, ...fields } as unknown as components['schemas']['UpdateInquiryRequest'],
   });
   if (error || !data) {
     const problem = (error as unknown as { code?: string; detail?: string; message?: string | string[] } | null) ?? null;
@@ -85,16 +93,24 @@ export function buildInquiryChanges(
   if (form.estimatedDays.trim() !== '' && Number(form.estimatedDays) !== inquiry.estimatedDays) {
     changes.estimatedDays = Number(form.estimatedDays);
   }
-  if (form.travelStartDate && form.travelStartDate !== (inquiry.travelStartDate ?? '').slice(0, 10)) {
-    changes.travelStartDate = form.travelStartDate;
-  }
-  if (form.partySize.trim() !== '' && Number(form.partySize) !== (inquiry.partySize ?? null)) {
-    changes.partySize = Number(form.partySize);
-  }
+  const previousStart = (inquiry.travelStartDate ?? '').slice(0, 10);
+  if (form.travelStartDate && form.travelStartDate !== previousStart) changes.travelStartDate = form.travelStartDate;
+  else if (!form.travelStartDate && previousStart) changes.travelStartDate = null;
+  const partyText = form.partySize.trim();
+  if (partyText !== '' && Number(partyText) !== (inquiry.partySize ?? null)) changes.partySize = Number(partyText);
+  else if (partyText === '' && inquiry.partySize != null) changes.partySize = null;
   if (form.touristUse !== inquiry.touristUse) changes.touristUse = form.touristUse;
   if (form.isDirtRoad !== Boolean(inquiry.isDirtRoad)) changes.isDirtRoad = form.isDirtRoad;
-  if (form.contactName.trim() !== trimOrEmpty(inquiry.contactName)) changes.contactName = form.contactName.trim();
-  if (form.contactPhone.trim() !== trimOrEmpty(inquiry.contactPhone)) changes.contactPhone = form.contactPhone.trim();
-  if (form.inquiryDetails.trim() !== trimOrEmpty(inquiry.inquiryDetails)) changes.inquiryDetails = form.inquiryDetails.trim();
+  const text = (value: string, previous: string | null | undefined): string | null | undefined => {
+    const next = value.trim();
+    if (next === trimOrEmpty(previous)) return undefined;
+    return next === '' ? null : next;
+  };
+  const name = text(form.contactName, inquiry.contactName);
+  if (name !== undefined) changes.contactName = name;
+  const phone = text(form.contactPhone, inquiry.contactPhone);
+  if (phone !== undefined) changes.contactPhone = phone;
+  const details = text(form.inquiryDetails, inquiry.inquiryDetails);
+  if (details !== undefined) changes.inquiryDetails = details;
   return changes;
 }

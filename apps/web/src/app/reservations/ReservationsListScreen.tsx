@@ -1,3 +1,4 @@
+import { HoldCountdownBadge } from './ReservationHoldPanel';
 import { Link, useNavigate } from 'react-router-dom';
 import { ActorStamp } from '../shared/actors/ActorStamp';
 import { useCanViewActors } from '../shared/actors/useCanViewActors';
@@ -156,6 +157,7 @@ export function ReservationsListScreen() {
                     <span className={`${styles.badge} ${styles[`badge_${reservation.status}`]}`}>
                       {RESERVATION_STATUS_LABELS[reservation.status]}
                     </span>
+                    <HoldCountdownBadge reservation={reservation} />
                     {reservation.status === 'DRAFT' && (
                       <Link
                         to={`/reservas/${reservation.id}`}

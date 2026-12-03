@@ -100,4 +100,16 @@ describe('EditInquiryModal (T11)', () => {
       contactPhone: '988',
     });
   });
+  it('buildInquiryChanges envía null al vaciar un campo opcional y omite el que no se toca', () => {
+    const form = {
+      channel: 'WHATSAPP', destination: 'Ayacucho', estimatedDays: '3', travelStartDate: '2099-10-10', partySize: '2',
+      touristUse: true, isDirtRoad: false, contactName: 'Maria', contactPhone: '999111222', inquiryDetails: 'Pide cotización',
+    };
+    expect(
+      buildInquiryChanges(inquiry, {
+        ...form, contactPhone: '  ', inquiryDetails: '', travelStartDate: '', partySize: '',
+      }),
+    ).toEqual({ contactPhone: null, inquiryDetails: null, travelStartDate: null, partySize: null });
+    expect(buildInquiryChanges(inquiry, { ...form, contactName: '' })).toEqual({ contactName: null });
+  });
 });

@@ -8,8 +8,11 @@ import { clearPermissions, setPermissions } from '../../test/permissions';
 const getVehicleMock = vi.fn();
 const getWorkContextAssignmentsMock = vi.fn();
 
+const rioDenied = vi.hoisted(() => ({ value: false }));
 vi.mock('../shared/useRolePermissions', () => ({
-  useRolePermissions: () => ({ can: () => true }),
+  useRolePermissions: () => ({
+    can: (module: string, action: string) => !(rioDenied.value && module === 'FLEET' && action === 'VIEW_VEHICLE_OPERATIONAL_FORMAT'),
+  }),
 }));
 vi.mock('../providers/firebase', () => ({
   getFirebaseAuth: () => ({ currentUser: { email: 'operaciones@veloxrent.pe', getIdToken: vi.fn().mockResolvedValue('fake-id-token') } }),
@@ -55,6 +58,7 @@ function renderScreen() {
 
 describe('VehicleDetailScreen — pestaña Gastos', () => {
   beforeEach(() => {
+    rioDenied.value = false;
     getVehicleMock.mockReset();
     getVehicleMock.mockResolvedValue(vehicle);
     getWorkContextAssignmentsMock.mockResolvedValue([
@@ -63,7 +67,8 @@ describe('VehicleDetailScreen — pestaña Gastos', () => {
     clearPermissions();
   });
 
-  it('sin EXPENSE.READ no hay pestañas y la ficha queda como antes', async () => {
+  it('sin EXPENSE.READ ni permiso RIO no hay pestañas y la ficha queda como antes', async () => {
+    rioDenied.value = true;
     setPermissions(['FLEET.READ']);
     renderScreen();
     expect(await screen.findByText('Toyota Hilux')).toBeInTheDocument();

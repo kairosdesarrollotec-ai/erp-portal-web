@@ -178,7 +178,7 @@ export function useInquiryDetail() {
       setInquiry({ ...inquiry, ...result.inquiry });
       return result.reservation.id;
     } catch (error) {
-      if (error instanceof InquiryCommandError && (error.status === 412 || error.status === 409)) {
+      if (error instanceof InquiryCommandError && (error.status === 412 || error.status === 409) && error.problem?.code !== 'VEHICLE_HELD_BY_DRAFT') {
         setState('SYNC_CONFLICT');
       } else {
         setActionError(inquiryCommandErrorMessage(error, 'No se pudo crear la reserva.'));

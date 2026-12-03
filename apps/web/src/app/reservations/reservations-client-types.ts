@@ -24,6 +24,9 @@ export interface ReservationSummary {
   missingRequirements: string[];
   confirmedAt: string | null;
   createdAt: string;
+  /** T5: vencimiento del bloqueo suave del vehículo (solo borradores) y su canal (presencial/remoto). */
+  holdExpiresAt?: string | null;
+  holdChannel?: string | null;
   /** Quién registró; null si no consta. Solo se muestra con AUDIT.VIEW_ACTORS. */
   createdBy?: string | null;
   createdByName?: string | null;

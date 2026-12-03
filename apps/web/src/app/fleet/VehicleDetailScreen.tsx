@@ -7,6 +7,7 @@ import { VehicleDigitalFileSection } from './operational-formats/VehicleDigitalF
 import { useRolePermissions } from '../shared/useRolePermissions';
 import { usePermissions } from '../shared/usePermissions';
 import { VehicleDetailTabs, type VehicleTab } from './VehicleDetailTabs';
+import { VehicleRioTab } from './VehicleRioTab';
 import { VehicleExpensesTab } from '../expenses/VehicleExpensesTab';
 import type { VehicleStatus } from './fleet-client';
 import type { VehicleFormData } from './useFleetList';
@@ -47,6 +48,8 @@ export function VehicleDetailScreen() {
   const [tab, setTab] = useState<VehicleTab>('ficha');
   const canRegisterOperationalFormat = can('FLEET', 'REGISTER_VEHICLE_OPERATIONAL_FORMAT') || canWrite;
   const canViewOperationalFormat = can('FLEET', 'VIEW_VEHICLE_OPERATIONAL_FORMAT') || can('FLEET', 'READ');
+  // Pestaña RIO: el API exige VIEW_VEHICLE_OPERATIONAL_FORMAT exacto (sin el atajo de FLEET.READ).
+  const canViewRioTab = can('FLEET', 'VIEW_VEHICLE_OPERATIONAL_FORMAT');
   const canSubsanateOperationalObservation = can('FLEET', 'SUBSANATE_OPERATIONAL_OBSERVATION');
   const {
     state,
@@ -143,12 +146,27 @@ export function VehicleDetailScreen() {
       </div>
 
       <div className={styles.content}>
-        {canReadExpenses && <VehicleDetailTabs active={tab} onChange={setTab} />}
+        {(canReadExpenses || canViewRioTab) && (
+          <VehicleDetailTabs active={tab} onChange={setTab} showGastos={canReadExpenses} showRio={canViewRioTab} />
+        )}
         {canReadExpenses && tab === 'gastos' && context && (
           <VehicleExpensesTab vehicleId={vehicle.id} vehiclePlate={vehicle.plate} context={context} />
         )}
-        {(!canReadExpenses || tab === 'ficha') && (
-        <>
+        {canViewRioTab && tab === 'rio' && context && (
+          <VehicleRioTab
+            vehicleId={vehicle.id}
+            vehiclePlate={vehicle.plate}
+            companyId={context.companyId}
+            branchId={context.branchId}
+            canSubsanate={canSubsanateOperationalObservation}
+          />
+        )}
+        {tab === 'ficha' && (
+        <div
+          id="vehicle-panel-ficha"
+          style={{ display: 'contents' }}
+          {...(canReadExpenses || canViewRioTab ? { role: 'tabpanel', 'aria-labelledby': 'vehicle-tab-ficha' } : {})}
+        >
         {/* Vehicle info card */}
         <div className={styles.vehicleCard}>
           {/* Photo */}
@@ -340,7 +358,7 @@ export function VehicleDetailScreen() {
             Disponible cuando el módulo de Telemetría esté integrado al contrato OpenAPI.
           </p>
         </div>
-        </>
+        </div>
         )}
       </div>
 

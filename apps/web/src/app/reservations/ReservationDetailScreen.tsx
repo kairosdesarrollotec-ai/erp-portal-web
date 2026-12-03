@@ -1,3 +1,4 @@
+import { ReservationHoldPanel } from './ReservationHoldPanel';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useReservationDetail } from './useReservationDetail';
@@ -36,6 +37,7 @@ export function ReservationDetailScreen() {
     uploadDocuments,
     confirm,
     cancel,
+    extendHold,
     registerReminder,
     requestAirportService,
     reload,
@@ -293,6 +295,14 @@ export function ReservationDetailScreen() {
               El vehículo permanece disponible para otros clientes hasta completar el pago y la aceptación firmada (SC-RES-004).
             </div>
           )}
+
+          <ReservationHoldPanel
+            reservation={reservation}
+            canExtend={can('RESERVATION', 'CREATE')}
+            busy={savingRequirement === 'EXTEND_HOLD'}
+            onExtend={extendHold}
+            onRetry={() => void reload()}
+          />
 
           {actionError && <p className={styles.errorText}>{actionError}</p>}
           {vehicleUnavailable && (
