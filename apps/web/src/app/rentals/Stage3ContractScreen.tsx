@@ -245,6 +245,10 @@ export function Stage3ContractScreen() {
   // y solo se puede editar mientras el alquiler esté en PENDING_DELIVERY (o antes de formalizar); después, 409 COMPANY_DRIVER_RATE_CLOSED.
   const rateClosed =
     !!rental && ['ACTIVE', 'EXTENSION_PENDING', 'RETURN_IN_PROGRESS', 'CLOSED', 'CANCELLED'].includes(rental.status);
+  // F3: una vez formalizado el contrato (PENDING_DELIVERY en adelante) el API ya no admite pagos, notaria ni huella: solo lectura.
+  const formalized =
+    !!rental &&
+    ['PENDING_DELIVERY', 'ACTIVE', 'EXTENSION_PENDING', 'RETURN_IN_PROGRESS', 'CLOSED', 'CANCELLED'].includes(rental.status);
   const rateDefined = driverCharge?.source === 'MANUAL';
   const paymentErrors = validatePaymentDraft(paymentDraft, { externalAgentFields: true });
   // El comprobante solo se exige si queda diferencia por cobrar (si la reserva cubre toda la garantía no hay cobro).
@@ -452,6 +456,15 @@ export function Stage3ContractScreen() {
         </div>
       )}
       <MfaChallengeModal {...mfaChallenge} />
+      {formalized && (
+        <p className={styles.statusText} role="status" data-testid="stage3-readonly-notice">
+          Este paso ya no se puede modificar: el contrato está formalizado y los pagos quedaron registrados. Para revisar el
+          detalle abre el expediente.
+        </p>
+      )}
+
+      {!formalized && (
+        <>
       <Stage3NotarySection
         rental={rental}
         evaluating={evaluating}
@@ -501,6 +514,9 @@ export function Stage3ContractScreen() {
         )}
       </fieldset>
 
+        </>
+      )}
+
       <Stage3CompanyDriverSection
         id={id}
         context={context}
@@ -521,6 +537,8 @@ export function Stage3ContractScreen() {
         onSaveRate={handleSaveDriverRate}
       />
 
+      {!formalized && (
+        <>
       <Stage3RentPaymentSection
         draft={rentDraft}
         onChange={handleRentChange}
@@ -556,6 +574,9 @@ export function Stage3ContractScreen() {
         onDestinationAccountChange={setGuaranteeAccountId}
         destinationAccountError={guaranteeAccountError}
       />
+
+        </>
+      )}
 
       <Stage3ConfirmModal
         confirmOpen={confirmOpen}
