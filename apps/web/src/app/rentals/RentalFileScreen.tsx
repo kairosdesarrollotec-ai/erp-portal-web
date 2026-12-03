@@ -49,6 +49,16 @@ function displayBoolean(val: boolean | null | undefined, trueLabel = 'Sí', fals
   return fallback;
 }
 
+/** F8 · «Cerrado por»: nombre del usuario (`closedByName`); nunca el uid crudo de Firebase. */
+function closedByDisplay(closure: { closedBy?: string | null }): string {
+  const name = (closure as { closedByName?: string | null }).closedByName;
+  if (name && name.trim()) return name;
+  const raw = closure.closedBy?.trim();
+  if (!raw) return '—';
+  const looksLikeUid = /^[A-Za-z0-9_-]{20,}$/.test(raw);
+  return looksLikeUid ? '—' : raw;
+}
+
 export function RentalFileScreen() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -466,7 +476,7 @@ export function RentalFileScreen() {
                 <dd className={styles.dd}>{displayPen(file.costs.lateFee)}</dd>
               </div>
               <div className={styles.dlItem}>
-                <dt className={styles.dt}>Total final liquidado</dt>
+                <dt className={styles.dt}>Monto devuelto al cliente</dt>
                 <dd className={styles.dd}>{displayPen(file.costs.finalTotal)}</dd>
               </div>
               <div className={styles.dlItem}>
@@ -1043,7 +1053,7 @@ export function RentalFileScreen() {
                 </div>
                 <div className={styles.dlItem}>
                   <dt className={styles.dt}>Cerrado por</dt>
-                  <dd className={styles.dd}>{displayValue(file.returnClosure.closedBy)}</dd>
+                  <dd className={styles.dd}>{closedByDisplay(file.returnClosure)}</dd>
                 </div>
                 <div className={styles.dlItem}>
                   <dt className={styles.dt}>Total de daños</dt>
@@ -1062,7 +1072,7 @@ export function RentalFileScreen() {
                   <dd className={styles.dd}>{displayPen(file.returnClosure.manualDiscountsTotal)}</dd>
                 </div>
                 <div className={styles.dlItem}>
-                  <dt className={styles.dt}>Monto retenido final</dt>
+                  <dt className={styles.dt}>Monto retenido de la garantía</dt>
                   <dd className={styles.dd}>{displayPen(file.returnClosure.finalSettlementAmount)}</dd>
                 </div>
                 <div className={styles.dlItem}>

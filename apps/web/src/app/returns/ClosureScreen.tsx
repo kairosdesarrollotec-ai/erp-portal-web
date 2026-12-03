@@ -350,11 +350,11 @@ export function ClosureScreen() {
       <section className={styles.reviewSection}>
         <p className={styles.reviewSectionTitle}>Liquidación</p>
         <p className={styles.summaryLine}>
-          Liquidación final:{' '}
+          Monto retenido de la garantía:{' '}
           <strong>{ret.finalSettlementAmount != null ? formatPen(ret.finalSettlementAmount) : 'pendiente'}</strong>
         </p>
         <p className={styles.summaryLine} style={{ color: 'var(--color-ink-muted, #64748b)', fontSize: '0.9rem' }}>
-          La liquidación final representa el importe total retenido de la garantía del cliente para cubrir los conceptos detallados.
+          Es el importe de la garantía que se retiene para cubrir los conceptos detallados; el resto se devuelve al cliente.
         </p>
         <table className={styles.amountTable} style={{ marginTop: '0.75rem' }}>
           <tbody>

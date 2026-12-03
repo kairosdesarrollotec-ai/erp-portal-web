@@ -54,6 +54,8 @@ export function GuaranteeScreen() {
   // Multa de combustible calculada por líneas del RNC (si no hay una registrada a mano); la informa ManualFuelPenaltyPanel.
   const [autoFuelPenalty, setAutoFuelPenalty] = useState<number | null>(null);
   const [fuelPenaltyMissing, setFuelPenaltyMissing] = useState(false);
+  // F7: lectura RNC de la devolucion (lineas de 16) para que el resumen no contradiga al nivel declarado.
+  const [returnedFuelLines, setReturnedFuelLines] = useState<number | null>(null);
   const [blocked, setBlocked] = useState(false);
   // REQ-VR-13: estado vigente de la revisión previa de garantía (la informa DepositReviewPanel).
   const [review, setReview] = useState<DepositReview | null>(null);
@@ -192,7 +194,9 @@ export function GuaranteeScreen() {
       continueHint={
         unresolvedIncidents.length > 0 && refund > 0
           ? 'No se puede liberar la garantía mientras existan incidencias sin resolver o derivadas a vía legal. La garantía debe permanecer en custodia.'
-          : actionable && !reviewReady
+          : actionable && reviewApplies && review === null
+            ? 'Cargando la revisión previa de la garantía…'
+            : actionable && !reviewReady
             ? 'Completa la revisión previa de la garantía (todos los puntos conformes) para poder resolverla.'
             : undefined
       }
@@ -225,7 +229,7 @@ export function GuaranteeScreen() {
       )}
 
       <ManualLateChargePanel ret={ret} context={context} getIdToken={getIdToken} setRet={setRet} reload={reload} />
-      <ManualFuelPenaltyPanel onAutoPenalty={setAutoFuelPenalty} ret={ret} context={context} getIdToken={getIdToken} setRet={setRet} reload={reload} />
+      <ManualFuelPenaltyPanel onAutoPenalty={setAutoFuelPenalty} onReturnedLines={setReturnedFuelLines} ret={ret} context={context} getIdToken={getIdToken} setRet={setRet} reload={reload} />
 
       {!retainedSufficient && (
         <p className={`${styles.banner} ${styles.banner_error}`} role="alert" data-testid="insufficient-retained-banner">
@@ -383,7 +387,10 @@ export function GuaranteeScreen() {
 
       {ret.fuelLevelAtReturn && (
         <p className={styles.summaryLine}>
-          Combustible al recibir: {FUEL_LEVEL_LABELS[ret.fuelLevelAtReturn]}
+          Combustible al recibir:{' '}
+          {returnedFuelLines !== null
+            ? `${returnedFuelLines}/16 líneas según el RNC (nivel declarado en la recepción: ${FUEL_LEVEL_LABELS[ret.fuelLevelAtReturn]})`
+            : FUEL_LEVEL_LABELS[ret.fuelLevelAtReturn]}
           {fuelPenaltyAmount > 0
             ? ' (la multa por líneas faltantes del RNC ya está incluida en el monto retenido).'
             : ret.vehicleFuelPenaltyPerLine

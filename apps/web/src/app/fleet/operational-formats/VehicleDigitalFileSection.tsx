@@ -1,3 +1,4 @@
+import { humanizeChecklistCodes } from '../../shared/vehicle-checklist-items';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { PlusCircle, AlertTriangle } from 'lucide-react';
 import { getFirebaseAuth } from '../../providers/firebase';
@@ -38,7 +39,7 @@ function dataMoney(data: Record<string, unknown> | null | undefined, key: string
 
 /** Detalle visible del registro: usa `data` del API para RLV y Mantenimiento en lugar de mostrar '-'. */
 function recordDetail(r: OperationalRecordItem): string {
-  const base = r.observations || dataText(r.data, 'descripcion') || dataText(r.data, 'motivoIngreso');
+  const base = humanizeChecklistCodes(r.observations) || dataText(r.data, 'descripcion') || dataText(r.data, 'motivoIngreso');
   if (base) return base;
   if (r.formatType === 'FORMATO_07_RLV') {
     const parts = [dataText(r.data, 'tipoLimpieza'), dataText(r.data, 'observaciones'), dataMoney(r.data, 'costo')];
