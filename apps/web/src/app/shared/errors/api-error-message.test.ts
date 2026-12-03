@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeApiError } from './api-error-message';
+import { describeApiError, describeErrorMessageSafe, isNetworkFailure, NETWORK_ERROR_MESSAGE } from './api-error-message';
 
 describe('describeApiError (W2 compartido)', () => {
   it('muestra el detail real para FUEL_AND_ODOMETER_PHOTOS_REQUIRED y traduce missingZones cuando no hay detail', () => {
@@ -62,5 +62,20 @@ describe('describeApiError (W2 compartido)', () => {
     ).toBe('Detalle específico del backend.');
     expect(describeApiError({ status: 500, message: 'Internal Server Error' }, 'Reintenta luego.')).toBe('Reintenta luego.');
     expect(describeApiError(null, 'Reintenta luego.')).toBe('Reintenta luego.');
+  });
+});
+
+describe('F2 · errores de red', () => {
+  it('detecta TypeError «Failed to fetch» como fallo de red y nunca un error estructurado del API', () => {
+    expect(isNetworkFailure(new TypeError('Failed to fetch'))).toBe(true);
+    expect(isNetworkFailure(new Error('Load failed'))).toBe(true);
+    expect(isNetworkFailure({ status: 500, problem: { detail: 'boom' } })).toBe(false);
+  });
+
+  it('describeErrorMessageSafe nunca muestra «Failed to fetch» en inglés', () => {
+    expect(describeErrorMessageSafe(new TypeError('Failed to fetch'), 'fallback')).toBe(NETWORK_ERROR_MESSAGE);
+    expect(describeErrorMessageSafe(new Error('El cliente está en estado ROJO y no se atiende.'), 'fallback')).toBe('El cliente está en estado ROJO y no se atiende.');
+    expect(describeErrorMessageSafe('algo raro', 'fallback')).toBe('fallback');
+    expect(describeErrorMessageSafe({ status: 422, problem: { detail: 'Motivo real del API' } }, 'fallback')).toBe('Motivo real del API');
   });
 });

@@ -24,6 +24,8 @@ interface Stage4EvidenceSectionProps {
   videosCount: number;
   requiredVideos: number;
   uploadingPhoto: boolean;
+  /** F5: avance del lote en curso (archivos terminados de total). */
+  uploadProgress?: { done: number; total: number; type: "PHOTO" | "VIDEO" } | null;
   uploadingVideo: boolean;
   onFilesSelected: (type: RentalEvidenceType, files: File[]) => void;
   uploadError: string | null;
@@ -44,6 +46,7 @@ export function Stage4EvidenceSection({
   videosCount,
   requiredVideos,
   uploadingPhoto,
+  uploadProgress,
   uploadingVideo,
   onFilesSelected,
   uploadError,
@@ -103,7 +106,7 @@ export function Stage4EvidenceSection({
             disabled={uploadingPhoto || photosCount >= requiredPhotos}
             onClick={() => photoInputRef.current?.click()}
           >
-            {uploadingPhoto ? "Subiendo…" : "Agregar fotos"}
+            {uploadingPhoto ? (uploadProgress?.type === "PHOTO" ? `Subiendo ${uploadProgress.done} de ${uploadProgress.total}…` : "Subiendo…") : "Agregar fotos"}
           </Button>
           <input
             ref={photoInputRef}
@@ -144,7 +147,7 @@ export function Stage4EvidenceSection({
             disabled={uploadingVideo || videosCount >= requiredVideos}
             onClick={() => videoInputRef.current?.click()}
           >
-            {uploadingVideo ? "Subiendo…" : videosCount >= requiredVideos ? "Tope alcanzado (3 videos)" : "Agregar video"}
+            {uploadingVideo ? (uploadProgress?.type === "VIDEO" ? `Subiendo ${uploadProgress.done} de ${uploadProgress.total}…` : "Subiendo…") : videosCount >= requiredVideos ? "Tope alcanzado (3 videos)" : "Agregar video"}
           </Button>
           <input
             ref={videoInputRef}

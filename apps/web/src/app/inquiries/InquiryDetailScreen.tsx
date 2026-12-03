@@ -71,6 +71,7 @@ export function InquiryDetailScreen() {
     inquiry,
     customerName,
     vehicleLabel,
+    vehicleLookupFailed,
     vehicleNames,
     vehiclePhotoUrl,
     vehicleWarnings,
@@ -231,7 +232,7 @@ export function InquiryDetailScreen() {
                 {latestQuotation && vehiclePhotoUrl && (
                   <img className={styles.vehicleThumb} src={vehiclePhotoUrl} alt={vehicleLabel ?? 'Vehículo cotizado'} />
                 )}
-                <span>{latestQuotation ? (vehicleLabel ?? 'Cargando…') : 'Sin cotizar todavía'}</span>
+                <span>{latestQuotation ? (vehicleLabel ?? (vehicleLookupFailed ? 'No pudimos cargar el vehículo. Recarga la consulta.' : 'Cargando…')) : 'Sin cotizar todavía'}</span>
                 {latestQuotation && !isTerminal && inquiry.status !== 'CONVERTIDA' && (
                   <button
                     type="button"
