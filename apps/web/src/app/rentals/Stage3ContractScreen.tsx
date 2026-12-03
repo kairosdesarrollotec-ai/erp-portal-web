@@ -328,8 +328,8 @@ export function Stage3ContractScreen() {
           const rentVoucherId = await ensureVoucher(rentDraft.file);
           rentPayment = toRentPaymentBody(rentDraft, rental.customerName, rentVoucherId, rentAccountId || undefined);
         }
-      } catch {
-        setError('No pudimos subir el comprobante de pago. Intenta de nuevo.');
+      } catch (uploadErr) {
+        setError(describeRentalError(uploadErr, 'No pudimos subir el comprobante de pago. Intenta de nuevo.'));
         setConfirmOpen(false);
         return;
       }

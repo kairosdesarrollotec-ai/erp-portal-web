@@ -2,7 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { RentalCommandError } from './rentals-client';
 import { describeRentalError } from './rental-errors';
 import {
+  describeContractDocumentError,
+  fetchRentalContractDocument,
   listBranchContractSequences,
+  openPdfBlobInNewTab,
   printRentalContract,
   voidContractNumber,
   type IssuedContractSummary,
@@ -29,6 +32,9 @@ export function useContractNumbering({ rentalId, context, getIdToken, enabled = 
   const [lastPrint, setLastPrint] = useState<PrintContractResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [documentBusy, setDocumentBusy] = useState(false);
+  const [documentError, setDocumentError] = useState<string | null>(null);
+  const [documentRetryable, setDocumentRetryable] = useState(false);
   const [reloadSeq, setReloadSeq] = useState(0);
 
   const companyId = context?.companyId;
@@ -103,7 +109,41 @@ export function useContractNumbering({ rentalId, context, getIdToken, enabled = 
     [companyId, branchId, getIdToken, rentalId, reload],
   );
 
-  return { entry, load, lastPrint, busy, error, print, voidNumber, reload };
+  /** WT1 · Abre el PDF generado por GET /rentals/{id}/contract/document sin incrementar el contador de impresiones. */
+  const viewDocument = useCallback(async (): Promise<boolean> => {
+    if (!companyId || !branchId) return false;
+    setDocumentBusy(true);
+    setDocumentError(null);
+    setDocumentRetryable(false);
+    try {
+      const idToken = await getIdToken();
+      const blob = await fetchRentalContractDocument(idToken, rentalId, companyId, branchId);
+      openPdfBlobInNewTab(blob);
+      return true;
+    } catch (err) {
+      const parsed = describeContractDocumentError(err);
+      setDocumentError(parsed.message);
+      setDocumentRetryable(parsed.retryable);
+      return false;
+    } finally {
+      setDocumentBusy(false);
+    }
+  }, [companyId, branchId, getIdToken, rentalId]);
+
+  return {
+    entry,
+    load,
+    lastPrint,
+    busy,
+    error,
+    documentBusy,
+    documentError,
+    documentRetryable,
+    print,
+    viewDocument,
+    voidNumber,
+    reload,
+  };
 }
 
 export type ContractNumbering = ReturnType<typeof useContractNumbering>;

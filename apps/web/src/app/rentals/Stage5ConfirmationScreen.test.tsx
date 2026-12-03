@@ -283,4 +283,52 @@ describe('Stage5ConfirmationScreen (ENTREGA-05 / ALQ-09)', () => {
     expect(screen.getByText(/sin garantía \(conductor de la empresa\)/)).toBeInTheDocument();
     expect(screen.queryByTestId('reservation-credit-excess')).not.toBeInTheDocument();
   });
+
+  it('W2: 422 RIO_PENDING_RESOLUTION muestra el motivo real dentro del modal y vuelve a habilitar el botón', async () => {
+    const { RentalCommandError } = await import('./rentals-client');
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    completeDeliveryMock.mockRejectedValue(
+      new RentalCommandError(422, {
+        code: 'RIO_PENDING_RESOLUTION',
+        detail: 'No disponible: Formato 05 (RIO) con observación pendiente de subsanación.',
+        pendingItems: [{ observation: 'Parachoque delantero abollado' }],
+      } as never),
+    );
+
+    renderScreen();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar entrega' }));
+    const dialog = screen.getByRole('dialog');
+    const confirmBtn = within(dialog).getByRole('button', { name: 'Confirmar entrega' });
+    fireEvent.click(confirmBtn);
+
+    const modalAlert = await within(dialog).findByTestId('confirm-delivery-modal-error');
+    expect(modalAlert).toHaveTextContent(/Formato 05 \(RIO\)/);
+    expect(modalAlert).toHaveTextContent(/Parachoque delantero abollado/);
+    expect(confirmBtn).not.toBeDisabled();
+  });
+
+  it('W4: separa 35 fotos · 3 videos del checklist de las otras evidencias (alcohol, MTC, combustible, odómetro)', async () => {
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    listRentalEvidenceMock.mockResolvedValue([
+      ...Array.from({ length: 35 }, (_, i) => ({ id: `p${i}`, type: 'PHOTO', zone: 'FRONTAL' })),
+      ...Array.from({ length: 3 }, (_, i) => ({ id: `v${i}`, type: 'VIDEO', zone: 'INTERIOR' })),
+      { id: 'alc', type: 'VIDEO', zone: 'ALCOHOL_TEST' },
+      { id: 'mtc', type: 'PHOTO', zone: 'MTC' },
+      { id: 'fuel', type: 'PHOTO', zone: 'FUEL_LEVEL' },
+      { id: 'odo', type: 'PHOTO', zone: 'ODOMETER' },
+    ]);
+
+    renderScreen();
+
+    await screen.findByText(/35 fotos · 3 videos/);
+    const checklistLine = screen.getByTestId('stage5-checklist-evidence');
+    expect(checklistLine).toHaveTextContent('Recepción completa');
+    expect(checklistLine).not.toHaveTextContent('38 fotos');
+    expect(checklistLine).not.toHaveTextContent('4 videos');
+
+    const otherLine = screen.getByTestId('stage5-other-evidence');
+    expect(otherLine).toHaveTextContent('Otras evidencias (4)');
+    expect(otherLine).toHaveTextContent('Alcoholímetro (1), MTC (1), Nivel de combustible (1), Odómetro (1)');
+  });
 });

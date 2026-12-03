@@ -14,11 +14,15 @@
 import { FCKE_ITEMS, FIV_ITEMS } from './vehicle-checklist-items';
 
 /**
- * Interruptor de la regla «observación obligatoria cuando el ítem está en M (malo)».
- * Desactivada en esta entrega: las observaciones son opcionales. Para exigirlas, activar
- * esta bandera tras confirmar la regla con negocio (ver findMissingMalObservations).
+ * Interruptor de la regla «observación obligatoria cuando el ítem está en M (malo)» (W5).
+ * Exige texto de al menos MIN_MAL_OBSERVATION_LENGTH caracteres en entrega y devolución.
  */
-export const REQUIRE_OBSERVATION_ON_MAL = false;
+export const REQUIRE_OBSERVATION_ON_MAL = true;
+
+export const MIN_MAL_OBSERVATION_LENGTH = 5;
+
+export const MAL_RIO_WARNING_TEXT =
+  'Al marcar «M» se creará una observación RIO que bloquea la disponibilidad del vehículo hasta subsanarla.';
 
 export interface FivZoneDef {
   /** Código de zona que entiende el API (FIV_ITEM_ZONE_MAP). */
@@ -61,14 +65,28 @@ function readText(draft: Draft, key: string): string {
   return typeof v === 'string' ? v.trim() : '';
 }
 
-/** Mapa listo para `data` del API; solo existe si hay al menos una observación. */
-export function buildFivObservations(draft: Draft): { zoneObservations?: Record<string, string> } {
+/** Mapa listo para `data` del API; incluye zoneObservations y, para ítems FIV en M, también itemObservations. */
+export function buildFivObservations(draft: Draft): {
+  zoneObservations?: Record<string, string>;
+  itemObservations?: Record<string, string>;
+} {
   const zoneObservations: Record<string, string> = {};
+  const itemObservations: Record<string, string> = {};
   for (const zone of FIV_ZONES) {
     const text = readText(draft, zoneObservationKey(zone.code));
-    if (text) zoneObservations[zone.code] = text;
+    if (text) {
+      zoneObservations[zone.code] = text;
+      for (const item of FIV_ITEMS) {
+        if (item.category === zone.category && draft[item.key] === 'M') {
+          itemObservations[item.key] = text;
+        }
+      }
+    }
   }
-  return Object.keys(zoneObservations).length ? { zoneObservations } : {};
+  return {
+    ...(Object.keys(zoneObservations).length ? { zoneObservations } : {}),
+    ...(Object.keys(itemObservations).length ? { itemObservations } : {}),
+  };
 }
 
 export function buildFckeObservations(draft: Draft): { itemObservations?: Record<string, string> } {
@@ -110,27 +128,27 @@ export interface MissingMalObservation {
 }
 
 /**
- * Regla preparada y DESACTIVADA (ver REQUIRE_OBSERVATION_ON_MAL): devuelve los implementos del
- * kit y las zonas FIV que tienen algún ítem en M (malo) y no traen observación.
+ * W5: devuelve los implementos del kit (FCKE) y las zonas FIV que tienen algún ítem en M (malo)
+ * sin observación válida (mínimo MIN_MAL_OBSERVATION_LENGTH caracteres recortados).
  */
 export function findMissingMalObservations(draft: Draft): MissingMalObservation[] {
   const missing: MissingMalObservation[] = [];
   for (const item of FCKE_ITEMS) {
-    if (draft[item.key] === 'M' && !readText(draft, itemObservationKey(item.key))) {
+    if (draft[item.key] === 'M' && readText(draft, itemObservationKey(item.key)).length < MIN_MAL_OBSERVATION_LENGTH) {
       missing.push({ kind: 'ITEM', key: item.key, label: item.label });
     }
   }
   for (const zone of FIV_ZONES) {
     const hasMal = FIV_ITEMS.some((i) => i.category === zone.category && draft[i.key] === 'M');
-    if (hasMal && !readText(draft, zoneObservationKey(zone.code))) {
+    if (hasMal && readText(draft, zoneObservationKey(zone.code)).length < MIN_MAL_OBSERVATION_LENGTH) {
       missing.push({ kind: 'ZONE', key: zone.code, label: zone.label });
     }
   }
   return missing;
 }
 
-/** Mensaje de bloqueo (solo se usa si la regla se activa). */
+/** Mensaje de bloqueo cuando falta observación (mínimo 5 caracteres) en ítems marcados como M. */
 export function describeMissingMalObservations(missing: readonly MissingMalObservation[]): string | null {
   if (!missing.length) return null;
-  return `Falta la observación de: ${missing.map((m) => m.label).join('; ')}. Es obligatoria cuando el estado es M (malo).`;
+  return `Falta la observación (mínimo ${MIN_MAL_OBSERVATION_LENGTH} caracteres) de: ${missing.map((m) => m.label).join('; ')}. Es obligatoria cuando el estado es M (malo).`;
 }

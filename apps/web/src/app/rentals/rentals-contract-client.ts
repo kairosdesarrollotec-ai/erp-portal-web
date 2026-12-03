@@ -1,5 +1,10 @@
+import { authenticatedFetch } from '../../api/auth-fetch';
 import { rentalsApiClient } from '../../api/rentals-api-client';
+import { extractApiErrorInfo } from '../shared/errors/api-error-message';
+import { describeRentalError } from './rental-errors';
 import { RentalApiError, RentalCommandError } from './rentals-client';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000';
 
 /** REQ-VR-23: motivo minimo exigido por el API para anular el numero de contrato (VOID_REASON_REQUIRED). */
 export const CONTRACT_VOID_REASON_MIN_LENGTH = 5;
@@ -119,4 +124,99 @@ export async function listBranchContractSequences(
   });
   if (error || !data) throw new RentalApiError(response.status);
   return data as unknown as BranchContractSequences;
+}
+
+/**
+ * WT1 · GET /rentals/{id}/contract/document: descarga el PDF del contrato con fetch autenticado.
+ * Marca «BORRADOR» si no está formalizado y «REIMPRESIÓN» si contractPrintCount > 0.
+ * No incrementa el contador de impresiones.
+ */
+export async function fetchRentalContractDocument(
+  idToken: string,
+  id: string,
+  companyId: string,
+  branchId: string,
+): Promise<Blob> {
+  const query = new URLSearchParams({ companyId, branchId }).toString();
+  const url = `${API_BASE_URL}/rentals/${encodeURIComponent(id)}/contract/document?${query}`;
+  const response = await authenticatedFetch(url, {
+    method: 'GET',
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+      Accept: 'application/pdf',
+    },
+  });
+  if (!response.ok) {
+    let problem: { code?: string; detail?: string; message?: string } | null = null;
+    try {
+      const parsed: unknown = await response.json();
+      if (parsed && typeof parsed === 'object') {
+        problem = parsed as { code?: string; detail?: string; message?: string };
+      }
+    } catch {
+      problem = null;
+    }
+    throw new RentalCommandError(response.status, problem);
+  }
+  return response.blob();
+}
+
+/** Abre un Blob PDF en una pestaña nueva y libera el object URL luego de cargarse. */
+export function openPdfBlobInNewTab(blob: Blob): string | null {
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null;
+  const objectUrl = URL.createObjectURL(blob);
+  window.open(objectUrl, '_blank', 'noopener,noreferrer');
+  setTimeout(() => {
+    try {
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      // ignore
+    }
+  }, 60_000);
+  return objectUrl;
+}
+
+export interface ContractDocumentErrorInfo {
+  message: string;
+  retryable: boolean;
+}
+
+/**
+ * WT1 · Traduce los errores del endpoint GET /rentals/{id}/contract/document al español:
+ * 404 (sin plantilla activa), 415 (plantilla DOCX), 409 (contrato anulado, con reintento) y 502 (GCS, con reintento).
+ */
+export function describeContractDocumentError(err: unknown): ContractDocumentErrorInfo {
+  const info = extractApiErrorInfo(err);
+  const problemDetail =
+    err instanceof RentalCommandError
+      ? (err.problem?.detail?.trim() || null)
+      : info.detail;
+  if (info.status === 404 || info.code === 'NO_ACTIVE_CONTRACT_TEMPLATE') {
+    return {
+      message: 'No hay plantilla de contrato activa para esta empresa.',
+      retryable: false,
+    };
+  }
+  if (info.status === 415 || info.code === 'CONTRACT_TEMPLATE_FORMAT_UNSUPPORTED') {
+    return {
+      message: 'La plantilla activa está en formato DOCX; por ahora solo se genera desde plantillas PDF.',
+      retryable: false,
+    };
+  }
+  if (info.status === 409 || info.code === 'CONTRACT_VOIDED' || info.code === 'CONTRACT_ALREADY_VOIDED') {
+    return {
+      message: problemDetail ?? 'El contrato fue anulado y no puede generarse ni imprimirse.',
+      retryable: true,
+    };
+  }
+  if (info.status === 502 || info.code === 'CONTRACT_TEMPLATE_STORAGE_ERROR') {
+    return {
+      message: problemDetail ?? 'No pudimos obtener la plantilla de contrato desde almacenamiento. Intenta de nuevo.',
+      retryable: true,
+    };
+  }
+  return {
+    message: describeRentalError(err, 'No pudimos generar el documento del contrato. Intenta de nuevo.'),
+    retryable: true,
+  };
 }

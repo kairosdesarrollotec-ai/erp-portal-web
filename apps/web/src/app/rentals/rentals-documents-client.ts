@@ -100,14 +100,24 @@ export async function recordEvidence(
   objectUrl: string,
   /** O-67: clave estable por archivo; un reintento con la misma clave no registra la evidencia dos veces. */
   idempotencyKey?: string,
+  /** W7: duración del video en segundos (entero >= 0). */
+  durationSeconds?: number,
 ): Promise<RentalEvidenceResponse> {
+  const body = {
+    companyId,
+    branchId,
+    type,
+    zone,
+    objectUrl,
+    ...(typeof durationSeconds === 'number' ? { durationSeconds } : {}),
+  };
   const { data, error, response } = await rentalsApiClient.POST('/rentals/{id}/evidence', {
     params: {
       path: { id: rentalId },
       header: { 'Idempotency-Key': idempotencyKey ?? crypto.randomUUID() },
     },
     headers: { Authorization: `Bearer ${idToken}` },
-    body: { companyId, branchId, type, zone, objectUrl } as unknown as RecordEvidenceBody,
+    body: body as unknown as RecordEvidenceBody,
   });
   if (error || !data) {
     const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;

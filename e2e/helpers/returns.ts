@@ -87,7 +87,12 @@ export const ACTIVE_RENTAL_FIXTURE = {
   version: 4,
 };
 
-export function makeReturnEvidence(returnId = RETURN_FIXTURE.id, photos = 35, videos = 3): object[] {
+export function makeReturnEvidence(
+  returnId = RETURN_FIXTURE.id,
+  photos = 35,
+  videos = 3,
+  includeRncPhotos = true,
+): object[] {
   const items: object[] = [];
   for (let i = 0; i < photos; i++) {
     items.push({
@@ -108,6 +113,26 @@ export function makeReturnEvidence(returnId = RETURN_FIXTURE.id, photos = 35, vi
       objectUrl: `https://storage.test/r-video-${i}.mp4`,
       createdAt: '2026-10-05T09:00:00Z',
     });
+  }
+  if (includeRncPhotos) {
+    items.push(
+      {
+        id: 'r-photo-fuel',
+        returnId,
+        type: 'PHOTO',
+        zone: 'FUEL_LEVEL',
+        objectUrl: 'https://storage.test/r-photo-fuel.jpg',
+        createdAt: '2026-10-05T09:00:00Z',
+      },
+      {
+        id: 'r-photo-odometer',
+        returnId,
+        type: 'PHOTO',
+        zone: 'ODOMETER',
+        objectUrl: 'https://storage.test/r-photo-odometer.jpg',
+        createdAt: '2026-10-05T09:00:00Z',
+      },
+    );
   }
   return items;
 }
@@ -242,12 +267,17 @@ export async function interceptReturns(page: Page, options: InterceptReturnsOpti
   // Evidencia (URL firmada -> PUT a GCS -> registro -> listado).
   await page.route(/\/returns\/[^/]+\/evidence(\?.*)?$/, (route) => {
     if (route.request().method() === 'GET') return route.fulfill(json(evidence));
-    return route.fulfill(
-      json(
-        { id: 'new-evidence', returnId: ret.id, type: 'PHOTO', zone: 'FRONTAL', objectUrl: 'https://storage.test/new.jpg', createdAt: '2026-10-05T09:30:00Z' },
-        201,
-      ),
-    );
+    const body = (route.request().postDataJSON() ?? {}) as { type?: string; zone?: string; objectUrl?: string };
+    const created = {
+      id: `new-evidence-${evidence.length + 1}`,
+      returnId: ret.id,
+      type: body.type ?? 'PHOTO',
+      zone: body.zone ?? 'FRONTAL',
+      objectUrl: body.objectUrl ?? 'https://storage.test/new.jpg',
+      createdAt: '2026-10-05T09:30:00Z',
+    };
+    evidence.push(created);
+    return route.fulfill(json(created, 201));
   });
   await page.route(/\/returns\/[^/]+\/evidence\/upload-url/, (route) =>
     route.fulfill(

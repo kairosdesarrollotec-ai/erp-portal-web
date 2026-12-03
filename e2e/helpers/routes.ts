@@ -409,6 +409,21 @@ export async function interceptRentals(
       }),
     }),
   );
+  await page.route(/\/rentals\/[^/]+\/contract\/document(\?.*)?$/, (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    if (issuedNumber?.isVoided) {
+      return route.fulfill({
+        status: 409,
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 'CONTRACT_VOIDED', detail: 'El contrato fue anulado.' }),
+      });
+    }
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/pdf',
+      body: Buffer.from('%PDF-1.4\n%E2E Contract PDF\n%%EOF'),
+    });
+  });
   await page.route(/\/rentals\/[^/]+\/contract\/print/, (route) => {
     const preview = (route.request().postDataJSON() as { preview?: boolean }).preview === true;
     const reprint = !preview && issuedNumber !== null;

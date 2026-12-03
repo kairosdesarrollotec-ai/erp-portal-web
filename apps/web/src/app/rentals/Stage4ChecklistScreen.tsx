@@ -6,7 +6,7 @@ import { RentalWizardShell } from "./RentalWizardShell";
 import { ReopenContractingControl } from "./ReopenContractingControl";
 import { CancelRentalControl } from "./CancelRentalControl";
 import { loadChecklistDraft, saveChecklistDraft, RentalChecklistDraft } from "./rental-checklist-draft";
-import { listRentalEvidence, recordEvidence, requestEvidenceUploadSession, uploadEvidenceToGcs, RentalCommandError, RentalEvidenceType, RentalEvidenceZone } from "./rentals-client";
+import { listRentalEvidence, recordEvidence, requestEvidenceUploadSession, uploadEvidenceToGcs, RentalEvidenceType, RentalEvidenceZone } from "./rentals-client";
 import { recordVehicleOperationalFormat, listVehicleOperationalRecords } from "../fleet/fleet-client";
 import { FIV_ITEMS, FCKE_ITEMS } from "../shared/vehicle-checklist-items";
 import { useOpenEvidenceDeletions } from "../evidence/useOpenEvidenceDeletions";
@@ -19,11 +19,12 @@ import { canSyncAction } from "../sync/sync-permissions";
 import { usePermissions } from "../shared/usePermissions";
 import styles from "./RentalStageForms.module.css";
 import { useOnlineStatus } from "../shared/useOnlineStatus";
-import { validateChecklistVideoDuration } from "../shared/video-duration";
+import { measureChecklistVideoDuration } from "../shared/video-duration";
 import { REQUIRED_EVIDENCE_PHOTOS, REQUIRED_EVIDENCE_VIDEOS, deriveEvidenceSyncState, type EvidenceSyncInput } from "../shared/evidence-sync-state";
 import { VehicleChecklistForm } from "../shared/VehicleChecklistForm";
 import { Stage4EvidenceSection } from "./Stage4EvidenceSection";
 import { countChecklistPhotos, countChecklistVideos } from "./evidence-zones";
+import { planCappedUpload } from "../shared/checklist-upload-cap";
 import { Stage4RncPhotosSection } from "./Stage4RncPhotosSection";
 import { describeMissingRncPhotos, missingRncPhotoZones, type RncPhotoZone } from "./rnc-photos";
 import {
@@ -36,6 +37,7 @@ import {
 } from "../shared/checklist-observations";
 import { Stage4ExceptionModal } from "./Stage4ExceptionModal";
 import { describeFormatsSaveError } from "./stage4-formats-error";
+import { describeRentalError } from "./rental-errors";
 import { getFirebaseAuth } from "../providers/firebase";
 import type { OperationalRecordItem } from "../fleet/operational-formats/operational-format-types";
 const REQUIRED_PHOTOS = REQUIRED_EVIDENCE_PHOTOS;
@@ -96,6 +98,7 @@ export function Stage4ChecklistScreen() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [uploadingRncZone, setUploadingRncZone] = useState<RncPhotoZone | null>(null);
   // Eliminar evidencia = SOLICITUD con doble aprobacion (DEC-EVID-DELETE-002); el borrado directo ya no se usa aqui.
   const openDeletions = useOpenEvidenceDeletions(context, "RENTAL", id);
@@ -135,67 +138,111 @@ export function Stage4ChecklistScreen() {
   const syncState = deriveEvidenceSyncState(syncInput);
   const checklistComplete = syncState === "SYNCED";
   const timeBelowMinimum = draft.technicalMinutes < MIN_TECHNICAL_MINUTES || draft.documentaryMinutes < MIN_DOCUMENTARY_MINUTES;
-  async function handleFileSelected(type: RentalEvidenceType, file: File, zoneOverride?: RentalEvidenceZone) {
+  async function handleFilesSelected(type: RentalEvidenceType, files: File[], zoneOverride?: RentalEvidenceZone) {
     const targetZone = zoneOverride ?? zone;
-    if (!context || !id) return;
+    if (!context || !id || files.length === 0) return;
+    const currentCount = type === "PHOTO" ? photosCount : videosCount;
+    const maxCount = type === "PHOTO" ? REQUIRED_PHOTOS : REQUIRED_VIDEOS;
+    const { accepted, capNotice } = planCappedUpload({
+      zone: targetZone,
+      files,
+      currentChecklistCount: currentCount,
+      max: maxCount,
+    });
+    setUploadNotice(capNotice);
+    if (accepted.length === 0) return;
+
     const allowedTypes = type === "PHOTO" ? ["image/jpeg", "image/webp"] : ["video/mp4", "video/webm"];
-    if (!allowedTypes.includes(file.type)) {
-      setUploadError(type === "PHOTO" ? "Solo se admiten imágenes JPEG o WebP." : "Solo se admiten videos MP4 o WebM.");
-      return;
-    }
     const maxBytes = type === "PHOTO" ? MAX_PHOTO_BYTES : MAX_VIDEO_BYTES;
-    if (file.size > maxBytes) {
-      setUploadError(`El archivo supera el tamaño máximo de ${Math.round(maxBytes / (1024 * 1024))} MB.`);
-      return;
-    }
-    // Decisión 1-dic: los videos del checklist duran 5 min como mínimo; se valida ANTES de encolar o subir (online y offline).
-    if (type === "VIDEO") {
-      setUploadingVideo(true);
-      const durationError = await validateChecklistVideoDuration(file);
-      setUploadingVideo(false);
-      if (durationError) {
-        setUploadError(durationError);
-        return;
-      }
-    }
     setUploadError(null);
-    // ── OFFLINE: guardar en cola Dexie ─────────────────────────────────────
+
     if (!isOnline) {
-      try {
-        await addEvidenceToQueue({
-          rentalId: id,
-          returnId: null,
-          type,
-          zone: targetZone,
-          mimeType: file.type,
-          blob: file,
-        });
-        await refreshCounts();
-      } catch {
-        setUploadError("No pudimos guardar el archivo localmente. Intenta de nuevo.");
+      let queued = 0;
+      for (const file of accepted) {
+        if (!allowedTypes.includes(file.type)) {
+          setUploadError(type === "PHOTO" ? "Solo se admiten imágenes JPEG o WebP." : "Solo se admiten videos MP4 o WebM.");
+          continue;
+        }
+        if (file.size > maxBytes) {
+          setUploadError(`El archivo supera el tamaño máximo de ${Math.round(maxBytes / (1024 * 1024))} MB.`);
+          continue;
+        }
+        let durationSeconds: number | undefined;
+        if (type === "VIDEO") {
+          setUploadingVideo(true);
+          const measured = await measureChecklistVideoDuration(file);
+          setUploadingVideo(false);
+          if (measured.error) {
+            setUploadError(measured.error);
+            continue;
+          }
+          durationSeconds = measured.durationSeconds;
+        }
+        try {
+          await addEvidenceToQueue({
+            rentalId: id,
+            returnId: null,
+            type,
+            zone: targetZone,
+            mimeType: file.type,
+            blob: file,
+            ...(durationSeconds !== undefined ? { durationSeconds } : {}),
+          });
+          queued++;
+        } catch {
+          setUploadError("No pudimos guardar el archivo localmente. Intenta de nuevo.");
+          break;
+        }
       }
+      if (queued > 0) await refreshCounts();
       return;
     }
-    // ── ONLINE: subida directa a GCS ───────────────────────────────────────
+
     const setUploading = type === "PHOTO" ? setUploadingPhoto : setUploadingVideo;
     setUploading(true);
+    let uploadedAny = false;
     try {
-      const idToken = await getIdToken();
-      const session = await requestEvidenceUploadSession(idToken, id, context.companyId, context.branchId, type, targetZone, file.type as never, file.size);
-      await uploadEvidenceToGcs(session.uploadUrl, file);
-      await recordEvidence(idToken, id, context.companyId, context.branchId, type, targetZone, session.objectUrl);
-      await queryClient.invalidateQueries({ queryKey: ["rental", id, "evidence"] });
+      for (const file of accepted) {
+        if (!allowedTypes.includes(file.type)) {
+          setUploadError(type === "PHOTO" ? "Solo se admiten imágenes JPEG o WebP." : "Solo se admiten videos MP4 o WebM.");
+          continue;
+        }
+        if (file.size > maxBytes) {
+          setUploadError(`El archivo supera el tamaño máximo de ${Math.round(maxBytes / (1024 * 1024))} MB.`);
+          continue;
+        }
+        let durationSeconds: number | undefined;
+        if (type === "VIDEO") {
+          const measured = await measureChecklistVideoDuration(file);
+          if (measured.error) {
+            setUploadError(measured.error);
+            continue;
+          }
+          durationSeconds = measured.durationSeconds;
+        }
+        const idToken = await getIdToken();
+        const session = await requestEvidenceUploadSession(idToken, id, context.companyId, context.branchId, type, targetZone, file.type as never, file.size);
+        await uploadEvidenceToGcs(session.uploadUrl, file);
+        if (durationSeconds !== undefined) {
+          await recordEvidence(idToken, id, context.companyId, context.branchId, type, targetZone, session.objectUrl, undefined, durationSeconds);
+        } else {
+          await recordEvidence(idToken, id, context.companyId, context.branchId, type, targetZone, session.objectUrl);
+        }
+        uploadedAny = true;
+      }
     } catch (err) {
-      if (err instanceof RentalCommandError) setUploadError(err.message);
-      else setUploadError("No pudimos subir el archivo. Verifica tu conexión e intenta de nuevo.");
+      setUploadError(describeRentalError(err, "No pudimos subir el archivo. Verifica tu conexión e intenta de nuevo."));
     } finally {
+      if (uploadedAny) {
+        await queryClient.invalidateQueries({ queryKey: ["rental", id, "evidence"] });
+      }
       setUploading(false);
     }
   }
   async function handleRncPhotoSelected(rncZone: RncPhotoZone, file: File) {
     setUploadingRncZone(rncZone);
     try {
-      await handleFileSelected("PHOTO", file, rncZone);
+      await handleFilesSelected("PHOTO", [file], rncZone);
     } finally {
       setUploadingRncZone(null);
     }
@@ -288,7 +335,7 @@ export function Stage4ChecklistScreen() {
             performedBy,
           },
           `rental-${id}-fiv`,
-        ).catch(() => undefined),
+        ),
         recordVehicleOperationalFormat(
           idToken,
           vehicleId,
@@ -303,7 +350,7 @@ export function Stage4ChecklistScreen() {
             performedBy,
           },
           `rental-${id}-fcke`,
-        ).catch(() => undefined),
+        ),
         recordVehicleOperationalFormat(
           idToken,
           vehicleId,
@@ -338,6 +385,10 @@ export function Stage4ChecklistScreen() {
     }
   }
   async function handleContinue() {
+    if (malObservationsText) {
+      setFormatsError(malObservationsText);
+      return;
+    }
     if (timeBelowMinimum && !draft.exceptionReason.trim()) {
       setShowExceptionModal(true);
       return;
@@ -526,8 +577,9 @@ export function Stage4ChecklistScreen() {
         requiredVideos={REQUIRED_VIDEOS}
         uploadingPhoto={uploadingPhoto}
         uploadingVideo={uploadingVideo}
-        onFileSelected={handleFileSelected}
+        onFilesSelected={handleFilesSelected}
         uploadError={uploadError}
+        uploadNotice={uploadNotice}
         evidence={evidence}
         context={context}
         id={id}

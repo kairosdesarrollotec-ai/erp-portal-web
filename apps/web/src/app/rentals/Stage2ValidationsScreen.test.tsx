@@ -19,6 +19,15 @@ vi.mock('./useRentalWizard', () => ({
   useRentalWizard: () => useRentalWizardMock(),
 }));
 
+const optionalVideoDurationMock = vi.hoisted(() => vi.fn<() => Promise<number | null>>());
+vi.mock('../shared/video-duration', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../shared/video-duration')>();
+  return {
+    ...actual,
+    measureOptionalVideoDuration: (file: File) => actual.measureOptionalVideoDuration(file, optionalVideoDurationMock),
+  };
+});
+
 const registerAlcoholTestMock = vi.fn();
 const requestSessionMock = vi.fn();
 const uploadGcsMock = vi.fn();
@@ -122,6 +131,8 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
     requestSessionMock.mockReset();
     uploadGcsMock.mockReset();
     recordEvidenceMock.mockReset();
+    optionalVideoDurationMock.mockReset();
+    optionalVideoDurationMock.mockResolvedValue(null);
     useRentalWizardMock.mockReset();
   });
 
@@ -424,6 +435,33 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
 
     expect(await screen.findByText(/No pudimos registrar la validación/)).toBeInTheDocument();
+  });
+
+  it('W7: el video del alcoholímetro envía durationSeconds (p. ej. 30 s) y sigue exento del mínimo de 5 min', async () => {
+    optionalVideoDurationMock.mockResolvedValue(29.8);
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    mockUploadsOk();
+    registerAlcoholTestMock.mockResolvedValue({});
+
+    renderScreen();
+
+    fillFavorable();
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    await waitFor(() =>
+      expect(recordEvidenceMock).toHaveBeenCalledWith(
+        'tok',
+        'rent-1',
+        'c1',
+        'b1',
+        'VIDEO',
+        'ALCOHOL_TEST',
+        'https://gcs/obj',
+        undefined,
+        30,
+      ),
+    );
+    expect(await screen.findByText('etapa 3')).toBeInTheDocument();
   });
 
 });

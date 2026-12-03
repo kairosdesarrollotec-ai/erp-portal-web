@@ -37,6 +37,8 @@ export interface EvidenceQueueItem {
    * y solo repite el registro (con la misma Idempotency-Key), para no registrar la evidencia dos veces.
    */
   objectUrl?: string;
+  /** W7: duración en segundos (entero >= 0) para evidencias de tipo VIDEO. */
+  durationSeconds?: number;
 }
 
 export type SyncChecklistKind = 'ENTREGA' | 'RECEPCION';

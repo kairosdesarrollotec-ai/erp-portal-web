@@ -1,6 +1,7 @@
 import { RentalCommandError } from './rentals-client';
 import { RENTAL_STATUS_LABELS } from './rental-status';
 import { requiredDocumentLabel } from '../inquiries/inquiry-status';
+import { describeApiError, describeKnownApiErrorCode, extractApiErrorInfo } from '../shared/errors/api-error-message';
 
 /** Codigos de dominio de rentals.yaml (ALQ), traducidos a lenguaje de negocio. */
 const DOMAIN_MESSAGES: Record<string, string> = {
@@ -114,6 +115,8 @@ export function describeRentalError(
       return `Faltan documentos requeridos: ${missing}. Súbelos y vuelve a intentar.`;
     }
     if (code && DOMAIN_MESSAGES[code]) return DOMAIN_MESSAGES[code];
+    const sharedKnown = describeKnownApiErrorCode(extractApiErrorInfo(error));
+    if (sharedKnown) return sharedKnown;
     // O-17 / B1: nunca mostrar el error técnico "estado Borrador".
     if (error.message && (error.message.includes('Borrador') || error.message.includes('DRAFT'))) {
       return 'No se pudo guardar, intenta de nuevo.';
@@ -122,7 +125,7 @@ export function describeRentalError(
     if (code === 'RENTAL_STATE_CONFLICT' && error.message) {
       return error.message.replace(/\b([A-Z][A-Z_]{3,})\b/g, (token) => (RENTAL_STATUS_LABELS as Record<string, string>)[token] ?? token);
     }
-    return error.message || fallback;
+    return describeApiError(error, fallback);
   }
-  return fallback;
+  return describeApiError(error, fallback);
 }

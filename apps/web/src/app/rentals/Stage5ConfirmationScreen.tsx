@@ -4,13 +4,14 @@ import { useNavigate } from 'react-router-dom';
 import { Button } from '../../design-system';
 import { useRentalWizard } from './useRentalWizard';
 import { RentalWizardShell } from './RentalWizardShell';
-import { completeDelivery, listRentalEvidence, RentalCommandError } from './rentals-client';
+import { completeDelivery, listRentalEvidence } from './rentals-client';
 import { describeRentalError } from './rental-errors';
 import { loadChecklistDraft, clearChecklistDraft } from './rental-checklist-draft';
 import { ALCOHOL_RESULT_LABELS, NOTARY_RESULT_LABELS } from './rental-status';
 import { ContractNumberPanel } from './ContractNumberPanel';
 import { useContractNumbering } from './useContractNumbering';
 import { contractNumberLabel } from './contract-numbering';
+import { formatOtherEvidenceBreakdown, summarizeEvidence } from '../shared/evidence-summary';
 import styles from './RentalStageForms.module.css';
 
 /**
@@ -59,8 +60,7 @@ export function Stage5ConfirmationScreen() {
       setConfirmOpen(false);
       navigate('/alquileres', { state: context });
     } catch (err) {
-      if (err instanceof RentalCommandError) setError(describeRentalError(err, err.message));
-      else setError('No pudimos confirmar la entrega. Intenta de nuevo.');
+      setError(describeRentalError(err, 'No pudimos confirmar la entrega. Intenta de nuevo.'));
     } finally {
       setBusy(false);
     }
@@ -72,6 +72,8 @@ export function Stage5ConfirmationScreen() {
   }
 
   const draft = loadChecklistDraft(id);
+  const evidenceSummary = summarizeEvidence({ evidence });
+  const otherBreakdown = formatOtherEvidenceBreakdown(evidenceSummary.otherByType);
 
   return (
     <RentalWizardShell
@@ -80,7 +82,7 @@ export function Stage5ConfirmationScreen() {
       onContinue={() => setConfirmOpen(true)}
       continueLabel="Confirmar entrega"
       continueDisabled={rental.alcoholTestResult !== 'FAVORABLE'}
-      errorMessage={error}
+      errorMessage={confirmOpen ? null : error}
       continueBusy={busy}
     >
       {rental.alcoholTestResult !== 'FAVORABLE' && (
@@ -148,7 +150,19 @@ export function Stage5ConfirmationScreen() {
               ? `${rental.deposit.originalAmount} ${rental.deposit.currency}`
               : 'pendiente'}
         </p>
-        {rental.contract && <ContractNumberPanel numbering={contractNumbering} />}
+        {rental.contract && (
+          <ContractNumberPanel
+            numbering={contractNumbering}
+            metadata={{
+              contractNumber: rental.contract.contractNumber,
+              contractStatus: rental.contract.contractStatus,
+              contractPrintCount: rental.contract.contractPrintCount,
+              contractLastPrintedAt: rental.contract.contractLastPrintedAt,
+              contractVoidedAt: rental.contract.contractVoidedAt,
+              contractVoidReason: rental.contract.contractVoidReason,
+            }}
+          />
+        )}
         {rental.depositRequired === false && (
           <p className={styles.summaryLine} data-testid="no-deposit-company-driver">
             Con conductor de la empresa no se cobra garantía.
@@ -170,11 +184,17 @@ export function Stage5ConfirmationScreen() {
             Editar
           </a>
         </p>
-        <p className={styles.summaryLine}>
-          {evidence.filter((e) => e.type === 'PHOTO').length} fotos ·{' '}
-          {evidence.filter((e) => e.type === 'VIDEO').length} videos
+        <p className={styles.summaryLine} data-testid="stage5-checklist-evidence">
+          {evidenceSummary.checklistPhotoCount} fotos · {evidenceSummary.checklistVideoCount} videos (de 35 y 3)
+          {evidenceSummary.isComplete ? ' · Recepción completa' : ''}
           {draft.exceptionReason ? ` · excepción de tiempo: ${draft.exceptionReason}` : ''}
         </p>
+        {evidenceSummary.otherEvidenceCount > 0 && (
+          <p className={styles.summaryLine} data-testid="stage5-other-evidence">
+            Otras evidencias ({evidenceSummary.otherEvidenceCount})
+            {otherBreakdown ? `: ${otherBreakdown}` : ''}
+          </p>
+        )}
       </section>
 
       {confirmOpen && (
@@ -182,8 +202,18 @@ export function Stage5ConfirmationScreen() {
           <div className={styles.modalCard}>
             <p className={styles.modalTitle}>¿Confirmar la entrega?</p>
             <p className={styles.summaryLine}>Esta acción es irreversible y activa el alquiler.</p>
+            {error && (
+              <p className={styles.blockedNotice} role="alert" data-testid="confirm-delivery-modal-error">
+                {error}
+              </p>
+            )}
             <div className={styles.modalActions}>
-              <Button variant="secondary" onClick={() => setConfirmOpen(false)}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setConfirmOpen(false);
+                }}
+              >
                 Cancelar
               </Button>
               <Button variant="danger" onClick={handleConfirm} disabled={busy}>

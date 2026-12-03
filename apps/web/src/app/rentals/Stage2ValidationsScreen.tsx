@@ -16,6 +16,7 @@ import {
   type RentalEvidenceZone,
 } from './rentals-client';
 import { describeRentalError } from './rental-errors';
+import { measureOptionalVideoDuration } from '../shared/video-duration';
 import styles from './RentalStageForms.module.css';
 
 /** Mismo límite que la foto de DEV-03 (return-evidence.MAX_PHOTO_BYTES). */
@@ -92,11 +93,16 @@ export function Stage2ValidationsScreen() {
     zone: RentalEvidenceZone,
     file: File,
   ) {
+    const durationSeconds = type === 'VIDEO' ? await measureOptionalVideoDuration(file) : undefined;
     const session = await requestEvidenceUploadSession(
       idToken, id, companyId, branchId, type, zone, file.type as RentalEvidenceContentType, file.size,
     );
     await uploadEvidenceToGcs(session.uploadUrl, file);
-    await recordEvidence(idToken, id, companyId, branchId, type, zone, session.objectUrl);
+    if (durationSeconds !== undefined) {
+      await recordEvidence(idToken, id, companyId, branchId, type, zone, session.objectUrl, undefined, durationSeconds);
+    } else {
+      await recordEvidence(idToken, id, companyId, branchId, type, zone, session.objectUrl);
+    }
   }
 
   async function handleContinue() {

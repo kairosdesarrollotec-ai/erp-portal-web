@@ -140,8 +140,8 @@ export function Stage1DocumentsScreen() {
       await uploadFileToGcs(session.uploadUrl, file);
       await recordRentalDocument(idToken, id, context.companyId, context.branchId, docType, session.objectUrl);
       setUploadedCodes((prev) => new Set([...prev, slot]));
-    } catch {
-      setUploadError('No pudimos subir el documento. Intenta de nuevo.');
+    } catch (err) {
+      setUploadError(describeRentalError(err, 'No pudimos subir el documento. Intenta de nuevo.'));
     } finally {
       setUploadingSlot(null);
     }

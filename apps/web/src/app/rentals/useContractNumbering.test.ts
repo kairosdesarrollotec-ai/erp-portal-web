@@ -6,11 +6,19 @@ import { RentalCommandError } from './rentals-client';
 const listMock = vi.fn();
 const printMock = vi.fn();
 const voidMock = vi.fn();
-vi.mock('./rentals-contract-client', () => ({
-  listBranchContractSequences: (...a: unknown[]) => listMock(...a),
-  printRentalContract: (...a: unknown[]) => printMock(...a),
-  voidContractNumber: (...a: unknown[]) => voidMock(...a),
-}));
+const fetchDocMock = vi.fn();
+const openPdfMock = vi.fn();
+vi.mock('./rentals-contract-client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./rentals-contract-client')>();
+  return {
+    ...actual,
+    listBranchContractSequences: (...a: unknown[]) => listMock(...a),
+    printRentalContract: (...a: unknown[]) => printMock(...a),
+    voidContractNumber: (...a: unknown[]) => voidMock(...a),
+    fetchRentalContractDocument: (...a: unknown[]) => fetchDocMock(...a),
+    openPdfBlobInNewTab: (...a: unknown[]) => openPdfMock(...a),
+  };
+});
 
 const context = { companyId: 'c1', branchId: 'b1' };
 const getIdToken = vi.fn().mockResolvedValue('tk');
@@ -24,6 +32,8 @@ beforeEach(() => {
   listMock.mockReset();
   printMock.mockReset();
   voidMock.mockReset();
+  fetchDocMock.mockReset();
+  openPdfMock.mockReset();
 });
 
 describe('useContractNumbering', () => {
@@ -86,5 +96,49 @@ describe('useContractNumbering', () => {
     });
     expect(ok).toBe(false);
     expect(result.current.error).toMatch(/ya fue anulado/);
+  });
+
+  it('WT1: viewDocument descarga el PDF, lo abre en pestaña nueva y NO llama a printRentalContract', async () => {
+    listMock.mockResolvedValue({ issuedContracts: [entry] });
+    const pdfBlob = new Blob(['%PDF-1.4'], { type: 'application/pdf' });
+    fetchDocMock.mockResolvedValue(pdfBlob);
+
+    const { result } = setup();
+    await waitFor(() => expect(result.current.load).toBe('READY'));
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.viewDocument();
+    });
+    expect(ok).toBe(true);
+    expect(fetchDocMock).toHaveBeenCalledWith('tk', 'r1', 'c1', 'b1');
+    expect(openPdfMock).toHaveBeenCalledWith(pdfBlob);
+    expect(printMock).not.toHaveBeenCalled();
+  });
+
+  it('WT1: mapea 404, 415, 409 y 502 en viewDocument con el mensaje y retryable correctos', async () => {
+    listMock.mockResolvedValue({ issuedContracts: [] });
+    const { result } = setup();
+    await waitFor(() => expect(result.current.load).toBe('READY'));
+
+    fetchDocMock.mockRejectedValueOnce(new RentalCommandError(404, { code: 'NO_ACTIVE_CONTRACT_TEMPLATE' }));
+    await act(async () => { await result.current.viewDocument(); });
+    expect(result.current.documentError).toBe('No hay plantilla de contrato activa para esta empresa.');
+    expect(result.current.documentRetryable).toBe(false);
+
+    fetchDocMock.mockRejectedValueOnce(new RentalCommandError(415, { code: 'CONTRACT_TEMPLATE_FORMAT_UNSUPPORTED' }));
+    await act(async () => { await result.current.viewDocument(); });
+    expect(result.current.documentError).toBe('La plantilla activa está en formato DOCX; por ahora solo se genera desde plantillas PDF.');
+    expect(result.current.documentRetryable).toBe(false);
+
+    fetchDocMock.mockRejectedValueOnce(new RentalCommandError(409, { code: 'CONTRACT_VOIDED', detail: 'El contrato está anulado.' }));
+    await act(async () => { await result.current.viewDocument(); });
+    expect(result.current.documentError).toBe('El contrato está anulado.');
+    expect(result.current.documentRetryable).toBe(true);
+
+    fetchDocMock.mockRejectedValueOnce(new RentalCommandError(502, { code: 'CONTRACT_TEMPLATE_STORAGE_ERROR' }));
+    await act(async () => { await result.current.viewDocument(); });
+    expect(result.current.documentError).toMatch(/almacenamiento/);
+    expect(result.current.documentRetryable).toBe(true);
   });
 });

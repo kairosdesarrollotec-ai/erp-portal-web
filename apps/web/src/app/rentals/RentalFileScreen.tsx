@@ -12,13 +12,20 @@ import { Button, LoadingState, EmptyState } from '../../design-system';
 import { AppHeader } from '../shared/AppHeader';
 import { usePermissions } from '../shared/usePermissions';
 import { useWorkContextForRentals } from './useWorkContextForRentals';
-import { getRentalFile, RentalApiError, type RentalFileResponse } from './rentals-client';
+import { getRentalFile, listRentalEvidence, RentalApiError, type RentalEvidenceResponse, type RentalFileResponse } from './rentals-client';
 import { getFirebaseAuth } from '../providers/firebase';
 import { formatLimaDateTime, limaToday } from '../shared/lima-time';
 import { formatPen } from './guarantee-breakdown';
 import { ContractNumberPanel } from './ContractNumberPanel';
 import { useContractNumbering } from './useContractNumbering';
 import { RentalFileReniecRows, RentalFileStep3Attachments } from './RentalFileIdentity';
+import { RentalFileInspectionEvidence } from './RentalFileInspectionEvidence';
+import {
+  formatActorDisplay,
+  formatPaymentMethod,
+  isNotaryBiometricNotApplicable,
+  isSafeHttpUrl,
+} from './rental-file-formatters';
 import styles from './RentalFileScreen.module.css';
 
 function displayValue(val: unknown, fallback = 'No registrado'): string {
@@ -49,6 +56,7 @@ export function RentalFileScreen() {
   const { can, ready: permissionsReady } = usePermissions();
 
   const [file, setFile] = useState<RentalFileResponse | null>(null);
+  const [deliveryEvidence, setDeliveryEvidence] = useState<RentalEvidenceResponse[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -61,12 +69,12 @@ export function RentalFileScreen() {
     if (!user) throw new Error('Sesión no disponible');
     return user.getIdToken();
   }, []);
-  // REQ-VR-23: correlativo del contrato (solo si el contrato ya se firmo).
+  // REQ-VR-23 + WT1: correlativo y documento del contrato (disponible desde el expediente incluso sin firma digital).
   const contractNumbering = useContractNumbering({
     rentalId: id ?? '',
     context,
     getIdToken,
-    enabled: !!id && !!file?.contract.signedAt,
+    enabled: !!id && !!file,
   });
 
   const reload = useCallback(() => {
@@ -94,9 +102,13 @@ export function RentalFileScreen() {
           return;
         }
         const idToken = await user.getIdToken();
-        const res = await getRentalFile(idToken, rentalId, companyId, branchId);
+        const [res, evList] = await Promise.all([
+          getRentalFile(idToken, rentalId, companyId, branchId),
+          listRentalEvidence(idToken, rentalId, companyId, branchId).catch(() => null),
+        ]);
         if (!cancelled) {
           setFile(res);
+          setDeliveryEvidence(Array.isArray(evList) ? evList : null);
           setLoading(false);
         }
       } catch (err: unknown) {
@@ -209,6 +221,22 @@ export function RentalFileScreen() {
   }
 
   const isCompanyDriver = file.costs.companyDriverDailyRate != null;
+  const rentPayment = file.payments.rental ?? file.rentPayment ?? null;
+  const hasRentPayment = rentPayment?.amount != null;
+  const contractNumber =
+    file.contract.contractNumber ?? file.contractNumber ?? contractNumbering.entry?.correlativeNumber ?? null;
+  const notaryBiometricNotApplicable = isNotaryBiometricNotApplicable({
+    notaryBiometricStatus: file.notaryBiometricStatus ?? file.verifications.notaryBiometric?.status,
+    notaryBiometricVerified: file.verifications.notaryBiometric?.verified,
+    reniecIdentityMode: file.verifications.reniec?.identityMode,
+    reniecStatus: file.verifications.reniec?.status,
+  });
+  const alcoholTestedAt = file.verifications.alcoholTest?.testedAt ?? file.alcoholTestedAt;
+  const alcoholTestedBy = formatActorDisplay(
+    file.verifications.alcoholTest?.testedByName ?? file.alcoholTestedByName,
+    file.verifications.alcoholTest?.testedBy ?? file.alcoholTestedById,
+  );
+  const rentalVerifiedBy = formatActorDisplay(file.verifiedByName, file.verifiedBy ?? file.verifiedById);
   const percentageDisplay =
     file.completeness.percentage <= 1
       ? `${Math.round(file.completeness.percentage * 100)}%`
@@ -308,7 +336,13 @@ export function RentalFileScreen() {
           <ul className={styles.completenessGrid} aria-label="Elementos de completitud">
             {file.completeness.items.map((item) => {
               const isGuarantee = item.key === 'GUARANTEE_PAYMENT' || item.key === 'DEPOSIT';
-              const effectiveStatus = (isGuarantee && isCompanyDriver) ? 'NOT_APPLICABLE' : item.status;
+              const isRentPaymentItem = item.key === 'RENT_PAYMENT' || item.key === 'RENTAL_PAYMENT';
+              const effectiveStatus =
+                isGuarantee && isCompanyDriver
+                  ? 'NOT_APPLICABLE'
+                  : isRentPaymentItem && hasRentPayment
+                    ? 'PRESENT'
+                    : item.status;
               const statusLabel =
                 effectiveStatus === 'PRESENT'
                   ? 'Presente'
@@ -435,6 +469,16 @@ export function RentalFileScreen() {
                 <dt className={styles.dt}>Total final liquidado</dt>
                 <dd className={styles.dd}>{displayPen(file.costs.finalTotal)}</dd>
               </div>
+              <div className={styles.dlItem}>
+                <dt className={styles.dt}>Alquiler verificado por</dt>
+                <dd className={styles.dd} data-testid="file-verified-by">{rentalVerifiedBy}</dd>
+              </div>
+              {file.verifiedAt && (
+                <div className={styles.dlItem}>
+                  <dt className={styles.dt}>Fecha de verificación del alquiler</dt>
+                  <dd className={styles.dd}>{displayDateTime(file.verifiedAt)}</dd>
+                </div>
+              )}
             </dl>
           </section>
 
@@ -506,7 +550,7 @@ export function RentalFileScreen() {
                           <span className={tagClass}>{statusLabel}</span>
                         </td>
                         <td>
-                          {req.documentUrl ? (
+                          {isSafeHttpUrl(req.documentUrl) ? (
                             <a
                               href={req.documentUrl}
                               target="_blank"
@@ -520,7 +564,7 @@ export function RentalFileScreen() {
                           )}
                         </td>
                         <td>{displayDateTime(req.verifiedAt)}</td>
-                        <td>{displayValue(req.verifiedBy)}</td>
+                        <td>{formatActorDisplay(req.verifiedBy)}</td>
                       </tr>
                     );
                   })}
@@ -544,8 +588,10 @@ export function RentalFileScreen() {
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Biometría notarial</dt>
-                <dd className={styles.dd}>
-                  {file.verifications.notaryBiometric?.verified ? (
+                <dd className={styles.dd} data-testid="file-notary-biometric">
+                  {notaryBiometricNotApplicable ? (
+                    <span className={styles.tagNotApplicable}>No aplica</span>
+                  ) : file.verifications.notaryBiometric?.verified ? (
                     <span className={styles.tagPresent}>Conforme</span>
                   ) : file.verifications.notaryBiometric?.verified === false ? (
                     <span className={styles.tagMissing}>No conforme</span>
@@ -563,7 +609,10 @@ export function RentalFileScreen() {
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Verificador notarial</dt>
                 <dd className={styles.dd}>
-                  {displayValue(file.verifications.notaryBiometric?.verifiedBy)}
+                  {formatActorDisplay(
+                    file.verifications.notaryBiometric?.verifiedByName,
+                    file.verifications.notaryBiometric?.verifiedBy,
+                  )}
                 </dd>
               </div>
               <div className={styles.dlItem}>
@@ -587,20 +636,20 @@ export function RentalFileScreen() {
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Fecha alcoholemia</dt>
-                <dd className={styles.dd}>
-                  {displayDateTime(file.verifications.alcoholTest?.testedAt)}
+                <dd className={styles.dd} data-testid="file-alcohol-tested-at">
+                  {displayDateTime(alcoholTestedAt)}
                 </dd>
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Evaluador alcoholemia</dt>
-                <dd className={styles.dd}>
-                  {displayValue(file.verifications.alcoholTest?.testedBy)}
+                <dd className={styles.dd} data-testid="file-alcohol-tested-by">
+                  {alcoholTestedBy}
                 </dd>
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Fotografía del test</dt>
                 <dd className={styles.dd}>
-                  {file.verifications.alcoholTest?.photoUrl ? (
+                  {isSafeHttpUrl(file.verifications.alcoholTest?.photoUrl) ? (
                     <a
                       href={file.verifications.alcoholTest.photoUrl}
                       target="_blank"
@@ -614,6 +663,21 @@ export function RentalFileScreen() {
                   )}
                 </dd>
               </div>
+              {isSafeHttpUrl(file.verifications.alcoholTest?.videoUrl) && (
+                <div className={styles.dlItem}>
+                  <dt className={styles.dt}>Video del alcoholímetro</dt>
+                  <dd className={styles.dd}>
+                    <a
+                      href={file.verifications.alcoholTest.videoUrl}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className={styles.link}
+                    >
+                      Ver video
+                    </a>
+                  </dd>
+                </div>
+              )}
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Notas alcoholemia</dt>
                 <dd className={styles.dd}>
@@ -628,8 +692,24 @@ export function RentalFileScreen() {
             <h2 id="sec-contract-title" className={styles.sectionTitle}>
               4. Contrato
             </h2>
-            {file.contract.signedAt && <ContractNumberPanel numbering={contractNumbering} />}
+            <ContractNumberPanel
+              numbering={contractNumbering}
+              metadata={{
+                contractNumber: file.contract.contractNumber ?? file.contractNumber,
+                contractStatus: file.contract.status ?? file.contractStatus,
+                contractPrintCount: file.contract.printCount ?? file.contractPrintCount,
+                contractLastPrintedAt: file.contract.lastPrintedAt ?? file.contractLastPrintedAt,
+                contractVoidedAt: file.contract.voidedAt ?? file.contractVoidedAt,
+                contractVoidReason: file.contract.voidReason ?? file.contractVoidReason,
+              }}
+            />
             <dl className={styles.dlGrid}>
+              <div className={styles.dlItem}>
+                <dt className={styles.dt}>Número de contrato</dt>
+                <dd className={styles.dd} data-testid="file-contract-number">
+                  {contractNumber ?? 'Sin asignar'}
+                </dd>
+              </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Tipo de contrato</dt>
                 <dd className={styles.dd}>{displayValue(file.contract.type)}</dd>
@@ -721,29 +801,31 @@ export function RentalFileScreen() {
             </dl>
 
             <h3 className={styles.subSectionTitle}>Cobros del alquiler</h3>
-            <dl className={styles.dlGrid}>
+            <dl className={styles.dlGrid} data-testid="file-rent-payment">
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Monto cobrado</dt>
-                <dd className={styles.dd}>{displayPen(file.payments.rental?.amount)}</dd>
+                <dd className={styles.dd}>{displayPen(rentPayment?.amount)}</dd>
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Medio de pago</dt>
-                <dd className={styles.dd}>{displayValue(file.payments.rental?.paymentMethod)}</dd>
+                <dd className={styles.dd}>
+                  {formatPaymentMethod(rentPayment?.paymentMethod ?? (rentPayment as { method?: string | null } | null)?.method)}
+                </dd>
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Fecha de cobro</dt>
-                <dd className={styles.dd}>{displayDateTime(file.payments.rental?.paidAt)}</dd>
+                <dd className={styles.dd}>{displayDateTime(rentPayment?.paidAt)}</dd>
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>N° de operación</dt>
-                <dd className={styles.dd}>{displayValue(file.payments.rental?.operationNumber)}</dd>
+                <dd className={styles.dd}>{displayValue(rentPayment?.operationNumber)}</dd>
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Comprobante del alquiler</dt>
                 <dd className={styles.dd}>
-                  {file.payments.rental?.voucherUrl ? (
+                  {isSafeHttpUrl(rentPayment?.voucherUrl) ? (
                     <a
-                      href={file.payments.rental.voucherUrl}
+                      href={rentPayment.voucherUrl}
                       target="_blank"
                       rel="noreferrer noopener"
                       className={styles.link}
@@ -855,32 +937,12 @@ export function RentalFileScreen() {
                     : 'No registrado'}
                 </dd>
               </div>
-              <div className={styles.dlItem}>
-                <dt className={styles.dt}>Registro de evidencias</dt>
-                <dd className={styles.dd}>
-                  {file.deliveryInspection.photoCount ?? 0} fotos, {file.deliveryInspection.videoCount ?? 0} videos
-                </dd>
-              </div>
+              <RentalFileInspectionEvidence
+                inspection={file.deliveryInspection}
+                evidenceItems={deliveryEvidence}
+                testIdPrefix="delivery"
+              />
             </dl>
-
-            {file.deliveryInspection.evidenceUrls && file.deliveryInspection.evidenceUrls.length > 0 && (
-              <div>
-                <p className={styles.dt}>Enlaces a evidencias seguras:</p>
-                <div className={styles.evidenceLinks}>
-                  {file.deliveryInspection.evidenceUrls.map((url, i) => (
-                    <a
-                      key={url}
-                      href={url}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className={styles.evidencePill}
-                    >
-                      Evidencia #{i + 1}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
           </section>
 
           {/* 7. Inspección de devolución */}
@@ -921,32 +983,11 @@ export function RentalFileScreen() {
                     : 'No registrado'}
                 </dd>
               </div>
-              <div className={styles.dlItem}>
-                <dt className={styles.dt}>Registro de evidencias</dt>
-                <dd className={styles.dd}>
-                  {file.returnInspection.photoCount ?? 0} fotos, {file.returnInspection.videoCount ?? 0} videos
-                </dd>
-              </div>
+              <RentalFileInspectionEvidence
+                inspection={file.returnInspection}
+                testIdPrefix="return"
+              />
             </dl>
-
-            {file.returnInspection.evidenceUrls && file.returnInspection.evidenceUrls.length > 0 && (
-              <div>
-                <p className={styles.dt}>Enlaces a evidencias seguras:</p>
-                <div className={styles.evidenceLinks}>
-                  {file.returnInspection.evidenceUrls.map((url, i) => (
-                    <a
-                      key={url}
-                      href={url}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className={styles.evidencePill}
-                    >
-                      Evidencia #{i + 1}
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
           </section>
 
           {/* 8. Incidencias */}

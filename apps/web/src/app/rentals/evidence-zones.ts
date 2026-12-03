@@ -1,14 +1,12 @@
 /**
  * Zonas de evidencia de alquiler que NO cuentan para las 35 fotos ni los 3 videos del checklist de entrega (paso 4):
- * las del paso 2 (ALCOHOL_TEST, MTC) y las del paso 3 (BIOMETRIC_SHEET, RENIEC_RECORD). rentals.yaml 1.18.0.
+ * las del paso 2 (ALCOHOL_TEST, MTC), paso 3 (BIOMETRIC_SHEET, RENIEC_RECORD) y RNC (FUEL_LEVEL, ODOMETER).
  */
 import type { RentalEvidenceResponse, RentalEvidenceZone } from './rentals-client';
+import { NON_CHECKLIST_ZONES } from '../shared/checklist-upload-cap';
 
 export const NON_CHECKLIST_EVIDENCE_ZONES: readonly RentalEvidenceZone[] = [
-  'ALCOHOL_TEST',
-  'MTC',
-  'BIOMETRIC_SHEET',
-  'RENIEC_RECORD',
+  ...NON_CHECKLIST_ZONES,
 ];
 
 type EvidenceLike = Pick<RentalEvidenceResponse, 'type' | 'zone'>;

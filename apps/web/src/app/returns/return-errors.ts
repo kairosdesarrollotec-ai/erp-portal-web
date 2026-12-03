@@ -1,4 +1,5 @@
 import { ReturnCommandError } from './returns-client';
+import { describeApiError, describeKnownApiErrorCode, extractApiErrorInfo } from '../shared/errors/api-error-message';
 
 /**
  * Codigos de dominio del backend (returns/domain/return-errors.ts) y de
@@ -106,11 +107,15 @@ export function describeReturnError(error: unknown, fallback: string): string {
   if (error instanceof ReturnCommandError) {
     const code = error.problem?.code;
     if (code && DOMAIN_MESSAGES[code]) return DOMAIN_MESSAGES[code];
+    const info = extractApiErrorInfo(error);
+    const sharedKnown = describeKnownApiErrorCode(info);
+    if (sharedKnown) return sharedKnown;
     // O-17 / B1: nunca mostrar el error técnico "estado Borrador".
     if (error.message && (error.message.includes('Borrador') || error.message.includes('DRAFT'))) {
       return 'No se pudo guardar, intenta de nuevo.';
     }
+    if (info.detail) return info.detail;
     if (STATUS_MESSAGES[error.status]) return STATUS_MESSAGES[error.status];
   }
-  return fallback;
+  return describeApiError(error, fallback);
 }
