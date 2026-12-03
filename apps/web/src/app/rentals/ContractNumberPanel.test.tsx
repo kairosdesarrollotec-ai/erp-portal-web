@@ -32,6 +32,7 @@ function makeNumbering(overrides: Partial<ContractNumbering> = {}): ContractNumb
     documentBusy: false,
     documentError: null,
     documentRetryable: false,
+    documentUrl: null,
     print: vi.fn().mockResolvedValue(null),
     viewDocument: vi.fn().mockResolvedValue(true),
     voidNumber: vi.fn().mockResolvedValue(true),
@@ -93,12 +94,18 @@ describe('ContractNumberPanel', () => {
     expect(screen.queryByTestId('contract-void-btn')).not.toBeInTheDocument();
   });
 
-  it('un numero anulado muestra el motivo y bloquea la impresion definitiva y la anulacion', () => {
+  it('un numero anulado muestra el motivo, permite emitir un nuevo numero y oculta la anulacion', async () => {
     const voided = { ...entry, isVoided: true, voidReason: 'hoja dañada' };
-    render(<ContractNumberPanel numbering={makeNumbering({ entry: voided })} />);
+    const numbering = makeNumbering({ entry: voided });
+    render(<ContractNumberPanel numbering={numbering} />);
     expect(screen.getByTestId('contract-void-info')).toHaveTextContent('hoja dañada');
-    expect(screen.getByTestId('contract-print-definitive')).toBeDisabled();
+    expect(screen.getByTestId('contract-voided-hint')).toHaveTextContent(/no tiene un número vigente/);
+    expect(screen.getByTestId('contract-print-definitive')).toBeEnabled();
+    expect(screen.getByTestId('contract-print-definitive')).toHaveTextContent('Emitir nuevo número');
     expect(screen.queryByTestId('contract-void-btn')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('contract-print-definitive'));
+    fireEvent.click(screen.getByTestId('contract-print-confirm'));
+    await waitFor(() => expect(numbering.print).toHaveBeenCalledWith(false));
   });
 
   it('muestra el error traducido', () => {
@@ -174,7 +181,8 @@ describe('ContractNumberPanel', () => {
     expect(screen.getByTestId('contract-status-badge')).toHaveTextContent('Anulado');
     expect(screen.getByTestId('contract-void-info')).toHaveTextContent('Error en datos del titular');
     expect(screen.getByTestId('contract-void-info')).toHaveTextContent(/Anulado el/);
-    expect(screen.getByTestId('contract-print-definitive')).toBeDisabled();
+    expect(screen.getByTestId('contract-print-definitive')).toBeEnabled();
+    expect(screen.getByTestId('contract-print-definitive')).toHaveTextContent('Emitir nuevo número');
     expect(screen.getByTestId('contract-view-document')).toBeDisabled();
   });
 

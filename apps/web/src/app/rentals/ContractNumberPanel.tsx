@@ -3,6 +3,7 @@ import { Button } from '../../design-system';
 import { usePermissions } from '../shared/usePermissions';
 import { formatLimaDateTime } from '../shared/lima-time';
 import { ContractVoidModal } from './ContractVoidModal';
+import { openPendingPdfWindow } from './rentals-contract-client';
 import {
   CONTRACT_PRINT_TYPE_LABELS,
   CONTRACT_STATUS_LABELS,
@@ -33,6 +34,7 @@ export function ContractNumberPanel({ numbering, metadata }: Props) {
     documentBusy,
     documentError,
     documentRetryable,
+    documentUrl,
     print,
     viewDocument,
     voidNumber,
@@ -42,17 +44,26 @@ export function ContractNumberPanel({ numbering, metadata }: Props) {
 
   const resolved = resolveContractMetadata(entry, metadata);
   const voided = resolved.contractStatus === 'VOIDED';
-  const reprint = resolved.contractPrintCount > 0;
+  // Con el numero anulado la siguiente impresion definitiva emite un numero nuevo (no es una reimpresion).
+  const reprint = !voided && resolved.contractPrintCount > 0;
   const canVoid = can('RENTAL', 'FORMALIZE_CONTRACT') && !!entry && !voided;
-  const definitiveLabel = reprint ? 'Reimpresión' : 'Imprimir contrato';
+  const definitiveLabel = voided ? 'Emitir nuevo número' : reprint ? 'Reimpresión' : 'Imprimir contrato';
   const anyBusy = busy || documentBusy;
 
   async function onDefinitive() {
     setConfirmPrint(false);
+    // F6: la pestaña se abre en el clic (antes de los await) para que no la bloquee el navegador.
+    const pdfWindow = openPendingPdfWindow();
     const printed = await print(false);
     if (printed && viewDocument) {
-      await viewDocument();
+      await viewDocument(pdfWindow);
+    } else {
+      pdfWindow?.close();
     }
+  }
+
+  function onView() {
+    void viewDocument(openPendingPdfWindow());
   }
 
   return (
@@ -79,6 +90,11 @@ export function ContractNumberPanel({ numbering, metadata }: Props) {
         <p className={styles.fieldHint} data-testid="contract-void-info">
           {resolved.contractVoidReason ? `Motivo de la anulación: ${resolved.contractVoidReason}` : 'Contrato anulado'}
           {resolved.contractVoidedAt ? ` · Anulado el ${formatLimaDateTime(resolved.contractVoidedAt)}` : ''}
+        </p>
+      )}
+      {voided && (
+        <p className={styles.fieldHint} role="status" data-testid="contract-voided-hint">
+          El contrato no tiene un número vigente. Emite un nuevo número para poder confirmar la entrega.
         </p>
       )}
       {load === 'ERROR' && !resolved.contractNumber && (
@@ -108,7 +124,7 @@ export function ContractNumberPanel({ numbering, metadata }: Props) {
                 variant="secondary"
                 size="sm"
                 disabled={anyBusy}
-                onClick={() => void viewDocument()}
+                onClick={onView}
                 data-testid="contract-document-retry"
               >
                 Reintentar
@@ -117,10 +133,19 @@ export function ContractNumberPanel({ numbering, metadata }: Props) {
           )}
         </div>
       )}
+      {documentUrl && !documentError && (
+        <p className={styles.fieldHint} data-testid="contract-document-fallback">
+          Si el PDF no se abrió en una pestaña nueva,{' '}
+          <a href={documentUrl} target="_blank" rel="noopener noreferrer">
+            Abrir PDF
+          </a>
+          .
+        </p>
+      )}
       <div className={styles.modalActions}>
         <Button
           variant="secondary"
-          onClick={() => void viewDocument()}
+          onClick={onView}
           disabled={anyBusy || voided}
           data-testid="contract-view-document"
         >
@@ -132,7 +157,7 @@ export function ContractNumberPanel({ numbering, metadata }: Props) {
         <Button
           variant="secondary"
           onClick={() => (reprint ? void onDefinitive() : setConfirmPrint(true))}
-          disabled={anyBusy || voided}
+          disabled={anyBusy}
           data-testid="contract-print-definitive"
         >
           {definitiveLabel}
@@ -148,10 +173,10 @@ export function ContractNumberPanel({ numbering, metadata }: Props) {
         <div className={styles.modalOverlay} role="presentation">
           <div className={styles.modalCard} role="dialog" aria-modal="true" aria-labelledby="contract-print-title">
             <h2 id="contract-print-title" className={styles.modalTitle}>
-              Imprimir contrato
+              {voided ? 'Emitir nuevo número' : 'Imprimir contrato'}
             </h2>
             <p className={styles.fieldHint}>
-              La impresión definitiva asigna el siguiente número correlativo de la sede y abre el documento PDF. Si solo
+              La impresión definitiva asigna el siguiente número correlativo de la sede (el número anulado no se reutiliza) y abre el documento PDF. Si solo
               quieres revisar el documento sin imprimir, usa «Ver documento».
             </p>
             <div className={styles.modalActions}>
@@ -159,7 +184,7 @@ export function ContractNumberPanel({ numbering, metadata }: Props) {
                 Cancelar
               </Button>
               <Button onClick={() => void onDefinitive()} data-testid="contract-print-confirm">
-                Imprimir y asignar número
+                {voided ? 'Emitir y asignar número' : 'Imprimir y asignar número'}
               </Button>
             </div>
           </div>

@@ -10,7 +10,7 @@ import { loadChecklistDraft, clearChecklistDraft } from './rental-checklist-draf
 import { ALCOHOL_RESULT_LABELS, NOTARY_RESULT_LABELS } from './rental-status';
 import { ContractNumberPanel } from './ContractNumberPanel';
 import { useContractNumbering } from './useContractNumbering';
-import { contractNumberLabel } from './contract-numbering';
+import { contractNumberLabel, resolveContractMetadata } from './contract-numbering';
 import { formatOtherEvidenceBreakdown, summarizeEvidence } from '../shared/evidence-summary';
 import styles from './RentalStageForms.module.css';
 
@@ -71,6 +71,17 @@ export function Stage5ConfirmationScreen() {
     return <p className={styles.statusText}>No pudimos cargar el expediente. Intenta de nuevo.</p>;
   }
 
+  const contractVoided =
+    !!rental.contract &&
+    resolveContractMetadata(contractNumbering.entry, {
+      contractNumber: rental.contract.contractNumber,
+      contractStatus: rental.contract.contractStatus,
+      contractPrintCount: rental.contract.contractPrintCount,
+      contractLastPrintedAt: rental.contract.contractLastPrintedAt,
+      contractVoidedAt: rental.contract.contractVoidedAt,
+      contractVoidReason: rental.contract.contractVoidReason,
+    }).contractStatus === 'VOIDED';
+
   const draft = loadChecklistDraft(id);
   const evidenceSummary = summarizeEvidence({ evidence });
   const otherBreakdown = formatOtherEvidenceBreakdown(evidenceSummary.otherByType);
@@ -81,13 +92,19 @@ export function Stage5ConfirmationScreen() {
       title="Confirmación de entrega"
       onContinue={() => setConfirmOpen(true)}
       continueLabel="Confirmar entrega"
-      continueDisabled={rental.alcoholTestResult !== 'FAVORABLE'}
+      continueDisabled={rental.alcoholTestResult !== 'FAVORABLE' || contractVoided}
       errorMessage={confirmOpen ? null : error}
       continueBusy={busy}
     >
       {rental.alcoholTestResult !== 'FAVORABLE' && (
         <p className={styles.blockedNotice} role="alert" data-testid="alcohol-required-notice">
           No se puede confirmar la entrega: el resultado del alcoholímetro debe estar registrado como favorable (etapa Validaciones).
+        </p>
+      )}
+
+      {contractVoided && (
+        <p className={styles.blockedNotice} role="alert" data-testid="contract-voided-notice">
+          El contrato no tiene un número vigente. Emite un nuevo número para continuar.
         </p>
       )}
 

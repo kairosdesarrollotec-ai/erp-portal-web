@@ -112,7 +112,7 @@ describe('useContractNumbering', () => {
     });
     expect(ok).toBe(true);
     expect(fetchDocMock).toHaveBeenCalledWith('tk', 'r1', 'c1', 'b1');
-    expect(openPdfMock).toHaveBeenCalledWith(pdfBlob);
+    expect(openPdfMock).toHaveBeenCalledWith(pdfBlob, undefined);
     expect(printMock).not.toHaveBeenCalled();
   });
 

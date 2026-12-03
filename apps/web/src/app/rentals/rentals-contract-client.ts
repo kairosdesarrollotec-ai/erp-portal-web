@@ -161,18 +161,42 @@ export async function fetchRentalContractDocument(
   return response.blob();
 }
 
-/** Abre un Blob PDF en una pestaña nueva y libera el object URL luego de cargarse. */
-export function openPdfBlobInNewTab(blob: Blob): string | null {
+/**
+ * F6 · Abre una pestaña en blanco de forma SINCRONA dentro del clic del usuario (antes de cualquier await), para que el
+ * navegador no la bloquee como popup. Se llena luego con `openPdfBlobInNewTab(blob, ventana)`.
+ */
+export function openPendingPdfWindow(): Window | null {
+  try {
+    return window.open('', '_blank');
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Muestra un Blob PDF: en la pestaña ya abierta (`target`) o, si no hay, en una nueva. Devuelve el object URL
+ * (para ofrecer un enlace «Abrir PDF» de respaldo) y lo libera pasados 5 minutos.
+ */
+export function openPdfBlobInNewTab(blob: Blob, target?: Window | null): string | null {
   if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null;
   const objectUrl = URL.createObjectURL(blob);
-  window.open(objectUrl, '_blank', 'noopener,noreferrer');
+  if (target && !target.closed) {
+    try {
+      target.opener = null;
+    } catch {
+      // ignore
+    }
+    target.location.href = objectUrl;
+  } else {
+    window.open(objectUrl, '_blank', 'noopener,noreferrer');
+  }
   setTimeout(() => {
     try {
       URL.revokeObjectURL(objectUrl);
     } catch {
       // ignore
     }
-  }, 60_000);
+  }, 5 * 60_000);
   return objectUrl;
 }
 

@@ -18,6 +18,8 @@ const DOMAIN_MESSAGES: Record<string, string> = {
   CUSTOMER_BLOCKED: 'El cliente está en estado ROJO: no se le puede iniciar un alquiler.',
   VEHICLE_NOT_AVAILABLE:
     'El vehículo tiene otra reserva o alquiler en las fechas reales del alquiler (por la llegada tardía). Revisa la disponibilidad o elige otro vehículo.',
+  CONTRACT_NUMBER_REQUIRED:
+    'El contrato no tiene un número vigente. Emite un nuevo número (Imprimir contrato) antes de confirmar la entrega.',
   INVALID_DEPOSIT_AMOUNT: 'El monto de la garantía no es válido para este vehículo. Revisa el monto mínimo e inténtalo de nuevo.',
   RESERVATION_EXCEEDS_GUARANTEE:
     'El monto de la reserva no puede superar la garantía del vehículo. No existe saldo a favor.',
