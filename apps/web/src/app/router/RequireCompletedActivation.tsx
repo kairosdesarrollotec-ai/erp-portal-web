@@ -42,7 +42,7 @@ export function RequireCompletedActivation() {
   useEffect(() => {
     let cancelled = false;
 
-    async function check() {
+    async function check(retried = false): Promise<void> {
       const user = getFirebaseAuth().currentUser;
       if (!user) {
         // Defensa en profundidad: RequireAuthenticatedUser ya deberia haber
@@ -70,6 +70,13 @@ export function RequireCompletedActivation() {
           return;
         }
         if (isNetworkFailure(error)) {
+          // F10: con el navegador en linea el fallo suele ser transitorio (arranque en frio, red inestable): se reintenta
+          // una vez antes de activar el modo sin conexion para no mostrar un aviso «Sin conexión» falso.
+          if (!retried && typeof navigator !== 'undefined' && navigator.onLine !== false) {
+            await new Promise((resolve) => window.setTimeout(resolve, 1500));
+            if (cancelled) return;
+            return check(true);
+          }
           const snapshot = await readOfflineSnapshot();
           if (cancelled) return;
           if (snapshot) {

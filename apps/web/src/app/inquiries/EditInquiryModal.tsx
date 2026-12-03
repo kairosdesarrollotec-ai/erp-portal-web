@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Button } from '../../design-system';
 import { getFirebaseAuth } from '../providers/firebase';
 import { limaToday } from '../shared/lima-time';
@@ -20,6 +20,27 @@ interface EditInquiryModalProps {
  * COTIZADA) la ofrecen. No toca «Registro rápido» ni «Completar consulta». El cambio de cliente no se expone aquí.
  */
 export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSuccess }: EditInquiryModalProps) {
+  // F9: Escape cierra el modal (salvo mientras guarda) y el foco vuelve al elemento que lo abrio.
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  useEffect(() => {
+    savingRef.current = saving;
+  }, [saving]);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !savingRef.current) {
+        event.stopPropagation();
+        onClose();
+      }
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      previous?.focus?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [channel, setChannel] = useState(inquiry.channel ?? '');
   const [destination, setDestination] = useState(inquiry.destination ?? '');
   const [estimatedDays, setEstimatedDays] = useState(inquiry.estimatedDays != null ? String(inquiry.estimatedDays) : '');
@@ -30,7 +51,6 @@ export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSucc
   const [contactName, setContactName] = useState(inquiry.contactName ?? '');
   const [contactPhone, setContactPhone] = useState(inquiry.contactPhone ?? '');
   const [inquiryDetails, setInquiryDetails] = useState(inquiry.inquiryDetails ?? '');
-  const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   function validate(): string | null {

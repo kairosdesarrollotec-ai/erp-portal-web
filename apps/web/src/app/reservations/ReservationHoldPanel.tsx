@@ -40,17 +40,20 @@ export function ReservationHoldPanel({ reservation, canExtend, busy, onExtend, o
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
   const [newExpiry, setNewExpiry] = useState<string | null>(null);
+  // F9: tras ampliar una vez en esta pantalla el tope queda alcanzado aunque el createdAt del servidor no lo refleje.
+  const [extended, setExtended] = useState(false);
 
   if (!remaining || !reservation.holdExpiresAt) return null;
   const expired = remaining.level === 'EXPIRED';
   const presencial = isPresencialHold(reservation.holdChannel);
-  const limitReached = presencial && isHoldLimitReached(reservation.createdAt, reservation.holdExpiresAt);
+  const limitReached = presencial && (extended || isHoldLimitReached(reservation.createdAt, reservation.holdExpiresAt));
   const showExtend = canExtend && presencial && !expired;
 
   async function submit() {
     if (reason.trim().length < 5) return;
     const result = await onExtend(reason.trim());
     if (result) {
+      setExtended(true);
       setNewExpiry(result && typeof result === 'object' && 'holdExpiresAt' in result ? String((result as { holdExpiresAt?: string }).holdExpiresAt ?? '') : null);
       setAsking(false);
       setReason('');

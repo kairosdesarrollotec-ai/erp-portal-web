@@ -303,6 +303,12 @@ export function ReservationDetailScreen() {
             onExtend={extendHold}
             onRetry={() => void reload()}
           />
+          {reservation.status === 'DRAFT' && paymentDone && !reservation.holdExpiresAt && (
+            <div className={styles.remoteNotice} role="status" data-testid="hold-released-notice">
+              Pago de reserva registrado: el vehículo queda asegurado y ya no hay cuenta regresiva. Completa los documentos
+              y confirma la reserva.
+            </div>
+          )}
 
           {actionError && <p className={styles.errorText}>{actionError}</p>}
           {vehicleUnavailable && (
