@@ -74,7 +74,6 @@ export function ContractNumberPanel({ numbering, metadata }: Props) {
         {' · '}
         <span data-testid="contract-status-badge">{CONTRACT_STATUS_LABELS[resolved.contractStatus]}</span>
         {!resolved.contractNumber && load === 'READY' && ' (se asigna en la primera impresión definitiva)'}
-        {voided && ' · ANULADO'}
         {(entry || resolved.contractPrintCount > 0) && (
           <span data-testid="contract-print-count">
             {' · '}impreso {resolved.contractPrintCount} {resolved.contractPrintCount === 1 ? 'vez' : 'veces'}
@@ -133,7 +132,7 @@ export function ContractNumberPanel({ numbering, metadata }: Props) {
           )}
         </div>
       )}
-      {documentUrl && !documentError && (
+      {documentUrl && !documentError && !voided && (
         <p className={styles.fieldHint} data-testid="contract-document-fallback">
           Si el PDF no se abrió en una pestaña nueva,{' '}
           <a href={documentUrl} target="_blank" rel="noopener noreferrer">

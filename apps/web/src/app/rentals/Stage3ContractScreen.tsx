@@ -249,6 +249,9 @@ export function Stage3ContractScreen() {
   const formalized =
     !!rental &&
     ['PENDING_DELIVERY', 'ACTIVE', 'EXTENSION_PENDING', 'RETURN_IN_PROGRESS', 'CLOSED', 'CANCELLED'].includes(rental.status);
+  // Contrato ya formalizado y entrega pendiente: el paso es de solo lectura, pero se puede seguir a la etapa 4.
+  // Con conductor de la empresa el botón «Continuar a la entrega» ya vive en su sección (bloqueado hasta definir la tarifa).
+  const canContinueToDelivery = !!rental && rental.status === 'PENDING_DELIVERY' && !contractIsCompanyDriver;
   const rateDefined = driverCharge?.source === 'MANUAL';
   const paymentErrors = validatePaymentDraft(paymentDraft, { externalAgentFields: true });
   // El comprobante solo se exige si queda diferencia por cobrar (si la reserva cubre toda la garantía no hay cobro).
@@ -442,9 +445,9 @@ export function Stage3ContractScreen() {
       onStepSelect={onStepSelect}
       cancelControl={<CancelRentalControl rental={rental} context={context} getIdToken={getIdToken} />}
       title="Garantía y contrato"
-      onContinue={() => setConfirmOpen(true)}
-      continueLabel="Formalizar y continuar"
-      continueDisabled={!canFormalize}
+      onContinue={() => (canContinueToDelivery ? navigate(`/alquileres/${id}/entrega-04`, { state: context }) : setConfirmOpen(true))}
+      continueLabel={canContinueToDelivery ? 'Continuar a la entrega' : 'Formalizar y continuar'}
+      continueDisabled={canContinueToDelivery ? false : !canFormalize}
       continueBusy={busy}
       errorMessage={error}
     >

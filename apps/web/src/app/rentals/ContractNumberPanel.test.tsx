@@ -108,6 +108,19 @@ describe('ContractNumberPanel', () => {
     await waitFor(() => expect(numbering.print).toHaveBeenCalledWith(false));
   });
 
+  it('anulado: no repite «ANULADO» junto al estado y oculta el enlace «Si el PDF no se abrió»', () => {
+    const voided = { ...entry, isVoided: true, voidReason: 'hoja dañada' };
+    render(<ContractNumberPanel numbering={makeNumbering({ entry: voided, documentUrl: 'https://example.test/c.pdf' })} />);
+    expect(screen.getByTestId('contract-status-badge')).toHaveTextContent('Anulado');
+    expect(screen.getByTestId('contract-number-panel')).not.toHaveTextContent('ANULADO');
+    expect(screen.queryByTestId('contract-document-fallback')).not.toBeInTheDocument();
+  });
+
+  it('vigente: con documento generado muestra el enlace de respaldo', () => {
+    render(<ContractNumberPanel numbering={makeNumbering({ entry, documentUrl: 'https://example.test/c.pdf' })} />);
+    expect(screen.getByTestId('contract-document-fallback')).toBeInTheDocument();
+  });
+
   it('muestra el error traducido', () => {
     render(<ContractNumberPanel numbering={makeNumbering({ error: 'El alquiler aún no tiene un contrato formalizado para imprimir.' })} />);
     expect(screen.getByRole('alert')).toHaveTextContent(/aún no tiene un contrato formalizado/);
