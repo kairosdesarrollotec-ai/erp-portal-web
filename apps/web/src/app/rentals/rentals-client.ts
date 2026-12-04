@@ -23,7 +23,7 @@ export interface RentalFileInspectionExtras {
 
 export interface RentalFileContractExtras {
   contractNumber?: string | null;
-  status?: 'DRAFT' | 'ISSUED' | 'VOIDED' | null;
+  status?: 'DRAFT' | 'ISSUED' | 'VOIDED' | 'NOT_ISSUED' | null;
   printCount?: number | null;
   lastPrintedAt?: string | null;
   voidedAt?: string | null;
@@ -42,7 +42,7 @@ export interface RentalFileRentPaymentExtra {
 export type RentalFileResponse = components['schemas']['RentalFileResponse'] & {
   signedLinksLimited?: boolean;
   contractNumber?: string | null;
-  contractStatus?: 'DRAFT' | 'ISSUED' | 'VOIDED' | null;
+  contractStatus?: 'DRAFT' | 'ISSUED' | 'VOIDED' | 'NOT_ISSUED' | null;
   contractPrintCount?: number | null;
   contractLastPrintedAt?: string | null;
   contractVoidedAt?: string | null;

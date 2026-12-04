@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { describeApiError, describeErrorMessageSafe, isNetworkFailure, NETWORK_ERROR_MESSAGE } from './api-error-message';
+import {
+  describeApiError,
+  describeErrorMessageSafe,
+  extractApiErrorInfo,
+  isNetworkFailure,
+  NETWORK_ERROR_MESSAGE,
+} from './api-error-message';
 
 describe('describeApiError (W2 compartido)', () => {
   it('muestra el detail real para FUEL_AND_ODOMETER_PHOTOS_REQUIRED y traduce missingZones cuando no hay detail', () => {
@@ -77,5 +83,13 @@ describe('F2 · errores de red', () => {
     expect(describeErrorMessageSafe(new Error('El cliente está en estado ROJO y no se atiende.'), 'fallback')).toBe('El cliente está en estado ROJO y no se atiende.');
     expect(describeErrorMessageSafe('algo raro', 'fallback')).toBe('fallback');
     expect(describeErrorMessageSafe({ status: 422, problem: { detail: 'Motivo real del API' } }, 'fallback')).toBe('Motivo real del API');
+  });
+});
+
+describe('retryable del API', () => {
+  it('extractApiErrorInfo expone problem.retryable solo cuando es booleano', () => {
+    expect(extractApiErrorInfo({ status: 503, problem: { code: 'EVIDENCE_STORAGE_TRANSIENT_ERROR', retryable: true } }).retryable).toBe(true);
+    expect(extractApiErrorInfo({ status: 422, problem: { code: 'CONTRACT_NUMBER_REQUIRED', retryable: false } }).retryable).toBe(false);
+    expect(extractApiErrorInfo({ status: 422, problem: { code: 'X' } }).retryable).toBeUndefined();
   });
 });

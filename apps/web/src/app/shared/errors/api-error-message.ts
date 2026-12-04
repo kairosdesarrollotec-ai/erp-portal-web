@@ -10,6 +10,8 @@
 export interface ApiErrorProblem {
   code?: string;
   detail?: string;
+  /** El API indica si reintentar la misma solicitud puede funcionar (errores transitorios). */
+  retryable?: boolean;
   message?: string | string[];
   missingZones?: string[];
   items?: string[];
@@ -23,6 +25,7 @@ export interface ExtractedApiError {
   detail?: string;
   status?: number;
   problem?: ApiErrorProblem;
+  retryable?: boolean;
 }
 
 const GENERIC_HTTP_MESSAGES = new Set([
@@ -87,7 +90,8 @@ export function extractApiErrorInfo(error: unknown): ExtractedApiError {
     cleanText(problem?.message) ??
     cleanText(candidate.detail) ??
     (hasProblemField ? undefined : cleanText(candidate.message));
-  return { code, detail, status, problem };
+  const retryable = typeof problem?.retryable === 'boolean' ? problem.retryable : undefined;
+  return { code, detail, status, problem, retryable };
 }
 
 /**

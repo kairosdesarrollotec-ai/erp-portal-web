@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { contractNumberLabel, isContractReprint, CONTRACT_PRINT_TYPE_LABELS } from './contract-numbering';
+import {
+  contractNumberLabel,
+  isContractReprint,
+  resolveContractMetadata,
+  CONTRACT_PRINT_TYPE_LABELS,
+} from './contract-numbering';
 
 describe('contract-numbering', () => {
   it('muestra el correlativo y, sin el, la referencia de respaldo', () => {
@@ -17,5 +22,12 @@ describe('contract-numbering', () => {
   it('etiqueta cada tipo de impresion en español', () => {
     expect(CONTRACT_PRINT_TYPE_LABELS.PREVIEW).toBe('Borrador');
     expect(CONTRACT_PRINT_TYPE_LABELS.REPRINT).toBe('Reimpresión');
+    expect(CONTRACT_PRINT_TYPE_LABELS.REISSUE).toBe('Reemisión con nuevo número');
+  });
+
+  it('trata NOT_ISSUED del API como borrador sin número', () => {
+    const meta = resolveContractMetadata(null, { contractNumber: null, contractStatus: 'NOT_ISSUED' });
+    expect(meta.contractStatus).toBe('DRAFT');
+    expect(meta.contractNumber).toBeNull();
   });
 });
