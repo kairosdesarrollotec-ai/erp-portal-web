@@ -93,3 +93,21 @@ export const RNC_FIELDS = {
   SUGERENCIA: 'rnc_sugerencia',
 } as const;
 
+
+/**
+ * F7 · Etiqueta legible de un ítem de checklist (FIV/FCKE) a partir de su clave técnica, para no mostrar nunca
+ * códigos como `fcke_gata_botella`. Si la clave no está en el catálogo se humaniza (sin prefijo, con espacios).
+ */
+export function checklistItemLabel(key: string | null | undefined): string {
+  if (!key) return '';
+  const found = [...FIV_ITEMS, ...FCKE_ITEMS].find((item) => item.key === key);
+  if (found) return found.label;
+  const humanized = key.replace(/^(fcke|fiv|rnc)_/i, '').replace(/[_-]+/g, ' ').trim();
+  return humanized ? humanized.charAt(0).toUpperCase() + humanized.slice(1) : key;
+}
+
+/** F7 · Reemplaza códigos técnicos de ítems (fcke_*, fiv_*) incrustados en un texto por su etiqueta legible. */
+export function humanizeChecklistCodes(text: string | null | undefined): string {
+  if (!text) return '';
+  return text.replace(/\b(?:fcke|fiv)_[a-z0-9_]+\b/gi, (code) => checklistItemLabel(code));
+}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getFirebaseAuth } from '../providers/firebase';
+import { describeErrorMessageSafe } from '../shared/errors/api-error-message';
 import { createInquiry, closeInquiry, InquiryCommandError } from './inquiries-client';
 import { useWorkContextForInquiries } from './useWorkContextForInquiries';
 import { validateNewInquiryForm, hasInquiryFormErrors, type InquiryFormErrors } from './inquiries-validation';
@@ -256,9 +257,7 @@ export function useNewInquiry() {
       setError(
         err instanceof InquiryCommandError
           ? err.message
-          : err instanceof Error
-            ? err.message
-            : 'No se pudo registrar la consulta.',
+          : describeErrorMessageSafe(err, 'No se pudo registrar la consulta. Intenta de nuevo.'),
       );
     }
   }
@@ -333,9 +332,7 @@ export function useNewInquiry() {
       setError(
         err instanceof InquiryCommandError
           ? err.message
-          : err instanceof Error
-            ? err.message
-            : 'No se pudo cerrar la consulta.',
+          : describeErrorMessageSafe(err, 'No se pudo cerrar la consulta. Intenta de nuevo.'),
       );
     }
   }

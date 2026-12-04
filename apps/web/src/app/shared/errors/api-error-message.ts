@@ -170,3 +170,29 @@ export function describeApiError(error: unknown, fallback: string): string {
   if (info.detail) return info.detail;
   return fallback;
 }
+
+export const NETWORK_ERROR_MESSAGE = 'No pudimos conectar con el servidor. Revisa tu conexión e intenta de nuevo.';
+
+/**
+ * F2 · true cuando el fallo es de red/transporte (sin respuesta del servidor): `TypeError: Failed to fetch`,
+ * `NetworkError`, `Load failed` (Safari), etc. Los errores estructurados del API nunca cuentan como red.
+ */
+export function isNetworkFailure(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const info = extractApiErrorInfo(error);
+  if (info.code || info.status !== undefined || info.problem) return false;
+  return (
+    error instanceof TypeError ||
+    /failed to fetch|networkerror|network request failed|load failed|network error/i.test(error.message)
+  );
+}
+
+/** F2 · Mensaje en español para cualquier error: red → texto de conexión; error técnico en inglés → `fallback`. */
+export function describeErrorMessageSafe(error: unknown, fallback: string): string {
+  if (isNetworkFailure(error)) return NETWORK_ERROR_MESSAGE;
+  const info = extractApiErrorInfo(error);
+  if (info.detail) return info.detail;
+  // Errores simples con mensaje propio (ya en español) se conservan; solo se oculta lo de red.
+  if (error instanceof Error && error.message.trim()) return error.message;
+  return fallback;
+}

@@ -1,3 +1,4 @@
+import { isNetworkFailure, NETWORK_ERROR_MESSAGE } from '../shared/errors/api-error-message';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   listReturnEvidence,
@@ -132,7 +133,9 @@ export function useReturnEvidence(
             if (recorded?.id) setEvidence((prev) => (prev.some((e) => e.id === recorded.id) ? prev : [...prev, recorded]));
           } catch (err) {
             setError(
-              describeReturnError(err, 'No pudimos subir el archivo. Verifica tu conexión e intenta de nuevo.'),
+              isNetworkFailure(err)
+                ? `No pudimos subir el archivo: ${NETWORK_ERROR_MESSAGE}`
+                : describeReturnError(err, 'No pudimos subir el archivo. Intenta de nuevo; si persiste, avisa a soporte.'),
             );
             break;
           }

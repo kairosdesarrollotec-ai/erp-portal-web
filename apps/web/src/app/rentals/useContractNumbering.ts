@@ -35,6 +35,8 @@ export function useContractNumbering({ rentalId, context, getIdToken, enabled = 
   const [documentBusy, setDocumentBusy] = useState(false);
   const [documentError, setDocumentError] = useState<string | null>(null);
   const [documentRetryable, setDocumentRetryable] = useState(false);
+  /** F6: enlace de respaldo al ultimo PDF generado, por si el navegador bloqueo la pestana nueva. */
+  const [documentUrl, setDocumentUrl] = useState<string | null>(null);
   const [reloadSeq, setReloadSeq] = useState(0);
 
   const companyId = context?.companyId;
@@ -48,7 +50,9 @@ export function useContractNumbering({ rentalId, context, getIdToken, enabled = 
         const idToken = await getIdToken();
         const res = await listBranchContractSequences(idToken, companyId, branchId);
         if (cancelled) return;
-        setEntry(res.issuedContracts.find((c) => c.rentalId === rentalId) ?? null);
+        const forRental = res.issuedContracts.filter((c) => c.rentalId === rentalId);
+        // Tras anular y reemitir pueden existir varios numeros: se prioriza el vigente (no anulado).
+        setEntry(forRental.find((c) => !c.isVoided) ?? forRental[0] ?? null);
         setLoad('READY');
       } catch {
         if (!cancelled) setLoad('ERROR');
@@ -110,17 +114,21 @@ export function useContractNumbering({ rentalId, context, getIdToken, enabled = 
   );
 
   /** WT1 · Abre el PDF generado por GET /rentals/{id}/contract/document sin incrementar el contador de impresiones. */
-  const viewDocument = useCallback(async (): Promise<boolean> => {
-    if (!companyId || !branchId) return false;
+  const viewDocument = useCallback(async (target?: Window | null): Promise<boolean> => {
+    if (!companyId || !branchId) {
+      target?.close();
+      return false;
+    }
     setDocumentBusy(true);
     setDocumentError(null);
     setDocumentRetryable(false);
     try {
       const idToken = await getIdToken();
       const blob = await fetchRentalContractDocument(idToken, rentalId, companyId, branchId);
-      openPdfBlobInNewTab(blob);
+      setDocumentUrl(openPdfBlobInNewTab(blob, target));
       return true;
     } catch (err) {
+      target?.close();
       const parsed = describeContractDocumentError(err);
       setDocumentError(parsed.message);
       setDocumentRetryable(parsed.retryable);
@@ -139,6 +147,7 @@ export function useContractNumbering({ rentalId, context, getIdToken, enabled = 
     documentBusy,
     documentError,
     documentRetryable,
+    documentUrl,
     print,
     viewDocument,
     voidNumber,

@@ -1,3 +1,4 @@
+import { describeErrorMessageSafe, isNetworkFailure, NETWORK_ERROR_MESSAGE } from '../shared/errors/api-error-message';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getFirebaseAuth } from '../providers/firebase';
@@ -338,9 +339,9 @@ export function useInquiryVehicles() {
       if (err instanceof InquiryCommandError && (err.status === 409 || err.status === 412)) {
         setState('STALE_VERSION');
       } else if (err instanceof InquiryApiError || err instanceof FleetApiError) {
-        setError(err.message);
+        setError(isNetworkFailure(err) ? NETWORK_ERROR_MESSAGE : err.message);
       } else {
-        setError(err instanceof Error ? err.message : 'No se pudo cotizar el vehículo.');
+        setError(describeErrorMessageSafe(err, 'No se pudo cotizar el vehículo. Intenta de nuevo.'));
       }
     } finally {
       setQuotingVehicleId(null);

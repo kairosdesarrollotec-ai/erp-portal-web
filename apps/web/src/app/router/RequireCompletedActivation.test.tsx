@@ -47,6 +47,7 @@ const ACTIVATED = { requiresPasswordChange: false, requiresMfaEnrollment: false 
 
 describe('RequireCompletedActivation · modo sin conexión (V-27, SDD-TRANSVERSAL §17)', () => {
   beforeEach(() => {
+    vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(true);
     getActivationStatusMock.mockReset();
     readOfflineSnapshotMock.mockReset();
     markSessionVerifiedMock.mockReset().mockResolvedValue(undefined);
@@ -62,7 +63,18 @@ describe('RequireCompletedActivation · modo sin conexión (V-27, SDD-TRANSVERSA
     expect(useOfflineMode.getState().active).toBe(false);
   });
 
+  it('F10: con el navegador en línea un fallo de red transitorio se reintenta antes de mostrar «Sin conexión»', async () => {
+    vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(true);
+    getActivationStatusMock.mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValue(ACTIVATED);
+    readOfflineSnapshotMock.mockResolvedValue({ verifiedAt: Date.now(), resources: {} });
+    renderGuard();
+    expect(await screen.findByText('checklist de recepción', undefined, { timeout: 4000 })).toBeInTheDocument();
+    expect(useOfflineMode.getState().active).toBe(false);
+    expect(getActivationStatusMock).toHaveBeenCalledTimes(2);
+  });
+
   it('sin red y con una verificación vigente (< 8 h) entra en modo sin conexión', async () => {
+    vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
     getActivationStatusMock.mockRejectedValue(new TypeError('Failed to fetch'));
     readOfflineSnapshotMock.mockResolvedValue({ verifiedAt: Date.now(), resources: {} });
     renderGuard();
@@ -71,6 +83,7 @@ describe('RequireCompletedActivation · modo sin conexión (V-27, SDD-TRANSVERSA
   });
 
   it('sin red y sin verificación vigente sigue bloqueando (no pasa de largo)', async () => {
+    vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
     getActivationStatusMock.mockRejectedValue(new TypeError('Failed to fetch'));
     readOfflineSnapshotMock.mockResolvedValue(null);
     renderGuard();
@@ -97,6 +110,7 @@ describe('RequireCompletedActivation · modo sin conexión (V-27, SDD-TRANSVERSA
   });
 
   it('al volver la conexión reverifica y sale del modo sin conexión', async () => {
+    vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
     getActivationStatusMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     readOfflineSnapshotMock.mockResolvedValue({ verifiedAt: Date.now(), resources: {} });
     renderGuard();
@@ -110,6 +124,7 @@ describe('RequireCompletedActivation · modo sin conexión (V-27, SDD-TRANSVERSA
   });
 
   it('al volver la conexión, si el servidor responde 401 se revoca y se elimina lo local', async () => {
+    vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
     getActivationStatusMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
     readOfflineSnapshotMock.mockResolvedValue({ verifiedAt: Date.now(), resources: {} });
     renderGuard();

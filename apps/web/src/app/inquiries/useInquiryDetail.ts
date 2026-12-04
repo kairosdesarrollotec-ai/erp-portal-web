@@ -1,3 +1,4 @@
+import { describeErrorMessageSafe } from '../shared/errors/api-error-message';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { getFirebaseAuth } from '../providers/firebase';
@@ -31,6 +32,8 @@ export function useInquiryDetail() {
    * customerName arriba: se resuelve aparte con GET /fleet/vehicles/{id}.
    */
   const [vehicleLabel, setVehicleLabel] = useState<string | null>(null);
+  /** F4: true si la consulta del vehiculo cotizado fallo (evita «Cargando…» indefinido). */
+  const [vehicleLookupFailed, setVehicleLookupFailed] = useState(false);
   const [vehicleNames, setVehicleNames] = useState<Record<string, string>>({});
   /** Foto del vehiculo cotizado (hallazgo Russbel oct 2026): el panel de
    * resumen solo mostraba el nombre, sin ningun indicio visual - mismo
@@ -73,6 +76,7 @@ export function useInquiryDetail() {
       if (latestQuotation) {
         try {
           const vehicle = await getVehicle(idToken, latestQuotation.vehicleId, context.companyId, context.branchId);
+          setVehicleLookupFailed(false);
           setVehicleLabel(`${vehicle.brand} ${vehicle.model}`.trim());
           setVehiclePhotoUrl(vehicle.photoUrl ?? null);
           const warnings: string[] = [];
@@ -85,11 +89,13 @@ export function useInquiryDetail() {
           }
           setVehicleWarnings(warnings);
         } catch {
+          setVehicleLookupFailed(true);
           setVehicleLabel(null);
           setVehiclePhotoUrl(null);
           setVehicleWarnings([]);
         }
       } else {
+        setVehicleLookupFailed(false);
         setVehicleLabel(null);
         setVehiclePhotoUrl(null);
         setVehicleWarnings([]);
@@ -143,7 +149,7 @@ export function useInquiryDetail() {
       if (error instanceof InquiryCommandError && (error.status === 412 || error.status === 409)) {
         setState('SYNC_CONFLICT');
       } else {
-        setActionError(error instanceof Error ? error.message : 'No se pudo cerrar la consulta.');
+        setActionError(describeErrorMessageSafe(error, 'No se pudo cerrar la consulta. Intenta de nuevo.'));
       }
       return false;
     } finally {
@@ -221,6 +227,7 @@ export function useInquiryDetail() {
     inquiry,
     customerName,
     vehicleLabel,
+    vehicleLookupFailed,
     vehicleNames,
     vehiclePhotoUrl,
     vehicleWarnings,

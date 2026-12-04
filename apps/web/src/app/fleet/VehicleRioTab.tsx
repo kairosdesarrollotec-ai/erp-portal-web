@@ -1,3 +1,4 @@
+import { checklistItemLabel, humanizeChecklistCodes } from '../shared/vehicle-checklist-items';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, EmptyState, LoadingState } from '../../design-system';
@@ -129,10 +130,10 @@ export function VehicleRioTab({ vehicleId, vehiclePlate, companyId, branchId, ca
                   <td>{formatLimaDateTime(item.performedAt)}</td>
                   <td>{item.processType ? (PROCESS_LABELS[item.processType] ?? item.processType) : '—'}</td>
                   <td>
-                    {[item.sourceFormatType, item.sourceZone, item.sourceItem].filter(Boolean).join(' · ') || '—'}
+                    {[item.sourceFormatType, item.sourceZone, checklistItemLabel(item.sourceItem)].filter(Boolean).join(' · ') || '—'}
                   </td>
                   <td>
-                    {item.observations ?? '—'}
+                    {item.observations ? humanizeChecklistCodes(item.observations) : '—'}
                     {item.detail && <div className={styles.muted}>{item.detail}</div>}
                     {item.documentUrl && (
                       <div>

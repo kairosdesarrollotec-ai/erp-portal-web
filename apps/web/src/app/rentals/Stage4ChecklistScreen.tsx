@@ -1,3 +1,4 @@
+import { isNetworkFailure, NETWORK_ERROR_MESSAGE } from '../shared/errors/api-error-message';
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -40,6 +41,9 @@ import { describeFormatsSaveError } from "./stage4-formats-error";
 import { describeRentalError } from "./rental-errors";
 import { getFirebaseAuth } from "../providers/firebase";
 import type { OperationalRecordItem } from "../fleet/operational-formats/operational-format-types";
+
+/** F5: fotos que se suben en paralelo (los videos se suben de uno en uno). */
+const CHECKLIST_UPLOAD_CONCURRENCY = 3;
 const REQUIRED_PHOTOS = REQUIRED_EVIDENCE_PHOTOS;
 const REQUIRED_VIDEOS = REQUIRED_EVIDENCE_VIDEOS;
 const MIN_TECHNICAL_MINUTES = 30;
@@ -98,6 +102,7 @@ export function Stage4ChecklistScreen() {
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [uploadingVideo, setUploadingVideo] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number; type: "PHOTO" | "VIDEO" } | null>(null);
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [uploadingRncZone, setUploadingRncZone] = useState<RncPhotoZone | null>(null);
   // Eliminar evidencia = SOLICITUD con doble aprobacion (DEC-EVID-DELETE-002); el borrado directo ya no se usa aqui.
@@ -200,42 +205,72 @@ export function Stage4ChecklistScreen() {
 
     const setUploading = type === "PHOTO" ? setUploadingPhoto : setUploadingVideo;
     setUploading(true);
+    setUploadProgress({ done: 0, total: accepted.length, type });
     let uploadedAny = false;
-    try {
-      for (const file of accepted) {
+    let firstError: string | null = null;
+    let finished = 0;
+    const reportError = (message: string) => {
+      if (firstError === null) firstError = message;
+    };
+    const describeUploadFailure = (err: unknown) =>
+      isNetworkFailure(err)
+        ? `No pudimos subir el archivo: ${NETWORK_ERROR_MESSAGE}`
+        : describeRentalError(err, "No pudimos subir el archivo. Intenta de nuevo; si persiste, avisa a soporte.");
+
+    // F5: un archivo fallido no cancela el lote; los demas siguen y el error se informa al final.
+    const ctx = context;
+    async function uploadOne(file: File): Promise<void> {
+      try {
         if (!allowedTypes.includes(file.type)) {
-          setUploadError(type === "PHOTO" ? "Solo se admiten imágenes JPEG o WebP." : "Solo se admiten videos MP4 o WebM.");
-          continue;
+          reportError(type === "PHOTO" ? "Solo se admiten imágenes JPEG o WebP." : "Solo se admiten videos MP4 o WebM.");
+          return;
         }
         if (file.size > maxBytes) {
-          setUploadError(`El archivo supera el tamaño máximo de ${Math.round(maxBytes / (1024 * 1024))} MB.`);
-          continue;
+          reportError(`El archivo supera el tamaño máximo de ${Math.round(maxBytes / (1024 * 1024))} MB.`);
+          return;
         }
         let durationSeconds: number | undefined;
         if (type === "VIDEO") {
           const measured = await measureChecklistVideoDuration(file);
           if (measured.error) {
-            setUploadError(measured.error);
-            continue;
+            reportError(measured.error);
+            return;
           }
           durationSeconds = measured.durationSeconds;
         }
         const idToken = await getIdToken();
-        const session = await requestEvidenceUploadSession(idToken, id, context.companyId, context.branchId, type, targetZone, file.type as never, file.size);
+        const session = await requestEvidenceUploadSession(idToken, id, ctx.companyId, ctx.branchId, type, targetZone, file.type as never, file.size);
         await uploadEvidenceToGcs(session.uploadUrl, file);
         if (durationSeconds !== undefined) {
-          await recordEvidence(idToken, id, context.companyId, context.branchId, type, targetZone, session.objectUrl, undefined, durationSeconds);
+          await recordEvidence(idToken, id, ctx.companyId, ctx.branchId, type, targetZone, session.objectUrl, undefined, durationSeconds);
         } else {
-          await recordEvidence(idToken, id, context.companyId, context.branchId, type, targetZone, session.objectUrl);
+          await recordEvidence(idToken, id, ctx.companyId, ctx.branchId, type, targetZone, session.objectUrl);
         }
         uploadedAny = true;
+      } catch (err) {
+        reportError(describeUploadFailure(err));
+      } finally {
+        finished += 1;
+        setUploadProgress({ done: finished, total: accepted.length, type });
       }
-    } catch (err) {
-      setUploadError(describeRentalError(err, "No pudimos subir el archivo. Verifica tu conexión e intenta de nuevo."));
+    }
+
+    try {
+      // Fotos: hasta CHECKLIST_UPLOAD_CONCURRENCY a la vez; videos de uno en uno (pesan mas).
+      const concurrency = type === "PHOTO" ? CHECKLIST_UPLOAD_CONCURRENCY : 1;
+      const queue = [...accepted];
+      const workers = Array.from({ length: Math.min(concurrency, queue.length) }, async () => {
+        for (let file = queue.shift(); file; file = queue.shift()) {
+          await uploadOne(file);
+        }
+      });
+      await Promise.all(workers);
+      if (firstError !== null) setUploadError(firstError);
     } finally {
       if (uploadedAny) {
         await queryClient.invalidateQueries({ queryKey: ["rental", id, "evidence"] });
       }
+      setUploadProgress(null);
       setUploading(false);
     }
   }
@@ -576,6 +611,7 @@ export function Stage4ChecklistScreen() {
         videosCount={videosCount}
         requiredVideos={REQUIRED_VIDEOS}
         uploadingPhoto={uploadingPhoto}
+        uploadProgress={uploadProgress}
         uploadingVideo={uploadingVideo}
         onFilesSelected={handleFilesSelected}
         uploadError={uploadError}

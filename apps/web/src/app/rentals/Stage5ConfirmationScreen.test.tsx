@@ -192,6 +192,22 @@ describe('Stage5ConfirmationScreen (ENTREGA-05 / ALQ-09)', () => {
     expect(screen.getByText(/Esta acción es irreversible/)).toBeInTheDocument();
   });
 
+  it('F1: con el contrato anulado deshabilita «Confirmar entrega» y explica el motivo', () => {
+    useRentalWizardMock.mockReturnValue(
+      makeWizard({
+        rental: {
+          ...baseRental,
+          contract: { ...baseRental.contract, contractNumber: 'CASA-000002', contractStatus: 'VOIDED' },
+        },
+      }),
+    );
+    renderScreen();
+
+    expect(screen.getByTestId('contract-voided-notice')).toHaveTextContent(/no tiene un número vigente/);
+    expect(screen.getByRole('button', { name: 'Confirmar entrega' })).toBeDisabled();
+    expect(screen.getByTestId('contract-print-definitive')).toBeEnabled();
+  });
+
   it('cierra el modal al hacer clic en Cancelar', () => {
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
