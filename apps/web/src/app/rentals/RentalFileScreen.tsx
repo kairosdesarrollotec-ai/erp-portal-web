@@ -18,6 +18,7 @@ import { formatLimaDateTime, limaToday } from '../shared/lima-time';
 import { formatPen } from './guarantee-breakdown';
 import { ContractNumberPanel } from './ContractNumberPanel';
 import { useContractNumbering } from './useContractNumbering';
+import { resolveRentalLiquidation } from './rental-liquidation';
 import { RentalFileReniecRows, RentalFileStep3Attachments } from './RentalFileIdentity';
 import { RentalFileInspectionEvidence } from './RentalFileInspectionEvidence';
 import {
@@ -247,6 +248,7 @@ export function RentalFileScreen() {
     file.verifications.alcoholTest?.testedBy ?? file.alcoholTestedById,
   );
   const rentalVerifiedBy = formatActorDisplay(file.verifiedByName, file.verifiedBy ?? file.verifiedById);
+  const liquidation = resolveRentalLiquidation(file);
   const percentageDisplay =
     file.completeness.percentage <= 1
       ? `${Math.round(file.completeness.percentage * 100)}%`
@@ -477,7 +479,7 @@ export function RentalFileScreen() {
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Monto devuelto al cliente</dt>
-                <dd className={styles.dd}>{displayPen(file.costs.finalTotal)}</dd>
+                <dd className={styles.dd} data-testid="file-refunded-amount">{displayPen(liquidation.refundedAmount)}</dd>
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Alquiler verificado por</dt>
@@ -895,12 +897,18 @@ export function RentalFileScreen() {
                 </div>
                 <div className={styles.dlItem}>
                   <dt className={styles.dt}>Monto devuelto al cliente</dt>
-                  <dd className={styles.dd}>{displayPen(file.payments.deposit?.returnedAmount)}</dd>
+                  <dd className={styles.dd}>{displayPen(liquidation.refundedAmount)}</dd>
                 </div>
                 <div className={styles.dlItem}>
                   <dt className={styles.dt}>Monto retenido por la empresa</dt>
-                  <dd className={styles.dd}>{displayPen(file.payments.deposit?.retainedAmount)}</dd>
+                  <dd className={styles.dd}>{displayPen(liquidation.retainedAmount)}</dd>
                 </div>
+                {liquidation.extraToCollect !== null && liquidation.extraToCollect > 0 && (
+                  <div className={styles.dlItem}>
+                    <dt className={styles.dt}>Saldo adicional a cobrar al cliente</dt>
+                    <dd className={styles.dd} data-testid="file-extra-to-collect">{displayPen(liquidation.extraToCollect)}</dd>
+                  </div>
+                )}
                 <div className={styles.dlItem}>
                   <dt className={styles.dt}>Fecha de liquidación</dt>
                   <dd className={styles.dd}>{displayDateTime(file.payments.deposit?.settledAt)}</dd>
@@ -1073,7 +1081,9 @@ export function RentalFileScreen() {
                 </div>
                 <div className={styles.dlItem}>
                   <dt className={styles.dt}>Monto retenido de la garantía</dt>
-                  <dd className={styles.dd}>{displayPen(file.returnClosure.finalSettlementAmount)}</dd>
+                  <dd className={styles.dd}>
+                    {displayPen(liquidation.retainedAmount ?? file.returnClosure.finalSettlementAmount)}
+                  </dd>
                 </div>
                 <div className={styles.dlItem}>
                   <dt className={styles.dt}>Observaciones finales</dt>

@@ -71,16 +71,19 @@ export function Stage5ConfirmationScreen() {
     return <p className={styles.statusText}>No pudimos cargar el expediente. Intenta de nuevo.</p>;
   }
 
-  const contractVoided =
-    !!rental.contract &&
-    resolveContractMetadata(contractNumbering.entry, {
-      contractNumber: rental.contract.contractNumber,
-      contractStatus: rental.contract.contractStatus,
-      contractPrintCount: rental.contract.contractPrintCount,
-      contractLastPrintedAt: rental.contract.contractLastPrintedAt,
-      contractVoidedAt: rental.contract.contractVoidedAt,
-      contractVoidReason: rental.contract.contractVoidReason,
-    }).contractStatus === 'VOIDED';
+  const contractMeta = rental.contract
+    ? resolveContractMetadata(contractNumbering.entry, {
+        contractNumber: rental.contract.contractNumber,
+        contractStatus: rental.contract.contractStatus,
+        contractPrintCount: rental.contract.contractPrintCount,
+        contractLastPrintedAt: rental.contract.contractLastPrintedAt,
+        contractVoidedAt: rental.contract.contractVoidedAt,
+        contractVoidReason: rental.contract.contractVoidReason,
+      })
+    : null;
+  const contractVoided = contractMeta?.contractStatus === 'VOIDED';
+  // El API responde 422 CONTRACT_NUMBER_REQUIRED también cuando el contrato nunca se imprimió con número.
+  const contractWithoutNumber = !!contractMeta && !contractVoided && !contractMeta.contractNumber;
 
   const draft = loadChecklistDraft(id);
   const evidenceSummary = summarizeEvidence({ evidence });
@@ -92,7 +95,7 @@ export function Stage5ConfirmationScreen() {
       title="Confirmación de entrega"
       onContinue={() => setConfirmOpen(true)}
       continueLabel="Confirmar entrega"
-      continueDisabled={rental.alcoholTestResult !== 'FAVORABLE' || contractVoided}
+      continueDisabled={rental.alcoholTestResult !== 'FAVORABLE' || contractVoided || contractWithoutNumber}
       errorMessage={confirmOpen ? null : error}
       continueBusy={busy}
     >
@@ -105,6 +108,12 @@ export function Stage5ConfirmationScreen() {
       {contractVoided && (
         <p className={styles.blockedNotice} role="alert" data-testid="contract-voided-notice">
           El contrato no tiene un número vigente. Emite un nuevo número para continuar.
+        </p>
+      )}
+
+      {contractWithoutNumber && (
+        <p className={styles.blockedNotice} role="alert" data-testid="contract-number-missing-notice">
+          El contrato aún no tiene número. Imprime el contrato definitivo en la etapa Contrato para poder confirmar la entrega.
         </p>
       )}
 

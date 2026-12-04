@@ -276,7 +276,13 @@ export async function interceptRentals(
     ...notaryDetail,
     status: 'PENDING_DELIVERY',
     version: 3,
-    contract: { documentRef: `CONTRATO-${EF.RENTAL_FIXTURE.id.slice(0, 8)}` },
+    // El API exige un número de contrato vigente para confirmar la entrega (422 CONTRACT_NUMBER_REQUIRED).
+    contract: {
+      documentRef: `CONTRATO-${EF.RENTAL_FIXTURE.id.slice(0, 8)}`,
+      contractNumber: 'LIM-000001',
+      contractStatus: 'ISSUED',
+      contractPrintCount: 1,
+    },
     deposit: { originalAmount: '500.00', currency: 'PEN' },
   };
 

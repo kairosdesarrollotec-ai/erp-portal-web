@@ -55,6 +55,8 @@ const baseRental = {
     signedAt: null,
     createdAt: '2024-01-01T00:00:00Z',
     templateVersionId: 'v1',
+    contractNumber: 'CASA-000001',
+    contractStatus: 'ISSUED',
   },
   deposit: { id: 'dep-1', originalAmount: '500', currency: 'PEN', status: 'HELD', createdAt: '' },
 };
@@ -206,6 +208,22 @@ describe('Stage5ConfirmationScreen (ENTREGA-05 / ALQ-09)', () => {
     expect(screen.getByTestId('contract-voided-notice')).toHaveTextContent(/no tiene un número vigente/);
     expect(screen.getByRole('button', { name: 'Confirmar entrega' })).toBeDisabled();
     expect(screen.getByTestId('contract-print-definitive')).toBeEnabled();
+  });
+
+  it('F1b: sin número de contrato deshabilita «Confirmar entrega» (el API responde 422 CONTRACT_NUMBER_REQUIRED)', () => {
+    useRentalWizardMock.mockReturnValue(
+      makeWizard({
+        rental: {
+          ...baseRental,
+          contract: { ...baseRental.contract, contractNumber: null, contractStatus: 'NOT_ISSUED' },
+        },
+      }),
+    );
+    renderScreen();
+
+    expect(screen.getByTestId('contract-number-missing-notice')).toHaveTextContent(/aún no tiene número/);
+    expect(screen.queryByTestId('contract-voided-notice')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirmar entrega' })).toBeDisabled();
   });
 
   it('cierra el modal al hacer clic en Cancelar', () => {

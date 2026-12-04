@@ -10,7 +10,8 @@ export const CONTRACT_STATUS_LABELS: Record<ContractLifecycleStatus, string> = {
 
 export interface ContractMetadataOverride {
   contractNumber?: string | null;
-  contractStatus?: ContractLifecycleStatus | null;
+  /** El API expone NOT_ISSUED para un contrato aún sin número; en la web equivale a DRAFT. */
+  contractStatus?: ContractLifecycleStatus | 'NOT_ISSUED' | null;
   contractPrintCount?: number | null;
   contractLastPrintedAt?: string | null;
   contractVoidedAt?: string | null;
@@ -50,7 +51,7 @@ export function resolveContractMetadata(
     contractStatus = 'VOIDED';
   } else if (override?.contractStatus === 'ISSUED') {
     contractStatus = 'ISSUED';
-  } else if (override?.contractStatus === 'DRAFT') {
+  } else if (override?.contractStatus === 'DRAFT' || override?.contractStatus === 'NOT_ISSUED') {
     contractStatus = 'DRAFT';
   } else if (entry && entry.printCount > 0) {
     contractStatus = 'ISSUED';
@@ -85,6 +86,7 @@ export const CONTRACT_PRINT_TYPE_LABELS: Record<ContractPrintType, string> = {
   PREVIEW: 'Borrador',
   FIRST_PRINT: 'Impresión definitiva',
   REPRINT: 'Reimpresión',
+  REISSUE: 'Reemisión con nuevo número',
 };
 
 /** Texto del aviso de saltos: «12», «12 y 14», «12, 14 y 15». */

@@ -9,7 +9,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000
 /** REQ-VR-23: motivo minimo exigido por el API para anular el numero de contrato (VOID_REASON_REQUIRED). */
 export const CONTRACT_VOID_REASON_MIN_LENGTH = 5;
 
-export type ContractPrintType = 'PREVIEW' | 'FIRST_PRINT' | 'REPRINT';
+export type ContractPrintType = 'PREVIEW' | 'FIRST_PRINT' | 'REPRINT' | 'REISSUE';
 
 /** Respuesta de POST /rentals/{id}/contract/print (rentals.yaml PrintRentalContractResponse). */
 export interface PrintContractResult {
@@ -18,6 +18,8 @@ export interface PrintContractResult {
   correlativeNumber: string | null;
   sequenceNumber: number | null;
   printType: ContractPrintType;
+  /** Correlativo anulado que se reemplaza cuando `printType` es REISSUE. */
+  reissuedFromCorrelative?: string | null;
   watermark: string | null;
   isReprint: boolean;
   templateVersion: number;
@@ -211,6 +213,7 @@ export interface ContractDocumentErrorInfo {
  */
 export function describeContractDocumentError(err: unknown): ContractDocumentErrorInfo {
   const info = extractApiErrorInfo(err);
+  const apiRetryable = info.retryable;
   const problemDetail =
     err instanceof RentalCommandError
       ? (err.problem?.detail?.trim() || null)
@@ -218,29 +221,29 @@ export function describeContractDocumentError(err: unknown): ContractDocumentErr
   if (info.status === 404 || info.code === 'NO_ACTIVE_CONTRACT_TEMPLATE') {
     return {
       message: 'No hay plantilla de contrato activa para esta empresa.',
-      retryable: false,
+      retryable: apiRetryable ?? false,
     };
   }
   if (info.status === 415 || info.code === 'CONTRACT_TEMPLATE_FORMAT_UNSUPPORTED') {
     return {
       message: 'La plantilla activa está en formato DOCX; por ahora solo se genera desde plantillas PDF.',
-      retryable: false,
+      retryable: apiRetryable ?? false,
     };
   }
   if (info.status === 409 || info.code === 'CONTRACT_VOIDED' || info.code === 'CONTRACT_ALREADY_VOIDED') {
     return {
       message: problemDetail ?? 'El contrato fue anulado y no puede generarse ni imprimirse.',
-      retryable: true,
+      retryable: apiRetryable ?? true,
     };
   }
   if (info.status === 502 || info.code === 'CONTRACT_TEMPLATE_STORAGE_ERROR') {
     return {
       message: problemDetail ?? 'No pudimos obtener la plantilla de contrato desde almacenamiento. Intenta de nuevo.',
-      retryable: true,
+      retryable: apiRetryable ?? true,
     };
   }
   return {
     message: describeRentalError(err, 'No pudimos generar el documento del contrato. Intenta de nuevo.'),
-    retryable: true,
+    retryable: apiRetryable ?? true,
   };
 }
