@@ -370,6 +370,19 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
     expect(screen.queryByTestId('vehicle-data-warnings')).not.toBeInTheDocument();
   });
 
+  it('borrador con bloqueo vencido muestra el aviso con la fecha; sin vencer no lo muestra', async () => {
+    getReservationMock.mockResolvedValue(buildReservation({ holdExpiredAt: '2026-12-04T15:30:00.000Z' }));
+    renderScreen();
+    expect(await screen.findByTestId('hold-expired-notice')).toHaveTextContent(/venció el/);
+  });
+
+  it('sin holdExpiredAt no hay aviso de bloqueo vencido', async () => {
+    getReservationMock.mockResolvedValue(buildReservation());
+    renderScreen();
+    await screen.findByText('Borrador / No confirmada');
+    expect(screen.queryByTestId('hold-expired-notice')).not.toBeInTheDocument();
+  });
+
   describe('HU-04 / BDD-RES-001 (Reserva Remota)', () => {
     it('muestra badge de Modalidad Remota (BR-RES-005) y aviso de bloqueo atómico (SC-RES-004)', async () => {
       getReservationMock.mockResolvedValue(

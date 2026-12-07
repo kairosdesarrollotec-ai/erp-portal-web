@@ -89,6 +89,21 @@ describe('FleetListScreen — DEC-FLT-CAP-001: vehículos sin capacidad registra
     getWorkContextAssignmentsMock.mockResolvedValue(oneAssignment);
   });
 
+  it('la lista marca «Falta el máximo de líneas de combustible» solo en los vehículos sin máximo', async () => {
+    listVehiclesMock.mockResolvedValue({
+      items: [
+        { ...baseVehicle, id: 'v-nomax', plate: 'NMX-001', passengerCapacity: 5, fuelMaxLines: null, fuelMaxLinesMissing: true },
+        { ...baseVehicle, id: 'v-ok', plate: 'OKK-002', passengerCapacity: 5 },
+      ],
+      total: 2,
+    });
+    renderScreen();
+
+    expect(await screen.findByText('NMX-001')).toBeInTheDocument();
+    expect(screen.getByTestId('missing-fuel-max-lines-v-nomax')).toHaveTextContent('Falta el máximo de líneas');
+    expect(screen.queryByTestId('missing-fuel-max-lines-v-ok')).not.toBeInTheDocument();
+  });
+
   it('la lista marca «Falta registrar la capacidad» solo en los vehículos sin capacidad', async () => {
     listVehiclesMock.mockResolvedValue({
       items: [
