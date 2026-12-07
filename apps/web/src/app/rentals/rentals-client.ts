@@ -84,8 +84,14 @@ export class RentalApiError extends Error {
 export class RentalCommandError extends Error {
   constructor(
     public readonly status: number,
-    /** `missingDocuments`/`requiredDocuments` llegan en 422 DOCUMENTS_INCOMPLETE (BR-CON-004). */
-    public readonly problem: { code?: string; detail?: string; missingDocuments?: unknown; requiredDocuments?: unknown } | null,
+    /** `missingDocuments`/`requiredDocuments` llegan en 422 DOCUMENTS_INCOMPLETE (BR-CON-004); `missing` llega en 422 PAYMENT_PROOF_REQUIRED. */
+    public readonly problem: {
+      code?: string;
+      detail?: string;
+      missing?: unknown;
+      missingDocuments?: unknown;
+      requiredDocuments?: unknown;
+    } | null,
   ) {
     super(problem?.detail ?? `La operacion no se pudo completar (${status})`);
   }
@@ -189,7 +195,7 @@ export async function createRental(
     body: { companyId, branchId, customerId, vehicleId, ...opts } as unknown as CreateRentalBody,
   });
   if (error || !data) {
-    const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
+    const problem = (error as unknown as RentalCommandError['problem']) ?? null;
     throw new RentalCommandError(response.status, problem);
   }
   return data as unknown as RentalResponse;
@@ -216,7 +222,7 @@ export async function createRentalFromReservation(
     } as unknown as CreateRentalFromReservationBody,
   });
   if (error || !data) {
-    const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
+    const problem = (error as unknown as RentalCommandError['problem']) ?? null;
     throw new RentalCommandError(response.status, problem);
   }
   return data as unknown as RentalResponse;
@@ -237,7 +243,7 @@ export async function validateDocuments(
     body: { companyId, branchId, ...payload } as unknown as ValidateDocumentsBody,
   });
   if (error || !data) {
-    const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
+    const problem = (error as unknown as RentalCommandError['problem']) ?? null;
     throw new RentalCommandError(response.status, problem);
   }
   return data as unknown as RentalResponse;
@@ -261,7 +267,7 @@ export async function registerAlcoholTest(
     body: { companyId, branchId, result, notes, ...(verification ?? {}) } as unknown as RegisterAlcoholTestBody,
   });
   if (error || !data) {
-    const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
+    const problem = (error as unknown as RentalCommandError['problem']) ?? null;
     throw new RentalCommandError(response.status, problem);
   }
   return data as unknown as RentalResponse;
@@ -286,7 +292,7 @@ export async function evaluateNotary(
     body: { companyId, branchId, ...identity } as unknown as EvaluateNotaryBody,
   });
   if (error || !data) {
-    const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
+    const problem = (error as unknown as RentalCommandError['problem']) ?? null;
     throw new RentalCommandError(response.status, problem);
   }
   return data as unknown as { rental: RentalResponse; evaluation: NotaryEvaluationResponse };
@@ -307,7 +313,7 @@ export async function approveNotaryException(
     body: { companyId, branchId, justification } as unknown as ApproveNotaryExceptionBody,
   });
   if (error || !data) {
-    const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
+    const problem = (error as unknown as RentalCommandError['problem']) ?? null;
     throw new RentalCommandError(response.status, problem);
   }
   return data as unknown as RentalResponse;
@@ -391,7 +397,7 @@ export async function formalizeContract(
     } as unknown as FormalizeContractBody,
   });
   if (error || !data) {
-    const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
+    const problem = (error as unknown as RentalCommandError['problem']) ?? null;
     throw new RentalCommandError(response.status, problem);
   }
   return data as unknown as RentalResponse;
@@ -417,7 +423,7 @@ export async function setCompanyDriverDailyRate(
     body: { companyId, branchId, dailyRate } as SetCompanyDriverDailyRateBody,
   });
   if (error || !data) {
-    const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
+    const problem = (error as unknown as RentalCommandError['problem']) ?? null;
     throw new RentalCommandError(response.status, problem);
   }
   return data as unknown as RentalResponse;
@@ -449,7 +455,7 @@ export async function registerAuthorizedDriver(
     } as unknown as RegisterAuthorizedDriverBody,
   });
   if (error || !data) {
-    const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
+    const problem = (error as unknown as RentalCommandError['problem']) ?? null;
     throw new RentalCommandError(response.status, problem);
   }
   return data as unknown as RentalResponse;
@@ -491,7 +497,7 @@ export async function registerCompanion(
     } as unknown as RegisterCompanionBody,
   });
   if (error || !data) {
-    const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
+    const problem = (error as unknown as RentalCommandError['problem']) ?? null;
     throw new RentalCommandError(response.status, problem);
   }
   return data as unknown as RentalResponse;
@@ -517,7 +523,7 @@ export async function completeDelivery(
     body: { companyId, branchId, notes } as unknown as CompleteDeliveryBody,
   });
   if (error || !data) {
-    const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
+    const problem = (error as unknown as RentalCommandError['problem']) ?? null;
     throw new RentalCommandError(response.status, problem);
   }
   return data as unknown as RentalResponse;
@@ -581,7 +587,7 @@ export async function requestRentalAirportService(
     body: { companyId, branchId, scheduledAt, location, additionalAmount, notes },
   });
   if (error || !data) {
-    const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
+    const problem = (error as unknown as RentalCommandError['problem']) ?? null;
     throw new RentalCommandError(response.status, problem);
   }
   return data as unknown as RentalResponse;

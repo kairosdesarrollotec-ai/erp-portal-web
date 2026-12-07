@@ -52,7 +52,7 @@ const DOMAIN_MESSAGES: Record<string, string> = {
   EXTENSION_MAX_DURATION_EXCEEDED:
     'La ampliación no puede exceder 3 días consecutivos (1 día si es por horas) sin firmar un nuevo contrato.',
   INVALID_CANCEL_REASON: 'Elige un motivo de cancelación válido. Con «Otro motivo» escribe una nota de al menos 10 caracteres.',
-  PAYMENT_PROOF_REQUIRED: 'Falta el comprobante del cobro de la garantía: método de pago, nombre de quien paga y voucher adjunto.',
+  PAYMENT_PROOF_REQUIRED: 'Falta completar el comprobante de pago: adjunta el voucher y completa el número de operación si corresponde.',
   EXTERNAL_AGENT_VERIFICATION_REQUIRED:
     'El pago lo hizo un tercero (agente externo): confirma que verificaste su identidad antes de continuar.',
   PAYMENT_VOUCHER_NOT_FOUND: 'El voucher indicado no existe en este alquiler. Súbelo de nuevo e inténtalo otra vez.',
@@ -100,6 +100,42 @@ const DOMAIN_MESSAGES: Record<string, string> = {
     'La variante del contrato es inconsistente: la opción de conductor de la empresa no coincide. Recarga la pantalla e inténtalo de nuevo.',
 };
 
+const PAYMENT_PROOF_FIELD_LABELS: Record<string, string> = {
+  voucherDocumentId: 'comprobante de pago (voucher)',
+  operationNumber: 'número de operación',
+  method: 'método de pago',
+  payerName: 'nombre de quien paga',
+  payerDocumentNumber: 'documento de quien paga',
+  amount: 'monto pagado',
+  payment: 'comprobante de pago',
+};
+
+function formatMissingPaymentProofItem(raw: string): string {
+  const trimmed = raw.trim();
+  if (PAYMENT_PROOF_FIELD_LABELS[trimmed]) return PAYMENT_PROOF_FIELD_LABELS[trimmed];
+  if (trimmed.includes('operationNumber') && trimmed.includes('voucherDocumentId')) {
+    return 'número de recibo o comprobante de pago (voucher)';
+  }
+  return trimmed
+    .replace(/\bvoucherDocumentId\b/g, 'comprobante de pago (voucher)')
+    .replace(/\boperationNumber\b/g, 'número de operación');
+}
+
+function describePaymentProofMissing(problem: NonNullable<RentalCommandError['problem']>): string | null {
+  if (!Array.isArray(problem.missing)) return null;
+  const items = problem.missing
+    .filter((entry): entry is string => typeof entry === 'string' && entry.trim().length > 0)
+    .map(formatMissingPaymentProofItem);
+  if (items.length === 0) return null;
+  const detailLower = (problem.detail ?? '').toLowerCase();
+  const subject = detailLower.includes('alquiler')
+    ? 'del pago del alquiler'
+    : detailLower.includes('garant')
+      ? 'del cobro de la garantía'
+      : 'de pago';
+  return `Falta completar el comprobante ${subject}: ${items.join(', ')}.`;
+}
+
 /** Mensaje de negocio para un error de comando de alquiler; si no hay traduccion usa el detalle o el fallback. */
 export function describeRentalError(
   error: unknown,
@@ -115,6 +151,10 @@ export function describeRentalError(
     if (code === 'DOCUMENTS_INCOMPLETE' && Array.isArray(error.problem?.missingDocuments)) {
       const missing = (error.problem?.missingDocuments as string[]).map((c) => requiredDocumentLabel(c)).join(', ');
       return `Faltan documentos requeridos: ${missing}. Súbelos y vuelve a intentar.`;
+    }
+    if (code === 'PAYMENT_PROOF_REQUIRED' && error.problem) {
+      const specific = describePaymentProofMissing(error.problem);
+      if (specific) return specific;
     }
     if (code && DOMAIN_MESSAGES[code]) return DOMAIN_MESSAGES[code];
     const sharedKnown = describeKnownApiErrorCode(extractApiErrorInfo(error));

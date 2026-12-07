@@ -1118,6 +1118,60 @@ describe('Stage3ContractScreen - dos cobros en el mismo paso (Ola 2, 30-nov)', (
     await waitFor(() => expect(formalizeButton()).toBeEnabled());
   });
 
+  it('en pago del alquiler con EFECTIVO exige voucher, pero permite omitir el nº de operación', async () => {
+    prepare();
+    const rent = screen.getByTestId('rent-payment-proof-form');
+    const guarantee = screen.getByTestId('payment-proof-form');
+    // Completar garantía válida.
+    fireEvent.change(within(guarantee).getByLabelText(/Nº de operación/), { target: { value: 'OP-123' } });
+    fireEvent.change(within(guarantee).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
+    // Alquiler en EFECTIVO sin nº de operación y sin voucher -> deshabilitado.
+    fireEvent.change(within(rent).getByLabelText(/Método de pago/), { target: { value: 'EFECTIVO' } });
+    fireEvent.change(within(rent).getByLabelText(/Monto pagado/), { target: { value: '450.00' } });
+    await screen.findByText(/Contrato de alquiler — persona natural/);
+    expect(formalizeButton()).toBeDisabled();
+
+    // Al adjuntar voucher en EFECTIVO (sin nº de recibo) -> habilitado.
+    fireEvent.change(within(rent).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
+    await waitFor(() => expect(formalizeButton()).toBeEnabled());
+  });
+
+  it('en pago del alquiler con TRANSFERENCIA y voucher pero sin nº de operación mantiene deshabilitado Formalizar', async () => {
+    prepare();
+    const rent = screen.getByTestId('rent-payment-proof-form');
+    const guarantee = screen.getByTestId('payment-proof-form');
+    fireEvent.change(within(guarantee).getByLabelText(/Nº de operación/), { target: { value: 'OP-123' } });
+    fireEvent.change(within(guarantee).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
+    // Alquiler en TRANSFERENCIA con voucher pero sin nº de operación -> bloqueado.
+    fireEvent.change(within(rent).getByLabelText(/Monto pagado/), { target: { value: '450.00' } });
+    fireEvent.change(within(rent).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
+    await screen.findByText(/Contrato de alquiler — persona natural/);
+    expect(formalizeButton()).toBeDisabled();
+
+    // Al escribir el nº de operación -> habilitado.
+    fireEvent.change(within(rent).getByLabelText(/Nº de operación/), { target: { value: 'OP-RENT-99' } });
+    await waitFor(() => expect(formalizeButton()).toBeEnabled());
+  });
+
+  it('mapea 422 PAYMENT_PROOF_REQUIRED mostrando exactamente qué falta según missing', async () => {
+    const { RentalCommandError } = await import('./rentals-client');
+    prepare();
+    formalizeContractMock.mockRejectedValue(
+      new RentalCommandError(422, {
+        code: 'PAYMENT_PROOF_REQUIRED',
+        detail: 'Falta el comprobante del pago del alquiler: operationNumber, voucherDocumentId.',
+        missing: ['operationNumber', 'voucherDocumentId'],
+      }),
+    );
+    await fillPaymentProof();
+    await screen.findByText(/Contrato de alquiler — persona natural/);
+    await submitFormalize();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'Falta completar el comprobante del pago del alquiler: número de operación, comprobante de pago (voucher).',
+    );
+  });
+
   it('envía rentPayment y payment de garantía a formalize-contract sin campos de cuenta destino', async () => {
     prepare();
     formalizeContractMock.mockResolvedValue({ ...baseRental, status: 'PENDING_DELIVERY', version: 4 });

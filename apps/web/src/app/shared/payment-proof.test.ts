@@ -1,9 +1,41 @@
 import { describe, it, expect } from 'vitest';
 import {
   emptyPaymentDraft,
+  hasPaymentErrors,
+  PAYMENT_METHODS,
   toGuaranteePaymentBody,
   toRentPaymentBody,
+  validatePaymentDraft,
 } from './payment-proof';
+
+const validVoucher = () => new File(['img'], 'voucher.png', { type: 'image/png' });
+
+describe('validatePaymentDraft', () => {
+  it.each(PAYMENT_METHODS)('exige voucher adjunto con cualquier método (%s)', (method) => {
+    const draft = { ...emptyPaymentDraft('450.00'), method, operationNumber: 'OP-1', file: null };
+    const errors = validatePaymentDraft(draft, { requireAmount: true });
+    expect(errors.file).toMatch(/Adjunta el comprobante/i);
+    expect(hasPaymentErrors(errors)).toBe(true);
+  });
+
+  it('permite EFECTIVO sin número de operación cuando tiene voucher adjunto', () => {
+    const draft = { ...emptyPaymentDraft('450.00'), method: 'EFECTIVO' as const, operationNumber: '', file: validVoucher() };
+    const errors = validatePaymentDraft(draft, { requireAmount: true });
+    expect(errors).toEqual({});
+    expect(hasPaymentErrors(errors)).toBe(false);
+  });
+
+  it.each(PAYMENT_METHODS.filter((m) => m !== 'EFECTIVO'))(
+    'exige número de operación cuando el método no es EFECTIVO (%s)',
+    (method) => {
+      const draft = { ...emptyPaymentDraft('450.00'), method, operationNumber: '   ', file: validVoucher() };
+      const errors = validatePaymentDraft(draft, { requireAmount: true });
+      expect(errors.operationNumber).toMatch(/número de operación/i);
+      expect(errors.file).toBeUndefined();
+      expect(hasPaymentErrors(errors)).toBe(true);
+    },
+  );
+});
 
 describe('toRentPaymentBody', () => {
   it('arma el cobro del alquiler con monto a 2 decimales y pagador titular, sin cuenta destino', () => {
