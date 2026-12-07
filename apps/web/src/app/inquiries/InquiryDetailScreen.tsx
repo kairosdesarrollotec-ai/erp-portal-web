@@ -12,7 +12,7 @@ import { CompleteQuickInquiryModal } from './CompleteQuickInquiryModal';
 import { EditInquiryModal } from './EditInquiryModal';
 import { isInquiryEditable } from './inquiries-edit-client';
 import styles from './InquiryDetailScreen.module.css';
-import { formatLimaDate, formatLimaDateTime, limaDateTimeToInstant } from '../shared/lima-time';
+import { defaultReservationStartAt, formatLimaDate, formatLimaDateTime, limaDateTimeToInstant } from '../shared/lima-time';
 import { EntityTimeline } from '../shared/actors/EntityTimeline';
 
 /**
@@ -94,11 +94,11 @@ export function InquiryDetailScreen() {
   const [canComeToOffice, setCanComeToOffice] = useState<boolean | null>(null);
   const [startAt, setStartAt] = useState('');
 
-  // Prellena con la fecha de viaje ya capturada en CON-02 (si existe) -
-  // el usuario solo ajusta la hora, nunca se le pide la fecha de cero.
+  // Prellena con la fecha de viaje ya capturada en CON-02 si sigue en el futuro;
+  // si 09:00 ya pasó (o no hay fecha), propone la próxima hora válida en America/Lima (W5).
   function openReserveForm() {
-    if (inquiry?.travelStartDate && !startAt) {
-      setStartAt(`${inquiry.travelStartDate.slice(0, 10)}T09:00`);
+    if (!startAt) {
+      setStartAt(defaultReservationStartAt(inquiry?.travelStartDate));
     }
     setShowReserveForm(true);
   }

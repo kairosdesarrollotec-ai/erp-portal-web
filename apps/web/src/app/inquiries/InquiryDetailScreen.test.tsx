@@ -219,8 +219,8 @@ describe('InquiryDetailScreen (CON-04)', () => {
   // (modalidad + fecha de inicio, los 2 datos que le faltaban a
   // convert-to-reservation) y, al confirmar, crea la Reservation real y
   // navega a /reservas/:id.
-  it('cuando hay cotizacion, "Reservar este vehiculo" prellena la fecha de Consulta, pide modalidad solo si no se puede calcular, y crea la reserva real', async () => {
-    getInquiryMock.mockResolvedValue(buildInquiry());
+  it('cuando hay cotizacion, "Reservar este vehiculo" prellena la fecha de Consulta si es futura, pide modalidad solo si no se puede calcular, y crea la reserva real', async () => {
+    getInquiryMock.mockResolvedValue(buildInquiry({ travelStartDate: '2027-10-10T00:00:00Z' }));
     convertInquiryToReservationMock.mockResolvedValue({
       inquiry: { ...buildInquiry(), status: 'CONVERTIDA', version: 2 },
       reservation: { id: 'res-1', status: 'BORRADOR', version: 1 },
@@ -232,7 +232,7 @@ describe('InquiryDetailScreen (CON-04)', () => {
 
     // La fecha viene prellenada desde inquiry.travelStartDate (CON-02) -
     // nunca se pide vacia.
-    expect(screen.getByLabelText('Fecha y hora de inicio')).toHaveValue('2026-10-10T09:00');
+    expect(screen.getByLabelText('Fecha y hora de inicio')).toHaveValue('2027-10-10T09:00');
 
     // El boton queda deshabilitado hasta responder la pregunta de
     // modalidad (BR-RES-005: se calcula por ubicacion del cliente: como
@@ -517,5 +517,22 @@ describe('InquiryDetailScreen (CON-04)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reservar este vehículo' }));
     const summary = screen.getByTestId('reserve-quotation-summary');
     expect(summary).toHaveTextContent('S/ 600.00 (Normal) por 2 días');
+  });
+
+  it('W5: si 09:00 de hoy ya pasó, prellena con la próxima hora válida en America/Lima en vez de una hora en el pasado', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // 2026-12-07 14:32 America/Lima = 2026-12-07T19:32:00Z
+    vi.setSystemTime(new Date('2026-12-07T19:32:00Z'));
+    try {
+      getInquiryMock.mockResolvedValue(buildInquiry({ travelStartDate: '2026-12-07T00:00:00Z' }));
+      renderScreen();
+
+      await screen.findByText('Maria Quispe');
+      fireEvent.click(screen.getByText('Reservar este vehículo'));
+
+      expect(screen.getByLabelText('Fecha y hora de inicio')).toHaveValue('2026-12-07T15:15');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

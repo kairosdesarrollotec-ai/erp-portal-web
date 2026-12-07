@@ -1,6 +1,7 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
   addDaysToDateOnly,
+  defaultReservationStartAt,
   limaEndOfDayInstant,
   formatLimaDate,
   formatLimaDateTime,
@@ -127,5 +128,45 @@ describe('limaEndOfDayInstant', () => {
     expect(limaEndOfDayInstant('2026-10-14')).toBe('2026-10-15T04:59:59.999Z');
     expect(limaEndOfDayInstant('2026-12-31')).toBe('2027-01-01T04:59:59.999Z');
     expect(limaEndOfDayInstant('nope')).toBeNull();
+  });
+});
+
+describe('W5: defaultReservationStartAt (America/Lima, reloj simulado)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('cuando 09:00 de hoy ya pasó propone la próxima hora válida (ahora + margen en Lima)', () => {
+    vi.useFakeTimers();
+    // 2026-12-07 14:32 America/Lima = 2026-12-07T19:32:00Z
+    vi.setSystemTime(new Date('2026-12-07T19:32:00Z'));
+    expect(defaultReservationStartAt('2026-12-07T00:00:00Z')).toBe('2026-12-07T15:15');
+  });
+
+  it('cuando aún no pasa 09:00 de hoy con margen suficiente mantiene las 09:00', () => {
+    vi.useFakeTimers();
+    // 2026-12-07 08:00 America/Lima = 2026-12-07T13:00:00Z
+    vi.setSystemTime(new Date('2026-12-07T13:00:00Z'));
+    expect(defaultReservationStartAt('2026-12-07T00:00:00Z')).toBe('2026-12-07T09:00');
+  });
+
+  it('para fecha futura propone 09:00 de esa fecha', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-07T19:32:00Z'));
+    expect(defaultReservationStartAt('2026-12-10T00:00:00Z')).toBe('2026-12-10T09:00');
+  });
+
+  it('cerca de medianoche en Lima pasa limpiamente al día siguiente de Lima', () => {
+    vi.useFakeTimers();
+    // 2026-12-07 23:40 America/Lima = 2026-12-08T04:40:00Z
+    vi.setSystemTime(new Date('2026-12-08T04:40:00Z'));
+    expect(defaultReservationStartAt('2026-12-07T00:00:00Z')).toBe('2026-12-08T00:15');
+  });
+
+  it('sin fecha de viaje o con fecha pasada propone la próxima hora válida en Lima', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-07T19:32:00Z'));
+    expect(defaultReservationStartAt(null)).toBe('2026-12-07T15:15');
+    expect(defaultReservationStartAt('2026-10-10T00:00:00Z')).toBe('2026-12-07T15:15');
   });
 });
