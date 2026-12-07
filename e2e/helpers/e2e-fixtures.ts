@@ -63,6 +63,7 @@ export const RENTAL_FIXTURE = {
   vehicleBrand: 'Toyota',
   vehicleModel: 'Hilux',
   vehiclePlate: 'ABC-123',
+  fuelMaxLines: 16,
   planCode: 'NORMAL',
   startAt: '2026-10-01T09:00:00Z',
   expectedEndAt: '2026-10-05T09:00:00Z',

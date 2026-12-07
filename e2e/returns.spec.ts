@@ -86,8 +86,9 @@ test.describe('DEV-02 / DEV-03 Recepción y alcoholímetro', () => {
     await page.goto('/devoluciones/recepcion/rent-e2e-001');
 
     await expect(page.getByRole('button', { name: 'Recibir vehículo' })).toBeDisabled();
-    await page.getByLabel('Kilometraje al recibir').fill('15000');
-    await page.getByLabel('Nivel de combustible').selectOption('HALF');
+    // Decisión 04-dic-2026: la recepción ya no pide km ni combustible (el RNC del checklist es la única lectura).
+    await expect(page.getByLabel('Kilometraje al recibir')).toHaveCount(0);
+    await expect(page.getByLabel('Nivel de combustible')).toHaveCount(0);
     // HU-03: la verificacion de identidad es obligatoria y no viene pre-marcada.
     await expect(page.getByRole('button', { name: 'Recibir vehículo' })).toBeDisabled();
     await page.getByLabel('Identidad verificada físicamente').check();
