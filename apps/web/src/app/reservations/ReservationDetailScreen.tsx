@@ -6,12 +6,14 @@ import { RESERVATION_STATUS_LABELS } from './reservation-status';
 import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
 import {
+  describeReservationError,
   requestReservationDocumentUploadSession,
   uploadReservationFileToGcs,
   recordReservationDocument,
   ReservationCommandError,
   type ReservationDocumentType,
 } from './reservations-client';
+import { describeApiError } from '../shared/errors/api-error-message';
 import { buildReservationChecklist, buildReservationHistory } from './reservation-requirements';
 import { getFirebaseAuth } from '../providers/firebase';
 import styles from './ReservationDetailScreen.module.css';
@@ -112,42 +114,22 @@ export function ReservationDetailScreen() {
       if (!user) throw new Error('Sesión no disponible.');
       const idToken = await user.getIdToken();
       const contentType = file.type as 'image/jpeg' | 'image/webp' | 'image/png' | 'application/pdf';
-      let effectiveType: ReservationDocumentType = docType;
-      let session: { uploadUrl: string; objectUrl: string };
-      try {
-        session = await requestReservationDocumentUploadSession(
-          idToken,
-          reservation.id,
-          context.companyId,
-          context.branchId,
-          effectiveType,
-          contentType,
-          file.size,
-        );
-      } catch (err) {
-        // Compatibilidad mientras el API despliega los tipos granulares de BR-RES-009: respaldo a OTHER en 400.
-        if (err instanceof ReservationCommandError && err.status === 400 && effectiveType !== 'OTHER') {
-          effectiveType = 'OTHER';
-          session = await requestReservationDocumentUploadSession(
-            idToken,
-            reservation.id,
-            context.companyId,
-            context.branchId,
-            effectiveType,
-            contentType,
-            file.size,
-          );
-        } else {
-          throw err;
-        }
-      }
+      const session = await requestReservationDocumentUploadSession(
+        idToken,
+        reservation.id,
+        context.companyId,
+        context.branchId,
+        docType,
+        contentType,
+        file.size,
+      );
       await uploadReservationFileToGcs(session.uploadUrl, file);
       const recorded = await recordReservationDocument(
         idToken,
         reservation.id,
         context.companyId,
         context.branchId,
-        effectiveType,
+        docType,
         session.objectUrl,
       );
       const nextDocs = recorded ? [...documents, recorded] : documents;
@@ -172,8 +154,12 @@ export function ReservationDetailScreen() {
       if (nextChecklist.customerDocumentsComplete && !reservation.requirements.documentsCompletedAt) {
         await uploadDocuments();
       }
-    } catch {
-      setDocumentUploadError('No pudimos subir el documento. Intenta de nuevo.');
+    } catch (err) {
+      if (err instanceof ReservationCommandError) {
+        setDocumentUploadError(describeApiError(err, describeReservationError(err)));
+      } else {
+        setDocumentUploadError('No pudimos subir el documento. Intenta de nuevo.');
+      }
     } finally {
       setUploadingKey(null);
     }

@@ -74,6 +74,8 @@ export interface SaleResolution {
 export type ReservationDocumentType =
   | 'PAYMENT_VOUCHER'
   | 'ID_DOCUMENT'
+  | 'LICENSE'
+  | 'PROOF_OF_ADDRESS'
   | 'DNI'
   | 'PASSPORT'
   | 'FOREIGNER_CARD'

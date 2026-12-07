@@ -55,6 +55,8 @@ const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   PAYMENT_VOUCHER: 'Comprobante de pago',
   DNI: 'DNI',
   ID_DOCUMENT: 'Documento de identidad',
+  LICENSE: 'Licencia de conducir',
+  PROOF_OF_ADDRESS: 'Recibo de servicio o constancia de domicilio',
   PASSPORT: 'Pasaporte',
   FOREIGNER_CARD: 'Carné de extranjería',
   DRIVER_LICENSE: 'Licencia de conducir',

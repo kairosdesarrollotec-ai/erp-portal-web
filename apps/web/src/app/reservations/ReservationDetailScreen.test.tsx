@@ -735,6 +735,83 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
       expect(history).toHaveTextContent('Pago de reserva registrado (S/ 300.00)');
       expect(history).toHaveTextContent('Reserva confirmada');
     });
+
+    it('envía el tipo granular (DRIVER_LICENSE) directo sin fallback a OTHER cuando upload-url responde 400 y muestra el error real', async () => {
+      getReservationMock.mockResolvedValue(buildReservation());
+      requestReservationDocumentUploadSessionMock.mockRejectedValue(
+        new ReservationCommandError(400, {
+          code: 'INVALID_UPLOAD_SIZE',
+          detail: 'El archivo excede el tamaño máximo permitido (10 MB).',
+        }),
+      );
+
+      renderScreen();
+      const licenseStatus = await screen.findByTestId('requirement-status-DRIVER_LICENSE');
+      const licenseRow = licenseStatus.closest('li') as HTMLElement;
+      fireEvent.click(licenseRow.querySelector('button') as HTMLButtonElement);
+
+      const fileInput = screen.getByTestId('reservation-doc-file-input');
+      const file = new File(['pdf'], 'licencia.pdf', { type: 'application/pdf' });
+      fireEvent.change(fileInput, { target: { files: [file] } });
+
+      expect(await screen.findByText('El archivo excede el tamaño máximo permitido (10 MB).')).toBeInTheDocument();
+      expect(requestReservationDocumentUploadSessionMock).toHaveBeenCalledTimes(1);
+      expect(requestReservationDocumentUploadSessionMock).toHaveBeenCalledWith(
+        'fake-id-token',
+        'res-1',
+        'c1',
+        'b1',
+        'DRIVER_LICENSE',
+        'application/pdf',
+        file.size,
+      );
+      expect(uploadReservationFileToGcsMock).not.toHaveBeenCalled();
+      expect(recordReservationDocumentMock).not.toHaveBeenCalled();
+    });
+
+    it('sube y registra un documento granular (DRIVER_LICENSE) con su tipo exacto', async () => {
+      getReservationMock.mockResolvedValue(buildReservation());
+      requestReservationDocumentUploadSessionMock.mockResolvedValue({
+        uploadUrl: 'https://storage.googleapis.com/upload-lic',
+        objectUrl: 'gs://bucket/licencia.pdf',
+      });
+      uploadReservationFileToGcsMock.mockResolvedValue(undefined);
+      recordReservationDocumentMock.mockResolvedValue({
+        id: 'doc-lic-1',
+        reservationId: 'res-1',
+        documentType: 'DRIVER_LICENSE',
+        objectUrl: 'gs://bucket/licencia.pdf',
+        createdAt: '2026-09-16T10:05:00Z',
+      });
+
+      renderScreen();
+      const licenseStatus = await screen.findByTestId('requirement-status-DRIVER_LICENSE');
+      const licenseRow = licenseStatus.closest('li') as HTMLElement;
+      fireEvent.click(licenseRow.querySelector('button') as HTMLButtonElement);
+
+      const fileInput = screen.getByTestId('reservation-doc-file-input');
+      const file = new File(['pdf'], 'licencia.pdf', { type: 'application/pdf' });
+      fireEvent.change(fileInput, { target: { files: [file] } });
+
+      await waitFor(() => expect(screen.getByTestId('requirement-status-DRIVER_LICENSE')).toHaveTextContent('(Presente)'));
+      expect(requestReservationDocumentUploadSessionMock).toHaveBeenCalledWith(
+        'fake-id-token',
+        'res-1',
+        'c1',
+        'b1',
+        'DRIVER_LICENSE',
+        'application/pdf',
+        file.size,
+      );
+      expect(recordReservationDocumentMock).toHaveBeenCalledWith(
+        'fake-id-token',
+        'res-1',
+        'c1',
+        'b1',
+        'DRIVER_LICENSE',
+        'gs://bucket/licencia.pdf',
+      );
+    });
   });
 });
 
