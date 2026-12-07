@@ -26,6 +26,7 @@ const convertInquiryToRentalMock = vi.fn();
 const getCustomerMock = vi.fn();
 const getVehicleMock = vi.fn();
 const getWorkContextAssignmentsMock = vi.fn();
+const updateInquiryMock = vi.fn();
 
 const deniedPermissions = vi.hoisted(() => new Set<string>());
 vi.mock('../shared/useRolePermissions', () => ({
@@ -46,6 +47,14 @@ vi.mock('./inquiries-client', async () => {
     closeInquiry: (...args: unknown[]) => closeInquiryMock(...args),
     convertInquiryToReservation: (...args: unknown[]) => convertInquiryToReservationMock(...args),
     convertInquiryToRental: (...args: unknown[]) => convertInquiryToRentalMock(...args),
+  };
+});
+
+vi.mock('./inquiries-edit-client', async () => {
+  const actual = await vi.importActual<typeof import('./inquiries-edit-client')>('./inquiries-edit-client');
+  return {
+    ...actual,
+    updateInquiry: (...args: unknown[]) => updateInquiryMock(...args),
   };
 });
 
@@ -121,6 +130,7 @@ describe('InquiryDetailScreen (CON-04)', () => {
     getCustomerMock.mockReset().mockResolvedValue({ id: 'cust-1', fullName: 'Maria Quispe' });
     getVehicleMock.mockReset().mockResolvedValue({ id: 'veh-mock-hilux', brand: 'Toyota', model: 'Hilux', photoUrl: 'https://cdn.example.com/hilux.jpg' });
     getWorkContextAssignmentsMock.mockReset().mockResolvedValue(oneAssignment);
+    updateInquiryMock.mockReset();
   });
 
   it('CR-02: el nombre del cliente sale de la consulta, no de un estado de navegación obsoleto', async () => {
@@ -209,8 +219,8 @@ describe('InquiryDetailScreen (CON-04)', () => {
   // (modalidad + fecha de inicio, los 2 datos que le faltaban a
   // convert-to-reservation) y, al confirmar, crea la Reservation real y
   // navega a /reservas/:id.
-  it('cuando hay cotizacion, "Reservar este vehiculo" prellena la fecha de Consulta, pide modalidad solo si no se puede calcular, y crea la reserva real', async () => {
-    getInquiryMock.mockResolvedValue(buildInquiry());
+  it('cuando hay cotizacion, "Reservar este vehiculo" prellena la fecha de Consulta si es futura, pide modalidad solo si no se puede calcular, y crea la reserva real', async () => {
+    getInquiryMock.mockResolvedValue(buildInquiry({ travelStartDate: '2027-10-10T00:00:00Z' }));
     convertInquiryToReservationMock.mockResolvedValue({
       inquiry: { ...buildInquiry(), status: 'CONVERTIDA', version: 2 },
       reservation: { id: 'res-1', status: 'BORRADOR', version: 1 },
@@ -222,7 +232,7 @@ describe('InquiryDetailScreen (CON-04)', () => {
 
     // La fecha viene prellenada desde inquiry.travelStartDate (CON-02) -
     // nunca se pide vacia.
-    expect(screen.getByLabelText('Fecha y hora de inicio')).toHaveValue('2026-10-10T09:00');
+    expect(screen.getByLabelText('Fecha y hora de inicio')).toHaveValue('2027-10-10T09:00');
 
     // El boton queda deshabilitado hasta responder la pregunta de
     // modalidad (BR-RES-005: se calcula por ubicacion del cliente: como
@@ -298,6 +308,39 @@ describe('InquiryDetailScreen (CON-04)', () => {
 
     expect(await screen.findByText('El vehículo ya no está disponible.')).toBeInTheDocument();
     expect(screen.queryByText('expediente de alquiler')).not.toBeInTheDocument();
+  });
+
+  it('W3: ante 409 VEHICLE_NOT_AVAILABLE al convertir en reserva muestra el mensaje de disponibilidad sin botón de recargar', async () => {
+    getInquiryMock.mockResolvedValue(buildInquiry());
+    convertInquiryToReservationMock.mockRejectedValue(
+      new InquiryCommandError(409, { code: 'VEHICLE_NOT_AVAILABLE', detail: 'Conflicto de fechas' }),
+    );
+    renderScreen();
+
+    await screen.findByText('Maria Quispe');
+    fireEvent.click(screen.getByText('Reservar este vehículo'));
+    fireEvent.click(screen.getByText('Sí — presencial'));
+    fireEvent.click(screen.getByText('Confirmar reserva'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('El vehículo ya tiene una reserva o alquiler en esas fechas');
+    expect(screen.queryByText(/Esta consulta cambió por otra operación/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Recargar' })).not.toBeInTheDocument();
+  });
+
+  it('W3: ante 412 o 409 de conflicto de versión mantiene el aviso con botón Recargar', async () => {
+    getInquiryMock.mockResolvedValue(buildInquiry());
+    convertInquiryToReservationMock.mockRejectedValue(
+      new InquiryCommandError(412, { code: 'INQUIRY_VERSION_CONFLICT', detail: 'Versión obsoleta' }),
+    );
+    renderScreen();
+
+    await screen.findByText('Maria Quispe');
+    fireEvent.click(screen.getByText('Reservar este vehículo'));
+    fireEvent.click(screen.getByText('Sí — presencial'));
+    fireEvent.click(screen.getByText('Confirmar reserva'));
+
+    expect(await screen.findByText(/Esta consulta cambió por otra operación/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Recargar' })).toBeInTheDocument();
   });
 
   it('no permite convertir a alquiler una consulta ya convertida', async () => {
@@ -411,5 +454,99 @@ describe('InquiryDetailScreen (CON-04)', () => {
     } finally {
       deniedPermissions.delete('INQUIRY.REGISTER');
     }
+  });
+
+  it('W4: tras editar los días de la consulta recarga la cotización recalculada, actualiza el historial y la muestra al convertir en reserva', async () => {
+    const initial = buildInquiry({
+      destination: 'Ayacucho',
+      estimatedDays: 3,
+      version: 1,
+      quotations: [
+        {
+          id: 'quo-1',
+          vehicleId: 'veh-mock-hilux',
+          destination: 'Ayacucho',
+          estimatedDays: 3,
+          amount: '900.00',
+          currency: 'PEN',
+          plan: 'NORMAL',
+          createdAt: '2026-09-16T01:00:00Z',
+        },
+      ],
+    });
+    const refreshed = buildInquiry({
+      destination: 'Ayacucho',
+      estimatedDays: 2,
+      version: 2,
+      quotations: [
+        {
+          id: 'quo-1',
+          vehicleId: 'veh-mock-hilux',
+          destination: 'Ayacucho',
+          estimatedDays: 3,
+          amount: '900.00',
+          currency: 'PEN',
+          plan: 'NORMAL',
+          createdAt: '2026-09-16T01:00:00Z',
+        },
+        {
+          id: 'quo-2',
+          vehicleId: 'veh-mock-hilux',
+          destination: 'Ayacucho',
+          estimatedDays: 2,
+          amount: '600.00',
+          currency: 'PEN',
+          plan: 'NORMAL',
+          createdAt: '2026-09-16T02:00:00Z',
+        },
+      ],
+    });
+    getInquiryMock.mockResolvedValueOnce(initial).mockResolvedValueOnce(refreshed);
+    updateInquiryMock.mockResolvedValue(refreshed);
+
+    renderScreen();
+    expect((await screen.findAllByText(/S\/ 900\.00 \(Normal\) por 3 días/)).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar consulta' }));
+    fireEvent.change(screen.getByLabelText('Días estimados'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    expect((await screen.findAllByText(/S\/ 600\.00 \(Normal\) por 2 días/)).length).toBeGreaterThan(0);
+    expect(getInquiryMock).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reservar este vehículo' }));
+    const summary = screen.getByTestId('reserve-quotation-summary');
+    expect(summary).toHaveTextContent('S/ 600.00 (Normal) por 2 días');
+  });
+
+  it('W5: si 09:00 de hoy ya pasó, prellena con la próxima hora válida en America/Lima en vez de una hora en el pasado', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    // 2026-12-07 14:32 America/Lima = 2026-12-07T19:32:00Z
+    vi.setSystemTime(new Date('2026-12-07T19:32:00Z'));
+    try {
+      getInquiryMock.mockResolvedValue(buildInquiry({ travelStartDate: '2026-12-07T00:00:00Z' }));
+      renderScreen();
+
+      await screen.findByText('Maria Quispe');
+      fireEvent.click(screen.getByText('Reservar este vehículo'));
+
+      expect(screen.getByLabelText('Fecha y hora de inicio')).toHaveValue('2026-12-07T15:15');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('W9: muestra esqueleto de carga mientras resuelve el vehículo cotizado y evita duplicar la consulta del mismo vehículo', async () => {
+    let resolveVehicle!: (v: unknown) => void;
+    getVehicleMock.mockImplementation(() => new Promise((resolve) => { resolveVehicle = resolve; }));
+    getInquiryMock.mockResolvedValue(buildInquiry());
+    renderScreen();
+
+    expect(await screen.findByTestId('quoted-vehicle-skeleton')).toBeInTheDocument();
+    expect(screen.queryByText('Cargando…')).not.toBeInTheDocument();
+
+    resolveVehicle({ id: 'veh-mock-hilux', brand: 'Toyota', model: 'Hilux', plate: 'D0Y-704' });
+    expect(await screen.findByText('Toyota Hilux')).toBeInTheDocument();
+    expect(getVehicleMock).toHaveBeenCalledTimes(1);
   });
 });

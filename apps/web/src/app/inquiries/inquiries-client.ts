@@ -78,6 +78,24 @@ export interface InquiryDetail extends InquirySummary {
   quotations: InquiryQuotation[];
 }
 
+/**
+ * W4: devuelve la cotización vigente de una consulta. Prioriza `latestQuotationId`; si no viene o no
+ * coincide, toma la más reciente por `createdAt` (nunca `[0]` ciegamente, porque el historial puede venir ascendente).
+ */
+export function selectLatestQuotation(
+  inquiry: Pick<InquiryDetail, 'latestQuotationId' | 'quotations'> | null | undefined,
+): InquiryQuotation | null {
+  const list = inquiry?.quotations ?? [];
+  if (list.length === 0) return null;
+  if (inquiry?.latestQuotationId) {
+    const byId = list.find((q) => q.id === inquiry.latestQuotationId);
+    if (byId) return byId;
+  }
+  return list.reduce((latest, current) =>
+    new Date(current.createdAt).getTime() >= new Date(latest.createdAt).getTime() ? current : latest,
+  );
+}
+
 /** Igual patron que ReservationApiError (reservations-client.ts) - permite
  * distinguir un fallo tecnico (401/403/404/5xx) de datos validos en
  * listInquiries/getInquiry, en vez de la comprobacion fragil por texto
@@ -201,6 +219,9 @@ const INQUIRY_ERROR_MESSAGES: Record<string, string> = {
 export function inquiryCommandErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof InquiryCommandError) {
     if (error.problem?.code === 'VEHICLE_HELD_BY_DRAFT') return heldByDraftMessage(error.problem.heldUntil, formatLimaTime);
+    if (error.problem?.code === 'VEHICLE_NOT_AVAILABLE' && error.status === 409) {
+      return 'El vehículo ya tiene una reserva o alquiler en esas fechas';
+    }
     const mapped = error.problem?.code ? INQUIRY_ERROR_MESSAGES[error.problem.code] : undefined;
     return mapped ?? error.message;
   }

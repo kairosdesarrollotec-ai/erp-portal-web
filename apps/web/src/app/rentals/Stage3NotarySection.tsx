@@ -120,8 +120,9 @@ export function Stage3NotarySection({
                 className={styles.retryButton}
                 onClick={onEvaluate}
                 disabled={evaluating || !canEvaluate || rental.status !== 'NOTARY_EVALUATION'}
+                loading={evaluating}
               >
-                {evaluation ? 'Volver a evaluar' : 'Evaluar notaría'}
+                {evaluating ? 'Guardando…' : evaluation ? 'Volver a evaluar' : 'Evaluar notaría'}
               </Button>
               {rental.status !== 'NOTARY_EVALUATION' && (
                 <span className={styles.fieldHint} data-testid="notary-not-applicable">

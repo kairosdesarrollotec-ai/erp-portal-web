@@ -23,7 +23,7 @@ interface VehicleDigitalFileSectionProps {
   canRegister: boolean;
   canSubsanate?: boolean;
   /** Se invoca tras registrar o subsanar un formato (p. ej. para refrescar el motivo de bloqueo del vehiculo). */
-  onRecordsChanged?: () => void;
+  onRecordsChanged?: () => void | Promise<void>;
 }
 
 function dataText(data: Record<string, unknown> | null | undefined, key: string): string | null {
@@ -359,9 +359,9 @@ export function VehicleDigitalFileSection({
       <VehicleOperationalModal
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
-        onSuccess={() => {
-          void loadData();
-          onRecordsChanged?.();
+        onSuccess={async () => {
+          await loadData();
+          await onRecordsChanged?.();
         }}
         vehicleId={vehicleId}
         vehiclePlate={vehiclePlate}

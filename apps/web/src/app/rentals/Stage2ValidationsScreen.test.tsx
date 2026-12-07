@@ -464,4 +464,39 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
     expect(await screen.findByText('etapa 3')).toBeInTheDocument();
   });
 
+  it('W9: muestra «Guardando…» deshabilitado y estado de progreso mientras Continuar sube archivos y guarda', async () => {
+    let resolveUpload!: () => void;
+    requestSessionMock.mockResolvedValue({ uploadUrl: 'https://gcs/up', objectUrl: 'https://gcs/obj' });
+    uploadGcsMock.mockImplementation(() => new Promise<void>((resolve) => { resolveUpload = resolve; }));
+    recordEvidenceMock.mockResolvedValue({});
+    registerAlcoholTestMock.mockResolvedValue({ ...baseRental, status: 'NOTARY_EVALUATION', version: 3 });
+
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+
+    fillFavorable();
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    const savingBtn = await screen.findByRole('button', { name: 'Guardando…' });
+    expect(savingBtn).toBeDisabled();
+    expect(screen.getByTestId('stage2-saving-progress')).toHaveTextContent(/Subiendo video/);
+
+    uploadGcsMock.mockResolvedValue(undefined);
+    resolveUpload();
+    expect(await screen.findByText('etapa 3')).toBeInTheDocument();
+  });
+
+  it('W10: aclara que la identidad (biométrico con notaría, o RENIEC sin notaría) se completa en el paso 3', () => {
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+    confirmManualChecks();
+    expect(screen.getByTestId('stage2-identity-step3-hint')).toHaveTextContent(
+      'La verificación de identidad (biométrico con notaría, o RENIEC sin notaría) se completa en el paso 3.',
+    );
+    fireEvent.click(screen.getByLabelText('Favorable'));
+    expect(screen.getByTestId('validations-pending-hint')).toHaveTextContent(
+      /identidad \(biométrico con notaría, o RENIEC sin notaría\) se completa en el paso 3/,
+    );
+  });
+
 });

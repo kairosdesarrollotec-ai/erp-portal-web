@@ -1,13 +1,27 @@
 import { paymentsApiClient } from '../../api/payments-api-client';
 import type { components } from '../../api/payments.generated';
 
-// Tipos del contrato (payments.yaml v0.1.0)
+// Tipos del contrato (payments.yaml)
 export type DepositSummary = components['schemas']['DepositSummary'];
 export type DepositDetail = components['schemas']['DepositDetail'];
 export type AdjustmentResponse = components['schemas']['AdjustmentResponse'];
 export type DepositStatus = components['schemas']['DepositStatus'];
 export type AdjustmentType = components['schemas']['AdjustmentType'];
 export type DepositsSummary = components['schemas']['DepositsSummary'];
+export type PaymentMovement = components['schemas']['PaymentMovement'];
+export type PaymentMovementSource = PaymentMovement['source'];
+
+export interface PaymentMovementsMeta {
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface ListPaymentMovementsOptions {
+  source?: PaymentMovementSource;
+  limit?: number;
+  offset?: number;
+}
 
 type RegisterAdjustmentBody = components['schemas']['RegisterAdjustmentRequest'];
 type ApproveRefundBody = components['schemas']['ApproveRefundRequest'];
@@ -86,6 +100,31 @@ export async function listDeposits(
   });
   if (error || !data) throw new PaymentApiError(response.status);
   return { data: data.data, hasMore: data.meta.hasMore };
+}
+
+/** Finanzas — pagos recibidos de reserva, garantía y alquiler (GET /payments/movements). */
+export async function listPaymentMovements(
+  idToken: string,
+  companyId: string,
+  branchId: string,
+  options: ListPaymentMovementsOptions = {},
+  signal?: AbortSignal,
+): Promise<{ data: PaymentMovement[]; meta: PaymentMovementsMeta }> {
+  const { data, error, response } = await paymentsApiClient.GET('/payments/movements', {
+    params: {
+      query: {
+        companyId,
+        branchId,
+        ...(options.source ? { source: options.source } : {}),
+        ...(options.limit !== undefined ? { limit: options.limit } : {}),
+        ...(options.offset !== undefined ? { offset: options.offset } : {}),
+      },
+    },
+    headers: authHeaders(idToken),
+    signal,
+  });
+  if (error || !data) throw new PaymentApiError(response.status);
+  return { data: data.data, meta: data.meta };
 }
 
 /** PAG-02 — detalle con historial de ajustes (GET /payments/deposits/{depositId}). */

@@ -47,9 +47,14 @@ export function Stage3AttachmentSection({ zone, attachments, canUpload }: Props)
             size="sm"
             className={styles.retryButton}
             disabled={uploading}
+            loading={uploading}
             onClick={() => inputRef.current?.click()}
           >
-            {uploading ? 'Subiendo…' : existing.length > 0 ? 'Agregar otro archivo' : 'Subir archivo'}
+            {uploading
+              ? `Subiendo…${attachments.uploadProgress != null ? ` (${attachments.uploadProgress}%)` : ''}`
+              : existing.length > 0
+                ? 'Agregar otro archivo'
+                : 'Subir archivo'}
           </Button>
         )}
         <input
@@ -62,6 +67,14 @@ export function Stage3AttachmentSection({ zone, attachments, canUpload }: Props)
           onChange={onChange}
         />
       </div>
+      {uploading && (
+        <div role="status" aria-live="polite" data-testid={`stage3-attachment-progress-${zone}`} style={{ marginTop: '0.35rem' }}>
+          <progress value={attachments.uploadProgress ?? 15} max={100} aria-label={`Progreso de subida de ${meta.label}`} style={{ width: '100%' }} />
+          <span className={styles.fieldHint}>
+            Subiendo {meta.label.toLowerCase()}… {attachments.uploadProgress ?? 15}%
+          </span>
+        </div>
+      )}
       <p className={styles.fieldHint}>{meta.guide}</p>
       {existing.length > 0 && (
         <ul className={styles.evidenceList}>

@@ -11,14 +11,18 @@ import {
   flagVehicleSale,
   resolveVehicleSale,
   getReservation,
+  listReservationDocuments,
   registerDocuments,
   registerPayment,
   registerReservationReminder,
   requestReservationAirportService,
   ReservationCommandError,
+  ReservationDocumentRecord,
   ReservationSummary,
   VEHICLE_NOT_AVAILABLE_MESSAGE,
 } from './reservations-client';
+import { getCustomer } from '../customers/customers-client';
+import { resolveCustomerNationality, type CustomerNationality } from './reservation-requirements';
 import { useWorkContextForReservations } from './useWorkContextForReservations';
 import type { ReservationPaymentBody } from '../shared/payment-proof';
 
@@ -30,6 +34,8 @@ export function useReservationDetail() {
   const { context, loading: contextLoading } = useWorkContextForReservations();
   const [state, setState] = useState<ReservationDetailState>('LOADING');
   const [reservation, setReservation] = useState<ReservationSummary | null>(null);
+  const [documents, setDocuments] = useState<ReservationDocumentRecord[]>([]);
+  const [customerNationality, setCustomerNationality] = useState<CustomerNationality>('PERUANO');
   const [savingRequirement, setSavingRequirement] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [vehicleUnavailable, setVehicleUnavailable] = useState<string | null>(null);
@@ -39,7 +45,6 @@ export function useReservationDetail() {
     setState('LOADING');
     setVehicleUnavailable(null);
     setActionError(null);
-    setVehicleUnavailable(null);
     try {
       const user = getFirebaseAuth().currentUser;
       if (!user) {
@@ -49,7 +54,23 @@ export function useReservationDetail() {
       const idToken = await user.getIdToken();
       const result = await getReservation(idToken, id, context.companyId, context.branchId);
       setReservation(result);
+      setDocuments(result.documents ?? []);
+      setCustomerNationality(resolveCustomerNationality(result));
       setState('READY');
+
+      // W6: documentos adjuntos y nacionalidad del cliente para evaluar el checklist BR-RES-009.
+      const [docsResult, customerResult] = await Promise.allSettled([
+        listReservationDocuments(idToken, id, context.companyId, context.branchId),
+        result.customer?.id
+          ? getCustomer(idToken, result.customer.id, context.companyId, context.branchId)
+          : Promise.resolve(null),
+      ]);
+      if (docsResult.status === 'fulfilled' && Array.isArray(docsResult.value)) {
+        setDocuments(docsResult.value);
+      }
+      if (customerResult.status === 'fulfilled' && customerResult.value) {
+        setCustomerNationality(resolveCustomerNationality(result, customerResult.value));
+      }
     } catch {
       setState('RECOVERABLE_ERROR');
     }
@@ -260,6 +281,9 @@ export function useReservationDetail() {
     registerReminder,
     requestAirportService,
     reservation,
+    documents,
+    setDocuments,
+    customerNationality,
     context,
     savingRequirement,
     actionError,

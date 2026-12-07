@@ -1,8 +1,5 @@
 import { PaymentProofFields } from '../shared/PaymentProofFields';
-import { DestinationAccountSelect } from '../shared/DestinationAccountSelect';
-import { requiresDestinationAccount } from '../shared/payment-proof';
 import type { PaymentProofDraft, PaymentProofErrors } from '../shared/payment-proof';
-import type { CompanyBankAccount } from './rentals-client';
 import { formatPen } from './guarantee-breakdown';
 import styles from './RentalStageForms.module.css';
 
@@ -12,50 +9,45 @@ interface Stage3RentPaymentSectionProps {
   errors: PaymentProofErrors;
   /** Monto del alquiler según el expediente (días × tarifa); solo orienta, el servidor valida el mínimo. */
   suggestedAmount: number | null;
-  accounts: CompanyBankAccount[];
-  accountsLoading: boolean;
-  accountsFailed: boolean;
-  accountId: string;
-  onAccountChange: (accountId: string) => void;
-  accountError?: string;
+  /** Con conductor de la empresa (sin garantía), la reserva pagada se descuenta del alquiler. */
+  reservationDiscountAmount?: number;
 }
 
 /**
- * Ola 2 (30-nov): el alquiler se cobra en el mismo paso que la garantía, con su propio monto, método, comprobante y
- * cuenta destino (suele ser otra cuenta distinta a la de la garantía). El API exige este pago para formalizar.
+ * Ola 2 (30-nov): el alquiler se cobra en el mismo paso que la garantía, con su propio monto, método y comprobante.
+ * El API exige este pago para formalizar.
  */
 export function Stage3RentPaymentSection({
   draft,
   onChange,
   errors,
   suggestedAmount,
-  accounts,
-  accountsLoading,
-  accountsFailed,
-  accountId,
-  onAccountChange,
-  accountError,
+  reservationDiscountAmount = 0,
 }: Stage3RentPaymentSectionProps) {
+  const hasDiscount = reservationDiscountAmount > 0;
+  const discountedSuggested =
+    suggestedAmount != null && hasDiscount ? Math.max(0, Math.round((suggestedAmount - reservationDiscountAmount) * 100) / 100) : null;
+
   return (
     <fieldset className={styles.fieldset} data-testid="rent-payment-section">
       <legend>Pago del alquiler</legend>
-      {suggestedAmount != null && (
+      {suggestedAmount != null && !hasDiscount && (
         <p className={styles.fieldHint} data-testid="rent-suggested">
           Alquiler según el expediente: {formatPen(suggestedAmount)}. El monto cobrado no puede ser menor al exigido.
         </p>
       )}
-      <PaymentProofFields draft={draft} onChange={onChange} errors={errors} requireAmount testId="rent-payment-proof-form" />
-      {requiresDestinationAccount(draft.method) && (
-        <DestinationAccountSelect
-          label="Cuenta destino del alquiler"
-          accounts={accounts}
-          loading={accountsLoading}
-          loadFailed={accountsFailed}
-          value={accountId}
-          onChange={onAccountChange}
-          error={accountError}
-        />
+      {hasDiscount && (
+        <dl className={styles.summaryLine} aria-label="Descuento de reserva en alquiler" data-testid="rent-reservation-discount">
+          {suggestedAmount != null && (
+            <div><dt>Alquiler según el expediente</dt><dd>{formatPen(suggestedAmount)}</dd></div>
+          )}
+          <div><dt>Reserva aplicada al alquiler</dt><dd>- {formatPen(reservationDiscountAmount)}</dd></div>
+          {discountedSuggested != null && (
+            <div><dt>Diferencia a cobrar de alquiler</dt><dd>{formatPen(discountedSuggested)}</dd></div>
+          )}
+        </dl>
       )}
+      <PaymentProofFields draft={draft} onChange={onChange} errors={errors} requireAmount testId="rent-payment-proof-form" />
     </fieldset>
   );
 }

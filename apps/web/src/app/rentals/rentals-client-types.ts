@@ -119,11 +119,15 @@ export interface ContractTemplateSelectionResponse {
 }
 
 export interface ReservationCreditResponse {
-  reservationId: string;
-  applied: boolean;
+  reservationId: string | null;
+  /** Contrato OpenAPI (rentals.yaml): `applicable`. Se acepta `applied` por compatibilidad. */
+  applicable?: boolean;
+  applied?: boolean;
   reason: 'APPLIED' | 'NO_RESERVATION' | 'RESERVATION_NOT_ACTIVE' | 'PAYMENT_NOT_VALIDATED' | string;
-  creditAmount: string;
-  currency: string;
+  /** Contrato OpenAPI (rentals.yaml): `amount`. Se acepta `creditAmount` por compatibilidad. */
+  amount?: string;
+  creditAmount?: string;
+  currency: string | null;
   [k: string]: unknown;
 }
 

@@ -270,6 +270,7 @@ export async function listVehicleOperationalReminders(
       query: params,
     },
     headers: { Authorization: `Bearer ${idToken}` },
+    cache: 'no-store',
   });
   if (error || !data) {
     const status = 500;

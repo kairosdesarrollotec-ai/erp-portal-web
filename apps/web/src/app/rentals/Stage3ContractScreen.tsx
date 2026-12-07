@@ -16,13 +16,12 @@ import {
   ContractTemplateSelectionResponse,
 } from './rentals-client';
 import { usePermissions } from '../shared/usePermissions';
-import { computeGuaranteeBreakdown } from './guarantee-breakdown';
+import { computeGuaranteeBreakdown, getReservationCreditAmount } from './guarantee-breakdown';
 import { describeRentalError } from './rental-errors';
 import { MfaStepUpCancelledError, useMfaStepUp } from '../auth/useMfaStepUp';
 import { MfaChallengeModal } from '../auth/MfaChallengeModal';
 import { clearStage3Draft, loadStage3Draft, saveStage3Draft } from './stage3-draft';
 import {
-  destinationAccountError,
   emptyPaymentDraft,
   hasPaymentErrors,
   toGuaranteePaymentBody,
@@ -82,8 +81,6 @@ export function Stage3ContractScreen() {
   }));
   // El monto sugerido se muestra mientras el personal no lo toque; al editarlo (o borrarlo) manda lo digitado.
   const [rentAmountTouched, setRentAmountTouched] = useState(false);
-  const [rentAccountId, setRentAccountId] = useState('');
-  const [guaranteeAccountId, setGuaranteeAccountId] = useState('');
   // Un voucher ya subido no se vuelve a subir si el envio falla despues (evita documentos duplicados al reintentar).
   const uploadedVouchers = useRef(new WeakMap<File, string | undefined>());
   // Modalidad de identidad (con notaría / RENIEC), casilla biométrica o verificación RENIEC (o excepción de Gerencia) y sus opcionales.
@@ -141,7 +138,7 @@ export function Stage3ContractScreen() {
     });
   }, [id, rental, holderType, withCompanyDriver, justification, paymentAmountInput, paymentDraft, rentDraftState]);
 
-  const { accounts, accountsLoading, accountsFailed, suggestedRent, contractRevalidation } = useStage3Collections({
+  const { suggestedRent, contractRevalidation } = useStage3Collections({
     rentalId: id,
     companyId: context?.companyId,
     branchId: context?.branchId,
@@ -230,10 +227,11 @@ export function Stage3ContractScreen() {
   const paymentAmount = paymentAmountInput ?? defaultAmountStr;
   const paymentAmountNum = paymentAmount ? parseFloat(paymentAmount) : null;
   const depositBelowMinimum = requiredAmountNum != null && paymentAmountNum != null && paymentAmountNum < requiredAmountNum;
-  const breakdown = computeGuaranteeBreakdown(paymentAmountNum, rental?.reservationCredit ?? null);
+  const breakdown = computeGuaranteeBreakdown(paymentAmountNum, rental?.reservationCredit ?? null, rental?.deposit ?? null);
   const hasTemplate = templateState === 'READY' && !!templateSel?.template;
-  // Con conductor de la empresa NO hay garantia (DEC-ALQ-COMPANY-DRIVER-004): se omite el cobro.
+  // Con conductor de la empresa NO hay garantia (DEC-ALQ-COMPANY-DRIVER-004): se omite el cobro y la reserva se descuenta del alquiler.
   const noDeposit = withCompanyDriver;
+  const rentReservationDiscount = noDeposit ? getReservationCreditAmount(rental?.reservationCredit) : 0;
   // DEC-ALQ-DRIVERRATE-001 (F-02): tarifa diaria del conductor de la empresa. La variante solo se conoce en el contrato
   // formalizado; antes de formalizar vale lo marcado en el checkbox y la tarifa digitada se guarda justo despues.
   const contractIsCompanyDriver = !!rental?.contract?.contractVariant?.endsWith('_WITH_DRIVER');
@@ -256,19 +254,21 @@ export function Stage3ContractScreen() {
   const paymentErrors = validatePaymentDraft(paymentDraft, { externalAgentFields: true });
   // El comprobante solo se exige si queda diferencia por cobrar (si la reserva cubre toda la garantía no hay cobro).
   const needsPaymentProof = !noDeposit && breakdown.toCollect > 0;
-  const guaranteeAccountError = needsPaymentProof ? destinationAccountError(paymentDraft.method, guaranteeAccountId) : undefined;
-  const paymentReady = !needsPaymentProof || (!hasPaymentErrors(paymentErrors) && !guaranteeAccountError);
-  // El pago del alquiler es obligatorio siempre (tambien con conductor de la empresa): monto, metodo, comprobante y cuenta destino.
-  const rentDraft = !rentAmountTouched && rentDraftState.amount === '' && suggestedRent != null
-    ? { ...rentDraftState, amount: suggestedRent.toFixed(2) }
+  const paymentReady = !needsPaymentProof || !hasPaymentErrors(paymentErrors);
+  // El pago del alquiler es obligatorio siempre (tambien con conductor de la empresa): monto, metodo y comprobante.
+  const effectiveSuggestedRent =
+    suggestedRent != null && rentReservationDiscount > 0
+      ? Math.max(0, Math.round((suggestedRent - rentReservationDiscount) * 100) / 100)
+      : suggestedRent;
+  const rentDraft = !rentAmountTouched && rentDraftState.amount === '' && effectiveSuggestedRent != null
+    ? { ...rentDraftState, amount: effectiveSuggestedRent.toFixed(2) }
     : rentDraftState;
   const handleRentChange = (next: PaymentProofDraft) => {
     if (next.amount !== rentDraft.amount) setRentAmountTouched(true);
     setRentDraft(next);
   };
   const rentErrors = validatePaymentDraft(rentDraft, { requireAmount: true });
-  const rentAccountError = destinationAccountError(rentDraft.method, rentAccountId);
-  const rentReady = !hasPaymentErrors(rentErrors) && !rentAccountError;
+  const rentReady = !hasPaymentErrors(rentErrors);
   const rentAmountNum = Number(rentDraft.amount) > 0 ? Number(rentDraft.amount) : null;
   const canFormalize =
     fingerprintTaken &&
@@ -306,7 +306,7 @@ export function Stage3ContractScreen() {
 
   async function handleFormalize(freshToken?: string) {
     if (!rental || !context) return;
-    if ((needsPaymentProof && (hasPaymentErrors(paymentErrors) || guaranteeAccountError)) || !rentReady) {
+    if ((needsPaymentProof && hasPaymentErrors(paymentErrors)) || !rentReady) {
       setConfirmOpen(false);
       return;
     }
@@ -329,11 +329,11 @@ export function Stage3ContractScreen() {
       try {
         if (needsPaymentProof && paymentDraft.file) {
           const voucherId = await ensureVoucher(paymentDraft.file);
-          payment = toGuaranteePaymentBody(paymentDraft, rental.customerName, voucherId, guaranteeAccountId || undefined);
+          payment = toGuaranteePaymentBody(paymentDraft, rental.customerName, voucherId);
         }
         if (rentDraft.file) {
           const rentVoucherId = await ensureVoucher(rentDraft.file);
-          rentPayment = toRentPaymentBody(rentDraft, rental.customerName, rentVoucherId, rentAccountId || undefined);
+          rentPayment = toRentPaymentBody(rentDraft, rental.customerName, rentVoucherId);
         }
       } catch (uploadErr) {
         setError(describeRentalError(uploadErr, 'No pudimos subir el comprobante de pago. Intenta de nuevo.'));
@@ -547,12 +547,7 @@ export function Stage3ContractScreen() {
         onChange={handleRentChange}
         errors={rentErrors}
         suggestedAmount={suggestedRent}
-        accounts={accounts}
-        accountsLoading={accountsLoading}
-        accountsFailed={accountsFailed}
-        accountId={rentAccountId}
-        onAccountChange={setRentAccountId}
-        accountError={rentAccountError}
+        reservationDiscountAmount={rentReservationDiscount}
       />
 
       <Stage3GuaranteeSection
@@ -570,12 +565,6 @@ export function Stage3ContractScreen() {
         paymentDraft={paymentDraft}
         setPaymentDraft={setPaymentDraft}
         paymentErrors={paymentErrors}
-        accounts={accounts}
-        accountsLoading={accountsLoading}
-        accountsFailed={accountsFailed}
-        destinationAccountId={guaranteeAccountId}
-        onDestinationAccountChange={setGuaranteeAccountId}
-        destinationAccountError={guaranteeAccountError}
       />
 
         </>
@@ -588,6 +577,7 @@ export function Stage3ContractScreen() {
         canSetDriverRate={canSetDriverRate}
         breakdown={breakdown}
         rentAmount={rentAmountNum}
+        rentReservationDiscount={rentReservationDiscount}
         busy={busy}
         onClose={() => setConfirmOpen(false)}
         onFormalize={() => void handleFormalize()}

@@ -38,6 +38,47 @@ describe('describeRentalError', () => {
     expect(describeRentalError(err, 'fb', { passengerCapacity: 4 })).toMatch(/máximo 4 acompañante\(s\)/);
     expect(describeRentalError(err, 'fb', { passengerCapacity: null })).toMatch(/máximo de acompañantes/);
   });
+  it('traduce 422 PAYMENT_PROOF_REQUIRED indicando en español lo que falta según missing', () => {
+    const missingVoucher = new RentalCommandError(422, {
+      code: 'PAYMENT_PROOF_REQUIRED',
+      detail: 'Falta el comprobante del pago del alquiler: voucherDocumentId.',
+      missing: ['voucherDocumentId'],
+    });
+    expect(describeRentalError(missingVoucher, 'fb')).toBe(
+      'Falta completar el comprobante del pago del alquiler: comprobante de pago (voucher).',
+    );
+
+    const missingBoth = new RentalCommandError(422, {
+      code: 'PAYMENT_PROOF_REQUIRED',
+      detail: 'Falta el comprobante del pago del alquiler: operationNumber, voucherDocumentId.',
+      missing: ['operationNumber', 'voucherDocumentId'],
+    });
+    expect(describeRentalError(missingBoth, 'fb')).toBe(
+      'Falta completar el comprobante del pago del alquiler: número de operación, comprobante de pago (voucher).',
+    );
+
+    const missingGuarantee = new RentalCommandError(422, {
+      code: 'PAYMENT_PROOF_REQUIRED',
+      detail: 'Falta el comprobante del cobro de la garantia: operationNumber.',
+      missing: ['operationNumber'],
+    });
+    expect(describeRentalError(missingGuarantee, 'fb')).toBe(
+      'Falta completar el comprobante del cobro de la garantía: número de operación.',
+    );
+
+    const missingCashGuarantee = new RentalCommandError(422, {
+      code: 'PAYMENT_PROOF_REQUIRED',
+      detail: 'Falta el comprobante del cobro de la garantia: operationNumber (nº de recibo) o voucherDocumentId.',
+      missing: ['operationNumber (nº de recibo) o voucherDocumentId'],
+    });
+    expect(describeRentalError(missingCashGuarantee, 'fb')).toBe(
+      'Falta completar el comprobante del cobro de la garantía: número de recibo o comprobante de pago (voucher).',
+    );
+
+    const withoutMissing = new RentalCommandError(422, { code: 'PAYMENT_PROOF_REQUIRED' });
+    expect(describeRentalError(withoutMissing, 'fb')).toMatch(/Falta completar el comprobante de pago/);
+  });
+
   it('usa el detalle si no hay traduccion y el fallback si no es RentalCommandError', () => {
     expect(describeRentalError(new RentalCommandError(409, { code: 'OTHER', detail: 'detalle' }), 'fb')).toBe('detalle');
     expect(describeRentalError(new Error('x'), 'fb')).toBe('fb');

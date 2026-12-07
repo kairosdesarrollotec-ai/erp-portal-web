@@ -203,35 +203,22 @@ async function waitForAttachmentsLoaded() {
 
 const voucherFile = () => new File(['v'], 'voucher.png', { type: 'image/png' });
 
-/** Espera a que lleguen las cuentas destino (el selector del alquiler siempre esta: el metodo por defecto es transferencia). */
-async function waitForBankAccounts() {
-  await screen.findAllByRole('option', { name: /BCP/ });
-}
-
-/** Ola 2 (30-nov): el pago del alquiler es obligatorio en el paso 3 (monto, metodo, comprobante y cuenta destino). */
-async function fillRentPayment({ pickAccount = true }: { pickAccount?: boolean } = {}) {
+/** Ola 2 (30-nov): el pago del alquiler es obligatorio en el paso 3 (monto, metodo y comprobante; W0: sin cuenta destino). */
+async function fillRentPayment() {
   const rent = screen.getByTestId('rent-payment-proof-form');
   fireEvent.change(within(rent).getByLabelText(/Monto pagado/), { target: { value: '450.00' } });
   fireEvent.change(within(rent).getByLabelText(/Nº de operación/), { target: { value: 'OP-RENT-1' } });
   fireEvent.change(within(rent).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
-  await waitForBankAccounts();
-  if (pickAccount) {
-    fireEvent.change(screen.getByLabelText(/Cuenta destino del alquiler/), { target: { value: 'acc-2' } });
-  }
 }
 
 /** Decision 22-oct #8: con diferencia a cobrar hay que registrar el comprobante de la garantia; desde la Ola 2 tambien el del alquiler. */
-async function fillPaymentProof({ pickAccounts = true }: { pickAccounts?: boolean } = {}) {
+async function fillPaymentProof() {
   const guarantee = screen.queryByTestId('payment-proof-form');
   if (guarantee) {
     fireEvent.change(within(guarantee).getByLabelText(/Nº de operación/), { target: { value: 'OP-123' } });
     fireEvent.change(within(guarantee).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
   }
-  await fillRentPayment({ pickAccount: pickAccounts });
-  if (pickAccounts) {
-    const guaranteeAccount = screen.queryByLabelText(/Cuenta destino de la garantía/);
-    if (guaranteeAccount) fireEvent.change(guaranteeAccount, { target: { value: 'acc-1' } });
-  }
+  await fillRentPayment();
 }
 
 function setupUploadMocks() {
@@ -377,7 +364,7 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await fillPaymentProof();
 
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     expect(screen.getByRole('button', { name: 'Formalizar y continuar' })).toBeDisabled();
 
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
@@ -393,7 +380,7 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await fillPaymentProof();
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     fireEvent.click(screen.getByRole('button', { name: 'Formalizar y continuar' }));
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -417,7 +404,7 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await fillPaymentProof();
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     fireEvent.click(screen.getByRole('button', { name: 'Formalizar y continuar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Formalizar' }));
 
@@ -454,7 +441,7 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await fillPaymentProof();
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     fireEvent.click(screen.getByRole('button', { name: 'Formalizar y continuar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Formalizar' }));
 
@@ -474,7 +461,7 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await fillPaymentProof();
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     fireEvent.click(screen.getByRole('button', { name: 'Formalizar y continuar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Formalizar' }));
 
@@ -509,7 +496,7 @@ describe('Stage3ContractScreen - traslado de reserva y plantilla (P0-03 a, BR-DO
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '1000' } });
     await fillPaymentProof();
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
   }
 
   it('alquiler de origen Reserva muestra el desglose: total, reserva aplicada y diferencia', async () => {
@@ -557,7 +544,7 @@ describe('Stage3ContractScreen - traslado de reserva y plantilla (P0-03 a, BR-DO
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '200' } });
     await fillPaymentProof();
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     expect(screen.queryByTestId('reservation-credit-excess')).not.toBeInTheDocument();
     expect(screen.getByTestId('guarantee-breakdown')).toHaveTextContent('S/ 0.00');
     expect(screen.getByRole('button', { name: 'Formalizar y continuar' })).toBeEnabled();
@@ -570,7 +557,7 @@ describe('Stage3ContractScreen - traslado de reserva y plantilla (P0-03 a, BR-DO
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await fillPaymentProof();
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     fireEvent.click(screen.getByRole('button', { name: 'Formalizar y continuar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Formalizar' }));
     expect(await screen.findByText(/variante del contrato es inconsistente/)).toBeInTheDocument();
@@ -597,7 +584,7 @@ describe('Stage3ContractScreen - traslado de reserva y plantilla (P0-03 a, BR-DO
     fireEvent.change(screen.getByLabelText('Tarifa diaria del conductor (S/)'), { target: { value: '100' } });
     await fillRentPayment();
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
-    await screen.findByText(/Contrato persona jurídica con conductor/);
+    await screen.findByText(/Contrato de alquiler — persona jurídica con conductor/);
     await waitFor(() =>
       expect(getContractTemplateMock).toHaveBeenLastCalledWith('tok', 'rent-1', 'c1', 'b1', { holderType: 'LEGAL', withCompanyDriver: true }),
     );
@@ -625,18 +612,61 @@ describe('Stage3ContractScreen - traslado de reserva y plantilla (P0-03 a, BR-DO
     await waitFor(() => expect(screen.getByRole('button', { name: 'Formalizar y continuar' })).toBeEnabled());
   });
 
-  it('con conductor de la empresa y reserva pagada no muestra saldo a favor', async () => {
+  it('con conductor de la empresa y reserva pagada no muestra saldo a favor y descuenta la reserva del alquiler (W1)', async () => {
+    getRentalFileMock.mockResolvedValue({ costs: { rentalTotal: 600 } });
     useRentalWizardMock.mockReturnValue(
       makeWizard({
         rental: {
           ...baseRental,
-          reservationCredit: { reservationId: 'res-1', applied: true, reason: 'APPLIED', creditAmount: '300.00', currency: 'PEN' },
+          reservationId: 'res-1',
+          reservationCredit: { reservationId: 'res-1', applicable: true, reason: 'APPLIED', amount: '300.00', currency: 'PEN' },
         },
       }),
     );
     renderScreen();
     fireEvent.click(screen.getByLabelText(/Con conductor de la empresa/));
     expect(screen.queryByTestId('reservation-credit-excess')).not.toBeInTheDocument();
+    expect(screen.getByTestId('no-deposit-company-driver')).toHaveTextContent('La reserva pagada (S/ 300.00) se descuenta del alquiler.');
+    const discountBox = await screen.findByTestId('rent-reservation-discount');
+    expect(discountBox).toHaveTextContent('S/ 600.00');
+    expect(discountBox).toHaveTextContent('- S/ 300.00');
+    expect(discountBox).toHaveTextContent('S/ 300.00');
+  });
+
+  it('W1: con formato OpenAPI (applicable + amount), reserva S/ 300 sobre garantía S/ 800 muestra S/ 300 aplicada y S/ 500 a cobrar, con alquiler S/ 600 aparte', async () => {
+    getRentalFileMock.mockResolvedValue({ costs: { rentalTotal: 600 } });
+    useRentalWizardMock.mockReturnValue(
+      makeWizard({
+        rental: {
+          ...baseRental,
+          vehicleModel: 'Hilux',
+          reservationId: 'res-1',
+          requiredGuarantee: { baseAmount: '800.00', multiplier: 1, amount: '800.00' },
+          reservationCredit: { reservationId: 'res-1', applicable: true, reason: 'APPLIED', amount: '300.00', currency: 'PEN' },
+        },
+      }),
+    );
+    renderScreen();
+    expect(screen.queryByText(/no traslada monto/)).not.toBeInTheDocument();
+    const box = screen.getByTestId('guarantee-breakdown');
+    expect(box).toHaveTextContent('S/ 800.00');
+    expect(box).toHaveTextContent('- S/ 300.00');
+    expect(box).toHaveTextContent('S/ 500.00');
+    expect(await screen.findByTestId('rent-suggested')).toHaveTextContent('S/ 600.00');
+  });
+
+  it('W1: alquiler directo con reason NO_RESERVATION no muestra el aviso de reserva cancelada', () => {
+    useRentalWizardMock.mockReturnValue(
+      makeWizard({
+        rental: {
+          ...baseRental,
+          reservationId: null,
+          reservationCredit: { reservationId: null, applicable: false, reason: 'NO_RESERVATION', amount: '0.00', currency: null },
+        },
+      }),
+    );
+    renderScreen();
+    expect(screen.queryByText(/La reserva de origen no traslada monto/)).not.toBeInTheDocument();
   });
 
   it('traduce DEPOSIT_NOT_APPLICABLE_WITH_COMPANY_DRIVER', async () => {
@@ -660,6 +690,24 @@ describe('Stage3ContractScreen - traslado de reserva y plantilla (P0-03 a, BR-DO
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
     expect(await screen.findByText(/plantilla general de alquiler/)).toBeInTheDocument();
+  });
+
+  it('W2: muestra nombre genérico por tipo de titular y versión sin marca ni modelo del vehículo', async () => {
+    getContractTemplateMock.mockResolvedValue(
+      templateSelection({
+        template: {
+          id: 't13',
+          type: 'RENTAL_CONTRACT_NATURAL',
+          name: 'Contrato alquiler persona natural Cherry Q22 v13 (prueba develop)',
+          versionNumber: 13,
+        },
+      }),
+    );
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+    const label = await screen.findByTestId('contract-template-name');
+    expect(label).toHaveTextContent('Plantilla: Contrato de alquiler — persona natural (v13)');
+    expect(label).not.toHaveTextContent(/Cherry|Q22|prueba develop/i);
   });
 
   it('sin plantilla vigente bloquea formalizar con aviso', async () => {
@@ -853,6 +901,32 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
       renderScreen();
       expect(await screen.findByRole('button', { name: 'Subir archivo' })).toBeEnabled();
     });
+
+    it('W9: muestra «Subiendo…» con progreso al subir Hoja del biométrico y «Guardando…» deshabilitado al evaluar notaría', async () => {
+      let resolveUpload!: () => void;
+      uploadEvidenceToGcsMock.mockImplementation(() => new Promise<void>((resolve) => { resolveUpload = resolve; }));
+      let resolveEvaluate!: (v: unknown) => void;
+      evaluateNotaryMock.mockImplementation(() => new Promise((resolve) => { resolveEvaluate = resolve; }));
+
+      useRentalWizardMock.mockReturnValue(makeWizard({ rental: rentalSinEval }));
+      renderScreen();
+      await waitForAttachmentsLoaded();
+
+      fireEvent.change(screen.getByTestId('stage3-attachment-input-BIOMETRIC_SHEET'), { target: { files: [sheetFile()] } });
+      expect(await screen.findByTestId('stage3-attachment-progress-BIOMETRIC_SHEET')).toHaveTextContent(/Subiendo hoja del biométrico… 50%/);
+      expect(screen.getByRole('button', { name: /Subiendo…/ })).toBeDisabled();
+
+      resolveUpload();
+      await waitFor(() => expect(screen.getByTestId('stage3-attachment-status-BIOMETRIC_SHEET')).toHaveTextContent('Adjunta'));
+
+      fireEvent.click(screen.getByLabelText(/Verificación biométrica favorable/));
+      fireEvent.click(screen.getByRole('button', { name: 'Evaluar notaría' }));
+      const savingBtn = await screen.findByRole('button', { name: 'Guardando…' });
+      expect(savingBtn).toBeDisabled();
+
+      resolveEvaluate({ rental: { ...rentalSinEval, notaryEvaluation: mandatoryEvaluation, version: 4 }, evaluation: mandatoryEvaluation });
+      expect(await screen.findByText('Notaría obligatoria')).toBeInTheDocument();
+    });
   });
 
   it.each([
@@ -895,7 +969,7 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
     renderScreen();
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     expect(screen.getByRole('button', { name: 'Formalizar y continuar' })).toBeDisabled();
     expect(within(screen.getByTestId('guarantee-payment-section')).getByText('Adjunta el comprobante de pago.')).toBeInTheDocument();
 
@@ -917,7 +991,7 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
       voucherDocumentId: 'doc-77',
     });
     expect(formalizeContractMock.mock.calls[0][11]).toBe(true);
-    // Ola 2: el alquiler se cobra en el mismo paso, con su propio voucher y cuenta destino.
+    // Ola 2: el alquiler se cobra en el mismo paso, con su propio voucher y sin cuenta destino (W0).
     expect(requestUploadSessionMock).toHaveBeenCalledTimes(2);
     expect(formalizeContractMock.mock.calls[0][12]).toEqual({
       method: 'TRANSFERENCIA',
@@ -925,7 +999,6 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
       currency: 'PEN',
       operationNumber: 'OP-RENT-1',
       payerName: 'Carlos Vega',
-      destinationBankAccountId: 'acc-2',
       voucherDocumentId: 'doc-77',
     });
   });
@@ -935,7 +1008,7 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
     renderScreen();
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     await fillPaymentProof();
     fireEvent.click(within(screen.getByTestId('guarantee-payment-section')).getByRole('button', { name: 'Paga un agente externo' }));
     fireEvent.change(screen.getByLabelText(/Nombre de quien paga/), { target: { value: 'Luis Soto' } });
@@ -954,7 +1027,7 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
     renderScreen();
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     expect(screen.queryByTestId('payment-proof-form')).not.toBeInTheDocument();
     await fillRentPayment();
     expect(screen.getByRole('button', { name: 'Formalizar y continuar' })).toBeEnabled();
@@ -968,7 +1041,7 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '500' } });
     await fillPaymentProof();
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     fireEvent.click(screen.getByRole('button', { name: 'Formalizar y continuar' }));
     fireEvent.click(screen.getByRole('button', { name: 'Formalizar' }));
     expect(await screen.findByText(/El monto de la garantía no es válido/)).toBeInTheDocument();
@@ -1006,49 +1079,128 @@ describe('Stage3ContractScreen - dos cobros en el mismo paso (Ola 2, 30-nov)', (
     const rent = screen.getByTestId('rent-payment-proof-form');
     fireEvent.change(within(screen.getByTestId('guarantee-payment-section')).getByLabelText(/Nº de operación/), { target: { value: 'OP-123' } });
     fireEvent.change(within(screen.getByTestId('guarantee-payment-section')).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     expect(await screen.findByTestId('rent-suggested')).toHaveTextContent('450');
     await waitFor(() => expect(within(rent).getByLabelText(/Monto pagado/)).toHaveValue(450));
     expect(formalizeButton()).toBeDisabled();
   });
 
-  it('con transferencia o depósito exige la cuenta destino del alquiler y de la garantía', async () => {
+  it('W0: no consulta cuentas bancarias ni muestra selectores de cuenta destino y habilita formalizar sin selector', async () => {
     prepare();
-    await fillPaymentProof({ pickAccounts: false });
-    await screen.findByText(/Contrato persona natural/);
-    expect(formalizeButton()).toBeDisabled();
-    expect(screen.getAllByText('Selecciona la cuenta bancaria destino.')).toHaveLength(2);
+    await fillPaymentProof();
+    await screen.findByText(/Contrato de alquiler — persona natural/);
 
-    fireEvent.change(screen.getByLabelText(/Cuenta destino de la garantía/), { target: { value: 'acc-1' } });
+    expect(listCompanyBankAccountsMock).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText(/Cuenta destino del alquiler/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Cuenta destino de la garantía/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/cuentas bancarias activas/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Selecciona la cuenta bancaria destino/i)).not.toBeInTheDocument();
+    expect(formalizeButton()).toBeEnabled();
+  });
+
+  it('W0: sin voucher en alquiler o garantía el botón «Formalizar y continuar» sigue deshabilitado', async () => {
+    prepare();
+    const rent = screen.getByTestId('rent-payment-proof-form');
+    const guarantee = screen.getByTestId('payment-proof-form');
+    fireEvent.change(within(rent).getByLabelText(/Monto pagado/), { target: { value: '450.00' } });
+    fireEvent.change(within(rent).getByLabelText(/Nº de operación/), { target: { value: 'OP-RENT-1' } });
+    fireEvent.change(within(guarantee).getByLabelText(/Nº de operación/), { target: { value: 'OP-123' } });
+    await screen.findByText(/Contrato de alquiler — persona natural/);
+
     expect(formalizeButton()).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(/Cuenta destino del alquiler/), { target: { value: 'acc-2' } });
+
+    // Con solo el voucher del alquiler (falta el de garantía) sigue deshabilitado.
+    fireEvent.change(within(rent).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
+    expect(formalizeButton()).toBeDisabled();
+
+    // Con ambos vouchers se habilita.
+    fireEvent.change(within(guarantee).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
     await waitFor(() => expect(formalizeButton()).toBeEnabled());
   });
 
-  it('en efectivo no se pide cuenta destino', async () => {
+  it('en pago del alquiler con EFECTIVO exige voucher, pero permite omitir el nº de operación', async () => {
     prepare();
-    await waitForBankAccounts();
     const rent = screen.getByTestId('rent-payment-proof-form');
+    const guarantee = screen.getByTestId('payment-proof-form');
+    // Completar garantía válida.
+    fireEvent.change(within(guarantee).getByLabelText(/Nº de operación/), { target: { value: 'OP-123' } });
+    fireEvent.change(within(guarantee).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
+    // Alquiler en EFECTIVO sin nº de operación y sin voucher -> deshabilitado.
     fireEvent.change(within(rent).getByLabelText(/Método de pago/), { target: { value: 'EFECTIVO' } });
-    expect(screen.queryByLabelText(/Cuenta destino del alquiler/)).not.toBeInTheDocument();
+    fireEvent.change(within(rent).getByLabelText(/Monto pagado/), { target: { value: '450.00' } });
+    await screen.findByText(/Contrato de alquiler — persona natural/);
+    expect(formalizeButton()).toBeDisabled();
+
+    // Al adjuntar voucher en EFECTIVO (sin nº de recibo) -> habilitado.
+    fireEvent.change(within(rent).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
+    await waitFor(() => expect(formalizeButton()).toBeEnabled());
   });
 
-  it('envía rentPayment y la cuenta destino de la garantía a formalize-contract', async () => {
+  it('en pago del alquiler con TRANSFERENCIA y voucher pero sin nº de operación mantiene deshabilitado Formalizar', async () => {
+    prepare();
+    const rent = screen.getByTestId('rent-payment-proof-form');
+    const guarantee = screen.getByTestId('payment-proof-form');
+    fireEvent.change(within(guarantee).getByLabelText(/Nº de operación/), { target: { value: 'OP-123' } });
+    fireEvent.change(within(guarantee).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
+    // Alquiler en TRANSFERENCIA con voucher pero sin nº de operación -> bloqueado.
+    fireEvent.change(within(rent).getByLabelText(/Monto pagado/), { target: { value: '450.00' } });
+    fireEvent.change(within(rent).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
+    await screen.findByText(/Contrato de alquiler — persona natural/);
+    expect(formalizeButton()).toBeDisabled();
+
+    // Al escribir el nº de operación -> habilitado.
+    fireEvent.change(within(rent).getByLabelText(/Nº de operación/), { target: { value: 'OP-RENT-99' } });
+    await waitFor(() => expect(formalizeButton()).toBeEnabled());
+  });
+
+  it('mapea 422 PAYMENT_PROOF_REQUIRED mostrando exactamente qué falta según missing', async () => {
+    const { RentalCommandError } = await import('./rentals-client');
+    prepare();
+    formalizeContractMock.mockRejectedValue(
+      new RentalCommandError(422, {
+        code: 'PAYMENT_PROOF_REQUIRED',
+        detail: 'Falta el comprobante del pago del alquiler: operationNumber, voucherDocumentId.',
+        missing: ['operationNumber', 'voucherDocumentId'],
+      }),
+    );
+    await fillPaymentProof();
+    await screen.findByText(/Contrato de alquiler — persona natural/);
+    await submitFormalize();
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent(
+      'Falta completar el comprobante del pago del alquiler: número de operación, comprobante de pago (voucher).',
+    );
+  });
+
+  it('envía rentPayment y payment de garantía a formalize-contract sin campos de cuenta destino', async () => {
     prepare();
     formalizeContractMock.mockResolvedValue({ ...baseRental, status: 'PENDING_DELIVERY', version: 4 });
     await fillPaymentProof();
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     await submitFormalize();
     await screen.findByText('etapa 4');
-    expect(formalizeContractMock.mock.calls[0][10]).toEqual({
+    const guaranteeBody = formalizeContractMock.mock.calls[0][10];
+    const rentBody = formalizeContractMock.mock.calls[0][12];
+    expect(guaranteeBody).toEqual({
       method: 'TRANSFERENCIA',
       operationNumber: 'OP-123',
       payerName: 'Carlos Vega',
       payerIsExternalAgent: false,
       voucherDocumentId: 'doc-77',
-      destinationBankAccountId: 'acc-1',
     });
-    expect(formalizeContractMock.mock.calls[0][12]).toMatchObject({ amount: '450.00', destinationBankAccountId: 'acc-2' });
+    expect(rentBody).toEqual({
+      method: 'TRANSFERENCIA',
+      amount: '450.00',
+      currency: 'PEN',
+      operationNumber: 'OP-RENT-1',
+      payerName: 'Carlos Vega',
+      voucherDocumentId: 'doc-77',
+    });
+    for (const body of [guaranteeBody, rentBody]) {
+      expect(body).not.toHaveProperty('destinationBankAccountId');
+      expect(body).not.toHaveProperty('destinationBankName');
+      expect(body).not.toHaveProperty('destinationAccountNumber');
+    }
   });
 
   it('muestra el monto exigido cuando el alquiler cobrado es menor (INVALID_RENT_AMOUNT)', async () => {
@@ -1061,7 +1213,7 @@ describe('Stage3ContractScreen - dos cobros en el mismo paso (Ola 2, 30-nov)', (
       }),
     );
     await fillPaymentProof();
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     await submitFormalize();
     expect(await screen.findByRole('alert')).toHaveTextContent('monto exigido (450.00)');
   });
@@ -1071,7 +1223,7 @@ describe('Stage3ContractScreen - dos cobros en el mismo paso (Ola 2, 30-nov)', (
     prepare();
     formalizeContractMock.mockRejectedValue(new RentalCommandError(422, { code: 'RENT_PAYMENT_REQUIRED' }));
     await fillPaymentProof();
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     await submitFormalize();
     expect(await screen.findByRole('alert')).toHaveTextContent('Falta registrar el pago del alquiler');
   });
@@ -1079,7 +1231,7 @@ describe('Stage3ContractScreen - dos cobros en el mismo paso (Ola 2, 30-nov)', (
   it('el confirmar muestra el cobro del alquiler', async () => {
     prepare();
     await fillPaymentProof();
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     fireEvent.click(formalizeButton());
     expect(screen.getByTestId('confirm-rent-amount')).toHaveTextContent('450');
   });
@@ -1091,7 +1243,7 @@ describe('Stage3ContractScreen - dos cobros en el mismo paso (Ola 2, 30-nov)', (
       .mockRejectedValueOnce(new RentalCommandError(409, { code: 'RENTAL_STATE_CONFLICT', detail: 'conflicto' }))
       .mockResolvedValue({ ...baseRental, status: 'PENDING_DELIVERY', version: 4 });
     await fillPaymentProof();
-    await screen.findByText(/Contrato persona natural/);
+    await screen.findByText(/Contrato de alquiler — persona natural/);
     await submitFormalize();
     await screen.findByRole('alert');
     expect(requestUploadSessionMock).toHaveBeenCalledTimes(2);

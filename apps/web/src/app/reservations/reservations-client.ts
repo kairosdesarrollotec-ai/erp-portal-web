@@ -2,6 +2,7 @@ import type { ReservationStatus } from './reservation-status';
 import { authenticatedFetch } from '../../api/auth-fetch';
 import { formatLimaTime } from '../shared/lima-time';
 import { heldByDraftMessage } from './hold-countdown';
+import { formatMissingRequirementsList } from './reservation-requirements';
 import { reservationsApiClient } from '../../api/reservations-api-client';
 import type { ReservationPaymentBody } from '../shared/payment-proof';
 
@@ -34,7 +35,13 @@ export class ReservationApiError extends Error {
 export class ReservationCommandError extends Error {
   constructor(
     public readonly status: number,
-    public readonly problem: { code?: string; detail?: string; missingRequirements?: string[]; heldUntil?: string } | null,
+    public readonly problem: {
+      code?: string;
+      detail?: string;
+      missingRequirements?: string[];
+      missingDocuments?: string[];
+      heldUntil?: string;
+    } | null,
   ) {
     super(problem?.detail ?? `La operacion no se pudo completar (${status})`);
   }
@@ -117,7 +124,13 @@ export function registerPayment(
     })
     .then(({ data, error, response }) => {
       if (error || !data) {
-        const problem = (error as unknown as { code?: string; detail?: string; missingRequirements?: string[] } | null) ?? null;
+        const problem =
+          (error as unknown as {
+            code?: string;
+            detail?: string;
+            missingRequirements?: string[];
+            missingDocuments?: string[];
+          } | null) ?? null;
         throw new ReservationCommandError(response.status, problem);
       }
       return data as unknown as ReservationSummary;
@@ -139,7 +152,13 @@ export function registerDocuments(
     })
     .then(({ data, error, response }) => {
       if (error || !data) {
-        const problem = (error as unknown as { code?: string; detail?: string; missingRequirements?: string[] } | null) ?? null;
+        const problem =
+          (error as unknown as {
+            code?: string;
+            detail?: string;
+            missingRequirements?: string[];
+            missingDocuments?: string[];
+          } | null) ?? null;
         throw new ReservationCommandError(response.status, problem);
       }
       return data as unknown as ReservationSummary;
@@ -161,7 +180,13 @@ export function confirmReservation(
     })
     .then(({ data, error, response }) => {
       if (error || !data) {
-        const problem = (error as unknown as { code?: string; detail?: string; missingRequirements?: string[] } | null) ?? null;
+        const problem =
+          (error as unknown as {
+            code?: string;
+            detail?: string;
+            missingRequirements?: string[];
+            missingDocuments?: string[];
+          } | null) ?? null;
         throw new ReservationCommandError(response.status, problem);
       }
       return data as unknown as ReservationSummary;
@@ -185,7 +210,13 @@ export function cancelReservation(
     })
     .then(({ data, error, response }) => {
       if (error || !data) {
-        const problem = (error as unknown as { code?: string; detail?: string; missingRequirements?: string[] } | null) ?? null;
+        const problem =
+          (error as unknown as {
+            code?: string;
+            detail?: string;
+            missingRequirements?: string[];
+            missingDocuments?: string[];
+          } | null) ?? null;
         throw new ReservationCommandError(response.status, problem);
       }
       return data as unknown as ReservationSummary;
@@ -250,6 +281,21 @@ export async function recordReservationDocument(
   return data as unknown as ReservationDocumentRecord;
 }
 
+/** W6: lista los documentos adjuntos a una reserva (GET /reservations/{id}/documents). */
+export async function listReservationDocuments(
+  idToken: string,
+  reservationId: string,
+  companyId: string,
+  branchId: string,
+): Promise<ReservationDocumentRecord[]> {
+  const { data, error, response } = await reservationsApiClient.GET('/reservations/{id}/documents', {
+    params: { path: { id: reservationId }, query: { companyId, branchId } },
+    headers: { Authorization: `Bearer ${idToken}` },
+  });
+  if (error || !data) throw new ReservationApiError(response.status);
+  return data as unknown as ReservationDocumentRecord[];
+}
+
 /** Mensajes en español por código de error de negocio de RES-06/07/08 (se usa el `detail` del back si viene). */
 export const RESERVATION_ERROR_MESSAGES: Record<string, string> = {
   ROLE_NOT_ALLOWED: 'Tu rol no tiene permiso para realizar esta acción.',
@@ -299,6 +345,16 @@ const PREFERRED_MESSAGE_CODES = new Set([
 export function describeReservationError(error: ReservationCommandError): string {
   const code = error.problem?.code;
   if (error.isVehicleHeldByDraft) return heldByDraftMessage(error.problem?.heldUntil, formatLimaTime);
+  if (code === 'REQUIREMENTS_INCOMPLETE') {
+    const missing = [
+      ...(error.problem?.missingRequirements ?? []),
+      ...(error.problem?.missingDocuments ?? []),
+    ];
+    if (missing.length > 0) {
+      return `Faltan requisitos para confirmar la reserva: ${formatMissingRequirementsList(missing)}.`;
+    }
+    return error.problem?.detail?.trim() || 'Faltan requisitos obligatorios para confirmar la reserva.';
+  }
   if (code && PREFERRED_MESSAGE_CODES.has(code)) return RESERVATION_ERROR_MESSAGES[code];
   return (
     error.problem?.detail?.trim() ||

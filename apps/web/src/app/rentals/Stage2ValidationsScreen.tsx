@@ -66,6 +66,7 @@ export function Stage2ValidationsScreen() {
   const [notes, setNotes] = useState('');
   const [mtcConfirmed, setMtcConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [savingProgress, setSavingProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [photo, setPhoto] = useState<File | null>(null);
@@ -139,17 +140,21 @@ export function Stage2ValidationsScreen() {
       }
       // Cada adjunto se marca como subido apenas se registra: un reintento tras un fallo no lo duplica.
       if (!videoUploaded && video) {
+        setSavingProgress('Subiendo video de la prueba del alcoholímetro…');
         await uploadAttachment(idToken, context.companyId, context.branchId, 'VIDEO', 'ALCOHOL_TEST', video);
         setVideoUploaded(true);
       }
       if (unfavorable && !photoUploaded && photo) {
+        setSavingProgress('Subiendo foto de la prueba del alcoholímetro…');
         await uploadAttachment(idToken, context.companyId, context.branchId, 'PHOTO', 'ALCOHOL_TEST', photo);
         setPhotoUploaded(true);
       }
       if (!unfavorable && !mtcDocumentUploaded && mtcDocument) {
+        setSavingProgress('Subiendo documento de la consulta al MTC…');
         await uploadAttachment(idToken, context.companyId, context.branchId, 'PHOTO', 'MTC', mtcDocument);
         setMtcDocumentUploaded(true);
       }
+      setSavingProgress('Guardando validaciones…');
       const updated = await registerAlcoholTest(
         idToken,
         id,
@@ -168,6 +173,7 @@ export function Stage2ValidationsScreen() {
       else setError('No pudimos registrar la validación. Intenta de nuevo.');
     } finally {
       setBusy(false);
+      setSavingProgress(null);
     }
   }
 
@@ -184,11 +190,16 @@ export function Stage2ValidationsScreen() {
       cancelControl={<CancelRentalControl rental={rental} context={context} getIdToken={getIdToken} />}
       title="Validaciones y alcoholímetro"
       onContinue={handleContinue}
-      continueLabel={unfavorable ? 'Registrar y cancelar el alquiler' : 'Continuar'}
+      continueLabel={busy ? 'Guardando…' : (unfavorable ? 'Registrar y cancelar el alquiler' : 'Continuar')}
       continueDisabled={!canContinue}
       continueBusy={busy}
       errorMessage={error}
     >
+      {busy && savingProgress && (
+        <p className={styles.statusText} role="status" aria-live="polite" data-testid="stage2-saving-progress">
+          {savingProgress}
+        </p>
+      )}
       <div className={styles.statusCards}>
         <div className={styles.statusCard}>
           <p className={styles.statusCardTitle}>MTC</p>
@@ -216,10 +227,13 @@ export function Stage2ValidationsScreen() {
           )}
         </div>
       </div>
+      <p className={styles.fieldHint} data-testid="stage2-identity-step3-hint">
+        La verificación de identidad (biométrico con notaría, o RENIEC sin notaría) se completa en el paso 3.
+      </p>
       {result === 'FAVORABLE' && (!mtcConfirmed || !mtcDocumentPresent) && (
         <p className={styles.fieldHint} role="status" data-testid="validations-pending-hint">
           Para continuar confirma manualmente la verificación de MTC y adjunta el documento de la consulta (MTC no admite excepción). La
-          verificación de RENIEC se confirma en el paso 3.
+          identidad (biométrico con notaría, o RENIEC sin notaría) se completa en el paso 3.
         </p>
       )}
 

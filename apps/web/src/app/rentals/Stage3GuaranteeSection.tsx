@@ -1,9 +1,7 @@
-import { formatPen } from './guarantee-breakdown';
+import { formatPen, getReservationCreditAmount, isReservationCreditApplied } from './guarantee-breakdown';
 import { PaymentProofFields } from '../shared/PaymentProofFields';
 import type { PaymentProofDraft, PaymentProofErrors } from '../shared/payment-proof';
-import { DestinationAccountSelect } from '../shared/DestinationAccountSelect';
-import { requiresDestinationAccount } from '../shared/payment-proof';
-import type { CompanyBankAccount, RentalResponse, RentalRequiredGuarantee } from './rentals-client';
+import type { RentalResponse, RentalRequiredGuarantee } from './rentals-client';
 import styles from './RentalStageForms.module.css';
 
 interface Stage3GuaranteeSectionProps {
@@ -21,12 +19,6 @@ interface Stage3GuaranteeSectionProps {
   paymentDraft: PaymentProofDraft;
   setPaymentDraft: (draft: PaymentProofDraft) => void;
   paymentErrors: PaymentProofErrors;
-  accounts: CompanyBankAccount[];
-  accountsLoading: boolean;
-  accountsFailed: boolean;
-  destinationAccountId: string;
-  onDestinationAccountChange: (accountId: string) => void;
-  destinationAccountError?: string;
 }
 
 export function Stage3GuaranteeSection({
@@ -44,18 +36,20 @@ export function Stage3GuaranteeSection({
   paymentDraft,
   setPaymentDraft,
   paymentErrors,
-  accounts,
-  accountsLoading,
-  accountsFailed,
-  destinationAccountId,
-  onDestinationAccountChange,
-  destinationAccountError,
 }: Stage3GuaranteeSectionProps) {
+  const creditApplied = isReservationCreditApplied(rental.reservationCredit);
+  const creditAmount = getReservationCreditAmount(rental.reservationCredit);
+
   if (noDeposit) {
     return (
       <fieldset className={styles.fieldset} data-testid="no-deposit-company-driver">
         <legend>Garantía</legend>
-        <p className={styles.summaryLine} role="status">Con conductor de la empresa no se cobra garantía.</p>
+        <p className={styles.summaryLine} role="status">
+          Con conductor de la empresa no se cobra garantía.
+          {creditApplied && creditAmount > 0 && (
+            <> La reserva pagada ({formatPen(creditAmount)}) se descuenta del alquiler.</>
+          )}
+        </p>
       </fieldset>
     );
   }
@@ -92,7 +86,7 @@ export function Stage3GuaranteeSection({
           </span>
         )}
       </label>
-      {rental.reservationCredit && !rental.reservationCredit.applied && (
+      {rental.reservationCredit && !creditApplied && rental.reservationCredit.reason !== 'NO_RESERVATION' && (
         <p className={styles.fieldHint} role="status">
           La reserva de origen no traslada monto
           {rental.reservationCredit.reason === 'RESERVATION_NOT_ACTIVE' ? ' (fue cancelada o no está vigente)' : ''}
@@ -118,17 +112,6 @@ export function Stage3GuaranteeSection({
           onChange={setPaymentDraft}
           errors={paymentErrors}
           externalAgentFields
-        />
-      )}
-      {needsPaymentProof && requiresDestinationAccount(paymentDraft.method) && (
-        <DestinationAccountSelect
-          label="Cuenta destino de la garantía"
-          accounts={accounts}
-          loading={accountsLoading}
-          loadFailed={accountsFailed}
-          value={destinationAccountId}
-          onChange={onDestinationAccountChange}
-          error={destinationAccountError}
         />
       )}
     </fieldset>

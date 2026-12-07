@@ -9,7 +9,7 @@ import styles from "./OperationalFormats.module.css";
 interface VehicleOperationalModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: () => void | Promise<void>;
   vehicleId: string;
   vehiclePlate: string;
   companyId: string;
@@ -212,8 +212,8 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
         },
         `op-format-${vehicleId}-${selectedFormat}-${Date.now()}`,
       );
+      await onSuccess();
       setIsSubmitting(false);
-      onSuccess();
       onClose();
     } catch (err: unknown) {
       setIsSubmitting(false);

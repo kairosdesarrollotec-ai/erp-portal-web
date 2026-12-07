@@ -30,8 +30,7 @@ vi.mock('./rentals-client', async () => {
     approveNotaryException: vi.fn(),
     formalizeContract: (...args: unknown[]) => formalizeContractMock(...args),
     setCompanyDriverDailyRate: (...args: unknown[]) => setRateMock(...args),
-    // Ola 2: el paso 3 cobra tambien el alquiler (cuentas destino, expediente y comprobante).
-    listCompanyBankAccounts: vi.fn().mockResolvedValue([{ id: 'acc-2', bankName: 'BCP', accountNumber: '191-0000001-0-11', cci: null }]),
+    // Ola 2: el paso 3 cobra tambien el alquiler (expediente y comprobante, sin cuentas destino).
     getRentalFile: vi.fn().mockResolvedValue({ costs: { rentalTotal: 450 } }),
     requestRentalDocumentUploadSession: vi.fn().mockResolvedValue({ uploadUrl: 'https://gcs/up', objectUrl: 'https://gcs/obj' }),
     uploadFileToGcs: vi.fn().mockResolvedValue(undefined),
@@ -103,8 +102,6 @@ async function fillRentPayment() {
   fireEvent.change(within(rent).getByLabelText(/Comprobante de pago/), {
     target: { files: [new File(['v'], 'voucher.png', { type: 'image/png' })] },
   });
-  await screen.findAllByRole('option', { name: /BCP/ });
-  fireEvent.change(screen.getByLabelText(/Cuenta destino del alquiler/), { target: { value: 'acc-2' } });
 }
 
 async function formalizeWithDriver(rate = '100') {

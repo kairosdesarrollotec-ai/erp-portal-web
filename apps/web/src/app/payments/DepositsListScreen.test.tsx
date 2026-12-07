@@ -14,6 +14,7 @@ import { DepositsListScreen } from './DepositsListScreen';
 vi.mock('./payments-client', () => ({
   listDeposits: vi.fn(),
   getDepositsSummary: vi.fn(),
+  listPaymentMovements: vi.fn(),
 }));
 
 vi.mock('./useWorkContextForPayments', () => ({
@@ -42,12 +43,13 @@ vi.mock('react-router-dom', async () => {
 
 // ── Importaciones después de mocks ─────────────────────────────────────
 
-import { listDeposits, getDepositsSummary } from './payments-client';
+import { listDeposits, getDepositsSummary, listPaymentMovements } from './payments-client';
 import { useWorkContextForPayments } from './useWorkContextForPayments';
 import { usePaymentPermissions } from './payment-permissions';
 
 const mockListDeposits = listDeposits as ReturnType<typeof vi.fn>;
 const mockGetDepositsSummary = getDepositsSummary as ReturnType<typeof vi.fn>;
+const mockListPaymentMovements = listPaymentMovements as ReturnType<typeof vi.fn>;
 const mockUseWorkContext = useWorkContextForPayments as ReturnType<typeof vi.fn>;
 const mockUsePaymentPermissions = usePaymentPermissions as ReturnType<typeof vi.fn>;
 
@@ -186,6 +188,42 @@ describe('DepositsListScreen (PAG-01)', () => {
     fireEvent.click(btn);
 
     expect(mockNavigate).toHaveBeenCalledWith('/pagos/garantias/dep-1', expect.anything());
+  });
+
+  it('pestaña «Pagos recibidos» cambia a la vista de movimientos sin romper la bandeja de garantías', async () => {
+    mockUseWorkContext.mockReturnValue({ context: mockContext, loading: false });
+    mockListDeposits.mockResolvedValue({ data: [mockDeposit], hasMore: false });
+    mockGetDepositsSummary.mockResolvedValue(mockSummary);
+    mockListPaymentMovements.mockResolvedValue({
+      data: [
+        {
+          id: 'm1',
+          source: 'RENT',
+          amount: 600,
+          currency: 'PEN',
+          method: 'TRANSFERENCIA',
+          operationNumber: 'OP-101',
+          payerName: 'Test Client',
+          payerDocumentNumber: null,
+          voucherUrl: 'https://cdn.example.com/v.png',
+          registeredAt: '2026-12-07T15:00:00Z',
+          registeredBy: 'u1',
+          reservationId: null,
+          rentalId: 'rent-1',
+          clientName: 'Test Client',
+          vehiclePlate: 'ABC-123',
+        },
+      ],
+      meta: { total: 1, limit: 20, offset: 0 },
+    });
+
+    renderScreen();
+    await screen.findByText('ALQ-001');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Pagos recibidos' }));
+    expect(await screen.findByTestId('payment-movements-panel')).toBeInTheDocument();
+    expect(await screen.findByText('OP-101')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver voucher' })).toHaveAttribute('href', 'https://cdn.example.com/v.png');
   });
 });
 

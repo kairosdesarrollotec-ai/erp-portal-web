@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useInquiryDetail } from './useInquiryDetail';
+import { selectLatestQuotation } from './inquiries-client';
 import { INQUIRY_STATUS_LABELS, inquiryChannelLabel, requiredDocumentLabel, interactionOutcomeLabel, displayInteractionNote } from './inquiry-status';
 import { rentalWizardPathForStatus } from '../rentals/rental-status';
 import { AppHeader } from '../shared/AppHeader';
@@ -11,7 +12,7 @@ import { CompleteQuickInquiryModal } from './CompleteQuickInquiryModal';
 import { EditInquiryModal } from './EditInquiryModal';
 import { isInquiryEditable } from './inquiries-edit-client';
 import styles from './InquiryDetailScreen.module.css';
-import { formatLimaDate, formatLimaDateTime, limaDateTimeToInstant } from '../shared/lima-time';
+import { defaultReservationStartAt, formatLimaDate, formatLimaDateTime, limaDateTimeToInstant } from '../shared/lima-time';
 import { EntityTimeline } from '../shared/actors/EntityTimeline';
 
 /**
@@ -93,11 +94,11 @@ export function InquiryDetailScreen() {
   const [canComeToOffice, setCanComeToOffice] = useState<boolean | null>(null);
   const [startAt, setStartAt] = useState('');
 
-  // Prellena con la fecha de viaje ya capturada en CON-02 (si existe) -
-  // el usuario solo ajusta la hora, nunca se le pide la fecha de cero.
+  // Prellena con la fecha de viaje ya capturada en CON-02 si sigue en el futuro;
+  // si 09:00 ya pasó (o no hay fecha), propone la próxima hora válida en America/Lima (W5).
   function openReserveForm() {
-    if (inquiry?.travelStartDate && !startAt) {
-      setStartAt(`${inquiry.travelStartDate.slice(0, 10)}T09:00`);
+    if (!startAt) {
+      setStartAt(defaultReservationStartAt(inquiry?.travelStartDate));
     }
     setShowReserveForm(true);
   }
@@ -141,12 +142,25 @@ export function InquiryDetailScreen() {
     );
   }
 
-  const latestQuotation =
-    (inquiry.latestQuotationId ? inquiry.quotations?.find((q) => q.id === inquiry.latestQuotationId) : null) ??
-    inquiry.quotations?.[0] ??
-    null;
+  const latestQuotation = selectLatestQuotation(inquiry);
   const isTerminal = inquiry.status === 'CERRADA_SIN_CONVERSION' || inquiry.status === 'CONVERTIDA' || inquiry.status === 'CANCELADA';
   const canReserve = Boolean(latestQuotation) && !isTerminal;
+
+  const latestQuotationSummary = (() => {
+    if (!latestQuotation) return null;
+    const parts: string[] = [];
+    if (latestQuotation.amount) {
+      const sym = latestQuotation.currency === 'PEN' ? 'S/' : (latestQuotation.currency ?? 'S/');
+      parts.push(`${sym} ${Number(latestQuotation.amount).toFixed(2)}`);
+    }
+    if (latestQuotation.plan) {
+      parts.push(`(${PLAN_LABELS[latestQuotation.plan] ?? latestQuotation.plan})`);
+    }
+    if (latestQuotation.estimatedDays) {
+      parts.push(`por ${latestQuotation.estimatedDays} día${latestQuotation.estimatedDays > 1 ? 's' : ''}`);
+    }
+    return parts.join(' ');
+  })();
 
   /**
    * Bug (hallazgo Russbel, ronda 2 - "Cambiar vehiculo" dejaba CON-03
@@ -232,7 +246,28 @@ export function InquiryDetailScreen() {
                 {latestQuotation && vehiclePhotoUrl && (
                   <img className={styles.vehicleThumb} src={vehiclePhotoUrl} alt={vehicleLabel ?? 'Vehículo cotizado'} />
                 )}
-                <span>{latestQuotation ? (vehicleLabel ?? (vehicleLookupFailed ? 'No pudimos cargar el vehículo. Recarga la consulta.' : 'Cargando…')) : 'Sin cotizar todavía'}</span>
+                {latestQuotation ? (
+                  (() => {
+                    const snapshotLabel =
+                      vehicleLabel ??
+                      (latestQuotation as { vehicleLabel?: string | null; vehicleName?: string | null }).vehicleLabel ??
+                      (latestQuotation as { vehicleLabel?: string | null; vehicleName?: string | null }).vehicleName ??
+                      null;
+                    if (snapshotLabel) return <span>{snapshotLabel}</span>;
+                    if (vehicleLookupFailed) return <span>No pudimos cargar el vehículo. Recarga la consulta.</span>;
+                    return (
+                      <span
+                        className={styles.vehicleSkeleton}
+                        role="status"
+                        aria-busy="true"
+                        aria-label="Cargando vehículo cotizado"
+                        data-testid="quoted-vehicle-skeleton"
+                      />
+                    );
+                  })()
+                ) : (
+                  <span>Sin cotizar todavía</span>
+                )}
                 {latestQuotation && !isTerminal && inquiry.status !== 'CONVERTIDA' && (
                   <button
                     type="button"
@@ -329,6 +364,13 @@ export function InquiryDetailScreen() {
           {canReserve && inquiry.customerId && showReserveForm && (
             <div className={styles.reserveForm}>
               <p className={styles.reserveFormTitle}>Confirmar datos de la reserva</p>
+
+              {latestQuotationSummary && (
+                <p className={styles.fieldHint} data-testid="reserve-quotation-summary">
+                  Cotización vigente: <strong>{latestQuotationSummary}</strong>
+                  {vehicleLabel ? ` — ${vehicleLabel}` : ''}
+                </p>
+              )}
 
               <div className={styles.fieldGroup}>
                 <label htmlFor="reserve-start-at" className={styles.fieldLabel}>
@@ -468,6 +510,7 @@ export function InquiryDetailScreen() {
               onClose={() => setShowEditModal(false)}
               onSuccess={() => {
                 setShowEditModal(false);
+                setStartAt('');
                 void reload();
               }}
             />
@@ -492,7 +535,15 @@ export function InquiryDetailScreen() {
 
           {inquiry.status === 'CERRADA_SIN_CONVERSION' && <p className={styles.closedMessage}>Esta consulta fue cerrada sin conversión.</p>}
           {inquiry.status === 'CANCELADA' && <p className={styles.closedMessage}>Esta consulta fue cancelada.</p>}
-          {context && <EntityTimeline entityType="inquiry" entityId={inquiry.id} companyId={context.companyId} branchId={context.branchId} />}
+          {context && (
+            <EntityTimeline
+              entityType="inquiry"
+              entityId={inquiry.id}
+              companyId={context.companyId}
+              branchId={context.branchId}
+              refreshKey={inquiry.version}
+            />
+          )}
         </div>
       </div>
     </main>
