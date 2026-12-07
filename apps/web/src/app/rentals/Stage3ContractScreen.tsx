@@ -16,7 +16,7 @@ import {
   ContractTemplateSelectionResponse,
 } from './rentals-client';
 import { usePermissions } from '../shared/usePermissions';
-import { computeGuaranteeBreakdown } from './guarantee-breakdown';
+import { computeGuaranteeBreakdown, getReservationCreditAmount } from './guarantee-breakdown';
 import { describeRentalError } from './rental-errors';
 import { MfaStepUpCancelledError, useMfaStepUp } from '../auth/useMfaStepUp';
 import { MfaChallengeModal } from '../auth/MfaChallengeModal';
@@ -227,10 +227,11 @@ export function Stage3ContractScreen() {
   const paymentAmount = paymentAmountInput ?? defaultAmountStr;
   const paymentAmountNum = paymentAmount ? parseFloat(paymentAmount) : null;
   const depositBelowMinimum = requiredAmountNum != null && paymentAmountNum != null && paymentAmountNum < requiredAmountNum;
-  const breakdown = computeGuaranteeBreakdown(paymentAmountNum, rental?.reservationCredit ?? null);
+  const breakdown = computeGuaranteeBreakdown(paymentAmountNum, rental?.reservationCredit ?? null, rental?.deposit ?? null);
   const hasTemplate = templateState === 'READY' && !!templateSel?.template;
-  // Con conductor de la empresa NO hay garantia (DEC-ALQ-COMPANY-DRIVER-004): se omite el cobro.
+  // Con conductor de la empresa NO hay garantia (DEC-ALQ-COMPANY-DRIVER-004): se omite el cobro y la reserva se descuenta del alquiler.
   const noDeposit = withCompanyDriver;
+  const rentReservationDiscount = noDeposit ? getReservationCreditAmount(rental?.reservationCredit) : 0;
   // DEC-ALQ-DRIVERRATE-001 (F-02): tarifa diaria del conductor de la empresa. La variante solo se conoce en el contrato
   // formalizado; antes de formalizar vale lo marcado en el checkbox y la tarifa digitada se guarda justo despues.
   const contractIsCompanyDriver = !!rental?.contract?.contractVariant?.endsWith('_WITH_DRIVER');
@@ -255,8 +256,12 @@ export function Stage3ContractScreen() {
   const needsPaymentProof = !noDeposit && breakdown.toCollect > 0;
   const paymentReady = !needsPaymentProof || !hasPaymentErrors(paymentErrors);
   // El pago del alquiler es obligatorio siempre (tambien con conductor de la empresa): monto, metodo y comprobante.
-  const rentDraft = !rentAmountTouched && rentDraftState.amount === '' && suggestedRent != null
-    ? { ...rentDraftState, amount: suggestedRent.toFixed(2) }
+  const effectiveSuggestedRent =
+    suggestedRent != null && rentReservationDiscount > 0
+      ? Math.max(0, Math.round((suggestedRent - rentReservationDiscount) * 100) / 100)
+      : suggestedRent;
+  const rentDraft = !rentAmountTouched && rentDraftState.amount === '' && effectiveSuggestedRent != null
+    ? { ...rentDraftState, amount: effectiveSuggestedRent.toFixed(2) }
     : rentDraftState;
   const handleRentChange = (next: PaymentProofDraft) => {
     if (next.amount !== rentDraft.amount) setRentAmountTouched(true);
@@ -542,6 +547,7 @@ export function Stage3ContractScreen() {
         onChange={handleRentChange}
         errors={rentErrors}
         suggestedAmount={suggestedRent}
+        reservationDiscountAmount={rentReservationDiscount}
       />
 
       <Stage3GuaranteeSection
@@ -571,6 +577,7 @@ export function Stage3ContractScreen() {
         canSetDriverRate={canSetDriverRate}
         breakdown={breakdown}
         rentAmount={rentAmountNum}
+        rentReservationDiscount={rentReservationDiscount}
         busy={busy}
         onClose={() => setConfirmOpen(false)}
         onFormalize={() => void handleFormalize()}

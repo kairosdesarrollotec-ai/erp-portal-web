@@ -1,4 +1,4 @@
-import { formatPen } from './guarantee-breakdown';
+import { formatPen, getReservationCreditAmount, isReservationCreditApplied } from './guarantee-breakdown';
 import { PaymentProofFields } from '../shared/PaymentProofFields';
 import type { PaymentProofDraft, PaymentProofErrors } from '../shared/payment-proof';
 import type { RentalResponse, RentalRequiredGuarantee } from './rentals-client';
@@ -37,11 +37,19 @@ export function Stage3GuaranteeSection({
   setPaymentDraft,
   paymentErrors,
 }: Stage3GuaranteeSectionProps) {
+  const creditApplied = isReservationCreditApplied(rental.reservationCredit);
+  const creditAmount = getReservationCreditAmount(rental.reservationCredit);
+
   if (noDeposit) {
     return (
       <fieldset className={styles.fieldset} data-testid="no-deposit-company-driver">
         <legend>Garantía</legend>
-        <p className={styles.summaryLine} role="status">Con conductor de la empresa no se cobra garantía.</p>
+        <p className={styles.summaryLine} role="status">
+          Con conductor de la empresa no se cobra garantía.
+          {creditApplied && creditAmount > 0 && (
+            <> La reserva pagada ({formatPen(creditAmount)}) se descuenta del alquiler.</>
+          )}
+        </p>
       </fieldset>
     );
   }
@@ -78,7 +86,7 @@ export function Stage3GuaranteeSection({
           </span>
         )}
       </label>
-      {rental.reservationCredit && !rental.reservationCredit.applied && (
+      {rental.reservationCredit && !creditApplied && rental.reservationCredit.reason !== 'NO_RESERVATION' && (
         <p className={styles.fieldHint} role="status">
           La reserva de origen no traslada monto
           {rental.reservationCredit.reason === 'RESERVATION_NOT_ACTIVE' ? ' (fue cancelada o no está vigente)' : ''}

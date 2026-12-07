@@ -10,6 +10,8 @@ interface Stage3ConfirmModalProps {
   breakdown: { total: number; credit: number; toCollect: number };
   /** Ola 2: monto del alquiler que se cobra en este mismo paso. */
   rentAmount: number | null;
+  /** W1: con conductor de la empresa, reserva descontada del alquiler. */
+  rentReservationDiscount?: number;
   busy: boolean;
   onClose: () => void;
   onFormalize: () => void;
@@ -22,6 +24,7 @@ export function Stage3ConfirmModal({
   canSetDriverRate,
   breakdown,
   rentAmount,
+  rentReservationDiscount = 0,
   busy,
   onClose,
   onFormalize,
@@ -35,7 +38,8 @@ export function Stage3ConfirmModal({
         <p className={styles.summaryLine}>Esta acción es irreversible y no se puede deshacer.</p>
         {rentAmount != null && (
           <p className={styles.summaryLine} data-testid="confirm-rent-amount">
-            Cobro del alquiler: {formatPen(rentAmount)}.
+            Cobro del alquiler: {formatPen(rentAmount)}
+            {rentReservationDiscount > 0 ? ` (reserva descontada: ${formatPen(rentReservationDiscount)})` : ''}.
           </p>
         )}
         {noDeposit ? (

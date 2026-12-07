@@ -612,18 +612,61 @@ describe('Stage3ContractScreen - traslado de reserva y plantilla (P0-03 a, BR-DO
     await waitFor(() => expect(screen.getByRole('button', { name: 'Formalizar y continuar' })).toBeEnabled());
   });
 
-  it('con conductor de la empresa y reserva pagada no muestra saldo a favor', async () => {
+  it('con conductor de la empresa y reserva pagada no muestra saldo a favor y descuenta la reserva del alquiler (W1)', async () => {
+    getRentalFileMock.mockResolvedValue({ costs: { rentalTotal: 600 } });
     useRentalWizardMock.mockReturnValue(
       makeWizard({
         rental: {
           ...baseRental,
-          reservationCredit: { reservationId: 'res-1', applied: true, reason: 'APPLIED', creditAmount: '300.00', currency: 'PEN' },
+          reservationId: 'res-1',
+          reservationCredit: { reservationId: 'res-1', applicable: true, reason: 'APPLIED', amount: '300.00', currency: 'PEN' },
         },
       }),
     );
     renderScreen();
     fireEvent.click(screen.getByLabelText(/Con conductor de la empresa/));
     expect(screen.queryByTestId('reservation-credit-excess')).not.toBeInTheDocument();
+    expect(screen.getByTestId('no-deposit-company-driver')).toHaveTextContent('La reserva pagada (S/ 300.00) se descuenta del alquiler.');
+    const discountBox = await screen.findByTestId('rent-reservation-discount');
+    expect(discountBox).toHaveTextContent('S/ 600.00');
+    expect(discountBox).toHaveTextContent('- S/ 300.00');
+    expect(discountBox).toHaveTextContent('S/ 300.00');
+  });
+
+  it('W1: con formato OpenAPI (applicable + amount), reserva S/ 300 sobre garantía S/ 800 muestra S/ 300 aplicada y S/ 500 a cobrar, con alquiler S/ 600 aparte', async () => {
+    getRentalFileMock.mockResolvedValue({ costs: { rentalTotal: 600 } });
+    useRentalWizardMock.mockReturnValue(
+      makeWizard({
+        rental: {
+          ...baseRental,
+          vehicleModel: 'Hilux',
+          reservationId: 'res-1',
+          requiredGuarantee: { baseAmount: '800.00', multiplier: 1, amount: '800.00' },
+          reservationCredit: { reservationId: 'res-1', applicable: true, reason: 'APPLIED', amount: '300.00', currency: 'PEN' },
+        },
+      }),
+    );
+    renderScreen();
+    expect(screen.queryByText(/no traslada monto/)).not.toBeInTheDocument();
+    const box = screen.getByTestId('guarantee-breakdown');
+    expect(box).toHaveTextContent('S/ 800.00');
+    expect(box).toHaveTextContent('- S/ 300.00');
+    expect(box).toHaveTextContent('S/ 500.00');
+    expect(await screen.findByTestId('rent-suggested')).toHaveTextContent('S/ 600.00');
+  });
+
+  it('W1: alquiler directo con reason NO_RESERVATION no muestra el aviso de reserva cancelada', () => {
+    useRentalWizardMock.mockReturnValue(
+      makeWizard({
+        rental: {
+          ...baseRental,
+          reservationId: null,
+          reservationCredit: { reservationId: null, applicable: false, reason: 'NO_RESERVATION', amount: '0.00', currency: null },
+        },
+      }),
+    );
+    renderScreen();
+    expect(screen.queryByText(/La reserva de origen no traslada monto/)).not.toBeInTheDocument();
   });
 
   it('traduce DEPOSIT_NOT_APPLICABLE_WITH_COMPANY_DRIVER', async () => {
