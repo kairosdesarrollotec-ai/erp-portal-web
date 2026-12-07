@@ -41,6 +41,13 @@ export const vehicleSchema = z.object({
     .refine((v) => Number(v) > 0 && !isNaN(Number(v)), {
       message: 'La multa por línea faltante debe ser un monto mayor a 0.',
     }),
+  // Decisión 04-dic-2026: el máximo de líneas del medidor de combustible es dato de cada vehículo (RNC: 0 a este máximo).
+  fuelMaxLines: z
+    .string()
+    .min(1, 'El máximo de líneas del medidor de combustible es obligatorio.')
+    .refine((v) => /^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 64, {
+      message: 'El máximo de líneas debe ser un entero entre 1 y 64.',
+    }),
 });
 
 export type VehicleFormValues = z.infer<typeof vehicleSchema>;

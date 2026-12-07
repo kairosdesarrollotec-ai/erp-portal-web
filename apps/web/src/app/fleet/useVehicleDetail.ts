@@ -117,6 +117,7 @@ export function useVehicleDetail() {
           ratePlus: formData.ratePlus,
           rateLibre: formData.rateLibre,
           fuelPenaltyPerLine: formData.fuelPenaltyPerLine,
+          fuelMaxLines: formData.fuelMaxLines,
           ...(formData.thirdPathEligible !== undefined ? { thirdPathEligible: formData.thirdPathEligible } : {}),
           photoUrl,
         });

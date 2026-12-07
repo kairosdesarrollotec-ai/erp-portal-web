@@ -78,6 +78,7 @@ describe('FleetListScreen — DEC-FLT-CAP-001: vehículos sin capacidad registra
     status: 'AVAILABLE',
     dailyRate: 280,
     fuelPenaltyPerLine: 35,
+    fuelMaxLines: 16,
     photoUrl: null,
     createdAt: '2026-09-28T12:00:00.000Z',
     updatedAt: '2026-09-28T12:00:00.000Z',

@@ -101,6 +101,7 @@ vi.mock('../../offline/synchronization/use-sync-manager', () => ({
 
 const baseRental = {
   id: 'rent-1',
+  fuelMaxLines: 16,
   status: 'PENDING_DELIVERY',
   customerName: 'Ana Torres',
   customerDocNumber: '11223344',

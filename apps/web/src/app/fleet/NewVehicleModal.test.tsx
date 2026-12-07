@@ -15,6 +15,7 @@ describe('NewVehicleModal - vehicleSchema validation (DEC-FLT-FUEL-001)', () => 
     passengerCapacity: '5',
     fuelPrice: '4.50',
     fuelPenaltyPerLine: '35',
+    fuelMaxLines: '16',
   };
 
   it('valida exitosamente cuando fuelPenaltyPerLine es un número positivo', () => {
@@ -41,6 +42,20 @@ describe('NewVehicleModal - vehicleSchema validation (DEC-FLT-FUEL-001)', () => 
     expect(negResult.success).toBe(false);
     if (!negResult.success) {
       expect(negResult.error.issues[0].message).toBe('La multa por línea faltante debe ser un monto mayor a 0.');
+    }
+  });
+
+  it('exige el máximo de líneas del medidor (entero entre 1 y 64)', () => {
+    const empty = vehicleSchema.safeParse({ ...baseValid, fuelMaxLines: '' });
+    expect(empty.success).toBe(false);
+    if (!empty.success) {
+      expect(empty.error.issues[0].message).toBe('El máximo de líneas del medidor de combustible es obligatorio.');
+    }
+    for (const bad of ['0', '65', '8.5', '-4', 'abc']) {
+      expect(vehicleSchema.safeParse({ ...baseValid, fuelMaxLines: bad }).success).toBe(false);
+    }
+    for (const ok of ['1', '8', '12', '16', '64']) {
+      expect(vehicleSchema.safeParse({ ...baseValid, fuelMaxLines: ok }).success).toBe(true);
     }
   });
 });

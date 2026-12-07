@@ -201,6 +201,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rentals/{id}/contract/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Descarga el PDF imprimible del contrato con correlativo, paginación y marcas de agua (T2a)
+         * @description Descarga la plantilla PDF activa desde GCS con `pdf-lib`, rellena campos AcroForm de texto si la plantilla los define (sin inventar coordenadas en caso contrario) y estampa correlativo, fecha de impresión (America/Lima), "Página X de Y", marca de agua "BORRADOR" si el contrato no está formalizado, y leyenda "REIMPRESIÓN" si `contractPrintCount > 0`. No incrementa `contractPrintCount` (solo `POST /rentals/{id}/contract/print` lo incrementa). Audita descarga (`CONTRACT_DOCUMENT_DOWNLOADED`). Mismos permisos que imprimir (`RENTAL.READ`).
+         *     **Convención AcroForm reconocida hoy por el handler (`GetRentalContractDocumentHandler`):** El nombre de cada `PDFTextField` se normaliza quitando tildes, espacios y signos de puntuación en minúsculas (ej. `Fecha_Inicio`, `fecha inicio` y `fechaInicio` coinciden con `fechainicio`). Variables disponibles del alquiler y sus alias AcroForm reconocidos actualmente: - **Correlativo:** `contractnumber`, `correlativo`, `numerocontrato` - **Fecha de impresión (Lima):** `printdate`, `fechaimpresion` - **Nombre del cliente:** `customername`, `cliente`, `nombrecliente` - **DNI / documento del cliente:** `customerdocument`, `dni`, `documentocliente` - **Dirección del cliente:** `customeraddress`, `direccion` - **Teléfono del cliente:** `customerphone`, `telefono` - **Placa del vehículo:** `vehicleplate`, `placa` - **Marca del vehículo:** `vehiclebrand`, `marca` - **Modelo del vehículo:** `vehiclemodel`, `modelo` - **Sede:** `branchname`, `sede` - **Fecha de inicio (dd/mm/yyyy Lima):** `startat`, `fechainicio` - **Fecha fin estimada (dd/mm/yyyy Lima):** `expectedendat`, `fechafin` - **Garantía (`monto moneda`):** `depositamount`, `garantia` - **Monto total del alquiler:** aún no tiene alias AcroForm mapeado en el handler actual. Si la plantilla PDF no contiene campos AcroForm (o los nombres no coinciden), el documento se entrega igualmente estampando solo correlativo, fecha de impresión, paginación y marcas de agua.
+         */
+        get: operations["getRentalContractDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rentals/{id}/contract/print": {
         parameters: {
             query?: never;
@@ -699,23 +720,41 @@ export interface components {
             /** @description Excepcion de RENIEC autorizada por Gerencia, con motivo. Otro rol -> 403 RENIEC_EXCEPTION_FORBIDDEN. */
             reniecExceptionReason?: string;
         };
+        /**
+         * @description Modalidad de verificacion de identidad del paso 3 (NOTARY = con notaria + hoja BIOMETRIC_SHEET; RENIEC = sin notaria + constancia RENIEC_RECORD).
+         * @enum {string}
+         */
+        IdentityMode: "NOTARY" | "RENIEC";
+        /**
+         * @description Resultado del registro de verificacion RENIEC sin notaria (opcional en esta entrega).
+         * @enum {string}
+         */
+        ReniecResult: "FAVORABLE" | "APP_FALLO_CON_ANTECEDENTES" | "OBSERVADO";
         EvaluateNotaryRequest: {
             /** Format: uuid */
             companyId: string;
             /** Format: uuid */
             branchId: string;
+            /** @description Modalidad de verificacion de identidad (NOTARY | RENIEC). Campo TRANSITORIAMENTE opcional mientras la web se actualiza: si se omite, biometricVerified=true infiere NOTARY y reniecVerified/reniecExceptionReason infiere RENIEC. Pasara a obligatorio una vez desplegada la web. */
+            identityMode?: components["schemas"]["IdentityMode"];
             /**
-             * @description Casilla que marca el personal tras la verificacion biometrica; se audita con quien la marco (DEC-ALQ-THIRDPATH-001). OBLIGATORIA para evaluar (A-01): sin ella 422 BIOMETRIC_VERIFICATION_REQUIRED.
+             * @description Casilla que marca el personal tras la verificacion biometrica de notaria; obligatoria en modalidad NOTARY (422 BIOMETRIC_VERIFICATION_REQUIRED) junto con evidencia BIOMETRIC_SHEET (422 BIOMETRIC_SHEET_REQUIRED).
              * @default false
              */
             biometricVerified: boolean;
             /**
-             * @description Confirmacion manual de RENIEC (obligatoria para continuar salvo excepcion de Gerencia). Tarea 2.
+             * @description Confirmacion de verificacion RENIEC en modalidad RENIEC (obligatoria salvo excepcion de Gerencia, siempre acompanada de evidencia RENIEC_RECORD).
              * @default false
              */
             reniecVerified: boolean;
-            /** @description Excepcion de RENIEC autorizada por Gerencia, con motivo. Otro rol -> 403 RENIEC_EXCEPTION_FORBIDDEN. */
+            /** @description Motivo de excepcion de RENIEC autorizada por Gerencia (app caida / revision de antecedentes). Otro rol -> 403 RENIEC_EXCEPTION_FORBIDDEN. No habilita tercera via (va a MANUAL_REVIEW) y exige igualmente evidencia RENIEC_RECORD. */
             reniecExceptionReason?: string;
+            /** @description Opcional. Nombre de quien realizo la verificacion RENIEC sin notaria (ej. Jose Pariona). */
+            reniecVerifierName?: string;
+            /** @description Opcional. Resultado de la verificacion RENIEC sin notaria. */
+            reniecResult?: components["schemas"]["ReniecResult"];
+            /** @description Opcional. Indica si se revisaron antecedentes en verificacion sin notaria. */
+            backgroundCheckReviewed?: boolean;
         };
         RequiredGuarantee: {
             /** @description Garantia del vehiculo en Flota */
@@ -854,11 +893,13 @@ export interface components {
             addendumDocumentRef?: string;
             holderType?: components["schemas"]["ContractHolderType"];
         };
-        /** @description Forma de los errores de dominio del módulo. */
+        /** @description Forma estándar de errores de negocio del módulo Alquileres. Incluye `retryable` (true solo en fallos transitorios). Códigos relevantes (A1/A9/R7): CONTRACT_NUMBER_REQUIRED, EVIDENCE_FILE_TOO_LARGE, EVIDENCE_INVALID_CONTENT_TYPE, INVALID_EVIDENCE_OBJECT_URL, EVIDENCE_STORAGE_TRANSIENT_ERROR, EVIDENCE_RECORD_TRANSIENT_ERROR, IDEMPOTENCY_KEY_IN_PROGRESS, CHECKLIST_PHOTO_LIMIT_EXCEEDED, CHECKLIST_VIDEO_LIMIT_EXCEEDED, EVIDENCE_VIDEO_TOO_SHORT, CONTRACT_TEMPLATE_STORAGE_ERROR. */
         RentalErrorResponse: {
             statusCode: number;
             code: string;
             detail: string;
+            /** @description true cuando el error es transitorio y el cliente puede reintentar de forma segura. */
+            retryable?: boolean;
         };
         SetCompanyDriverDailyRateRequest: {
             /** Format: uuid */
@@ -900,7 +941,10 @@ export interface components {
              * @description DEPRECADO (DEC-ALQ-DRIVER-001). Alias de withCompanyDriver; si ambos difieren, 400 CONTRACT_VARIANT_DRIVER_CONFLICT.
              */
             withDriver?: boolean;
-            /** @description Firma digital del cliente capturada en canvas como PNG base64 (data URI sin el prefijo "data:image/png;base64,"). Opcional - se almacena junto al contrato cuando se proporciona. */
+            /**
+             * @deprecated
+             * @description DEPRECADO (Cierre Ola 2, T7): El contrato se firma físicamente en papel; este campo ya no es requerido ni usado por validaciones, reapertura ni expediente. Se mantiene opcional por compatibilidad hacia atrás.
+             */
             signatureData?: string | null;
         };
         CompleteDeliveryRequest: {
@@ -926,10 +970,10 @@ export interface components {
             message: string;
         };
         /**
-         * @description ALCOHOL_TEST = foto/video de la prueba de alcoholímetro; MTC = captura o PDF de récord MTC; FUEL_LEVEL/ODOMETER = fotos obligatorias del registro de combustible (RNC, T7).
+         * @description ALCOHOL_TEST = foto/video de la prueba de alcoholímetro (VALIDATION); MTC = captura o PDF de récord MTC (VALIDATION); BIOMETRIC_SHEET = hoja del biométrico entregada por notaría (NOTARY_EVALUATION o CONTRACTING, solo PDF/imagen <= 12 MB); RENIEC_RECORD = constancia de verificación RENIEC sin notaría (NOTARY_EVALUATION o CONTRACTING, solo PDF/imagen <= 12 MB); FUEL_LEVEL/ODOMETER = fotos obligatorias del registro de combustible (RNC, T7). Las zonas de paso 2 y paso 3 no cuentan para las 35 fotos ni los 3 videos del checklist de entrega.
          * @enum {string}
          */
-        RentalEvidenceZone: "FRONTAL" | "LATERAL_IZQUIERDO" | "LATERAL_DERECHO" | "POSTERIOR" | "INTERIOR" | "ALCOHOL_TEST" | "MTC" | "FUEL_LEVEL" | "ODOMETER";
+        RentalEvidenceZone: "FRONTAL" | "LATERAL_IZQUIERDO" | "LATERAL_DERECHO" | "POSTERIOR" | "INTERIOR" | "ALCOHOL_TEST" | "MTC" | "BIOMETRIC_SHEET" | "RENIEC_RECORD" | "FUEL_LEVEL" | "ODOMETER";
         RequestEvidenceUploadSessionRequest: {
             /** Format: uuid */
             companyId: string;
@@ -972,6 +1016,8 @@ export interface components {
             objectUrl: string;
             /** @description Rótulo opcional de video (T10). */
             videoTag?: string | null;
+            /** @description Duración del video en segundos declarada por el cliente (opcional por compatibilidad transitoria). Si type=VIDEO y zone != ALCOHOL_TEST y se envía un valor menor a 300 s (5 minutos, configurable via MIN_CHECKLIST_VIDEO_SECONDS), el servidor rechaza con 422 EVIDENCE_VIDEO_TOO_SHORT. Nota: es un valor declarado por el cliente, no inspeccionado del archivo binario en servidor. */
+            durationSeconds?: number;
         };
         RentalEvidenceResponse: {
             /** Format: uuid */
@@ -985,6 +1031,8 @@ export interface components {
             objectUrl: string;
             /** @description Rótulo opcional de video (T10). */
             videoTag?: string | null;
+            /** @description Duración declarada del video en segundos (null si no se envió o es foto). */
+            durationSeconds?: number | null;
             uploadedBy: string;
             /** Format: date-time */
             uploadedAt: string;
@@ -1048,6 +1096,16 @@ export interface components {
             previousRentalsCount?: number | null;
             /** @description true = falta aprobacion de Gerencia (THIRD_PATH_ELIGIBLE / MANUAL_REVIEW sin approvedBy) */
             pendingApproval?: boolean;
+            identityMode?: components["schemas"]["IdentityMode"] | null;
+            reniecVerified?: boolean | null;
+            reniecVerifiedBy?: string | null;
+            /** Format: date-time */
+            reniecVerifiedAt?: string | null;
+            reniecExceptionReason?: string | null;
+            reniecExceptionApprovedBy?: string | null;
+            reniecVerifierName?: string | null;
+            reniecResult?: components["schemas"]["ReniecResult"] | null;
+            backgroundCheckReviewed?: boolean | null;
         };
         RentalContractResponse: {
             /** Format: uuid */
@@ -1073,6 +1131,19 @@ export interface components {
              * @description Fecha y hora del registro de la huella física
              */
             fingerprintMarkedAt?: string | null;
+            /** @description R1: Número correlativo vigente (o anulado si VOIDED). */
+            contractNumber?: string | null;
+            /**
+             * @description R1: Estado de ciclo de vida del número de contrato.
+             * @enum {string}
+             */
+            contractStatus?: "DRAFT" | "ISSUED" | "VOIDED";
+            /** Format: date-time */
+            contractVoidedAt?: string | null;
+            contractVoidReason?: string | null;
+            contractPrintCount?: number;
+            /** Format: date-time */
+            contractLastPrintedAt?: string | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -1126,10 +1197,12 @@ export interface components {
             /** @description Número correlativo numérico */
             sequenceNumber?: number | null;
             /** @enum {string} */
-            printType: "PREVIEW" | "FIRST_PRINT" | "REPRINT";
+            printType: "PREVIEW" | "FIRST_PRINT" | "REPRINT" | "REISSUE";
             /** @description Borrador, Reimpresión, o null */
             watermark?: string | null;
             isReprint: boolean;
+            /** @description A1/R1: Número correlativo anulado previo cuando esta emisión corresponde a una reemisión (printType = REISSUE). */
+            reissuedFromCorrelative?: string | null;
             templateVersion: number;
             /** @example Página X de Y */
             pageFormat: string;
@@ -1177,6 +1250,18 @@ export interface components {
                 printCount: number;
                 isVoided: boolean;
                 voidReason?: string | null;
+                voidedBy?: string | null;
+                /** Format: date-time */
+                voidedAt?: string | null;
+                /** @description A1/R1: Historial de números correlativos anulados previos de este mismo alquiler. */
+                voidedHistory?: {
+                    correlativeNumber?: string;
+                    sequenceNumber?: number | null;
+                    voidReason?: string | null;
+                    voidedBy?: string | null;
+                    /** Format: date-time */
+                    voidedAt?: string | null;
+                }[];
                 printedBy?: string | null;
                 /** Format: date-time */
                 printedAt?: string | null;
@@ -1251,6 +1336,11 @@ export interface components {
             reason?: string | null;
             requirements: components["schemas"]["ExtensionRequirements"];
         };
+        /**
+         * @description Estado del correlativo del contrato (DRAFT = borrador sin correlativo emitido, ISSUED = emitido, VOIDED = anulado).
+         * @enum {string}
+         */
+        RentalContractLifecycleStatus: "DRAFT" | "ISSUED" | "VOIDED";
         RentalResponse: {
             /** Format: uuid */
             id: string;
@@ -1287,6 +1377,8 @@ export interface components {
             vehiclePassengerCapacity: number | null;
             /** @description Precio del combustible del vehículo (PEN). Null = no registrado en Flota (genera aviso VEHICLE_FUEL_PRICE_MISSING). */
             vehicleFuelPrice: number | null;
+            /** @description Máximo de líneas del medidor de combustible del vehículo (1..64; null si falta completar en Flota). */
+            fuelMaxLines?: number | null;
             /** @description Un aviso por cada dato del vehículo que falta (capacidad, garantía, combustible). Vacío si está completo. No bloquea. */
             vehicleWarnings: components["schemas"]["VehicleDataWarning"][];
             /** @description Acompañantes registrados en el alquiler (parties con rol RESPONSIBLE). Se compara contra vehiclePassengerCapacity. */
@@ -1307,6 +1399,15 @@ export interface components {
             updatedBy: string;
             version: number;
             etag: string;
+            /** @description Correlativo asignado al contrato (null mientras es borrador). */
+            contractNumber: string | null;
+            contractStatus: components["schemas"]["RentalContractLifecycleStatus"];
+            /** Format: date-time */
+            contractVoidedAt: string | null;
+            contractVoidReason: string | null;
+            contractPrintCount: number;
+            /** Format: date-time */
+            contractLastPrintedAt: string | null;
             parties?: components["schemas"]["RentalPartyResponse"][];
             notaryEvaluation?: components["schemas"]["NotaryEvaluationResponse"] | null;
             contract?: components["schemas"]["RentalContractResponse"] | null;
@@ -1498,7 +1599,11 @@ export interface components {
                 category?: string | null;
                 /** @example ALQUILADO */
                 status?: string | null;
+                /** @description Máximo de líneas del medidor de combustible del vehículo (1..64; null si falta en Flota). */
+                fuelMaxLines?: number | null;
             };
+            /** @description Máximo de líneas del medidor de combustible del vehículo (1..64; null si falta en Flota). */
+            fuelMaxLines?: number | null;
             plan: {
                 /** @example DIARIO_LIBRE */
                 type: string;
@@ -1516,8 +1621,16 @@ export interface components {
                 startAt: string;
                 /** Format: date-time */
                 scheduledReturnAt: string;
-                /** Format: date-time */
+                /**
+                 * Format: date-time
+                 * @description Devolución real (fecha y hora de la recepción física del vehículo).
+                 */
                 actualReturnAt?: string | null;
+                /**
+                 * Format: date-time
+                 * @description Fecha de cierre formal de la devolución (aparte de la recepción física).
+                 */
+                closedAt?: string | null;
                 /** @example 3 */
                 daysCount: number;
             };
@@ -1584,6 +1697,10 @@ export interface components {
                     /** Format: date-time */
                     verifiedAt?: string | null;
                     verifiedBy?: string | null;
+                    identityMode?: components["schemas"]["IdentityMode"] | null;
+                    verifierName?: string | null;
+                    result?: components["schemas"]["ReniecResult"] | null;
+                    backgroundCheckReviewed?: boolean | null;
                 };
                 /** @description Validación MTC/Récord de conductor. Excluida de alcance en MVP (DEC-MVP-RENIEC-MTC-EXCL); fija en NOT_APPLICABLE sin datos, no cuenta en la completitud. */
                 mtc?: {
@@ -1626,6 +1743,14 @@ export interface components {
                 fingerprintTaken?: boolean | null;
                 /** Format: uri */
                 documentUrl?: string | null;
+                contractNumber?: string | null;
+                contractStatus?: components["schemas"]["RentalContractLifecycleStatus"];
+                /** Format: date-time */
+                contractVoidedAt?: string | null;
+                contractVoidReason?: string | null;
+                contractPrintCount?: number;
+                /** Format: date-time */
+                contractLastPrintedAt?: string | null;
             };
             payments: {
                 reservation?: {
@@ -1660,6 +1785,11 @@ export interface components {
                      * @description Monto efectivamente depositado y validado (reservationCreditAmount + paymentAmount).
                      */
                     depositedAmount?: number | null;
+                    /**
+                     * Format: float
+                     * @description Garantía efectivamente depositada (A6); null si no aplica garantía.
+                     */
+                    guaranteeAmount?: number | null;
                     status?: string | null;
                     paymentMethod?: string | null;
                     operationNumber?: string | null;
@@ -1672,9 +1802,19 @@ export interface components {
                     returnedAmount?: number | null;
                     /**
                      * Format: float
+                     * @description Monto devuelto al cliente al liquidar la garantía (A6).
+                     */
+                    refundedAmount?: number | null;
+                    /**
+                     * Format: float
                      * @description Monto retenido por la empresa (returns.final_settlement_amount).
                      */
                     retainedAmount?: number | null;
+                    /**
+                     * Format: float
+                     * @description Cobro adicional cuando lo retenido supera la garantía depositada (R4).
+                     */
+                    extraToCollect?: number | null;
                     /** Format: date-time */
                     settledAt?: string | null;
                 };
@@ -1686,18 +1826,39 @@ export interface components {
                  * @description Nullable; no existe columna delivery_inspected_at en rentals (se aproxima por uploaded_at de evidencias o start_at).
                  */
                 inspectedAt?: string | null;
-                /** @description Nullable; no existe columna delivery_inspected_by en rentals (solo uploaded_by en evidencias). */
+                /** @description Nombre humano del inspector de entrega resuelto desde auditoría/evidencia/formatos operativos (A3). */
                 inspectedBy?: string | null;
+                inspectedById?: string | null;
+                inspectedByName?: string | null;
                 /** @example FIV */
                 formatCode?: string | null;
                 /** @example 45000 */
                 odometerKm?: number | null;
                 /** @example 16 */
                 fuelLevelLines?: number | null;
+                /** @example 16 */
+                fuelMaxLines?: number | null;
                 /** @example 5 */
                 photoCount?: number;
                 /** @example 1 */
                 videoCount?: number;
+                checklistPhotoCount?: number;
+                checklistVideoCount?: number;
+                otherEvidenceCount?: {
+                    [key: string]: number;
+                };
+                otherEvidenceTotal?: number;
+                otherEvidence?: {
+                    zone: string;
+                    type: string;
+                    label: string;
+                    /** Format: uri */
+                    url: string | null;
+                }[];
+                /** Format: uri */
+                fuelPhotoUrl?: string | null;
+                /** Format: uri */
+                odometerPhotoUrl?: string | null;
                 evidenceUrls?: string[];
             };
             returnInspection: {
@@ -1707,18 +1868,48 @@ export interface components {
                  * @description Fecha y hora de inspección (returns.inspected_at).
                  */
                 inspectedAt?: string | null;
-                /** @description Nullable; no existe columna inspected_by en returns. */
+                /** @description Nombre humano del inspector de devolución resuelto desde returns.inspected_by/auditoría/evidencia/formatos (A3). */
                 inspectedBy?: string | null;
+                inspectedById?: string | null;
+                inspectedByName?: string | null;
                 /** @example RNC */
                 formatCode?: string | null;
-                /** @example 45450 */
+                /**
+                 * @description Odómetro final tomado exclusivamente del RNC (Formato 06) de devolución.
+                 * @example 45450
+                 */
                 odometerKm?: number | null;
-                /** @example 16 */
+                /**
+                 * @description Nivel de combustible en líneas tomado exclusivamente del RNC (Formato 06) de devolución.
+                 * @example 12
+                 */
                 fuelLevelLines?: number | null;
+                /**
+                 * @description Máximo de líneas del tablero configurado para el vehículo en Flota.
+                 * @example 16
+                 */
+                fuelMaxLines?: number | null;
                 /** @example 5 */
                 photoCount?: number;
                 /** @example 1 */
                 videoCount?: number;
+                checklistPhotoCount?: number;
+                checklistVideoCount?: number;
+                otherEvidenceCount?: {
+                    [key: string]: number;
+                };
+                otherEvidenceTotal?: number;
+                otherEvidence?: {
+                    zone: string;
+                    type: string;
+                    label: string;
+                    /** Format: uri */
+                    url: string | null;
+                }[];
+                /** Format: uri */
+                fuelPhotoUrl?: string | null;
+                /** Format: uri */
+                odometerPhotoUrl?: string | null;
                 evidenceUrls?: string[];
             };
             incidents: {
@@ -1741,8 +1932,12 @@ export interface components {
                  * @description Fecha y hora de cierre (returns.closed_at).
                  */
                 closedAt?: string | null;
-                /** @description Nullable; no existe columna closed_by en returns (solo updated_by genérico). */
+                /** @description Nombre humano de quien cerró la devolución (nunca UID crudo; A5). */
                 closedBy?: string | null;
+                /** @description UID del actor de cierre para auditoría (A5). */
+                closedById?: string | null;
+                /** @description Nombre humano resuelto del actor de cierre (A5). */
+                closedByName?: string | null;
                 /** Format: float */
                 damagesTotal?: number | null;
                 /** Format: float */
@@ -1756,6 +1951,26 @@ export interface components {
                  * @description Monto total retenido al cliente en la liquidación (returns.final_settlement_amount).
                  */
                 finalSettlementAmount?: number | null;
+                /**
+                 * Format: float
+                 * @description Garantía efectivamente depositada (A6).
+                 */
+                guaranteeAmount?: number | null;
+                /**
+                 * Format: float
+                 * @description Monto retenido por la empresa en la liquidación (A6).
+                 */
+                retainedAmount?: number | null;
+                /**
+                 * Format: float
+                 * @description Monto devuelto al cliente en la liquidación (A6).
+                 */
+                refundedAmount?: number | null;
+                /**
+                 * Format: float
+                 * @description Cobro adicional cuando lo retenido supera la garantía depositada (R4).
+                 */
+                extraToCollect?: number | null;
                 notes?: string | null;
             } | null;
             completeness: {
@@ -1797,7 +2012,67 @@ export interface components {
                 /** Format: date-time */
                 verifiedAt?: string | null;
                 verifiedBy?: string | null;
+                verifiedById?: string | null;
+                verifiedByName?: string | null;
+                identityMode?: components["schemas"]["IdentityMode"] | null;
+                verifierName?: string | null;
+                result?: components["schemas"]["ReniecResult"] | null;
+                backgroundCheckReviewed?: boolean | null;
+                /** Format: uri */
+                documentUrl?: string | null;
             };
+            createdBy?: string | null;
+            createdByName?: string | null;
+            /** Format: date-time */
+            verifiedAt?: string | null;
+            verifiedById?: string | null;
+            verifiedByName?: string | null;
+            reniecVerifiedById?: string | null;
+            reniecVerifiedByName?: string | null;
+            /** Format: date-time */
+            alcoholTestedAt?: string | null;
+            alcoholTestedById?: string | null;
+            alcoholTestedByName?: string | null;
+            notaryBiometricStatus?: components["schemas"]["NotaryBiometricStatus"];
+            rentPayment?: components["schemas"]["RentalFileRentPaymentResponse"] | null;
+            checklistPhotoCount?: number;
+            checklistVideoCount?: number;
+            otherEvidenceCount?: {
+                [key: string]: number;
+            };
+            /**
+             * @description Correlativo asignado al contrato en la primera impresión oficial (null si aún está en borrador).
+             * @example LIMA-000001
+             */
+            contractNumber?: string | null;
+            contractStatus?: components["schemas"]["RentalContractLifecycleStatus"];
+            /** Format: date-time */
+            contractVoidedAt?: string | null;
+            contractVoidReason?: string | null;
+            /** @example 1 */
+            contractPrintCount?: number;
+            /** Format: date-time */
+            contractLastPrintedAt?: string | null;
+        };
+        /**
+         * @description Estado legible de biometría notarial en el expediente (NOT_APPLICABLE en modalidad RENIEC).
+         * @enum {string}
+         */
+        NotaryBiometricStatus: "NOT_APPLICABLE" | "PENDING" | "CONFORME" | "NO_CONFORME";
+        RentalFileRentPaymentResponse: {
+            /** Format: float */
+            amount: number;
+            /** @example PEN */
+            currency: string;
+            /** @example EFECTIVO */
+            method: string;
+            /** Format: date-time */
+            paidAt: string;
+            operationNumber: string | null;
+            /** Format: uuid */
+            voucherEvidenceId: string | null;
+            /** Format: uri */
+            voucherUrl: string | null;
         };
         TimelineItemResponse: {
             id: string;
@@ -2397,6 +2672,7 @@ export interface operations {
                             /** @description Alquileres previos CERRADOS del cliente; cliente antiguo = mas de 2. */
                             previousRentalsCount: number;
                             biometricVerified: boolean;
+                            identityMode: components["schemas"]["IdentityMode"];
                             vehicleThirdPathEligible: boolean;
                             /** @enum {integer} */
                             depositMultiplier: 1 | 2;
@@ -2412,14 +2688,14 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No autorizado para el contexto o rol insuficiente */
+            /** @description No autorizado para el contexto, rol insuficiente o RENIEC_EXCEPTION_FORBIDDEN (solo Gerencia puede exceptuar RENIEC) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Estado incompatible (debe estar en NOTARY_EVALUATION) */
+            /** @description Estado incompatible (debe estar en NOTARY_EVALUATION o CONTRACTING) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2433,7 +2709,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description BIOMETRIC_VERIFICATION_REQUIRED o IDENTITY_VERIFICATION_REQUIRED (RENIEC) */
+            /** @description BIOMETRIC_VERIFICATION_REQUIRED (NOTARY sin biometricVerified), BIOMETRIC_SHEET_REQUIRED (NOTARY sin evidencia BIOMETRIC_SHEET), PROHIBITED_VEHICLE_NOTARY_EXEMPTION (RENIEC en Hilux/Colorado/Verna/Yaris), IDENTITY_VERIFICATION_REQUIRED (RENIEC sin reniecVerified ni excepción), RENIEC_RECORD_REQUIRED (RENIEC sin evidencia RENIEC_RECORD) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2573,6 +2849,73 @@ export interface operations {
             };
             /** @description Alquiler no encontrado en la empresa y sede */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getRentalContractDocument: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Documento PDF imprimible del contrato (Content-Disposition inline) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Token de autenticación ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No autorizado para el contexto o permiso RENTAL.READ insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Alquiler no encontrado (RENTAL_NOT_FOUND) o sin plantilla activa (NO_ACTIVE_CONTRACT_TEMPLATE) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Contrato anulado (CONTRACT_VOIDED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plantilla activa en formato DOCX no soportado para estampado PDF (CONTRACT_TEMPLATE_FORMAT_UNSUPPORTED) */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Fallo al descargar o procesar la plantilla desde almacenamiento (CONTRACT_TEMPLATE_STORAGE_ERROR) */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3471,7 +3814,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description MISSING_REQUIRED_EVIDENCE (mínimo 35 fotos y 3 videos), ALCOHOL_TEST_REQUIRED, ALCOHOL_TEST_UNFAVORABLE, GUARANTEE_PAYMENT_REQUIRED, VEHICLE_BLOCKED_BY_PENDING_ISSUES, COMPANY_DRIVER_RATE_REQUIRED, EXPECTED_END_DATE_REQUIRED. Nota: las fotos FUEL_LEVEL y ODOMETER se exigen en el registro de formato de flota (código FUEL_AND_ODOMETER_PHOTOS_REQUIRED en POST /fleet/vehicles/{id}/operational-records) y no en complete-delivery. */
+            /** @description MISSING_REQUIRED_EVIDENCE (mínimo 35 fotos y 3 videos), ALCOHOL_TEST_REQUIRED, ALCOHOL_TEST_UNFAVORABLE, GUARANTEE_PAYMENT_REQUIRED, RIO_PENDING_RESOLUTION (observaciones RIO pendientes en el vehículo; incluye `vehicle` y `pendingItems` con `detail` en español), VEHICLE_BLOCKED_BY_PENDING_ISSUES, COMPANY_DRIVER_RATE_REQUIRED, EXPECTED_END_DATE_REQUIRED. Nota: las fotos FUEL_LEVEL y ODOMETER se exigen en el registro de formato de flota (código FUEL_AND_ODOMETER_PHOTOS_REQUIRED en POST /fleet/vehicles/{id}/operational-records) y no en complete-delivery. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3513,6 +3856,13 @@ export interface operations {
                     "application/json": components["schemas"]["EvidenceUploadSessionResponse"];
                 };
             };
+            /** @description INVALID_STEP3_EVIDENCE_TYPE (BIOMETRIC_SHEET y RENIEC_RECORD solo admiten PHOTO con PDF o imagen, no VIDEO) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Token de autenticación ausente o inválido */
             401: {
                 headers: {
@@ -3534,21 +3884,21 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description RENTAL_STATE_CONFLICT (debe estar en PENDING_DELIVERY) */
+            /** @description RENTAL_STATE_CONFLICT (ALCOHOL_TEST/MTC en VALIDATION; BIOMETRIC_SHEET/RENIEC_RECORD en NOTARY_EVALUATION o CONTRACTING; resto en PENDING_DELIVERY) */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description contentLength supera el máximo permitido (12 MB foto / 200 MB video) */
+            /** @description contentLength supera el máximo permitido (12 MB foto/adjunto paso 3 / 200 MB video) */
             413: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description EVIDENCE_VIDEO_LIMIT_REACHED (máximo 3 videos de carrocería/cabina/accesorios; no cuenta ALCOHOL_TEST) */
+            /** @description CHECKLIST_PHOTO_LIMIT_EXCEEDED (el detail indica cuántas fotos de checklist hay registradas, el máximo 35 y que las zonas de documentos/controles no cuentan) o CHECKLIST_VIDEO_LIMIT_EXCEEDED (máximo 3 videos de checklist). Zonas excluidas del tope (no consumen cupo): `ALCOHOL_TEST`, `MTC`, `BIOMETRIC_SHEET` (exclusión pendiente de confirmación por Fiorella), `RENIEC_RECORD`, `FUEL_LEVEL` y `ODOMETER`. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -3657,12 +4007,21 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Estado incompatible (debe estar en PENDING_DELIVERY) */
+            /** @description Estado incompatible con la zona solicitada */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Regla de negocio incumplida: CHECKLIST_PHOTO_LIMIT_EXCEEDED (el detail informa la cantidad actual de fotos de checklist, el máximo 35 y que las zonas de documentos/controles no cuentan), CHECKLIST_VIDEO_LIMIT_EXCEEDED (máximo 3 videos de checklist) o EVIDENCE_VIDEO_TOO_SHORT (video del checklist con durationSeconds < 300; la zona ALCOHOL_TEST queda exenta). Zonas excluidas del tope de fotos y videos: `ALCOHOL_TEST`, `MTC`, `BIOMETRIC_SHEET` (pendiente de confirmación por Fiorella), `RENIEC_RECORD`, `FUEL_LEVEL` y `ODOMETER`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalErrorResponse"];
+                };
             };
         };
     };

@@ -235,6 +235,7 @@ describe('FleetListScreen', () => {
     });
     fireEvent.change(screen.getByLabelText(/^Garantía/), { target: { value: '500' } });
     fireEvent.change(screen.getByLabelText(/^Capacidad de pasajeros/), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText(/^Máximo de líneas/), { target: { value: '16' } });
     fireEvent.change(screen.getByLabelText(/^Precio del combustible/), { target: { value: '4.5' } });
 
     fireEvent.change(screen.getByLabelText(/^Multa combustible por línea/), { target: { value: '12.5' } });
@@ -267,6 +268,7 @@ describe('FleetListScreen', () => {
     fireEvent.change(screen.getByPlaceholderText('Toyota, Hyundai, Nissan...'), { target: { value: 'Hyundai' } });
     fireEvent.change(screen.getByPlaceholderText('Hilux, Tucson, Frontier...'), { target: { value: 'Tucson' } });
     expect(screen.getByLabelText(/^Capacidad de pasajeros/)).toBeRequired();
+    fireEvent.change(screen.getByLabelText(/^Máximo de líneas/), { target: { value: '16' } });
     fireEvent.change(screen.getByLabelText(/^Multa combustible por línea/), { target: { value: '12.5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Registrar Vehículo' }));
 
@@ -288,6 +290,7 @@ describe('FleetListScreen', () => {
     fireEvent.change(screen.getByPlaceholderText('Toyota, Hyundai, Nissan...'), { target: { value: 'Hyundai' } });
     fireEvent.change(screen.getByPlaceholderText('Hilux, Tucson, Frontier...'), { target: { value: 'Tucson' } });
     fireEvent.change(screen.getByLabelText(/^Capacidad de pasajeros/), { target: { value: '7' } });
+    fireEvent.change(screen.getByLabelText(/^Máximo de líneas/), { target: { value: '16' } });
     fireEvent.change(screen.getByLabelText(/^Multa combustible por línea/), { target: { value: '12.5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Registrar Vehículo' }));
 
@@ -310,6 +313,7 @@ describe('FleetListScreen', () => {
     fireEvent.change(screen.getByPlaceholderText('Hilux, Tucson, Frontier...'), { target: { value: 'Tucson' } });
     fireEvent.change(screen.getByLabelText(/^Garantía/), { target: { value: '500' } });
     fireEvent.change(screen.getByLabelText(/^Capacidad de pasajeros/), { target: { value: '61' } });
+    fireEvent.change(screen.getByLabelText(/^Máximo de líneas/), { target: { value: '16' } });
     fireEvent.change(screen.getByLabelText(/^Precio del combustible/), { target: { value: '4.5' } });
     fireEvent.change(screen.getByLabelText(/^Multa combustible por línea/), { target: { value: '12.5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Registrar Vehículo' }));
@@ -342,6 +346,7 @@ describe('FleetListScreen', () => {
     });
     fireEvent.change(screen.getByLabelText(/^Garantía/), { target: { value: '500' } });
     fireEvent.change(screen.getByLabelText(/^Capacidad de pasajeros/), { target: { value: '5' } });
+    fireEvent.change(screen.getByLabelText(/^Máximo de líneas/), { target: { value: '16' } });
     fireEvent.change(screen.getByLabelText(/^Precio del combustible/), { target: { value: '4.5' } });
 
     // Simula selección de archivo de foto

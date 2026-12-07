@@ -951,7 +951,7 @@ export function RentalFileScreen() {
                 <dt className={styles.dt}>Nivel de combustible</dt>
                 <dd className={styles.dd}>
                   {file.deliveryInspection.fuelLevelLines != null
-                    ? `${file.deliveryInspection.fuelLevelLines} / 16 líneas`
+                    ? `${file.deliveryInspection.fuelLevelLines}${file.fuelMaxLines != null ? ` / ${file.fuelMaxLines}` : ''} líneas`
                     : 'No registrado'}
                 </dd>
               </div>
@@ -997,7 +997,7 @@ export function RentalFileScreen() {
                 <dt className={styles.dt}>Nivel de combustible</dt>
                 <dd className={styles.dd}>
                   {file.returnInspection.fuelLevelLines != null
-                    ? `${file.returnInspection.fuelLevelLines} / 16 líneas`
+                    ? `${file.returnInspection.fuelLevelLines}${file.fuelMaxLines != null ? ` / ${file.fuelMaxLines}` : ''} líneas`
                     : 'No registrado'}
                 </dd>
               </div>

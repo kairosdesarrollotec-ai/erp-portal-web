@@ -42,6 +42,8 @@ export interface VehicleFormData {
   ratePlus?: number;
   rateLibre?: number;
   fuelPenaltyPerLine: number;
+  /** Máximo de líneas del medidor de combustible del vehículo (1..64). */
+  fuelMaxLines: number;
   photoUrl?: string;
   photoFile?: File;
 }
@@ -63,6 +65,8 @@ export interface VehicleEditFormData {
   ratePlus?: number;
   rateLibre?: number;
   fuelPenaltyPerLine: number;
+  /** Máximo de líneas del medidor de combustible del vehículo (1..64). */
+  fuelMaxLines: number;
   photoUrl?: string;
   photoFile?: File;
 }
@@ -187,6 +191,10 @@ export function useFleetList() {
       if (fuelPenaltyPerLine === undefined || !(fuelPenaltyPerLine > 0)) {
         throw new Error('La multa de combustible por línea faltante es obligatoria.');
       }
+      const fuelMaxLines = formData.fuelMaxLines;
+      if (!Number.isInteger(fuelMaxLines) || fuelMaxLines < 1 || fuelMaxLines > 64) {
+        throw new Error('El máximo de líneas del medidor de combustible es obligatorio (entero entre 1 y 64).');
+      }
       const photoUrl = await resolvePhotoUrl(idToken, context, formData.photoFile, formData.photoUrl);
       await createVehicle(
         idToken,
@@ -209,6 +217,7 @@ export function useFleetList() {
           ratePlus: formData.ratePlus,
           rateLibre: formData.rateLibre,
           fuelPenaltyPerLine,
+          fuelMaxLines,
           photoUrl,
         },
         idempotencyKey,
@@ -275,6 +284,7 @@ export function useFleetList() {
         ratePlus: formData.ratePlus,
         rateLibre: formData.rateLibre,
         fuelPenaltyPerLine: formData.fuelPenaltyPerLine,
+        fuelMaxLines: formData.fuelMaxLines,
         ...(formData.thirdPathEligible !== undefined ? { thirdPathEligible: formData.thirdPathEligible } : {}),
         photoUrl,
       });

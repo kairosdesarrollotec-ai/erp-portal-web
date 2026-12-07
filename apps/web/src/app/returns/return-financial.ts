@@ -58,7 +58,7 @@ export function calculateFuelPenalty(
 
 /**
  * Decisión de negocio 28-oct #1 (H-06): la multa de combustible compara la entrega con la devolución en líneas del RNC
- * (Formato 06, 0 a 16): líneas faltantes x precio por línea fijado en Flota para el vehículo. null si falta alguna lectura o el
+ * (Formato 06, 0 al maximo de lineas del vehiculo): líneas faltantes x precio por línea fijado en Flota para el vehículo. null si falta alguna lectura o el
  * vehículo no tiene precio por línea (se usa entonces el cálculo anterior por nivel de recepción).
  */
 export function calculateFuelPenaltyByLines(

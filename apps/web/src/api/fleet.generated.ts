@@ -106,6 +106,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fleet/vehicles/{id}/operational-observations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consulta de observaciones operativas abiertas (Formato 05 RIO) por vehículo */
+        get: operations["listVehicleOperationalObservations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fleet/vehicles/{id}/rio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Historial de registros RIO (Formato 05) por vehículo con paginación por cursor y filtros
+         * @description Devuelve los registros de Formato 05 RIO (auto-creados desde FIV/FIVI/FCKE o manuales) de un vehículo, ordenados por performedAt DESC, id DESC. Incluye pendientes y subsanados salvo que se filtre observationStatus. Permiso requerido: VIEW_VEHICLE_OPERATIONAL_FORMAT.
+         */
+        get: operations["listVehicleRio"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/fleet/operational-records/{id}/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Obtener URL firmada del documento de una ficha operativa (Formato 05 RIO y otros) */
+        get: operations["getOperationalRecordDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fleet/operational-records/{id}/commands/subsanate": {
         parameters: {
             query?: never;
@@ -218,6 +272,13 @@ export interface components {
             rateLibre?: number;
             /** @description Obligatorio en el alta (decisión 28-oct-2026 */
             fuelPenaltyPerLine: number;
+            /** @description Obligatorio en el alta (decisión 2026-12-04). Máximo de líneas del medidor de combustible del vehículo (entero 1..64); ausente o inválido responde 422 FUEL_MAX_LINES_REQUIRED. */
+            fuelMaxLines: number;
+            /**
+             * @deprecated
+             * @description Deprecado en favor de fuelMaxLines. Cantidad de líneas del tablero de combustible (P1, provisional).
+             */
+            fuelLevelLinesCapacity?: number | null;
             /**
              * Format: uri
              * @description URL HTTPS de Google Cloud Storage del objeto ya cargado. Obtener previamente via POST /fleet/vehicles/photo-upload-sessions. No se acepta data: URI ni URL de otro proveedor.
@@ -254,6 +315,13 @@ export interface components {
             rateLibre?: number | null;
             /** @description Obligatorio (decisión 07-nov-2026). Monto por línea faltante de combustible (PEN). */
             fuelPenaltyPerLine: number;
+            /** @description Máximo de líneas del medidor de combustible (entero 1..64). Si se omite no cambia; si existen lecturas RNC mayores al nuevo valor responde 409 FUEL_MAX_LINES_CONFLICT. */
+            fuelMaxLines?: number;
+            /**
+             * @deprecated
+             * @description Deprecado en favor de fuelMaxLines. Cantidad de líneas del tablero de combustible (P1, provisional).
+             */
+            fuelLevelLinesCapacity?: number | null;
             /** @description Capacidad de pasajeros (1..60). Si se omite, el valor existente no cambia. No puede vaciarse (enviar null responde 400 PASSENGER_CAPACITY_REQUIRED). */
             passengerCapacity?: number;
             /** @description Precio del combustible por unidad (PEN). Si se omite, el valor existente no cambia. */
@@ -312,6 +380,15 @@ export interface components {
             rateLibre?: number | null;
             /** @description Penalidad por línea faltante de combustible (PEN). */
             fuelPenaltyPerLine?: number | null;
+            /** @description Máximo de líneas del medidor de combustible del vehículo (1..64); null en vehículos legados sin lecturas RNC. */
+            fuelMaxLines?: number | null;
+            /** @description true cuando fuelMaxLines es null y debe completarse en Flota antes de registrar lecturas RNC. */
+            fuelMaxLinesMissing?: boolean;
+            /**
+             * @deprecated
+             * @description Deprecado en favor de fuelMaxLines. Cantidad de líneas del tablero de combustible (P1, provisional).
+             */
+            fuelLevelLinesCapacity?: number | null;
             /** @description Pasajeros que admite el vehículo (1..60). null en vehículos anteriores a 0.5.0 (sin tope de acompañantes); la UI indica «Falta registrar la capacidad» y permite completarla con PATCH. */
             passengerCapacity?: number | null;
             /** @description Precio del combustible por unidad (PEN). null en vehículos anteriores a 0.5.0. */
@@ -375,15 +452,17 @@ export interface components {
             message: string | string[];
             error: string;
         };
-        /** @description Formato de error de negocio del ERP KAIROS. Usado por los handlers para errores de dominio con código identificable. */
+        /** @description Formato de error de negocio del ERP KAIROS. Usado por los handlers para errores de dominio con código identificable y bandera `retryable`. */
         KairosErrorResponse: {
             /**
-             * @description Código de error de negocio. Valores posibles en este módulo: VEHICLE_NOT_FOUND, VEHICLE_PLATE_ALREADY_EXISTS, PASSENGER_CAPACITY_REQUIRED, FLEET_WRITE_NOT_ALLOWED, FLEET_READ_NOT_ALLOWED, CROSS_BRANCH_NOT_ALLOWED.
+             * @description Código de error de negocio. Valores posibles en este módulo: VEHICLE_NOT_FOUND, VEHICLE_PLATE_ALREADY_EXISTS, PASSENGER_CAPACITY_REQUIRED, FLEET_WRITE_NOT_ALLOWED, FLEET_READ_NOT_ALLOWED, CROSS_BRANCH_NOT_ALLOWED, CHECKLIST_ITEM_OBSERVATION_REQUIRED, FUEL_AND_ODOMETER_PHOTOS_REQUIRED, OPERATIONAL_FORMAT_TRANSIENT_ERROR, IDEMPOTENCY_KEY_IN_PROGRESS.
              * @example VEHICLE_NOT_FOUND
              */
             code: string;
-            /** @description Descripción legible del error para el usuario o el log. */
+            /** @description Descripción legible del error en español para el usuario o el log. */
             detail?: string;
+            /** @description true cuando el error es transitorio (p. ej. contención temporal de BD o clave de idempotencia en curso) y el cliente puede reintentar. */
+            retryable?: boolean;
         };
         RecordVehicleOperationalFormatRequest: {
             /** Format: uuid */
@@ -423,6 +502,8 @@ export interface components {
                 [key: string]: unknown;
             };
             observations?: string | null;
+            /** @description Texto de detalle derivado (observations, descripcion, motivoIngreso o resumen de RLV/Mantenimiento). Aditivo. */
+            detail?: string | null;
             performedBy: string;
             /** Format: date-time */
             performedAt: string;
@@ -439,8 +520,21 @@ export interface components {
              * @description Fecha y hora de la subsanación
              */
             subsanatedAt?: string | null;
+            /** @description Grado de afectación de la observación ('PENDIENTE_CLASIFICAR', 'LEVE', 'MODERADA', 'GRAVE') */
+            severityGrade?: string | null;
+            /** @description Formato de origen que generó la observación automáticamente (FIV, FCKE, FIVI) */
+            sourceFormatType?: string | null;
+            /** @description ID del registro operativo de origen */
+            sourceRecordId?: string | null;
+            /** @description Zona o ítem de origen de la observación */
+            sourceZone?: string | null;
             /** Format: date-time */
             createdAt: string;
+            /**
+             * Format: uri
+             * @description URL firmada del documento adjunto (si el formato incluye archivo adjunto)
+             */
+            documentUrl?: string | null;
         };
         SubsanateOperationalObservationRequest: {
             /** Format: uuid */
@@ -476,6 +570,50 @@ export interface components {
         VehicleOperationalRemindersListResponse: {
             items: components["schemas"]["VehicleOperationalReminderResponse"][];
             total: number;
+        };
+        VehicleRioItemResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vehicleId: string;
+            /** @example FORMATO_05_RIO */
+            formatType: string;
+            processType: string | null;
+            processId: string | null;
+            /** @example FORMATO_02_FIV */
+            sourceFormatType: string | null;
+            /** Format: uuid */
+            sourceRecordId: string | null;
+            /** @example EXTERIORES */
+            sourceZone: string | null;
+            /** @example fiv_puertas_capo_cajuela */
+            sourceItem: string | null;
+            observations: string | null;
+            detail: string | null;
+            /** @example PENDIENTE */
+            observationStatus: string | null;
+            /** @example PENDIENTE_CLASIFICAR */
+            severityGrade: string | null;
+            subsanacionAction: string | null;
+            subsanatedBy: string | null;
+            subsanatedByName: string | null;
+            /** Format: date-time */
+            subsanatedAt: string | null;
+            performedBy: string;
+            /** Format: date-time */
+            performedAt: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uri */
+            documentUrl: string | null;
+        };
+        VehicleRioListResponse: {
+            items: components["schemas"]["VehicleRioItemResponse"][];
+            hasMore: boolean;
+            /** Format: date-time */
+            nextCursorPerformedAt: string | null;
+            /** Format: uuid */
+            nextCursorId: string | null;
         };
     };
     responses: never;
@@ -814,7 +952,16 @@ export interface operations {
                     "application/json": components["schemas"]["KairosErrorResponse"];
                 };
             };
-            /** @description FUEL_PENALTY_PER_LINE_REQUIRED - fuelPenaltyPerLine ausente, menor o igual a 0. */
+            /** @description FUEL_MAX_LINES_CONFLICT - el nuevo fuelMaxLines dejaría fuera de rango lecturas RNC ya registradas para este vehículo. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KairosErrorResponse"];
+                };
+            };
+            /** @description FUEL_PENALTY_PER_LINE_REQUIRED - fuelPenaltyPerLine ausente o menor o igual a 0; FUEL_MAX_LINES_REQUIRED - fuelMaxLines ausente o fuera del rango entero 1..64. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -903,8 +1050,14 @@ export interface operations {
             query: {
                 /** @description Filtrar por tipo de formato (p. ej. FORMATO_01_FIVI) */
                 formatType?: string;
+                /** @description Filtrar por estado de observación (PENDIENTE, SUBSANADA) */
+                observationStatus?: string;
+                /** @description Filtrar por grado de afectación (PENDIENTE_CLASIFICAR, LEVE, MODERADA, GRAVE) */
+                severityGrade?: string;
                 companyId: string;
                 branchId: string;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path: {
@@ -968,7 +1121,7 @@ export interface operations {
                     "application/json": components["schemas"]["VehicleOperationalRecordResponse"];
                 };
             };
-            /** @description Datos de ficha inválidos */
+            /** @description Datos de ficha inválidos o FUEL_AND_ODOMETER_PHOTOS_REQUIRED (incluye missingZones con FUEL_LEVEL, ODOMETER o ambas; valida también evidencias de entrega en rental_evidence y de devolución en return_evidence). */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -1001,6 +1154,185 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["KairosErrorResponse"];
                 };
+            };
+            /** @description CHECKLIST_ITEM_OBSERVATION_REQUIRED: uno o más ítems marcados en mal estado ('M') en FIV/FIVI/FCKE no tienen observación de al menos 5 caracteres (incluye `items` con la lista de ítems faltantes). FUEL_MAX_LINES_REQUIRED: el vehículo no tiene configurado `fuelMaxLines` en Flota (no se asume 16). FUEL_LINES_OUT_OF_RANGE: `fuelLevelLines` / `data.rnc_nivel_combustible_lineas` está fuera del rango `0..fuelMaxLines`. RETURN_ODOMETER_BELOW_DELIVERY: el kilometraje del RNC de devolución es menor al kilometraje del RNC de entrega. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KairosErrorResponse"];
+                };
+            };
+        };
+    };
+    listVehicleOperationalObservations: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId: string;
+                /** @description Estado de la observación (default PENDIENTE) */
+                observationStatus?: string;
+                /** @description Filtrar por grado de afectación (PENDIENTE_CLASIFICAR, LEVE, MODERADA, GRAVE) */
+                severityGrade?: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description UUID del vehículo */
+                id: components["parameters"]["VehicleId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Listado de observaciones operativas del vehículo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleOperationalRecordsListResponse"];
+                };
+            };
+            /** @description Token de autenticación ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permiso insuficiente para consultar observaciones operativas */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listVehicleRio: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId: string;
+                /** @description Filtrar por proceso origen (p. ej. RENTAL, RETURN, FIVI, MAINTENANCE) */
+                processType?: string;
+                /** @description Filtrar por ID del proceso origen (p. ej. UUID de alquiler o devolución) */
+                processId?: string;
+                /** @description Fecha/hora mínima de performedAt (ISO 8601 date o date-time; date-only se interpreta 00:00 America/Lima) */
+                from?: string;
+                /** @description Fecha/hora máxima de performedAt (ISO 8601 date o date-time; date-only incluye todo el día en America/Lima) */
+                to?: string;
+                /** @description Filtrar por grado de afectación (PENDIENTE_CLASIFICAR, LEVE, MODERADA, GRAVE) */
+                severityGrade?: string;
+                /** @description Filtrar por estado de observación (PENDIENTE, SUBSANADA); omitir devuelve ambos */
+                observationStatus?: string;
+                limit?: number;
+                /** @description Cursor de paginación (debe enviarse junto con cursorId) */
+                cursorPerformedAt?: string;
+                /** @description Cursor de paginación (debe enviarse junto con cursorPerformedAt) */
+                cursorId?: string;
+            };
+            header?: never;
+            path: {
+                /** @description UUID del vehículo */
+                id: components["parameters"]["VehicleId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Página de registros RIO del vehículo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VehicleRioListResponse"];
+                };
+            };
+            /** @description Parámetros inválidos (INVALID_CURSOR, INVALID_DATE_RANGE o validación de query) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token de autenticación ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permiso insuficiente (VIEW_VEHICLE_OPERATIONAL_FORMAT) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Vehículo no encontrado en la empresa (VEHICLE_NOT_FOUND) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getOperationalRecordDocument: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId: string;
+            };
+            header?: never;
+            path: {
+                /** @description UUID de la ficha operativa */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description URL firmada del documento adjunto */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        recordId: string;
+                        formatType: string;
+                        /** Format: uri */
+                        documentUrl: string;
+                    };
+                };
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permiso insuficiente (FLEET.VIEW_VEHICLE_OPERATIONAL_FORMAT) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ficha operativa no encontrada o sin documento adjunto */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

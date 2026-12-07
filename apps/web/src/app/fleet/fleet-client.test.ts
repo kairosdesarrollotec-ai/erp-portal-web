@@ -118,7 +118,7 @@ describe('fleet-client', () => {
         'token-123',
         {
           companyId: 'comp-1', branchId: 'branch-1', plate: 'XYZ-789', brand: 'Hyundai', model: 'Tucson',
-          depositMinimum: 500, passengerCapacity: 5, fuelPrice: 4.5, suitableForTrocha: false, fuelPenaltyPerLine: 12.5,
+          depositMinimum: 500, passengerCapacity: 5, fuelPrice: 4.5, suitableForTrocha: false, fuelPenaltyPerLine: 12.5, fuelMaxLines: 16,
         },
         'key-abc',
       );
@@ -155,6 +155,7 @@ describe('fleet-client', () => {
           fuelPrice: 4.5,
           suitableForTrocha: false,
           fuelPenaltyPerLine: 12.5,
+          fuelMaxLines: 16,
         }),
       ).rejects.toThrow(FleetCommandError);
     });

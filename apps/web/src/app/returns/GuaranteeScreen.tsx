@@ -54,7 +54,7 @@ export function GuaranteeScreen() {
   // Multa de combustible calculada por líneas del RNC (si no hay una registrada a mano); la informa ManualFuelPenaltyPanel.
   const [autoFuelPenalty, setAutoFuelPenalty] = useState<number | null>(null);
   const [fuelPenaltyMissing, setFuelPenaltyMissing] = useState(false);
-  // F7: lectura RNC de la devolucion (lineas de 16) para que el resumen no contradiga al nivel declarado.
+  // F7: lectura RNC de la devolucion (lineas segun el maximo del vehiculo) para que el resumen no contradiga al nivel declarado.
   const [returnedFuelLines, setReturnedFuelLines] = useState<number | null>(null);
   const [blocked, setBlocked] = useState(false);
   // REQ-VR-13: estado vigente de la revisión previa de garantía (la informa DepositReviewPanel).
@@ -385,12 +385,14 @@ export function GuaranteeScreen() {
         </section>
       )}
 
-      {ret.fuelLevelAtReturn && (
+      {(returnedFuelLines !== null || ret.fuelLevelAtReturn) && (
         <p className={styles.summaryLine}>
           Combustible al recibir:{' '}
           {returnedFuelLines !== null
-            ? `${returnedFuelLines}/16 líneas según el RNC (nivel declarado en la recepción: ${FUEL_LEVEL_LABELS[ret.fuelLevelAtReturn]})`
-            : FUEL_LEVEL_LABELS[ret.fuelLevelAtReturn]}
+            ? `${returnedFuelLines}${ret.fuelMaxLines != null ? `/${ret.fuelMaxLines}` : ''} líneas según el RNC`
+            : ret.fuelLevelAtReturn
+              ? FUEL_LEVEL_LABELS[ret.fuelLevelAtReturn]
+              : ''}
           {fuelPenaltyAmount > 0
             ? ' (la multa por líneas faltantes del RNC ya está incluida en el monto retenido).'
             : ret.vehicleFuelPenaltyPerLine

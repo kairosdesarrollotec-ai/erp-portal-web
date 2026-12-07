@@ -82,6 +82,7 @@ export function NewVehicleModal({
       ratePlus: '',
       rateLibre: '',
       fuelPenaltyPerLine: '',
+      fuelMaxLines: '',
     },
   });
 
@@ -111,6 +112,7 @@ export function NewVehicleModal({
         ratePlus: '',
         rateLibre: '',
         fuelPenaltyPerLine: '',
+        fuelMaxLines: '',
       });
       // Las siguientes llamadas setState se batchean en una sola re-render (React 18).
       // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -143,6 +145,7 @@ export function NewVehicleModal({
         ratePlus: vehicle.ratePlus != null ? String(vehicle.ratePlus) : '',
         rateLibre: vehicle.rateLibre != null ? String(vehicle.rateLibre) : '',
         fuelPenaltyPerLine: vehicle.fuelPenaltyPerLine != null ? String(vehicle.fuelPenaltyPerLine) : '',
+        fuelMaxLines: vehicle.fuelMaxLines != null ? String(vehicle.fuelMaxLines) : '',
       });
       setPendingPhotoFile(null);
       setPhotoPreviewUrl('');
@@ -221,6 +224,13 @@ export function NewVehicleModal({
       return;
     }
 
+    // Decisión 04-dic-2026: el máximo de líneas del medidor es obligatorio (también al completar vehículos antiguos).
+    const fuelMaxLinesRaw = (values.fuelMaxLines ?? '').trim();
+    if (!/^\d+$/.test(fuelMaxLinesRaw) || Number(fuelMaxLinesRaw) < 1 || Number(fuelMaxLinesRaw) > 64) {
+      setError('fuelMaxLines', { message: 'El máximo de líneas debe ser un entero entre 1 y 64.' });
+      return;
+    }
+
     // "0" es válido (garantía/combustible >= 0): solo el vacío se omite.
     const parsedDepositMinimum = values.depositMinimum ? parseFloat(values.depositMinimum) : undefined;
     const parsedCapacity = values.passengerCapacity ? parseInt(values.passengerCapacity, 10) : undefined;
@@ -247,6 +257,7 @@ export function NewVehicleModal({
       ratePlus: parsedRatePlus,
       rateLibre: parsedRateLibre,
       fuelPenaltyPerLine: parsedFuelPenaltyPerLine,
+      fuelMaxLines: Number(fuelMaxLinesRaw),
       ...(isEditMode && canManageThirdPath ? { thirdPathEligible } : {}),
       photoFile: pendingPhotoFile ?? undefined,
       photoUrl: pendingPhotoFile ? undefined : (existingPhotoUrl.trim() || undefined),

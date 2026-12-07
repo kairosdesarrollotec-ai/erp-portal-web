@@ -284,6 +284,12 @@ export function VehicleDetailScreen() {
                 </span>
               </div>
               <div className={styles.vehicleMetaItem}>
+                <span className={styles.vehicleMetaLabel}>Máximo de líneas de combustible</span>
+                <span className={styles.vehicleMetaValue} data-testid="vehicle-fuel-max-lines">
+                  {vehicle.fuelMaxLines != null ? `${vehicle.fuelMaxLines} líneas` : 'Falta registrarlo (edita el vehículo)'}
+                </span>
+              </div>
+              <div className={styles.vehicleMetaItem}>
                 <span className={styles.vehicleMetaLabel}>Precio del combustible</span>
                 <span className={styles.vehicleMetaValue}>
                   {vehicle.fuelPrice != null

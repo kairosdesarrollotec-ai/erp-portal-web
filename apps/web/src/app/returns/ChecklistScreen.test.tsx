@@ -809,3 +809,22 @@ describe('ChecklistScreen — W1 fotos obligatorias del RNC (combustible y odóm
 });
 
 
+
+describe('RNC con máximo de líneas por vehículo', () => {
+  it('sin máximo de líneas en el vehículo avisa en el RNC', async () => {
+    flowMock.mockReturnValue(makeFlow({ ret: makeReturn({ status: 'INSPECCION', fuelMaxLines: null }) }));
+    renderChecklist();
+    expect(await screen.findByTestId('rnc-fuel-max-missing')).toBeInTheDocument();
+  });
+
+  it('con máximo de 8 líneas ofrece atajos hasta 8 y avisa si el km es menor al de la entrega', async () => {
+    flowMock.mockReturnValue(
+      makeFlow({ ret: makeReturn({ status: 'INSPECCION', fuelMaxLines: 8, deliveryOdometerKm: 45300 }) }),
+    );
+    renderChecklist();
+    expect(await screen.findByRole('button', { name: 'Lleno (8)' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Lleno (16)' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Kilometraje/i), { target: { value: '12500' } });
+    expect(await screen.findByTestId('rnc-odometer-below-delivery')).toBeInTheDocument();
+  });
+});

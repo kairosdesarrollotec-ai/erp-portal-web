@@ -203,8 +203,19 @@ export interface ReturnResponse {
   status: ReturnStatus;
   custodyHolder: CustodyHolder;
   customerPresent: boolean;
+  /** Deprecado: la lectura oficial es el RNC del checklist (returnInspection). */
   mileageAtReturn?: number | null;
+  /** Deprecado: la lectura oficial es el RNC del checklist (returnInspection). */
   fuelLevelAtReturn?: ReturnFuelLevel | null;
+  /** Máximo de líneas del medidor de combustible del vehículo (null = falta registrarlo en Flota). */
+  fuelMaxLines?: number | null;
+  /** RNC de la entrega (referencia para validar el kilometraje de la devolución). */
+  deliveryOdometerKm?: number | null;
+  deliveryFuelLines?: number | null;
+  /** Lectura oficial de la devolución (RNC del checklist). */
+  returnInspection?: { odometerKm?: number | null; fuelLevelLines?: number | null; fuelMaxLines?: number | null } | null;
+  /** Recepción física del vehículo («Devolución real»). */
+  actualReturnAt?: string | null;
   alcoholTestResult?: ReturnAlcoholTestResult | null;
   alcoholTestNotes?: string | null;
   /** Decision de Gerencia ante alcolimetro desfavorable (null si aun no hubo). */
@@ -328,8 +339,10 @@ export interface ListReturnsOptions {
 }
 
 export interface ReceiveProvisionalInput {
-  mileageAtReturn: number;
-  fuelLevelAtReturn: ReturnFuelLevel;
+  /** Deprecado: ya no se pide en la recepción (el RNC del checklist es la única lectura). */
+  mileageAtReturn?: number;
+  /** Deprecado: ya no se pide en la recepción (el RNC del checklist es la única lectura). */
+  fuelLevelAtReturn?: ReturnFuelLevel;
   customerPresent: boolean;
   notes?: string;
   identityVerified: boolean;
