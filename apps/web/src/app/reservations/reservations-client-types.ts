@@ -1,5 +1,17 @@
 import type { ChannelMode, ReservationStatus } from './reservation-status';
 
+export interface ReservationHistoryEvent {
+  id?: string;
+  type?: string;
+  action?: string;
+  label?: string;
+  detail?: string | null;
+  description?: string | null;
+  occurredAt?: string;
+  createdAt?: string;
+  actorName?: string | null;
+}
+
 export interface ReservationSummary {
   id: string;
   status: ReservationStatus;
@@ -7,7 +19,8 @@ export interface ReservationSummary {
   canComeToOffice?: boolean | null;
   customerLocation?: 'AYACUCHO' | 'FUERA_DE_AYACUCHO' | null;
   version: number;
-  customer: { id: string; name: string };
+  customer: { id: string; name: string; nationality?: 'PERUANO' | 'EXTRANJERO' | null };
+  customerNationality?: 'PERUANO' | 'EXTRANJERO' | null;
   vehicle: { id: string; plate: string; label: string };
   /** reservations.yaml 0.9.0 (DEC-ALQ-VEHDATA-001): un aviso por dato faltante del vehículo (capacidad, garantía, combustible). No bloquea. */
   vehicleWarnings?: { code: string; field?: string; message?: string }[];
@@ -20,8 +33,12 @@ export interface ReservationSummary {
     isRemote?: boolean;
     video360Uploaded?: boolean;
     signedAcceptanceUploaded?: boolean;
+    missingDocuments?: string[];
   };
   missingRequirements: string[];
+  documents?: ReservationDocumentRecord[];
+  events?: ReservationHistoryEvent[];
+  history?: ReservationHistoryEvent[];
   confirmedAt: string | null;
   createdAt: string;
   /** T5: vencimiento del bloqueo suave del vehículo (solo borradores) y su canal (presencial/remoto). */
@@ -54,7 +71,18 @@ export interface SaleResolution {
   resolvedAt: string | null;
 }
 
-export type ReservationDocumentType = 'PAYMENT_VOUCHER' | 'ID_DOCUMENT' | 'VIDEO_360' | 'SIGNED_ACCEPTANCE' | 'OTHER';
+export type ReservationDocumentType =
+  | 'PAYMENT_VOUCHER'
+  | 'ID_DOCUMENT'
+  | 'DNI'
+  | 'PASSPORT'
+  | 'FOREIGNER_CARD'
+  | 'DRIVER_LICENSE'
+  | 'UTILITY_BILL'
+  | 'LODGING_PROOF'
+  | 'VIDEO_360'
+  | 'SIGNED_ACCEPTANCE'
+  | 'OTHER';
 export type ReservationDocumentContentType =
   | 'image/jpeg'
   | 'image/webp'

@@ -31,12 +31,23 @@ vi.mock('../providers/firebase', () => ({
 const requestReservationDocumentUploadSessionMock = vi.fn();
 const uploadReservationFileToGcsMock = vi.fn();
 const recordReservationDocumentMock = vi.fn();
+const listReservationDocumentsMock = vi.fn();
+const getCustomerMock = vi.fn();
+
+vi.mock('../customers/customers-client', async () => {
+  const actual = await vi.importActual<typeof import('../customers/customers-client')>('../customers/customers-client');
+  return {
+    ...actual,
+    getCustomer: (...args: unknown[]) => getCustomerMock(...args),
+  };
+});
 
 vi.mock('./reservations-client', async () => {
   const actual = await vi.importActual<typeof import('./reservations-client')>('./reservations-client');
   return {
     ...actual,
     getReservation: (...args: unknown[]) => getReservationMock(...args),
+    listReservationDocuments: (...args: unknown[]) => listReservationDocumentsMock(...args),
     registerPayment: (...args: unknown[]) => registerPaymentMock(...args),
     registerDocuments: (...args: unknown[]) => registerDocumentsMock(...args),
     confirmReservation: (...args: unknown[]) => confirmReservationMock(...args),
@@ -94,15 +105,22 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
     registerReminderMock.mockReset();
     requestAirportMock.mockReset();
     getAirportMock.mockReset().mockResolvedValue(null);
+    listReservationDocumentsMock.mockReset().mockResolvedValue([]);
+    getCustomerMock.mockReset().mockResolvedValue({ id: 'c', fullName: 'Maria Quispe', nationality: 'PERUANO', documentType: 'DNI' });
+    requestReservationDocumentUploadSessionMock.mockReset();
+    uploadReservationFileToGcsMock.mockReset();
+    recordReservationDocumentMock.mockReset();
   });
 
-  it('muestra el checklist en borrador con badge "Borrador / No confirmada"', async () => {
+  it('muestra el checklist en borrador con badge "Borrador / No confirmada" y estado Falta', async () => {
     getReservationMock.mockResolvedValue(buildReservation());
     renderScreen();
 
     expect(await screen.findByText('Borrador / No confirmada')).toBeInTheDocument();
-    expect(screen.getByText('Pago del monto de reserva vigente')).toBeInTheDocument();
-    expect(screen.getByText('Documentos / contrato')).toBeInTheDocument();
+    expect(screen.getByText(/Pago del monto de reserva vigente/)).toBeInTheDocument();
+    expect(screen.getByTestId('requirement-status-DNI')).toHaveTextContent('(Falta)');
+    expect(screen.getByTestId('requirement-status-DRIVER_LICENSE')).toHaveTextContent('(Falta)');
+    expect(screen.getByTestId('requirement-status-UTILITY_BILL')).toHaveTextContent('(Falta)');
   });
 
   it('al completar ambos requisitos habilita "Confirmar reserva" y no antes', async () => {
@@ -120,7 +138,7 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
     const { container } = renderScreen();
 
     await screen.findByText('Borrador / No confirmada');
-    expect(screen.queryByText('Confirmar reserva')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Confirmar reserva' })).toBeDisabled();
 
     // Decision 22-oct #8: formulario con metodo, nº de operacion, pagador y comprobante adjunto.
     fireEvent.click(screen.getByRole('button', { name: 'Registrar pago' }));
@@ -430,7 +448,7 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
       renderScreen();
 
       await screen.findByText('Modalidad Remota (BR-RES-005)');
-      expect(screen.queryByRole('button', { name: 'Confirmar reserva' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Confirmar reserva' })).toBeDisabled();
       expect(
         screen.getByText(
           'Para confirmar una reserva remota se requiere completar el pago, documentos, video 360° y documento de aceptación firmado (BR-RES-005).',
@@ -628,6 +646,94 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
       renderScreen();
 
       expect(await screen.findByTestId('detail-refund-transferred')).toHaveTextContent('Comprobante: TRANSFER-VOUCHER-999');
+    });
+  });
+
+  describe('W6: requisitos BR-RES-009, 422 REQUIREMENTS_INCOMPLETE y trazabilidad en historial', () => {
+    it('peruano con pago y solo 1 documento (DNI) mantiene "Confirmar reserva" deshabilitado y muestra Presente/Falta', async () => {
+      getReservationMock.mockResolvedValue(
+        buildReservation({
+          requirements: { paymentValidatedAt: '2026-09-16T10:00:00Z', documentsCompletedAt: '2026-09-16T10:05:00Z' },
+          missingRequirements: [],
+        }),
+      );
+      listReservationDocumentsMock.mockResolvedValue([
+        { id: 'd-dni', reservationId: 'res-1', documentType: 'ID_DOCUMENT', objectUrl: 'gs://b/dni.pdf', createdAt: '2026-09-16T10:05:00Z' },
+      ]);
+
+      renderScreen();
+      await screen.findByTestId('requirement-status-DNI');
+      await waitFor(() => expect(screen.getByTestId('requirement-status-DNI')).toHaveTextContent('(Presente)'));
+      expect(screen.getByTestId('requirement-status-PAYMENT_VALIDATION')).toHaveTextContent('(Presente)');
+      expect(screen.getByTestId('requirement-status-DRIVER_LICENSE')).toHaveTextContent('(Falta)');
+      expect(screen.getByTestId('requirement-status-UTILITY_BILL')).toHaveTextContent('(Falta)');
+      expect(screen.getByRole('button', { name: 'Confirmar reserva' })).toBeDisabled();
+    });
+
+    it('extranjero: acepta pasaporte o carné de extranjería + licencia + constancia de hospedaje', async () => {
+      getCustomerMock.mockResolvedValue({ id: 'c', fullName: 'John Doe', nationality: 'EXTRANJERO', documentType: 'PASAPORTE' });
+      getReservationMock.mockResolvedValue(
+        buildReservation({
+          requirements: { paymentValidatedAt: '2026-09-16T10:00:00Z', documentsCompletedAt: null },
+          missingRequirements: [],
+        }),
+      );
+      listReservationDocumentsMock.mockResolvedValue([
+        { id: 'd-ce', reservationId: 'res-1', documentType: 'FOREIGNER_CARD', objectUrl: 'gs://b/ce.pdf', createdAt: '2026-09-16T10:05:00Z' },
+        { id: 'd-lic', reservationId: 'res-1', documentType: 'DRIVER_LICENSE', objectUrl: 'gs://b/lic.pdf', createdAt: '2026-09-16T10:06:00Z' },
+        { id: 'd-lod', reservationId: 'res-1', documentType: 'LODGING_PROOF', objectUrl: 'gs://b/hotel.pdf', createdAt: '2026-09-16T10:07:00Z' },
+      ]);
+
+      renderScreen();
+      await waitFor(() => expect(screen.getByTestId('requirement-status-PASSPORT_OR_FOREIGNER_CARD')).toHaveTextContent('(Presente)'));
+      expect(screen.getByTestId('requirement-status-DRIVER_LICENSE')).toHaveTextContent('(Presente)');
+      expect(screen.getByTestId('requirement-status-LODGING_PROOF')).toHaveTextContent('(Presente)');
+      expect(screen.getByRole('button', { name: 'Confirmar reserva' })).toBeEnabled();
+    });
+
+    it('ante 422 REQUIREMENTS_INCOMPLETE muestra exactamente qué requisitos faltan', async () => {
+      getReservationMock.mockResolvedValue(
+        buildReservation({
+          requirements: { paymentValidatedAt: '2026-09-16T10:00:00Z', documentsCompletedAt: '2026-09-16T10:05:00Z' },
+          missingRequirements: [],
+        }),
+      );
+      confirmReservationMock.mockRejectedValue(
+        new ReservationCommandError(422, {
+          code: 'REQUIREMENTS_INCOMPLETE',
+          detail: 'Requisitos incompletos',
+          missingRequirements: ['DRIVER_LICENSE', 'UTILITY_BILL'],
+        }),
+      );
+
+      renderScreen();
+      fireEvent.click(await screen.findByRole('button', { name: 'Confirmar reserva' }));
+
+      expect(
+        await screen.findByText('Faltan requisitos para confirmar la reserva: Licencia de conducir, Recibo de servicio.'),
+      ).toBeInTheDocument();
+    });
+
+    it('muestra en el historial de la reserva la subida de documentos, el pago y la confirmación', async () => {
+      getReservationMock.mockResolvedValue(
+        buildReservation({
+          status: 'CONFIRMED',
+          version: 3,
+          requirements: { paymentValidatedAt: '2026-09-16T10:15:00Z', documentsCompletedAt: '2026-09-16T10:10:00Z' },
+          confirmedAt: '2026-09-16T10:20:00Z',
+          events: [
+            { id: 'e1', type: 'DOCUMENT_UPLOADED', detail: 'DNI', occurredAt: '2026-09-16T10:05:00Z' },
+            { id: 'e2', type: 'PAYMENT_REGISTERED', detail: 'S/ 300.00', occurredAt: '2026-09-16T10:15:00Z' },
+            { id: 'e3', type: 'RESERVATION_CONFIRMED', occurredAt: '2026-09-16T10:20:00Z' },
+          ],
+        }),
+      );
+
+      renderScreen();
+      const history = await screen.findByTestId('reservation-history');
+      expect(history).toHaveTextContent('Documento subido (DNI)');
+      expect(history).toHaveTextContent('Pago de reserva registrado (S/ 300.00)');
+      expect(history).toHaveTextContent('Reserva confirmada');
     });
   });
 });
