@@ -20,7 +20,7 @@ import { useWorkContextForFleet } from './useWorkContextForFleet';
 export type FleetListState = 'LOADING' | 'READY' | 'EMPTY' | 'RECOVERABLE_ERROR' | 'FORBIDDEN';
 
 const FILTER_DEBOUNCE_MS = 400;
-const FLEET_LIST_KEY = ['fleet', 'list'] as const;
+export const FLEET_LIST_KEY = ['fleet', 'list'] as const;
 
 export interface VehicleFormData {
   plate: string;
@@ -267,7 +267,7 @@ export function useFleetList() {
       if (!user) throw new Error('No hay sesión activa.');
       const idToken = await user.getIdToken();
       const photoUrl = await resolvePhotoUrl(idToken, context, formData.photoFile, formData.photoUrl);
-      await updateVehicle(idToken, vehicleId, {
+      return updateVehicle(idToken, vehicleId, {
         companyId: context.companyId,
         branchId: context.branchId,
         brand: formData.brand.trim(),
@@ -289,9 +289,31 @@ export function useFleetList() {
         photoUrl,
       });
     },
-    onSuccess: () => {
+    onSuccess: async (updated, { vehicleId }) => {
       setEditError(null);
-      void invalidateList();
+      // W7: actualiza de inmediato la caché de la lista (p. ej. al guardar fuelMaxLines en «Completar»)
+      // y espera la invalidación para que la etiqueta desaparezca sin recargar la página.
+      if (updated) {
+        queryClient.setQueriesData<{ items: FleetVehicle[]; total: number }>(
+          { queryKey: FLEET_LIST_KEY },
+          (prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              items: prev.items.map((item) =>
+                item.id === vehicleId
+                  ? {
+                      ...item,
+                      ...updated,
+                      fuelMaxLinesMissing: updated.fuelMaxLines == null,
+                    }
+                  : item,
+              ),
+            };
+          },
+        );
+      }
+      await invalidateList();
     },
     onError: (error) => {
       if (error instanceof FleetCommandError || error instanceof GcsUploadError) {
