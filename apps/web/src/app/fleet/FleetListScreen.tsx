@@ -261,6 +261,23 @@ export function FleetListScreen() {
                           )}
                         </div>
                       )}
+                      {(v.fuelMaxLinesMissing === true || v.fuelMaxLines == null) && (
+                        <div>
+                          <span className={styles.missingCapacity} data-testid={`missing-fuel-max-lines-${v.id}`}>
+                            Falta el máximo de líneas de combustible
+                          </span>
+                          {canWrite && v.status !== 'OUT_OF_SERVICE' && (
+                            <button
+                              type="button"
+                              className={styles.linkButton}
+                              onClick={() => openEditModal(v)}
+                              aria-label={`Completar máximo de líneas de ${v.plate}`}
+                            >
+                              Completar
+                            </button>
+                          )}
+                        </div>
+                      )}
                       {v.rateNormal == null && v.dailyRate == null && (
                         <div>
                           <span className={styles.missingCapacity} data-testid={`missing-rate-normal-${v.id}`}>

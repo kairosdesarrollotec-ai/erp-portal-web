@@ -26,6 +26,8 @@ export interface ReservationSummary {
   createdAt: string;
   /** T5: vencimiento del bloqueo suave del vehículo (solo borradores) y su canal (presencial/remoto). */
   holdExpiresAt?: string | null;
+  /** 2026-12-04: instante en que venció el bloqueo del borrador (null si sigue vigente o no venció). */
+  holdExpiredAt?: string | null;
   holdChannel?: string | null;
   /** Quién registró; null si no consta. Solo se muestra con AUDIT.VIEW_ACTORS. */
   createdBy?: string | null;

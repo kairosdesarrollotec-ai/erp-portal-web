@@ -12,7 +12,7 @@ import {
 } from './reservations-client';
 import { getFirebaseAuth } from '../providers/firebase';
 import styles from './ReservationDetailScreen.module.css';
-import { formatLimaDate, formatLimaDayMonth, limaToday, toLimaDateOnly } from '../shared/lima-time';
+import { formatLimaDate, formatLimaDateTime, formatLimaDayMonth, limaToday, toLimaDateOnly } from '../shared/lima-time';
 import { EntityTimeline } from '../shared/actors/EntityTimeline';
 import { toReservationPaymentBody, type PaymentProofDraft } from '../shared/payment-proof';
 import { VehicleDataWarnings } from '../shared/VehicleDataWarnings';
@@ -303,7 +303,13 @@ export function ReservationDetailScreen() {
             onExtend={extendHold}
             onRetry={() => void reload()}
           />
-          {reservation.status === 'DRAFT' && paymentDone && !reservation.holdExpiresAt && (
+          {reservation.status === 'DRAFT' && reservation.holdExpiredAt && (
+            <div className={styles.remoteNotice} role="status" data-testid="hold-expired-notice">
+              El bloqueo del vehículo venció el {formatLimaDateTime(reservation.holdExpiredAt)} (hora de Lima). El vehículo
+              pudo liberarse: revisa su disponibilidad antes de continuar.
+            </div>
+          )}
+          {reservation.status === 'DRAFT' && paymentDone && !reservation.holdExpiresAt && !reservation.holdExpiredAt && (
             <div className={styles.remoteNotice} role="status" data-testid="hold-released-notice">
               Pago de reserva registrado: el vehículo queda asegurado y ya no hay cuenta regresiva. Completa los documentos
               y confirma la reserva.
