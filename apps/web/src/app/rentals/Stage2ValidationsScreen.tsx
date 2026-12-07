@@ -227,10 +227,13 @@ export function Stage2ValidationsScreen() {
           )}
         </div>
       </div>
+      <p className={styles.fieldHint} data-testid="stage2-identity-step3-hint">
+        La verificación de identidad (biométrico con notaría, o RENIEC sin notaría) se completa en el paso 3.
+      </p>
       {result === 'FAVORABLE' && (!mtcConfirmed || !mtcDocumentPresent) && (
         <p className={styles.fieldHint} role="status" data-testid="validations-pending-hint">
           Para continuar confirma manualmente la verificación de MTC y adjunta el documento de la consulta (MTC no admite excepción). La
-          verificación de RENIEC se confirma en el paso 3.
+          identidad (biométrico con notaría, o RENIEC sin notaría) se completa en el paso 3.
         </p>
       )}
 
