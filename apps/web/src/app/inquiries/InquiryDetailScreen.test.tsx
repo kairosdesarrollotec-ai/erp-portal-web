@@ -26,6 +26,7 @@ const convertInquiryToRentalMock = vi.fn();
 const getCustomerMock = vi.fn();
 const getVehicleMock = vi.fn();
 const getWorkContextAssignmentsMock = vi.fn();
+const updateInquiryMock = vi.fn();
 
 const deniedPermissions = vi.hoisted(() => new Set<string>());
 vi.mock('../shared/useRolePermissions', () => ({
@@ -46,6 +47,14 @@ vi.mock('./inquiries-client', async () => {
     closeInquiry: (...args: unknown[]) => closeInquiryMock(...args),
     convertInquiryToReservation: (...args: unknown[]) => convertInquiryToReservationMock(...args),
     convertInquiryToRental: (...args: unknown[]) => convertInquiryToRentalMock(...args),
+  };
+});
+
+vi.mock('./inquiries-edit-client', async () => {
+  const actual = await vi.importActual<typeof import('./inquiries-edit-client')>('./inquiries-edit-client');
+  return {
+    ...actual,
+    updateInquiry: (...args: unknown[]) => updateInquiryMock(...args),
   };
 });
 
@@ -121,6 +130,7 @@ describe('InquiryDetailScreen (CON-04)', () => {
     getCustomerMock.mockReset().mockResolvedValue({ id: 'cust-1', fullName: 'Maria Quispe' });
     getVehicleMock.mockReset().mockResolvedValue({ id: 'veh-mock-hilux', brand: 'Toyota', model: 'Hilux', photoUrl: 'https://cdn.example.com/hilux.jpg' });
     getWorkContextAssignmentsMock.mockReset().mockResolvedValue(oneAssignment);
+    updateInquiryMock.mockReset();
   });
 
   it('CR-02: el nombre del cliente sale de la consulta, no de un estado de navegación obsoleto', async () => {
@@ -444,5 +454,68 @@ describe('InquiryDetailScreen (CON-04)', () => {
     } finally {
       deniedPermissions.delete('INQUIRY.REGISTER');
     }
+  });
+
+  it('W4: tras editar los días de la consulta recarga la cotización recalculada, actualiza el historial y la muestra al convertir en reserva', async () => {
+    const initial = buildInquiry({
+      destination: 'Ayacucho',
+      estimatedDays: 3,
+      version: 1,
+      quotations: [
+        {
+          id: 'quo-1',
+          vehicleId: 'veh-mock-hilux',
+          destination: 'Ayacucho',
+          estimatedDays: 3,
+          amount: '900.00',
+          currency: 'PEN',
+          plan: 'NORMAL',
+          createdAt: '2026-09-16T01:00:00Z',
+        },
+      ],
+    });
+    const refreshed = buildInquiry({
+      destination: 'Ayacucho',
+      estimatedDays: 2,
+      version: 2,
+      quotations: [
+        {
+          id: 'quo-1',
+          vehicleId: 'veh-mock-hilux',
+          destination: 'Ayacucho',
+          estimatedDays: 3,
+          amount: '900.00',
+          currency: 'PEN',
+          plan: 'NORMAL',
+          createdAt: '2026-09-16T01:00:00Z',
+        },
+        {
+          id: 'quo-2',
+          vehicleId: 'veh-mock-hilux',
+          destination: 'Ayacucho',
+          estimatedDays: 2,
+          amount: '600.00',
+          currency: 'PEN',
+          plan: 'NORMAL',
+          createdAt: '2026-09-16T02:00:00Z',
+        },
+      ],
+    });
+    getInquiryMock.mockResolvedValueOnce(initial).mockResolvedValueOnce(refreshed);
+    updateInquiryMock.mockResolvedValue(refreshed);
+
+    renderScreen();
+    expect((await screen.findAllByText(/S\/ 900\.00 \(Normal\) por 3 días/)).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Editar consulta' }));
+    fireEvent.change(screen.getByLabelText('Días estimados'), { target: { value: '2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    expect((await screen.findAllByText(/S\/ 600\.00 \(Normal\) por 2 días/)).length).toBeGreaterThan(0);
+    expect(getInquiryMock).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reservar este vehículo' }));
+    const summary = screen.getByTestId('reserve-quotation-summary');
+    expect(summary).toHaveTextContent('S/ 600.00 (Normal) por 2 días');
   });
 });

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../../../design-system';
 import { getFirebaseAuth } from '../../providers/firebase';
 import { formatLimaDateTime } from '../lima-time';
@@ -11,6 +11,8 @@ interface Props {
   entityId: string;
   companyId: string;
   branchId: string;
+  /** Cuando cambia (p. ej. `version` de la entidad tras editar o registrar un pago/documento), refresca la línea de tiempo. */
+  refreshKey?: string | number;
 }
 
 function formatDuration(minutes: number | null): string | null {
@@ -25,16 +27,15 @@ function formatDuration(minutes: number | null): string | null {
  * Línea de tiempo de una consulta, reserva, alquiler o devolución: quién hizo cada acción y a qué hora (Lima), con la
  * duración total. Solo se ofrece con AUDIT.VIEW_ACTORS; los datos se piden al abrirla.
  */
-export function EntityTimeline({ entityType, entityId, companyId, branchId }: Props) {
+export function EntityTimeline({ entityType, entityId, companyId, branchId, refreshKey }: Props) {
   const canView = useCanViewActors();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
+  const prevRefreshKey = useRef(refreshKey);
 
-  if (!canView) return null;
-
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -51,7 +52,19 @@ export function EntityTimeline({ entityType, entityId, companyId, branchId }: Pr
     } finally {
       setLoading(false);
     }
-  }
+  }, [entityType, entityId, companyId, branchId]);
+
+  useEffect(() => {
+    if (prevRefreshKey.current === refreshKey) return;
+    prevRefreshKey.current = refreshKey;
+    if (open) {
+      void load();
+    } else {
+      setTimeline(null);
+    }
+  }, [refreshKey, open, load]);
+
+  if (!canView) return null;
 
   function toggle() {
     const next = !open;

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useInquiryDetail } from './useInquiryDetail';
+import { selectLatestQuotation } from './inquiries-client';
 import { INQUIRY_STATUS_LABELS, inquiryChannelLabel, requiredDocumentLabel, interactionOutcomeLabel, displayInteractionNote } from './inquiry-status';
 import { rentalWizardPathForStatus } from '../rentals/rental-status';
 import { AppHeader } from '../shared/AppHeader';
@@ -141,12 +142,25 @@ export function InquiryDetailScreen() {
     );
   }
 
-  const latestQuotation =
-    (inquiry.latestQuotationId ? inquiry.quotations?.find((q) => q.id === inquiry.latestQuotationId) : null) ??
-    inquiry.quotations?.[0] ??
-    null;
+  const latestQuotation = selectLatestQuotation(inquiry);
   const isTerminal = inquiry.status === 'CERRADA_SIN_CONVERSION' || inquiry.status === 'CONVERTIDA' || inquiry.status === 'CANCELADA';
   const canReserve = Boolean(latestQuotation) && !isTerminal;
+
+  const latestQuotationSummary = (() => {
+    if (!latestQuotation) return null;
+    const parts: string[] = [];
+    if (latestQuotation.amount) {
+      const sym = latestQuotation.currency === 'PEN' ? 'S/' : (latestQuotation.currency ?? 'S/');
+      parts.push(`${sym} ${Number(latestQuotation.amount).toFixed(2)}`);
+    }
+    if (latestQuotation.plan) {
+      parts.push(`(${PLAN_LABELS[latestQuotation.plan] ?? latestQuotation.plan})`);
+    }
+    if (latestQuotation.estimatedDays) {
+      parts.push(`por ${latestQuotation.estimatedDays} día${latestQuotation.estimatedDays > 1 ? 's' : ''}`);
+    }
+    return parts.join(' ');
+  })();
 
   /**
    * Bug (hallazgo Russbel, ronda 2 - "Cambiar vehiculo" dejaba CON-03
@@ -330,6 +344,13 @@ export function InquiryDetailScreen() {
             <div className={styles.reserveForm}>
               <p className={styles.reserveFormTitle}>Confirmar datos de la reserva</p>
 
+              {latestQuotationSummary && (
+                <p className={styles.fieldHint} data-testid="reserve-quotation-summary">
+                  Cotización vigente: <strong>{latestQuotationSummary}</strong>
+                  {vehicleLabel ? ` — ${vehicleLabel}` : ''}
+                </p>
+              )}
+
               <div className={styles.fieldGroup}>
                 <label htmlFor="reserve-start-at" className={styles.fieldLabel}>
                   Fecha y hora de inicio
@@ -468,6 +489,7 @@ export function InquiryDetailScreen() {
               onClose={() => setShowEditModal(false)}
               onSuccess={() => {
                 setShowEditModal(false);
+                setStartAt('');
                 void reload();
               }}
             />
@@ -492,7 +514,15 @@ export function InquiryDetailScreen() {
 
           {inquiry.status === 'CERRADA_SIN_CONVERSION' && <p className={styles.closedMessage}>Esta consulta fue cerrada sin conversión.</p>}
           {inquiry.status === 'CANCELADA' && <p className={styles.closedMessage}>Esta consulta fue cancelada.</p>}
-          {context && <EntityTimeline entityType="inquiry" entityId={inquiry.id} companyId={context.companyId} branchId={context.branchId} />}
+          {context && (
+            <EntityTimeline
+              entityType="inquiry"
+              entityId={inquiry.id}
+              companyId={context.companyId}
+              branchId={context.branchId}
+              refreshKey={inquiry.version}
+            />
+          )}
         </div>
       </div>
     </main>

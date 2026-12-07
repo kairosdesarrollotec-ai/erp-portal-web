@@ -2,7 +2,7 @@ import { describeErrorMessageSafe } from '../shared/errors/api-error-message';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useParams } from 'react-router-dom';
 import { getFirebaseAuth } from '../providers/firebase';
-import { closeInquiry, convertInquiryToReservation, convertInquiryToRental, getInquiry, InquiryCommandError, inquiryCommandErrorMessage, InquiryDetail } from './inquiries-client';
+import { closeInquiry, convertInquiryToReservation, convertInquiryToRental, getInquiry, InquiryCommandError, inquiryCommandErrorMessage, InquiryDetail, selectLatestQuotation } from './inquiries-client';
 import { getCustomer } from '../customers/customers-client';
 import { getVehicle } from '../fleet/fleet-client';
 import { useWorkContextForInquiries } from './useWorkContextForInquiries';
@@ -81,10 +81,7 @@ export function useInquiryDetail() {
       } else {
         setCustomerName(null);
       }
-      const latestQuotation =
-        (result.latestQuotationId ? result.quotations?.find((q) => q.id === result.latestQuotationId) : null) ??
-        result.quotations?.[0] ??
-        null;
+      const latestQuotation = selectLatestQuotation(result);
       if (latestQuotation) {
         try {
           const vehicle = await getVehicle(idToken, latestQuotation.vehicleId, context.companyId, context.branchId);
