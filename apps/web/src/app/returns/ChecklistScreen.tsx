@@ -149,7 +149,20 @@ export function ChecklistScreen() {
   const hasPending = totalPending > 0;
   const canCapture = can("UPLOAD_EVIDENCE") && !uploading && !wrongState;
   // H-06 (28-oct): el RNC (combustible y kilometraje) es obligatorio al devolver: se compara con el de la entrega.
-  const rncComplete = typeof draft.rnc_nivel_combustible_lineas === "number" && typeof (draft.odometerKm ?? draft.rnc_kilometraje) === "number";
+  const fuelMaxLines = ret.fuelMaxLines ?? null;
+  // Decisión 04-dic-2026: el RNC es la única lectura de combustible y odómetro; el rango lo fija el máximo de líneas del vehículo
+  // y el kilometraje no puede ser menor al de la entrega (el API responde RETURN_ODOMETER_BELOW_DELIVERY).
+  const deliveryOdometerKm = ret.deliveryOdometerKm ?? deliveryRnc?.km ?? null;
+  const returnOdometer = draft.odometerKm ?? draft.rnc_kilometraje;
+  const odometerBelowDelivery =
+    deliveryOdometerKm !== null && typeof returnOdometer === "number" && returnOdometer < deliveryOdometerKm;
+  const rncComplete =
+    fuelMaxLines !== null &&
+    typeof draft.rnc_nivel_combustible_lineas === "number" &&
+    draft.rnc_nivel_combustible_lineas >= 0 &&
+    draft.rnc_nivel_combustible_lineas <= fuelMaxLines &&
+    typeof returnOdometer === "number" &&
+    !odometerBelowDelivery;
   // W1: el API exige FUEL_AND_ODOMETER_PHOTOS_REQUIRED para registrar el RNC de devolución.
   const missingRncPhotos = loaded ? missingRncPhotoZones(evidence) : [];
   const rncPhotosMissingText = describeMissingRncPhotos(missingRncPhotos);
@@ -408,6 +421,8 @@ export function ChecklistScreen() {
         onChange={(k, v) => update({ [k]: v, fivDone: true, fckeDone: true })}
         disabled={wrongState}
         showObservations
+        fuelMaxLines={fuelMaxLines}
+        minOdometerKm={deliveryOdometerKm}
       />
       <ChecklistResponsibilitySection
         signedDoc={signedDoc}

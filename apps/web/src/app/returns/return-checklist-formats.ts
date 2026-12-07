@@ -8,15 +8,6 @@ import type { ReturnChecklistDraft } from './return-session-draft';
 import type { ReturnResponse } from './returns-types';
 import type { ReturnsWorkContext } from './useWorkContextForReturns';
 
-/** Recepción (5 niveles) → líneas del RNC (0–16). */
-export const RECEPTION_FUEL_TO_LINES: Record<string, number> = {
-  EMPTY: 0,
-  ONE_QUARTER: 4,
-  HALF: 8,
-  THREE_QUARTERS: 12,
-  FULL: 16,
-};
-
 export interface LoadedReturnOperationalFormats {
   deliveryRnc: { lines: number | null; km: number | null } | null;
   draftPatch: Record<string, unknown>;
@@ -55,18 +46,13 @@ export async function loadReturnOperationalFormats(
       draftPatch.notes = rec.observations;
     }
   }
-  const recFuel = ret.fuelLevelAtReturn ? RECEPTION_FUEL_TO_LINES[ret.fuelLevelAtReturn] : undefined;
-  if (recFuel !== undefined && draftPatch.rnc_nivel_combustible_lineas === undefined) {
-    draftPatch.rnc_nivel_combustible_lineas = recFuel;
-  }
-  if (
-    typeof ret.mileageAtReturn === 'number' &&
-    draftPatch.rnc_kilometraje === undefined &&
-    draftPatch.odometerKm === undefined
-  ) {
-    draftPatch.rnc_kilometraje = ret.mileageAtReturn;
-  }
-  return { deliveryRnc, draftPatch };
+  // Decisión 04-dic-2026: el RNC es la única lectura de combustible y odómetro. La Recepción ya no pre-llena el nivel ni el
+  // kilometraje; solo se restaura lo que ya se guardó como RNC de esta devolución.
+  const deliveryFromReturn =
+    ret.deliveryOdometerKm != null || ret.deliveryFuelLines != null
+      ? { lines: ret.deliveryFuelLines ?? null, km: ret.deliveryOdometerKm ?? null }
+      : null;
+  return { deliveryRnc: deliveryRnc ?? deliveryFromReturn, draftPatch };
 }
 
 /** Persiste FIV (02), FCKE (08) y RNC (06) de la devolución. Devuelve null si todo se guardó o el error legible. */

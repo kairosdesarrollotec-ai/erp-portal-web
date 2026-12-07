@@ -794,8 +794,16 @@ export interface components {
             branchId: string;
             /** Format: uuid */
             rentalId: string;
-            mileageAtReturn: number;
-            fuelLevelAtReturn: components["schemas"]["ReturnFuelLevel"];
+            /**
+             * @deprecated
+             * @description Deprecado (2026-12-04 / O-31). La única lectura oficial de odómetro es el RNC (Formato 06); ya no es obligatorio ni se usa en cálculos.
+             */
+            mileageAtReturn?: number;
+            /**
+             * @deprecated
+             * @description Deprecado (2026-12-04 / O-31). La única lectura oficial de combustible es el RNC (Formato 06); ya no es obligatorio ni se usa en cálculos.
+             */
+            fuelLevelAtReturn?: components["schemas"]["ReturnFuelLevel"];
             customerPresent?: boolean;
             /** @description Indica si se verificó la identidad de quien entrega el vehículo (HU-03). */
             identityVerified: boolean;
@@ -1043,9 +1051,12 @@ export interface components {
             /** Format: uuid */
             branchId: string;
             type: components["schemas"]["ReturnEvidenceType"];
+            /** @description Zona de evidencia (p. ej. FRONTAL, INTERIOR, ALCOHOL_TEST, FUEL_LEVEL, ODOMETER). Las zonas FUEL_LEVEL y ODOMETER no cuentan para el tope de 35 fotos del checklist y satisfacen el RNC de devolución. */
             zone: string;
             /** Format: uri */
             objectUrl: string;
+            /** @description Duración del video en segundos declarada por el cliente (opcional por compatibilidad transitoria). Si type=VIDEO y zone != ALCOHOL_TEST y se envía un valor menor a 300 s (5 minutos, configurable via MIN_CHECKLIST_VIDEO_SECONDS), el servidor rechaza con 422 EVIDENCE_VIDEO_TOO_SHORT. Nota: es un valor declarado por el cliente, no inspeccionado del archivo binario en servidor. */
+            durationSeconds?: number;
         };
         ReturnEvidenceResponse: {
             /** Format: uuid */
@@ -1053,9 +1064,12 @@ export interface components {
             /** Format: uuid */
             returnId: string;
             type: components["schemas"]["ReturnEvidenceType"];
+            /** @description Zona de evidencia (p. ej. FRONTAL, INTERIOR, ALCOHOL_TEST, FUEL_LEVEL, ODOMETER). Las zonas FUEL_LEVEL y ODOMETER no cuentan para el tope de 35 fotos del checklist y satisfacen el RNC de devolución. */
             zone: string;
             /** Format: uri */
             objectUrl: string;
+            /** @description Duración declarada del video en segundos (null si no se envió o es foto). */
+            durationSeconds?: number | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -1141,10 +1155,30 @@ export interface components {
             status: components["schemas"]["ReturnStatus"];
             custodyHolder: components["schemas"]["CustodyHolder"];
             customerPresent: boolean;
+            /**
+             * @deprecated
+             * @description Deprecado (2026-12-04 / O-31). Usar returnInspection.odometerKm proveniente del RNC.
+             */
             mileageAtReturn?: number | null;
-            fuelLevelAtReturn?: components["schemas"]["ReturnFuelLevel"];
+            /**
+             * @deprecated
+             * @description Deprecado (2026-12-04 / O-31). Usar returnInspection.fuelLevelLines proveniente del RNC.
+             */
+            fuelLevelAtReturn?: components["schemas"]["ReturnFuelLevel"] | null;
             /** @description Precio por línea de combustible fijado en Flota para el vehículo; null si aún no se definió. */
             vehicleFuelPenaltyPerLine?: number | null;
+            /** @description Máximo de líneas del medidor de combustible del vehículo (1..64; null si falta completar en Flota). */
+            fuelMaxLines?: number | null;
+            /** @description Kilometraje registrado en el RNC (Formato 06) de la entrega, para validar el odómetro en el checklist de devolución. */
+            deliveryOdometerKm?: number | null;
+            /** @description Líneas de combustible registradas en el RNC (Formato 06) de la entrega. */
+            deliveryFuelLines?: number | null;
+            /** @description Lecturas oficiales de devolución tomadas exclusivamente del RNC (Formato 06). */
+            returnInspection?: {
+                odometerKm?: number | null;
+                fuelLevelLines?: number | null;
+                fuelMaxLines?: number | null;
+            } | null;
             alcoholTestResult?: components["schemas"]["AlcoholTestResult"];
             alcoholTestNotes?: string | null;
             /** @description Cargo por retraso registrado manualmente (DEC-DEV-LATE-CHARGE-002); null si no hay */
@@ -1165,12 +1199,28 @@ export interface components {
             scheduledAt: string;
             /** Format: date-time */
             receivedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Devolución real (fecha y hora de la recepción física del vehículo, igual a receivedAt).
+             */
+            actualReturnAt?: string | null;
             /** Format: date-time */
             inspectedAt?: string | null;
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description Fecha de cierre formal de la devolución (aparte de la recepción física).
+             */
             closedAt?: string | null;
             /** @description Monto retenido de la garantía fijado en close-financial (retainedAmount) */
             finalSettlementAmount?: number | null;
+            /** @description Garantía efectivamente depositada (o pactada si no existe cobro discriminado); null si el alquiler no requiere garantía (A6). */
+            guaranteeAmount?: number | null;
+            /** @description Monto retenido por la empresa en la liquidación de garantía (A6). */
+            retainedAmount?: number | null;
+            /** @description Monto devuelto al cliente al liquidar la garantía (guaranteeAmount - retainedAmount; A6). */
+            refundedAmount?: number | null;
+            /** @description Cobro adicional cuando lo retenido supera la garantía depositada (max(retainedAmount - guaranteeAmount, 0); R4). null si la devolución aún no se liquida o no aplica garantía. */
+            extraToCollect?: number | null;
             notes?: string | null;
             /** Format: date-time */
             createdAt: string;
@@ -1220,6 +1270,8 @@ export interface components {
             missingLines: number | null;
             /** @description Precio por línea fijado en Flota */
             pricePerLine: number | null;
+            /** @description Máximo de líneas configurado para el vehículo en Flota */
+            fuelMaxLines?: number | null;
             /** @description Total de la multa (S/); null si falta el precio por línea */
             totalAmount: number | null;
         };
@@ -1362,6 +1414,16 @@ export interface components {
             completedAt: string | null;
             durationMinutes: number | null;
             items: components["schemas"]["TimelineItemResponse"][];
+        };
+        /** @description Forma estándar de errores de negocio del módulo Devoluciones. Incluye `retryable` (true solo en fallos transitorios). Códigos relevantes (A8/A9/R7): CHECKLIST_PHOTO_LIMIT_EXCEEDED, CHECKLIST_VIDEO_LIMIT_EXCEEDED, EVIDENCE_VIDEO_TOO_SHORT, INVALID_RETURN_EVIDENCE (reasonCode: EVIDENCE_FILE_TOO_LARGE, EVIDENCE_INVALID_CONTENT_TYPE, INVALID_EVIDENCE_OBJECT_URL), EVIDENCE_STORAGE_TRANSIENT_ERROR, EVIDENCE_RECORD_TRANSIENT_ERROR, IDEMPOTENCY_KEY_IN_PROGRESS. */
+        ReturnErrorResponse: {
+            statusCode: number;
+            code: string;
+            detail: string;
+            /** @description true cuando el error es transitorio y el cliente puede reintentar de forma segura. */
+            retryable?: boolean;
+            /** @description Subcódigo específico opcional (p. ej. EVIDENCE_FILE_TOO_LARGE, EVIDENCE_INVALID_CONTENT_TYPE, INVALID_EVIDENCE_OBJECT_URL). */
+            reasonCode?: string | null;
         };
     };
     responses: never;
@@ -3344,6 +3406,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description CHECKLIST_PHOTO_LIMIT_EXCEEDED (el detail informa cuántas fotos de checklist hay registradas, el máximo 35 y que las zonas de documentos/controles no cuentan) o CHECKLIST_VIDEO_LIMIT_EXCEEDED (máximo 3 videos de checklist). Zonas excluidas del tope: `ALCOHOL_TEST`, `MTC`, `BIOMETRIC_SHEET` (pendiente de confirmación por Fiorella), `RENIEC_RECORD`, `FUEL_LEVEL` y `ODOMETER`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Error interno del servidor */
             500: {
                 headers: {
@@ -3467,6 +3536,13 @@ export interface operations {
             };
             /** @description La devolución no está en un estado que admita evidencia (RECEPCION_PROVISIONAL, INSPECCION o CON_DANOS) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Regla de negocio incumplida: CHECKLIST_PHOTO_LIMIT_EXCEEDED (el detail informa la cantidad actual de fotos de checklist, el máximo 35 y que las zonas de documentos/controles no cuentan), CHECKLIST_VIDEO_LIMIT_EXCEEDED (máximo 3 videos de checklist) o EVIDENCE_VIDEO_TOO_SHORT (video del checklist con durationSeconds < 300; la zona ALCOHOL_TEST queda exenta). Zonas excluidas del tope de fotos y videos: `ALCOHOL_TEST`, `MTC`, `BIOMETRIC_SHEET` (pendiente de confirmación por Fiorella), `RENIEC_RECORD`, `FUEL_LEVEL` y `ODOMETER`. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

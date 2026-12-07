@@ -135,11 +135,34 @@ export function VehiclePricingSection({
             aria-invalid={!!errors.fuelPenaltyPerLine}
           />
           <span className={styles.fieldHint}>
-            Precio por cada línea de combustible faltante (línea del RNC, 0 a 16): la multa de devolución es líneas faltantes entre entrega y devolución × este precio.
+            Precio por cada línea de combustible faltante (líneas del RNC): la multa de devolución es líneas faltantes entre entrega y devolución × este precio.
           </span>
           {errors.fuelPenaltyPerLine?.message && (
             <span role="alert" className={styles.errorText}>
               {String(errors.fuelPenaltyPerLine.message)}
+            </span>
+          )}
+        </label>
+
+        <label className={styles.field}>
+          Máximo de líneas del medidor de combustible *
+          <input
+            type="number"
+            step="1"
+            min="1"
+            max="64"
+            className={styles.input}
+            {...register('fuelMaxLines')}
+            placeholder="Ej. 16"
+            disabled={isSubmitting}
+            aria-invalid={!!errors.fuelMaxLines}
+          />
+          <span className={styles.fieldHint}>
+            Líneas que tiene el tablero de este vehículo cuando está lleno. El RNC de entrega y devolución se registra de 0 a este máximo.
+          </span>
+          {errors.fuelMaxLines?.message && (
+            <span role="alert" className={styles.errorText}>
+              {String(errors.fuelMaxLines.message)}
             </span>
           )}
         </label>

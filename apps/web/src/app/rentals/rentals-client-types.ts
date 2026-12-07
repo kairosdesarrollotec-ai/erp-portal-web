@@ -202,6 +202,8 @@ export interface RentalResponse {
   vehiclePassengerCapacity?: number | null;
   /** rentals.yaml 1.12.0: precio del combustible del vehículo (PEN); null = no registrado en Flota. */
   vehicleFuelPrice?: number | null;
+  /** Máximo de líneas del medidor de combustible del vehículo (1..64; null si falta completarlo en Flota). */
+  fuelMaxLines?: number | null;
   /** rentals.yaml 1.12.0: un aviso por cada dato faltante del vehículo (capacidad, garantía, combustible). Opcional por compatibilidad con respuestas cacheadas. */
   vehicleWarnings?: VehicleDataWarning[];
   /** rentals.yaml 1.11.0: acompanantes registrados (parties RESPONSIBLE). */

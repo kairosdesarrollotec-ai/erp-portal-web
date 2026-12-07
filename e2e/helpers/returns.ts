@@ -45,6 +45,7 @@ const RETURN_FIXTURE_BASE = {
   vehicleId: 'veh-001',
   customerId: 'cust-001',
   vehiclePlate: 'ABC-123',
+  fuelMaxLines: 16,
   customerName: 'Carlos López',
   status: 'RECEPCION_PROVISIONAL',
   custodyHolder: 'VELOXRENT',

@@ -145,8 +145,6 @@ describe('ReceptionScreen (DEV-02)', () => {
     renderReception();
     await screen.findByText(/Cliente titular/);
 
-    fireEvent.change(screen.getByLabelText('Kilometraje al recibir'), { target: { value: '15000' } });
-    fireEvent.change(screen.getByLabelText('Nivel de combustible'), { target: { value: 'HALF' } });
     fillIdentity();
     fireEvent.click(screen.getByRole('button', { name: 'Recibir vehículo' }));
 
@@ -157,8 +155,6 @@ describe('ReceptionScreen (DEV-02)', () => {
         'b1',
         'rent-1',
         expect.objectContaining({
-          mileageAtReturn: 15000,
-          fuelLevelAtReturn: 'HALF',
           customerPresent: true,
           identityVerified: true,
           identityDocumentType: 'DNI',
@@ -169,6 +165,17 @@ describe('ReceptionScreen (DEV-02)', () => {
       ),
     );
     expect(await screen.findByText('pantalla alcoholimetro')).toBeInTheDocument();
+    const sent = receiveProvisionalMock.mock.calls[0][4] as Record<string, unknown>;
+    expect(sent).not.toHaveProperty('mileageAtReturn');
+    expect(sent).not.toHaveProperty('fuelLevelAtReturn');
+  });
+
+  it('la recepción no pide kilometraje ni combustible: remite al RNC del checklist', async () => {
+    renderReception();
+    await screen.findByText(/Cliente titular/);
+    expect(screen.queryByLabelText('Kilometraje al recibir')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Nivel de combustible')).not.toBeInTheDocument();
+    expect(screen.getByTestId('reception-rnc-hint')).toHaveTextContent(/RNC del checklist/);
   });
 
   it('titular ausente exige nombre, relacion y responsable antes de habilitar la recepcion', async () => {
@@ -176,8 +183,6 @@ describe('ReceptionScreen (DEV-02)', () => {
     renderReception();
     await screen.findByText(/Cliente titular/);
 
-    fireEvent.change(screen.getByLabelText('Kilometraje al recibir'), { target: { value: '100' } });
-    fireEvent.change(screen.getByLabelText('Nivel de combustible'), { target: { value: 'FULL' } });
     fillIdentity({ matchesHolder: 'NO' });
     fireEvent.click(screen.getByLabelText('Otra persona'));
     expect(screen.getByRole('button', { name: 'Recibir vehículo' })).toBeDisabled();
@@ -204,8 +209,6 @@ describe('ReceptionScreen (DEV-02)', () => {
     renderReception();
     await screen.findByText(/Cliente titular/);
 
-    fireEvent.change(screen.getByLabelText('Kilometraje al recibir'), { target: { value: '25000' } });
-    fireEvent.change(screen.getByLabelText('Nivel de combustible'), { target: { value: 'ONE_QUARTER' } });
 
     fillIdentity({ docType: 'CE', docNumber: '00123456', matchesHolder: 'NO', result: 'CONFORME' });
 
@@ -232,8 +235,6 @@ describe('ReceptionScreen (DEV-02)', () => {
     renderReception();
     await screen.findByText(/Cliente titular/);
 
-    fireEvent.change(screen.getByLabelText('Kilometraje al recibir'), { target: { value: '25000' } });
-    fireEvent.change(screen.getByLabelText('Nivel de combustible'), { target: { value: 'HALF' } });
     expect(screen.getByRole('button', { name: 'Recibir vehículo' })).toBeDisabled();
 
     // Marca la casilla pero sin llenar los selects
@@ -262,8 +263,6 @@ describe('ReceptionScreen (DEV-02)', () => {
     renderReception();
     await screen.findByText(/Cliente titular/);
 
-    fireEvent.change(screen.getByLabelText('Kilometraje al recibir'), { target: { value: '25000' } });
-    fireEvent.change(screen.getByLabelText('Nivel de combustible'), { target: { value: 'HALF' } });
     fillIdentity({ result: 'NO_CONFORME' });
 
     expect(screen.getByText(/Advertencia: La verificación de identidad es NO CONFORME/i)).toBeInTheDocument();
@@ -295,8 +294,6 @@ describe('ReceptionScreen (DEV-02)', () => {
     );
     renderReception();
     await screen.findByText(/Cliente titular/);
-    fireEvent.change(screen.getByLabelText('Kilometraje al recibir'), { target: { value: '100' } });
-    fireEvent.change(screen.getByLabelText('Nivel de combustible'), { target: { value: 'FULL' } });
     fillIdentity();
     fireEvent.click(screen.getByRole('button', { name: 'Recibir vehículo' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('ya tiene una devolución en curso');
@@ -308,8 +305,6 @@ describe('ReceptionScreen (DEV-02)', () => {
     );
     renderReception();
     await screen.findByText(/Cliente titular/);
-    fireEvent.change(screen.getByLabelText('Kilometraje al recibir'), { target: { value: '100' } });
-    fireEvent.change(screen.getByLabelText('Nivel de combustible'), { target: { value: 'FULL' } });
     fillIdentity();
     fireEvent.click(screen.getByRole('button', { name: 'Recibir vehículo' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(

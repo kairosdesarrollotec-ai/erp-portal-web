@@ -462,7 +462,13 @@ export function Stage4ChecklistScreen() {
   // (ADR-KAI-004: complete-delivery solo online), o documentación legal en 'M'.
   // Decisión 28-oct #7 (H-20): RNC (combustible y km) obligatorio para continuar; tiempos 30+15 o excepción con motivo.
   const rawKm = draft.odometerKm ?? draft.rnc_kilometraje;
-  const rncComplete = typeof draft.rnc_nivel_combustible_lineas === "number" && typeof rawKm === "number";
+  const fuelMaxLines = rental?.fuelMaxLines ?? null;
+  const rncComplete =
+    fuelMaxLines !== null &&
+    typeof draft.rnc_nivel_combustible_lineas === "number" &&
+    draft.rnc_nivel_combustible_lineas >= 0 &&
+    draft.rnc_nivel_combustible_lineas <= fuelMaxLines &&
+    typeof rawKm === "number";
   // Fotos obligatorias del RNC (nivel de combustible y odómetro): el API responde FUEL_AND_ODOMETER_PHOTOS_REQUIRED sin ellas.
   const missingRncPhotos = evidenceLoaded ? missingRncPhotoZones(evidence) : [];
   const rncPhotosMissingText = describeMissingRncPhotos(missingRncPhotos);
@@ -634,7 +640,7 @@ export function Stage4ChecklistScreen() {
           <input type="number" min="0" className={styles.input} value={draft.documentaryMinutes} onChange={(e) => update({ documentaryMinutes: Number(e.target.value) })} />
         </label>
       </fieldset>
-      <VehicleChecklistForm values={draft} onChange={(k, v) => update({ [k]: v })} showObservations />
+      <VehicleChecklistForm values={draft} onChange={(k, v) => update({ [k]: v })} showObservations fuelMaxLines={fuelMaxLines} />
       <label className={styles.fieldLabel}>
         Notas (FIV / FCKE)
         <textarea className={styles.textarea} rows={3} value={draft.notes} onChange={(e) => update({ notes: e.target.value })} />

@@ -179,6 +179,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/reservations/{id}/hold/extend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Amplía el bloqueo temporal de una reserva en borrador (T5)
+         * @description Permiso requerido: `RESERVATION.CREATE` de la matriz ADM-02 (Front Office, Gerencia y Administración). Encabezados: `If-Match` NO se exige y se ignora si se envía (la concurrencia se protege en servidor con transacción `Serializable`); `Idempotency-Key` es opcional (procesado por `IdempotencyInterceptor`). Suma tiempo al bloqueo temporal de una reserva en `DRAFT` en modalidad `PRESENCIAL` hasta un tope máximo acumulado de 60 minutos totales desde su creación (constante configurable). En modalidad `REMOTO` (2 h) no se permite ampliación (`422 HOLD_EXTENSION_LIMIT_EXCEEDED`). Requiere motivo escrito (>= 5 caracteres) y registra el evento de auditoría `RESERVATION_HOLD_EXTENDED`.
+         */
+        post: operations["extendReservationHold"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/reservations/{id}/commands/confirm-sale-refund-transfer": {
         parameters: {
             query?: never;
@@ -500,6 +520,8 @@ export interface components {
                 video360Uploaded?: boolean;
                 /** @description SC-RES-003. True si se subio el documento de aceptacion firmado. */
                 signedAcceptanceUploaded?: boolean;
+                /** @description R5 (Hallazgo 28): lista de documentos faltantes para poder confirmar la reserva según su modalidad. */
+                missingDocuments?: ("CUSTOMER_DOCUMENT" | "VIDEO_360" | "SIGNED_ACCEPTANCE")[];
             };
             missingRequirements?: string[];
             payment?: components["schemas"]["ReservationPayment"] | null;
@@ -509,6 +531,32 @@ export interface components {
             createdAt: string;
             createdBy: string;
             createdByName: string | null;
+            /**
+             * Format: date-time
+             * @description T5: fecha/hora ISO UTC en que vence el bloqueo temporal vigente del borrador (null si venció, se liberó o no aplica).
+             */
+            holdExpiresAt: string | null;
+            /** @description T5: canal que determinó el plazo del bloqueo temporal vigente (PRESENCIAL = 30 min, REMOTO = 2 h; null si no hay bloqueo vigente). */
+            holdChannel: components["schemas"]["ReservationHoldChannel"] | null;
+            /**
+             * @description R5: motivo por el que el bloqueo temporal ya no está vigente (null si el hold sigue activo o si la reserva fue cancelada).
+             * @enum {string|null}
+             */
+            holdReleasedReason?: "PAYMENT_REGISTERED" | "EXPIRED" | "CONFIRMED" | null;
+            /**
+             * Format: date-time
+             * @description 2026-12-04: fecha/hora ISO UTC en que venció el bloqueo temporal del borrador (null si sigue vigente o no venció). Al vencer también se registra el evento RESERVATION_HOLD_EXPIRED en la línea de tiempo.
+             */
+            holdExpiredAt?: string | null;
+            /**
+             * Format: date-time
+             * @description R5: límite máximo absoluto (ISO UTC) hasta el cual se puede ampliar el bloqueo vigente (null si no hay bloqueo vigente).
+             */
+            holdMaxExpiresAt?: string | null;
+            /** @description R5: número de ampliaciones ya aplicadas al bloqueo temporal vigente (null si no hay bloqueo vigente). */
+            holdExtensionsUsed?: number | null;
+            /** @description R5: duración máxima acumulada permitida en minutos para el canal del bloqueo vigente (60 presencial / 120 remoto; null si no hay bloqueo). */
+            holdMaxMinutes?: number | null;
             /** @description RES-08: true si now >= startAt. El no-show no se marca solo (pendiente de Fiorella). */
             startDatePassed: boolean;
             /** @description RES-07: ultima resolucion por venta del vehiculo. Solo GET /reservations/{id} la incluye (null = nunca hubo venta); las demas respuestas la omiten. */
@@ -642,6 +690,71 @@ export interface components {
             registeredBy: string;
             /** Format: date-time */
             createdAt: string;
+        };
+        /**
+         * @description T5: canal del bloqueo temporal de borrador (PRESENCIAL = 30 min ampliable hasta 60 min; REMOTO = 2 h no ampliable).
+         * @enum {string}
+         */
+        ReservationHoldChannel: "PRESENCIAL" | "REMOTO";
+        ExtendReservationHoldRequest: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            /** @description Motivo escrito obligatorio de la ampliación (queda registrado en auditoría). */
+            reason: string;
+            /** @description Minutos adicionales a sumar al bloqueo actual (opcional; por defecto 30 min, sujeto al tope máximo total de 60 min en presencial). */
+            additionalMinutes?: number;
+        };
+        ReasonRequiredError: {
+            /** @example 400 */
+            statusCode: number;
+            /** @enum {string} */
+            code: "REASON_REQUIRED";
+            detail: string;
+        };
+        NotFoundError: {
+            /** @example 404 */
+            statusCode: number;
+            /** @example Reserva no encontrada. */
+            message: string;
+            /** @example Not Found */
+            error?: string;
+        };
+        ReservationStateConflictError: {
+            /** @example 409 */
+            statusCode: number;
+            /** @enum {string} */
+            code: "RESERVATION_STATE_CONFLICT";
+            detail: string;
+        };
+        VehicleHeldByDraftError: {
+            /** @example 409 */
+            statusCode: number;
+            /** @enum {string} */
+            code: "VEHICLE_HELD_BY_DRAFT";
+            detail: string;
+            /**
+             * Format: date-time
+             * @description Fecha y hora ISO UTC hasta la que rige el bloqueo temporal.
+             */
+            heldUntil: string;
+            /**
+             * Format: uuid
+             * @description ID de la reserva en borrador que mantiene el bloqueo (sin datos personales).
+             */
+            holdingReservationId: string;
+        };
+        HoldExtensionLimitExceededError: {
+            /** @example 422 */
+            statusCode: number;
+            /** @enum {string} */
+            code: "HOLD_EXTENSION_LIMIT_EXCEEDED";
+            detail: string;
+            /** @description Tope acumulado permitido en modalidad presencial (minutos). */
+            maxTotalMinutes?: number;
+            /** @description Minutos restantes ampliables antes de alcanzar el tope. */
+            remainingExtendableMinutes?: number;
         };
         TimelineItemResponse: {
             id: string;
@@ -955,7 +1068,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description VEHICLE_NOT_AVAILABLE (el detail indica las fechas ocupadas, dd/mm/yyyy) o RESERVATION_STATE_CONFLICT (la reserva ya no esta en DRAFT) */
+            /** @description VEHICLE_NOT_AVAILABLE (el detail indica las fechas ocupadas, dd/mm/yyyy), VEHICLE_HELD_BY_DRAFT (bloqueo temporal vigente de otro borrador, con heldUntil y holdingReservationId sin datos personales) o RESERVATION_STATE_CONFLICT (la reserva ya no esta en DRAFT) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1231,7 +1344,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description RESERVATION_STATE_CONFLICT (no esta en DRAFT) o VEHICLE_NOT_AVAILABLE (el vehiculo esta ocupado, el detail indica las fechas) */
+            /** @description RESERVATION_STATE_CONFLICT (no esta en DRAFT), VEHICLE_HELD_BY_DRAFT (bloqueo temporal vigente de otro borrador, con heldUntil y holdingReservationId sin datos personales) o VEHICLE_NOT_AVAILABLE (el vehiculo esta ocupado, el detail indica las fechas) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1258,6 +1371,145 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    extendReservationHold: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Opcional. Si se envía, garantiza idempotencia del comando. */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "companyId": "11111111-1111-4111-8111-111111111111",
+                 *       "branchId": "22222222-2222-4222-8222-222222222222",
+                 *       "reason": "Cliente en ventanilla completando transferencia bancaria",
+                 *       "additionalMinutes": 30
+                 *     }
+                 */
+                "application/json": components["schemas"]["ExtendReservationHoldRequest"];
+            };
+        };
+        responses: {
+            /** @description Bloqueo temporal ampliado. Devuelve el objeto completo `ReservationResponse` con `holdExpiresAt` y `holdChannel` actualizados. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "id": "aaaaaaaa-0000-4000-8000-000000000001",
+                     *       "status": "DRAFT",
+                     *       "channelMode": "PRESENCIAL",
+                     *       "canComeToOffice": true,
+                     *       "customerLocation": "AYACUCHO",
+                     *       "version": 1,
+                     *       "customer": {
+                     *         "id": "aaaaaaaa-0000-4000-8000-000000000006",
+                     *         "name": "Juan Pérez"
+                     *       },
+                     *       "vehicle": {
+                     *         "id": "aaaaaaaa-0000-4000-8000-000000000007",
+                     *         "plate": "ABC-123",
+                     *         "label": "Kia Rio - ABC-123"
+                     *       },
+                     *       "vehicleWarnings": [],
+                     *       "startAt": "2026-12-10T14:00:00.000Z",
+                     *       "endAt": "2026-12-12T14:00:00.000Z",
+                     *       "requiredPayment": {
+                     *         "amount": "300.00",
+                     *         "currency": "PEN"
+                     *       },
+                     *       "requirements": {
+                     *         "paymentValidatedAt": null,
+                     *         "documentsCompletedAt": null,
+                     *         "isRemote": false,
+                     *         "video360Uploaded": false,
+                     *         "signedAcceptanceUploaded": false
+                     *       },
+                     *       "missingRequirements": [
+                     *         "PAYMENT_VALIDATION",
+                     *         "DOCUMENTS_COMPLETE"
+                     *       ],
+                     *       "payment": null,
+                     *       "confirmedAt": null,
+                     *       "createdAt": "2026-12-02T15:00:00.000Z",
+                     *       "createdBy": "uid-front-office",
+                     *       "createdByName": null,
+                     *       "holdExpiresAt": "2026-12-02T16:00:00.000Z",
+                     *       "holdChannel": "PRESENCIAL",
+                     *       "startDatePassed": false
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ReservationResponse"];
+                };
+            };
+            /** @description REASON_REQUIRED - motivo ausente o menor a 5 caracteres, o payload inválido. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "statusCode": 400,
+                     *       "code": "REASON_REQUIRED",
+                     *       "detail": "Indica el motivo de la ampliación del bloqueo temporal (mínimo 5 caracteres)."
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ReasonRequiredError"];
+                };
+            };
+            /** @description ROLE_NOT_ALLOWED (requiere permiso RESERVATION.CREATE) o empresa/sede no autorizada. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Reserva no encontrada en el scope (organización/empresa/sede) del usuario. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "statusCode": 404,
+                     *       "message": "Reserva no encontrada.",
+                     *       "error": "Not Found"
+                     *     }
+                     */
+                    "application/json": components["schemas"]["NotFoundError"];
+                };
+            };
+            /** @description Conflicto de estado o de bloqueo temporal: `RESERVATION_STATE_CONFLICT` (la reserva no está en `DRAFT` o no tiene un bloqueo temporal vigente para ampliar) o `VEHICLE_HELD_BY_DRAFT` (contrato compartido de conflicto cuando otro borrador retiene el vehículo, con `heldUntil` y `holdingReservationId` sin datos personales). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReservationStateConflictError"] | components["schemas"]["VehicleHeldByDraftError"];
+                };
+            };
+            /** @description HOLD_EXTENSION_LIMIT_EXCEEDED - supera el tope de 60 min totales en presencial o intento de ampliar modalidad remota (2 h). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HoldExtensionLimitExceededError"];
+                };
             };
         };
     };

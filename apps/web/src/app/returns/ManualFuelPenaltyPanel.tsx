@@ -19,7 +19,7 @@ interface Props {
   reload: () => Promise<void>;
   /** Informa la multa calculada por líneas del RNC (null si no aplica) para que la garantía la incluya en el neto. */
   onAutoPenalty?: (amount: number | null) => void;
-  /** F7: lectura RNC de la devolucion (lineas de 16) para mostrar una escala coherente en el resumen. */
+  /** F7: lectura RNC de la devolucion (lineas segun el maximo del vehiculo) para mostrar una escala coherente en el resumen. */
   onReturnedLines?: (lines: number | null) => void;
 }
 
