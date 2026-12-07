@@ -901,6 +901,32 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
       renderScreen();
       expect(await screen.findByRole('button', { name: 'Subir archivo' })).toBeEnabled();
     });
+
+    it('W9: muestra «Subiendo…» con progreso al subir Hoja del biométrico y «Guardando…» deshabilitado al evaluar notaría', async () => {
+      let resolveUpload!: () => void;
+      uploadEvidenceToGcsMock.mockImplementation(() => new Promise<void>((resolve) => { resolveUpload = resolve; }));
+      let resolveEvaluate!: (v: unknown) => void;
+      evaluateNotaryMock.mockImplementation(() => new Promise((resolve) => { resolveEvaluate = resolve; }));
+
+      useRentalWizardMock.mockReturnValue(makeWizard({ rental: rentalSinEval }));
+      renderScreen();
+      await waitForAttachmentsLoaded();
+
+      fireEvent.change(screen.getByTestId('stage3-attachment-input-BIOMETRIC_SHEET'), { target: { files: [sheetFile()] } });
+      expect(await screen.findByTestId('stage3-attachment-progress-BIOMETRIC_SHEET')).toHaveTextContent(/Subiendo hoja del biométrico… 50%/);
+      expect(screen.getByRole('button', { name: /Subiendo…/ })).toBeDisabled();
+
+      resolveUpload();
+      await waitFor(() => expect(screen.getByTestId('stage3-attachment-status-BIOMETRIC_SHEET')).toHaveTextContent('Adjunta'));
+
+      fireEvent.click(screen.getByLabelText(/Verificación biométrica favorable/));
+      fireEvent.click(screen.getByRole('button', { name: 'Evaluar notaría' }));
+      const savingBtn = await screen.findByRole('button', { name: 'Guardando…' });
+      expect(savingBtn).toBeDisabled();
+
+      resolveEvaluate({ rental: { ...rentalSinEval, notaryEvaluation: mandatoryEvaluation, version: 4 }, evaluation: mandatoryEvaluation });
+      expect(await screen.findByText('Notaría obligatoria')).toBeInTheDocument();
+    });
   });
 
   it.each([

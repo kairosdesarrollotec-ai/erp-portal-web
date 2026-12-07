@@ -535,4 +535,18 @@ describe('InquiryDetailScreen (CON-04)', () => {
       vi.useRealTimers();
     }
   });
+
+  it('W9: muestra esqueleto de carga mientras resuelve el vehículo cotizado y evita duplicar la consulta del mismo vehículo', async () => {
+    let resolveVehicle!: (v: unknown) => void;
+    getVehicleMock.mockImplementation(() => new Promise((resolve) => { resolveVehicle = resolve; }));
+    getInquiryMock.mockResolvedValue(buildInquiry());
+    renderScreen();
+
+    expect(await screen.findByTestId('quoted-vehicle-skeleton')).toBeInTheDocument();
+    expect(screen.queryByText('Cargando…')).not.toBeInTheDocument();
+
+    resolveVehicle({ id: 'veh-mock-hilux', brand: 'Toyota', model: 'Hilux', plate: 'D0Y-704' });
+    expect(await screen.findByText('Toyota Hilux')).toBeInTheDocument();
+    expect(getVehicleMock).toHaveBeenCalledTimes(1);
+  });
 });
