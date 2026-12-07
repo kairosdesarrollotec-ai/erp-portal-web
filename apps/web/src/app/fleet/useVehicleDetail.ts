@@ -157,10 +157,13 @@ export function useVehicleDetail() {
     [editMutateAsync],
   );
 
-  const reload = useCallback(
-    () => id ? queryClient.invalidateQueries({ queryKey: VEHICLE_DETAIL_KEY(id) }) : undefined,
-    [queryClient, id],
-  );
+  const reload = useCallback(async () => {
+    if (!id) return;
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: VEHICLE_DETAIL_KEY(id) }),
+      queryClient.invalidateQueries({ queryKey: FLEET_LIST_KEY }),
+    ]);
+  }, [queryClient, id]);
 
   const statusErrorMessage = statusError instanceof FleetCommandError || statusError instanceof GcsUploadError
     ? statusError.message
