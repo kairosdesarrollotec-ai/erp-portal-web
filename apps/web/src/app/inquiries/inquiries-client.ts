@@ -201,6 +201,9 @@ const INQUIRY_ERROR_MESSAGES: Record<string, string> = {
 export function inquiryCommandErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof InquiryCommandError) {
     if (error.problem?.code === 'VEHICLE_HELD_BY_DRAFT') return heldByDraftMessage(error.problem.heldUntil, formatLimaTime);
+    if (error.problem?.code === 'VEHICLE_NOT_AVAILABLE' && error.status === 409) {
+      return 'El vehículo ya tiene una reserva o alquiler en esas fechas';
+    }
     const mapped = error.problem?.code ? INQUIRY_ERROR_MESSAGES[error.problem.code] : undefined;
     return mapped ?? error.message;
   }

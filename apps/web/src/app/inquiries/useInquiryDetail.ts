@@ -11,6 +11,18 @@ import type { InquiryNavState } from './inquiries-nav-state';
 /** CON-04 - estados LOADING/READY/RECOVERABLE_ERROR/SYNC_CONFLICT (contrato punto 9, simplificado a DIRTY/SAVING via `saving`). */
 export type InquiryDetailScreenState = 'LOADING' | 'READY' | 'RECOVERABLE_ERROR' | 'SYNC_CONFLICT';
 
+/**
+ * W3: solo los conflictos de versión (412 o 409 sin código / con código de versión) activan el banner de recarga.
+ * Conflictos de dominio como 409 VEHICLE_NOT_AVAILABLE o VEHICLE_HELD_BY_DRAFT se muestran como actionError sin recargar.
+ */
+function isInquiryVersionConflict(error: unknown): boolean {
+  if (!(error instanceof InquiryCommandError)) return false;
+  if (error.status === 412) return true;
+  if (error.status !== 409) return false;
+  const code = error.problem?.code;
+  return !code || /VERSION_CONFLICT/i.test(code);
+}
+
 export function useInquiryDetail() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
@@ -146,7 +158,7 @@ export function useInquiryDetail() {
       // TDD-CON-001.md 10.1: una version distinta a la esperada devuelve
       // 412 INQUIRY_VERSION_CONFLICT (no 409 - ese codigo esta reservado a
       // conflictos de regla de negocio en otros modulos, ver TDD-RES-001.md).
-      if (error instanceof InquiryCommandError && (error.status === 412 || error.status === 409)) {
+      if (isInquiryVersionConflict(error)) {
         setState('SYNC_CONFLICT');
       } else {
         setActionError(describeErrorMessageSafe(error, 'No se pudo cerrar la consulta. Intenta de nuevo.'));
@@ -184,7 +196,7 @@ export function useInquiryDetail() {
       setInquiry({ ...inquiry, ...result.inquiry });
       return result.reservation.id;
     } catch (error) {
-      if (error instanceof InquiryCommandError && (error.status === 412 || error.status === 409) && error.problem?.code !== 'VEHICLE_HELD_BY_DRAFT') {
+      if (isInquiryVersionConflict(error)) {
         setState('SYNC_CONFLICT');
       } else {
         setActionError(inquiryCommandErrorMessage(error, 'No se pudo crear la reserva.'));
@@ -208,7 +220,7 @@ export function useInquiryDetail() {
       if (result.inquiry) setInquiry({ ...inquiry, ...result.inquiry });
       return result.rental;
     } catch (error) {
-      if (error instanceof InquiryCommandError && (error.status === 412 || (error.status === 409 && !error.problem?.code))) {
+      if (isInquiryVersionConflict(error)) {
         setState('SYNC_CONFLICT');
       } else {
         setActionError(inquiryCommandErrorMessage(error, 'No se pudo convertir la consulta a alquiler.'));

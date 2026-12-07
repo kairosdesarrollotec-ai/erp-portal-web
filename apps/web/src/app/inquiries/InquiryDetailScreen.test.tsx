@@ -300,6 +300,39 @@ describe('InquiryDetailScreen (CON-04)', () => {
     expect(screen.queryByText('expediente de alquiler')).not.toBeInTheDocument();
   });
 
+  it('W3: ante 409 VEHICLE_NOT_AVAILABLE al convertir en reserva muestra el mensaje de disponibilidad sin botón de recargar', async () => {
+    getInquiryMock.mockResolvedValue(buildInquiry());
+    convertInquiryToReservationMock.mockRejectedValue(
+      new InquiryCommandError(409, { code: 'VEHICLE_NOT_AVAILABLE', detail: 'Conflicto de fechas' }),
+    );
+    renderScreen();
+
+    await screen.findByText('Maria Quispe');
+    fireEvent.click(screen.getByText('Reservar este vehículo'));
+    fireEvent.click(screen.getByText('Sí — presencial'));
+    fireEvent.click(screen.getByText('Confirmar reserva'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('El vehículo ya tiene una reserva o alquiler en esas fechas');
+    expect(screen.queryByText(/Esta consulta cambió por otra operación/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Recargar' })).not.toBeInTheDocument();
+  });
+
+  it('W3: ante 412 o 409 de conflicto de versión mantiene el aviso con botón Recargar', async () => {
+    getInquiryMock.mockResolvedValue(buildInquiry());
+    convertInquiryToReservationMock.mockRejectedValue(
+      new InquiryCommandError(412, { code: 'INQUIRY_VERSION_CONFLICT', detail: 'Versión obsoleta' }),
+    );
+    renderScreen();
+
+    await screen.findByText('Maria Quispe');
+    fireEvent.click(screen.getByText('Reservar este vehículo'));
+    fireEvent.click(screen.getByText('Sí — presencial'));
+    fireEvent.click(screen.getByText('Confirmar reserva'));
+
+    expect(await screen.findByText(/Esta consulta cambió por otra operación/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Recargar' })).toBeInTheDocument();
+  });
+
   it('no permite convertir a alquiler una consulta ya convertida', async () => {
     getInquiryMock.mockResolvedValue(buildInquiry({ status: 'CONVERTIDA' }));
     renderScreen();
