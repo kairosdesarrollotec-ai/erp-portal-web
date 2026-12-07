@@ -124,10 +124,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/payments/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pagos recibidos de reserva, garantía y alquiler (Finanzas)
+         * @description Requiere permiso PAYMENT.READ_LIST. Lista de más reciente a más antiguo los pagos que el personal registró en la reserva (monto de reserva), en la formalización del contrato (cobro de la garantía y pago del alquiler), con medio, nº de operación, pagador y URL del voucher. El sistema solo guarda estos datos y el voucher: no hay cuenta destino, la cuenta a la que entró el dinero la decide el negocio.
+         */
+        get: operations["listPaymentMovements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        PaymentMovement: {
+            /**
+             * Format: uuid
+             * @description Id del registro de origen (reserva
+             */
+            id: string;
+            /** @enum {string} */
+            source: "RESERVATION" | "GUARANTEE" | "RENT";
+            amount: number;
+            /** @example PEN */
+            currency: string;
+            method?: string | null;
+            operationNumber?: string | null;
+            payerName?: string | null;
+            payerDocumentNumber?: string | null;
+            /** @description URL del voucher subido */
+            voucherUrl?: string | null;
+            /** Format: date-time */
+            registeredAt: string;
+            registeredBy?: string | null;
+            /** Format: uuid */
+            reservationId?: string | null;
+            /** Format: uuid */
+            rentalId?: string | null;
+            clientName: string;
+            vehiclePlate?: string | null;
+        };
         /**
          * @description HELD: en custodia activa. RETURNED: devuelta al cliente. RETAINED: retenida definitivamente. PARTIALLY_RETAINED: parcialmente retenida con devolución parcial.
          * @enum {string}
@@ -661,6 +708,67 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DepositsSummary"];
                 };
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permiso PAYMENT.READ_LIST requerido */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error interno del servidor */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listPaymentMovements: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId: string;
+                source?: "RESERVATION" | "GUARANTEE" | "RENT";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Pagos recibidos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["PaymentMovement"][];
+                        meta: {
+                            total: number;
+                            limit: number;
+                            offset: number;
+                        };
+                    };
+                };
+            };
+            /** @description Parámetros inválidos */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Token ausente o inválido */
             401: {

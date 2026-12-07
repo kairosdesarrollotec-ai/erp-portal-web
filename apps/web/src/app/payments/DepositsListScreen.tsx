@@ -12,6 +12,7 @@ import {
 } from './payment-domain';
 import { getDepositsSummary, listDeposits, type DepositsSummary, type DepositSummary } from './payments-client';
 import { DepositStatusBadge } from './DepositBadges';
+import { PaymentMovementsTab } from './PaymentMovementsTab';
 import { LoadingState, Button } from '../../design-system';
 import styles from './DepositsListScreen.module.css';
 import { formatLimaDate } from '../shared/lima-time';
@@ -25,6 +26,7 @@ import { formatLimaDate } from '../shared/lima-time';
  */
 
 type ListState = 'LOADING' | 'READY' | 'EMPTY' | 'RECOVERABLE_ERROR';
+type PaymentsViewTab = 'deposits' | 'movements';
 
 const PAGE_SIZE = 20;
 const FILTER_KEY = 'kairos.pagos.garantias.filtros';
@@ -60,6 +62,7 @@ export function DepositsListScreen() {
   const navigate = useNavigate();
   usePaymentPermissions(); // permisos listos; acciones futuras en PAG-01 requieren PAYMENT.READ_LIST
 
+  const [activeTab, setActiveTab] = useState<PaymentsViewTab>('deposits');
   const [listState, setListState] = useState<ListState>('LOADING');
   const [deposits, setDeposits] = useState<DepositSummary[]>([]);
   const [serverSummary, setServerSummary] = useState<DepositsSummary | null>(null);
@@ -140,8 +143,40 @@ export function DepositsListScreen() {
       <div className={styles.content}>
         <div className={styles.pageHeader}>
           <h2 className={styles.pageTitle}>Pagos y Garantías</h2>
-          <p className={styles.pageSubtitle}>Gestión de garantías y resolución financiera de alquileres</p>
+          <p className={styles.pageSubtitle}>Gestión de garantías, pagos recibidos y resolución financiera de alquileres</p>
         </div>
+
+        <div className={styles.tabBar} role="tablist" aria-label="Vistas de Pagos y Garantías">
+          <button
+            type="button"
+            role="tab"
+            id="tab-deposits"
+            aria-selected={activeTab === 'deposits'}
+            aria-controls="panel-deposits"
+            className={`${styles.tabButton} ${activeTab === 'deposits' ? styles.tabButtonActive : ''}`}
+            onClick={() => setActiveTab('deposits')}
+          >
+            Garantías
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-movements"
+            aria-selected={activeTab === 'movements'}
+            aria-controls="panel-movements"
+            className={`${styles.tabButton} ${activeTab === 'movements' ? styles.tabButtonActive : ''}`}
+            onClick={() => setActiveTab('movements')}
+          >
+            Pagos recibidos
+          </button>
+        </div>
+
+        {activeTab === 'movements' ? (
+          <div id="panel-movements" role="tabpanel" aria-labelledby="tab-movements">
+            <PaymentMovementsTab context={context} contextLoading={contextLoading} />
+          </div>
+        ) : (
+        <div id="panel-deposits" role="tabpanel" aria-labelledby="tab-deposits">
 
         {/* Tarjetas de resumen — PROTO-PAG-01-BANDEJA-GARANTIAS-DESKTOP (totales del servidor) */}
         {listState === 'READY' && serverSummary && (
@@ -296,6 +331,8 @@ export function DepositsListScreen() {
               </Button>
             )}
           </>
+        )}
+        </div>
         )}
       </div>
     </main>
