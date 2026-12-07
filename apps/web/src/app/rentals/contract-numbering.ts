@@ -33,8 +33,16 @@ export interface ResolvedContractMetadata {
  */
 export function resolveContractMetadata(
   entry: IssuedContractSummary | null | undefined,
-  override?: ContractMetadataOverride | null,
+  rawOverride?: ContractMetadataOverride | null,
 ): ResolvedContractMetadata {
+  // Tras reemitir, la secuencia de sede (`entry`) se refresca pero el expediente/alquiler cargado al abrir la pantalla
+  // todavía trae el número anulado y el estado VOIDED: si el correlativo difiere, esos campos están desactualizados.
+  const overrideStale =
+    !!entry?.correlativeNumber &&
+    !!rawOverride?.contractNumber &&
+    entry.correlativeNumber !== rawOverride.contractNumber;
+  const override = overrideStale ? null : rawOverride;
+
   const contractNumber = entry?.correlativeNumber ?? override?.contractNumber ?? null;
   const contractPrintCount =
     typeof entry?.printCount === 'number'
@@ -46,14 +54,14 @@ export function resolveContractMetadata(
   const contractVoidReason = entry?.voidReason ?? override?.contractVoidReason ?? null;
   const contractVoidedAt = override?.contractVoidedAt ?? null;
 
+  // La secuencia de sede se refresca tras cada acción (imprimir, anular, reemitir) y el expediente no:
+  // un contrato impreso y no anulado en la secuencia pasa a «Emitido» aunque el expediente aún diga «Borrador».
   let contractStatus: ContractLifecycleStatus;
   if (override?.contractStatus === 'VOIDED' || entry?.isVoided === true) {
     contractStatus = 'VOIDED';
-  } else if (override?.contractStatus === 'ISSUED') {
-    contractStatus = 'ISSUED';
-  } else if (override?.contractStatus === 'DRAFT' || override?.contractStatus === 'NOT_ISSUED') {
-    contractStatus = 'DRAFT';
   } else if (entry && entry.printCount > 0) {
+    contractStatus = 'ISSUED';
+  } else if (override?.contractStatus === 'ISSUED') {
     contractStatus = 'ISSUED';
   } else {
     contractStatus = 'DRAFT';

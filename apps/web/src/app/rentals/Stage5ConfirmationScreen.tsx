@@ -113,7 +113,7 @@ export function Stage5ConfirmationScreen() {
 
       {contractWithoutNumber && (
         <p className={styles.blockedNotice} role="alert" data-testid="contract-number-missing-notice">
-          El contrato aún no tiene número. Imprime el contrato definitivo en la etapa Contrato para poder confirmar la entrega.
+          El contrato aún no tiene número. Usa «Imprimir contrato» en el bloque Garantía y contrato para asignarlo y poder confirmar la entrega.
         </p>
       )}
 

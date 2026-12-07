@@ -426,6 +426,20 @@ describe('Stage3ContractScreen (ENTREGA-03 / ALQ-07 + ALQ-08)', () => {
     expect(formalizeContractMock.mock.calls[0][11]).toBe(true);
   });
 
+  it('con el contrato formalizado y entrega pendiente (solo lectura) ofrece «Continuar a la entrega» y navega a la etapa 4', async () => {
+    useRentalWizardMock.mockReturnValue(makeWizard({ rental: { ...baseRental, status: 'PENDING_DELIVERY' } }));
+
+    renderScreen();
+
+    expect(screen.getByTestId('stage3-readonly-notice')).toBeInTheDocument();
+    const button = screen.getByRole('button', { name: 'Continuar a la entrega' });
+    expect(button).not.toBeDisabled();
+    fireEvent.click(button);
+
+    expect(await screen.findByText('etapa 4')).toBeInTheDocument();
+    expect(formalizeContractMock).not.toHaveBeenCalled();
+  });
+
   // ── error de API ──────────────────────────────────────────────────────────
 
   it('muestra el detail del RentalCommandError cuando formalizeContract rechaza', async () => {
