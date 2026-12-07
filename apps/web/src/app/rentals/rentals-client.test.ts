@@ -85,17 +85,19 @@ describe('rentals-client', () => {
     expect(await (fetchMock.mock.calls[1][0] as Request).json()).not.toHaveProperty('depositAmount');
   });
 
-  it('formalizeContract envia rentPayment (cobro del alquiler) y la cuenta destino de la garantia', async () => {
+  it('formalizeContract envia rentPayment (cobro del alquiler) y payment de garantia sin cuenta destino', async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, { id: 'r1' }));
     await formalizeContract(
       'token', 'r1', 'c1', 'b1', 3, 'DOC', '500', 'PEN', undefined, undefined,
-      { method: 'TRANSFERENCIA', payerName: 'Ana', payerIsExternalAgent: false, destinationBankAccountId: 'acc-1' },
+      { method: 'TRANSFERENCIA', payerName: 'Ana', payerIsExternalAgent: false, voucherDocumentId: 'doc-g' },
       true,
       { method: 'YAPE', amount: '450.00', currency: 'PEN', payerName: 'Ana', voucherDocumentId: 'doc-1' },
     );
     const body = await (fetchMock.mock.calls[0][0] as Request).json();
     expect(body.rentPayment).toEqual({ method: 'YAPE', amount: '450.00', currency: 'PEN', payerName: 'Ana', voucherDocumentId: 'doc-1' });
-    expect(body.payment).toMatchObject({ destinationBankAccountId: 'acc-1' });
+    expect(body.payment).toEqual({ method: 'TRANSFERENCIA', payerName: 'Ana', payerIsExternalAgent: false, voucherDocumentId: 'doc-g' });
+    expect(body.payment).not.toHaveProperty('destinationBankAccountId');
+    expect(body.rentPayment).not.toHaveProperty('destinationBankAccountId');
   });
 
   it('formalizeContract sin rentPayment no lo envia', async () => {

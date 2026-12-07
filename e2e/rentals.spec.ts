@@ -46,7 +46,7 @@ async function attachGuaranteePaymentProof(
   await guarantee.getByLabel('Comprobante de pago').setInputFiles(file);
 }
 
-/** Ola 2: el alquiler se cobra en el mismo paso que la garantia (monto, comprobante y cuenta destino de cada cobro). */
+/** Ola 2 + W0: el alquiler se cobra en el mismo paso que la garantia (monto y comprobante; sin cuenta destino). */
 async function attachRentPaymentAndAccounts(
   page: Parameters<typeof loginViaUI>[0],
   file: { name: string; mimeType: string; buffer: Buffer },
@@ -55,9 +55,7 @@ async function attachRentPaymentAndAccounts(
   await rent.getByLabel(/Monto pagado/).fill('450');
   await rent.getByLabel(/Nº de operación/).fill('E2E-RENT-001');
   await rent.getByLabel('Comprobante de pago').setInputFiles(file);
-  await expect(page.getByLabel(/Cuenta destino del alquiler/).getByRole('option', { name: /BCP/ })).toHaveCount(1);
-  await page.getByLabel(/Cuenta destino del alquiler/).selectOption({ index: 2 });
-  await page.getByLabel(/Cuenta destino de la garantía/).selectOption({ index: 1 });
+  await expect(page.getByLabel(/Cuenta destino/)).toHaveCount(0);
 }
 
 async function evaluateNotary(

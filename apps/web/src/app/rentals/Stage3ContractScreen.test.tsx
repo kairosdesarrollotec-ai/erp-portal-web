@@ -203,35 +203,22 @@ async function waitForAttachmentsLoaded() {
 
 const voucherFile = () => new File(['v'], 'voucher.png', { type: 'image/png' });
 
-/** Espera a que lleguen las cuentas destino (el selector del alquiler siempre esta: el metodo por defecto es transferencia). */
-async function waitForBankAccounts() {
-  await screen.findAllByRole('option', { name: /BCP/ });
-}
-
-/** Ola 2 (30-nov): el pago del alquiler es obligatorio en el paso 3 (monto, metodo, comprobante y cuenta destino). */
-async function fillRentPayment({ pickAccount = true }: { pickAccount?: boolean } = {}) {
+/** Ola 2 (30-nov): el pago del alquiler es obligatorio en el paso 3 (monto, metodo y comprobante; W0: sin cuenta destino). */
+async function fillRentPayment() {
   const rent = screen.getByTestId('rent-payment-proof-form');
   fireEvent.change(within(rent).getByLabelText(/Monto pagado/), { target: { value: '450.00' } });
   fireEvent.change(within(rent).getByLabelText(/Nº de operación/), { target: { value: 'OP-RENT-1' } });
   fireEvent.change(within(rent).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
-  await waitForBankAccounts();
-  if (pickAccount) {
-    fireEvent.change(screen.getByLabelText(/Cuenta destino del alquiler/), { target: { value: 'acc-2' } });
-  }
 }
 
 /** Decision 22-oct #8: con diferencia a cobrar hay que registrar el comprobante de la garantia; desde la Ola 2 tambien el del alquiler. */
-async function fillPaymentProof({ pickAccounts = true }: { pickAccounts?: boolean } = {}) {
+async function fillPaymentProof() {
   const guarantee = screen.queryByTestId('payment-proof-form');
   if (guarantee) {
     fireEvent.change(within(guarantee).getByLabelText(/Nº de operación/), { target: { value: 'OP-123' } });
     fireEvent.change(within(guarantee).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
   }
-  await fillRentPayment({ pickAccount: pickAccounts });
-  if (pickAccounts) {
-    const guaranteeAccount = screen.queryByLabelText(/Cuenta destino de la garantía/);
-    if (guaranteeAccount) fireEvent.change(guaranteeAccount, { target: { value: 'acc-1' } });
-  }
+  await fillRentPayment();
 }
 
 function setupUploadMocks() {
@@ -917,7 +904,7 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
       voucherDocumentId: 'doc-77',
     });
     expect(formalizeContractMock.mock.calls[0][11]).toBe(true);
-    // Ola 2: el alquiler se cobra en el mismo paso, con su propio voucher y cuenta destino.
+    // Ola 2: el alquiler se cobra en el mismo paso, con su propio voucher y sin cuenta destino (W0).
     expect(requestUploadSessionMock).toHaveBeenCalledTimes(2);
     expect(formalizeContractMock.mock.calls[0][12]).toEqual({
       method: 'TRANSFERENCIA',
@@ -925,7 +912,6 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
       currency: 'PEN',
       operationNumber: 'OP-RENT-1',
       payerName: 'Carlos Vega',
-      destinationBankAccountId: 'acc-2',
       voucherDocumentId: 'doc-77',
     });
   });
@@ -1012,43 +998,68 @@ describe('Stage3ContractScreen - dos cobros en el mismo paso (Ola 2, 30-nov)', (
     expect(formalizeButton()).toBeDisabled();
   });
 
-  it('con transferencia o depósito exige la cuenta destino del alquiler y de la garantía', async () => {
+  it('W0: no consulta cuentas bancarias ni muestra selectores de cuenta destino y habilita formalizar sin selector', async () => {
     prepare();
-    await fillPaymentProof({ pickAccounts: false });
+    await fillPaymentProof();
     await screen.findByText(/Contrato persona natural/);
-    expect(formalizeButton()).toBeDisabled();
-    expect(screen.getAllByText('Selecciona la cuenta bancaria destino.')).toHaveLength(2);
 
-    fireEvent.change(screen.getByLabelText(/Cuenta destino de la garantía/), { target: { value: 'acc-1' } });
+    expect(listCompanyBankAccountsMock).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText(/Cuenta destino del alquiler/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Cuenta destino de la garantía/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/cuentas bancarias activas/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Selecciona la cuenta bancaria destino/i)).not.toBeInTheDocument();
+    expect(formalizeButton()).toBeEnabled();
+  });
+
+  it('W0: sin voucher en alquiler o garantía el botón «Formalizar y continuar» sigue deshabilitado', async () => {
+    prepare();
+    const rent = screen.getByTestId('rent-payment-proof-form');
+    const guarantee = screen.getByTestId('payment-proof-form');
+    fireEvent.change(within(rent).getByLabelText(/Monto pagado/), { target: { value: '450.00' } });
+    fireEvent.change(within(rent).getByLabelText(/Nº de operación/), { target: { value: 'OP-RENT-1' } });
+    fireEvent.change(within(guarantee).getByLabelText(/Nº de operación/), { target: { value: 'OP-123' } });
+    await screen.findByText(/Contrato persona natural/);
+
     expect(formalizeButton()).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(/Cuenta destino del alquiler/), { target: { value: 'acc-2' } });
+
+    // Con solo el voucher del alquiler (falta el de garantía) sigue deshabilitado.
+    fireEvent.change(within(rent).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
+    expect(formalizeButton()).toBeDisabled();
+
+    // Con ambos vouchers se habilita.
+    fireEvent.change(within(guarantee).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
     await waitFor(() => expect(formalizeButton()).toBeEnabled());
   });
 
-  it('en efectivo no se pide cuenta destino', async () => {
-    prepare();
-    await waitForBankAccounts();
-    const rent = screen.getByTestId('rent-payment-proof-form');
-    fireEvent.change(within(rent).getByLabelText(/Método de pago/), { target: { value: 'EFECTIVO' } });
-    expect(screen.queryByLabelText(/Cuenta destino del alquiler/)).not.toBeInTheDocument();
-  });
-
-  it('envía rentPayment y la cuenta destino de la garantía a formalize-contract', async () => {
+  it('envía rentPayment y payment de garantía a formalize-contract sin campos de cuenta destino', async () => {
     prepare();
     formalizeContractMock.mockResolvedValue({ ...baseRental, status: 'PENDING_DELIVERY', version: 4 });
     await fillPaymentProof();
     await screen.findByText(/Contrato persona natural/);
     await submitFormalize();
     await screen.findByText('etapa 4');
-    expect(formalizeContractMock.mock.calls[0][10]).toEqual({
+    const guaranteeBody = formalizeContractMock.mock.calls[0][10];
+    const rentBody = formalizeContractMock.mock.calls[0][12];
+    expect(guaranteeBody).toEqual({
       method: 'TRANSFERENCIA',
       operationNumber: 'OP-123',
       payerName: 'Carlos Vega',
       payerIsExternalAgent: false,
       voucherDocumentId: 'doc-77',
-      destinationBankAccountId: 'acc-1',
     });
-    expect(formalizeContractMock.mock.calls[0][12]).toMatchObject({ amount: '450.00', destinationBankAccountId: 'acc-2' });
+    expect(rentBody).toEqual({
+      method: 'TRANSFERENCIA',
+      amount: '450.00',
+      currency: 'PEN',
+      operationNumber: 'OP-RENT-1',
+      payerName: 'Carlos Vega',
+      voucherDocumentId: 'doc-77',
+    });
+    for (const body of [guaranteeBody, rentBody]) {
+      expect(body).not.toHaveProperty('destinationBankAccountId');
+      expect(body).not.toHaveProperty('destinationBankName');
+      expect(body).not.toHaveProperty('destinationAccountNumber');
+    }
   });
 
   it('muestra el monto exigido cuando el alquiler cobrado es menor (INVALID_RENT_AMOUNT)', async () => {
