@@ -333,7 +333,12 @@ export function ClosureScreen() {
         <p className={styles.reviewSectionTitle}>Recepción</p>
         <p className={styles.summaryLine}>
           Recibido: {ret.receivedAt ? formatLimaDateTime(ret.receivedAt) : '—'} · Kilometraje:{' '}
-          {ret.mileageAtReturn ?? '—'} · Combustible: {ret.fuelLevelAtReturn ? FUEL_LEVEL_LABELS[ret.fuelLevelAtReturn] : '—'}
+          {ret.returnInspection?.odometerKm ?? ret.mileageAtReturn ?? '—'} · Combustible:{' '}
+          {ret.returnInspection?.fuelLevelLines != null
+            ? `${ret.returnInspection.fuelLevelLines}${ret.returnInspection.fuelMaxLines ? ` de ${ret.returnInspection.fuelMaxLines}` : ''} líneas`
+            : ret.fuelLevelAtReturn
+              ? FUEL_LEVEL_LABELS[ret.fuelLevelAtReturn]
+              : '—'}
         </p>
         <p className={styles.summaryLine}>
           Alcoholímetro: {ret.alcoholTestResult ? ALCOHOL_RESULT_LABELS[ret.alcoholTestResult] : 'sin registro'} · Cliente
@@ -353,6 +358,12 @@ export function ClosureScreen() {
           Monto retenido de la garantía:{' '}
           <strong>{ret.finalSettlementAmount != null ? formatPen(ret.finalSettlementAmount) : 'pendiente'}</strong>
         </p>
+        {ret.finalSettlementAmount != null && rental?.deposit?.originalAmount != null && (
+          <p className={styles.summaryLine} data-testid="closure-refund-line">
+            Monto a devolver al cliente:{' '}
+            <strong>{formatPen(Math.max(0, Number(rental.deposit.originalAmount) - ret.finalSettlementAmount))}</strong>
+          </p>
+        )}
         <p className={styles.summaryLine} style={{ color: 'var(--color-ink-muted, #64748b)', fontSize: '0.9rem' }}>
           Es el importe de la garantía que se retiene para cubrir los conceptos detallados; el resto se devuelve al cliente.
         </p>
