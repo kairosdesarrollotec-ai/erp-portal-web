@@ -47,6 +47,8 @@ export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSucc
   const [travelStartDate, setTravelStartDate] = useState((inquiry.travelStartDate ?? '').slice(0, 10));
   const [partySize, setPartySize] = useState(inquiry.partySize != null ? String(inquiry.partySize) : '');
   const [touristUse, setTouristUse] = useState(inquiry.touristUse);
+  // N16: desmarcar «Uso turístico» cierra la consulta; se pide una confirmación explícita antes de guardar.
+  const [confirmedClose, setConfirmedClose] = useState(false);
   const [isDirtRoad, setIsDirtRoad] = useState(Boolean(inquiry.isDirtRoad));
   const [contactName, setContactName] = useState(inquiry.contactName ?? '');
   const [contactPhone, setContactPhone] = useState(inquiry.contactPhone ?? '');
@@ -72,6 +74,10 @@ export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSucc
     const invalid = validate();
     if (invalid) {
       setErrorMessage(invalid);
+      return;
+    }
+    if (!touristUse && inquiry.touristUse && !confirmedClose) {
+      setConfirmedClose(true);
       return;
     }
     const changes = buildInquiryChanges(inquiry, {
@@ -145,7 +151,7 @@ export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSucc
             </div>
             <div style={{ display: 'flex', gap: '1.5rem' }}>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: 13, cursor: 'pointer' }}>
-                <input type="checkbox" checked={touristUse} onChange={(e) => setTouristUse(e.target.checked)} disabled={saving} />
+                <input type="checkbox" checked={touristUse} onChange={(e) => { setTouristUse(e.target.checked); setConfirmedClose(false); }} disabled={saving} />
                 Uso turístico
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: 13, cursor: 'pointer' }}>
@@ -153,6 +159,11 @@ export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSucc
                 Ruta incluye trocha
               </label>
             </div>
+            {!touristUse && (
+              <p role="alert" data-testid="tourist-close-warning" style={{ color: '#b45309', fontSize: 13, margin: '0.5rem 0 0' }}>
+                Sin uso turístico la consulta se cierra sin cotización comercial (política de seguros y flota). Al guardar te pediremos confirmarlo.
+              </p>
+            )}
             <div className={styles.field}>
               <label htmlFor="edit-inq-contact-name" className={styles.label}>Nombre de contacto</label>
               <input id="edit-inq-contact-name" type="text" className={styles.input} value={contactName} onChange={(e) => setContactName(e.target.value)} disabled={saving} />
@@ -168,7 +179,9 @@ export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSucc
           </div>
           <div className={styles.modalFooter}>
             <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancelar</Button>
-            <Button type="submit" variant="primary" loading={saving}>Guardar cambios</Button>
+            <Button type="submit" variant="primary" loading={saving}>
+              {confirmedClose && !touristUse ? 'Confirmar y cerrar consulta' : 'Guardar cambios'}
+            </Button>
           </div>
         </form>
       </div>
