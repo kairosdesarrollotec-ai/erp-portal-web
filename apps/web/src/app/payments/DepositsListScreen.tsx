@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { rentalDisplayCode } from "./rental-display-code";
 import { useNavigate } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
 import { getFirebaseAuth } from '../providers/firebase';
@@ -276,7 +277,7 @@ export function DepositsListScreen() {
                     >
                       <td data-label="Alquiler">
                         <span className={styles.srOnly}>Alquiler: </span>
-                        <span className={styles.rentalCode}>{dep.rentalCode}</span>
+                        <span className={styles.rentalCode}>{rentalDisplayCode(dep.rentalCode)}</span>
                       </td>
                       <td data-label="Cliente">
                         <span className={styles.srOnly}>Cliente: </span>
@@ -304,7 +305,7 @@ export function DepositsListScreen() {
                           variant="ghost"
                           size="sm"
                           className={styles.openButton}
-                          aria-label={`Ver detalle de garantía ${dep.rentalCode}`}
+                          aria-label={`Ver detalle de garantía ${rentalDisplayCode(dep.rentalCode)}`}
                           onClick={(e) => {
                             e.stopPropagation();
                             navigate(`/pagos/garantias/${dep.id}`, { state: context ?? undefined });

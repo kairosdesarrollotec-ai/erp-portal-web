@@ -15,6 +15,18 @@ const ZONES: { value: RentalEvidenceZone; label: string }[] = [
   { value: "INTERIOR", label: "Interior" },
 ];
 
+/** N1: zonas de los pasos 2 y 3 que también aparecen en la lista; se muestran en español, nunca el código. */
+const OTHER_ZONE_LABELS: Record<string, string> = {
+  ALCOHOL_TEST: "Prueba de alcoholemia",
+  MTC: "Consulta MTC",
+  BIOMETRIC_SHEET: "Hoja biométrica",
+  RENIEC_RECORD: "Verificación RENIEC",
+};
+
+function zoneLabel(zone: string): string {
+  return ZONES.find((z) => z.value === zone)?.label ?? OTHER_ZONE_LABELS[zone] ?? zone;
+}
+
 interface Stage4EvidenceSectionProps {
   zone: RentalEvidenceZone;
   onZoneChange: (zone: RentalEvidenceZone) => void;
@@ -172,7 +184,7 @@ export function Stage4EvidenceSection({
             <li key={item.id} className={styles.evidenceListItem}>
               <span>
                 {item.type === "PHOTO" ? "Foto" : "Video"} ·{" "}
-                {ZONES.find((z) => z.value === item.zone)?.label ?? item.zone}
+                {zoneLabel(item.zone)}
               </span>
               <span>{formatLimaTime(item.uploadedAt)}</span>
               {context && id && (
@@ -182,9 +194,7 @@ export function Stage4EvidenceSection({
                   targetKind="RENTAL"
                   targetId={id}
                   evidenceId={item.id}
-                  label={`${item.type === "PHOTO" ? "foto" : "video"} ${
-                    ZONES.find((z) => z.value === item.zone)?.label ?? item.zone
-                  }`}
+                  label={`${item.type === "PHOTO" ? "foto" : "video"} ${zoneLabel(item.zone)}`}
                   openRequest={openDeletions.byEvidence[item.id] as never}
                   disabled={!isOnline}
                   onRequested={openDeletions.track}
