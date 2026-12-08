@@ -160,7 +160,7 @@ export function ReservationRequirementsChecklist({
         ref={video360FileRef}
         type="file"
         data-testid="reservation-video360-file-input"
-        accept="video/mp4,video/webm,image/jpeg,image/png"
+        accept="video/mp4,video/webm"
         style={{ display: 'none' }}
         onChange={(e) => {
           const file = e.target.files?.[0];
