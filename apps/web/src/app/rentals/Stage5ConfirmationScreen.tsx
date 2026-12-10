@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '../../design-system';
@@ -7,12 +7,13 @@ import { RentalWizardShell } from './RentalWizardShell';
 import { completeDelivery, listRentalEvidence } from './rentals-client';
 import { describeRentalError } from './rental-errors';
 import { loadChecklistDraft, clearChecklistDraft } from './rental-checklist-draft';
-import { ALCOHOL_RESULT_LABELS, NOTARY_RESULT_LABELS } from './rental-status';
+import { ALCOHOL_RESULT_LABELS, NOTARY_RESULT_LABELS, rentalStageForStatus, rentalWizardPathForStatus } from './rental-status';
 import { ContractNumberPanel } from './ContractNumberPanel';
 import { useContractNumbering } from './useContractNumbering';
 import { contractNumberLabel, resolveContractMetadata } from './contract-numbering';
 import { formatOtherEvidenceBreakdown, summarizeEvidence } from '../shared/evidence-summary';
 import { computeGuaranteeBreakdown, formatPen } from './guarantee-breakdown';
+import { formatRentalChargeBreakdown, type RentalChargeBreakdownLine } from './rental-charge-breakdown';
 import styles from './RentalStageForms.module.css';
 
 /**
@@ -67,10 +68,25 @@ export function Stage5ConfirmationScreen() {
     }
   }
 
+  // H-F1 (10-dic-2026): impedir acceso directo por URL a entrega-05 si el alquiler no alcanzó etapa 4 (contrato formalizado).
+  const currentStage = rental ? rentalStageForStatus(rental.status) : null;
+  const stageBlocked = currentStage !== null && currentStage < 4;
+  useEffect(() => {
+    if (!rental || !stageBlocked) return;
+    navigate(rentalWizardPathForStatus(id, rental.status), {
+      replace: true,
+      state: {
+        ...(context ?? {}),
+        stageRedirectNotice: 'Completa primero las etapas anteriores antes de confirmar la entrega.',
+      },
+    });
+  }, [rental, stageBlocked, id, context, navigate]);
+
   if (state === 'LOADING') return <p className={styles.statusText}>Cargando expediente…</p>;
   if (state === 'RECOVERABLE_ERROR' || state === 'NOT_FOUND' || !rental) {
     return <p className={styles.statusText}>No pudimos cargar el expediente. Intenta de nuevo.</p>;
   }
+  if (stageBlocked) return <p className={styles.statusText}>Redirigiendo a la etapa actual…</p>;
 
   const contractMeta = rental.contract
     ? resolveContractMetadata(contractNumbering.entry, {
@@ -199,6 +215,26 @@ export function Stage5ConfirmationScreen() {
               <strong>{formatPen(b.toCollect)}</strong>
             </p>
           );
+        })()}
+        {(() => {
+          const rentalExt = rental as typeof rental & {
+            chargeBreakdown?: RentalChargeBreakdownLine[];
+            chargeBreakdownSummary?: string | null;
+          };
+          const driverCharge = rental.companyDriverCharge;
+          const summary = formatRentalChargeBreakdown({
+            apiSummaryText: rentalExt.chargeBreakdownSummary,
+            apiLines: rentalExt.chargeBreakdown,
+            driverDailyRate: driverCharge?.dailyRate ? Number(driverCharge.dailyRate) : null,
+            driverDays: driverCharge?.days ?? null,
+            driverSubtotal: driverCharge?.total ? Number(driverCharge.total) : null,
+            totalLabel: 'Total',
+          });
+          return summary ? (
+            <p className={styles.summaryLine} data-testid="stage5-charge-breakdown">
+              <strong>Desglose de cobro:</strong> {summary}
+            </p>
+          ) : null;
         })()}
         {rental.depositRequired === false && (
           <p className={styles.summaryLine} data-testid="no-deposit-company-driver">

@@ -364,6 +364,6 @@ describe('Stage5ConfirmationScreen (ENTREGA-05 / ALQ-09)', () => {
 
     const otherLine = screen.getByTestId('stage5-other-evidence');
     expect(otherLine).toHaveTextContent('Otras evidencias (4)');
-    expect(otherLine).toHaveTextContent('Alcoholímetro (1), MTC (1), Nivel de combustible (1), Odómetro (1)');
+    expect(otherLine).toHaveTextContent('Prueba de alcoholemia (1), Consulta MTC (1), Nivel de combustible (1), Odómetro (1)');
   });
 });

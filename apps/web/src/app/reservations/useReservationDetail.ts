@@ -88,6 +88,31 @@ export function useReservationDetail() {
     }
   }, [context, contextLoading, reload]);
 
+  /** H-R1 (10-dic-2026): refresca reserva y documentos en sitio sin parpadear a LOADING. */
+  const refreshInPlace = useCallback(async () => {
+    if (!id || !context) return;
+    try {
+      const user = getFirebaseAuth().currentUser;
+      if (!user) return;
+      const idToken = await user.getIdToken();
+      const [resResult, docsResult] = await Promise.allSettled([
+        getReservation(idToken, id, context.companyId, context.branchId),
+        listReservationDocuments(idToken, id, context.companyId, context.branchId),
+      ]);
+      if (resResult.status === 'fulfilled') {
+        setReservation(resResult.value);
+        if (docsResult.status !== 'fulfilled' && resResult.value.documents) {
+          setDocuments(resResult.value.documents);
+        }
+      }
+      if (docsResult.status === 'fulfilled' && Array.isArray(docsResult.value)) {
+        setDocuments(docsResult.value);
+      }
+    } catch {
+      // intencional: no ocultar el resultado de una operación previa exitosa
+    }
+  }, [id, context]);
+
   async function runCommand(
     requirementKey: string,
     action: (idToken: string) => Promise<ReservationSummary>,
@@ -102,10 +127,19 @@ export function useReservationDetail() {
       const idToken = await user.getIdToken();
       let updated = await action(idToken);
       if (refresh && context) {
-        // Las respuestas de comandos no traen saleResolution/startDatePassed: se refresca el detalle.
-        // Si el refresh falla se devuelve la respuesta del comando (el comando ya tuvo éxito).
+        // Las respuestas de comandos pueden omitir campos derivados (requirements/documents/saleResolution):
+        // se refrescan reserva y documentos en paralelo para reflejar el estado real sin recargar la página.
         try {
-          updated = await getReservation(idToken, reservation.id, context.companyId, context.branchId);
+          const [freshRes, freshDocs] = await Promise.allSettled([
+            getReservation(idToken, reservation.id, context.companyId, context.branchId),
+            listReservationDocuments(idToken, reservation.id, context.companyId, context.branchId),
+          ]);
+          if (freshRes.status === 'fulfilled') {
+            updated = freshRes.value;
+          }
+          if (freshDocs.status === 'fulfilled' && Array.isArray(freshDocs.value)) {
+            setDocuments(freshDocs.value);
+          }
         } catch {
           // intencional: refresh fallido no oculta el éxito del comando
         }
@@ -136,15 +170,21 @@ export function useReservationDetail() {
   const uploadPaymentVoucher = (payment?: ReservationPaymentBody) =>
     reservation &&
     context &&
-    runCommand('PAYMENT_VALIDATION', (idToken) =>
-      registerPayment(idToken, reservation.id, context.companyId, context.branchId, reservation.version, payment),
+    runCommand(
+      'PAYMENT_VALIDATION',
+      (idToken) =>
+        registerPayment(idToken, reservation.id, context.companyId, context.branchId, reservation.version, payment),
+      true,
     );
 
   const uploadDocuments = () =>
     reservation &&
     context &&
-    runCommand('DOCUMENTS_COMPLETE', (idToken) =>
-      registerDocuments(idToken, reservation.id, context.companyId, context.branchId, reservation.version),
+    runCommand(
+      'DOCUMENTS_COMPLETE',
+      (idToken) =>
+        registerDocuments(idToken, reservation.id, context.companyId, context.branchId, reservation.version),
+      true,
     );
 
   const confirm = () =>
@@ -298,5 +338,6 @@ export function useReservationDetail() {
     cancel,
     extendHold,
     reload,
+    refreshInPlace,
   };
 }

@@ -9,9 +9,10 @@ describe('ActorStamp', () => {
     expect(screen.getByText('30/11/2026 14:55')).toBeInTheDocument();
   });
 
-  it('sin nombre muestra «Sin registro» y conserva la hora', () => {
+  it('H-N21: sin nombre muestra «—» (no «Sin registro») y conserva la hora', () => {
     render(<ActorStamp name={null} at="2026-11-30T19:55:00Z" />);
-    expect(screen.getByText('Sin registro')).toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
+    expect(screen.queryByText('Sin registro')).not.toBeInTheDocument();
     expect(screen.getByText('30/11/2026 14:55')).toBeInTheDocument();
   });
 });

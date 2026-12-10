@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
 import { Button } from '../../design-system';
 import styles from './RentalWizardShell.module.css';
@@ -48,9 +49,18 @@ export function RentalWizardShell({
   onBack,
   onStepSelect,
 }: RentalWizardShellProps) {
+  const location = useLocation();
+  const redirectNotice = (location.state as { stageRedirectNotice?: string } | null)?.stageRedirectNotice ?? null;
+
   return (
     <main className={styles.wrapper}>
       <AppHeader pageTitle={`Alquiler · ${title}`} />
+
+      {redirectNotice && (
+        <div className={styles.errorBar} role="status" data-testid="stage-redirect-notice">
+          <span>{redirectNotice}</span>
+        </div>
+      )}
 
       <ol className={styles.progress} aria-label="Avance del asistente de entrega">
         {STAGE_LABELS.map((label, index) => {

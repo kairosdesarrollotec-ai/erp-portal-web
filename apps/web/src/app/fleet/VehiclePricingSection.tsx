@@ -9,6 +9,14 @@ interface VehiclePricingSectionProps {
   isSubmitting: boolean;
   isEditMode: boolean;
   vehicle?: FleetVehicle | null;
+  /** Punto 10 (10-dic-2026): valor actual de depositMinimum en el formulario para aviso preventivo. */
+  depositMinimumValue?: string | number | null;
+  /** Punto 10 (10-dic-2026): monto de reserva vigente de la empresa (p. ej. S/ 300). */
+  reservationDepositAmount?: number | null;
+}
+
+function formatShortPen(amount: number): string {
+  return Number.isInteger(amount) ? String(amount) : amount.toFixed(2);
 }
 
 export function VehiclePricingSection({
@@ -17,7 +25,21 @@ export function VehiclePricingSection({
   isSubmitting,
   isEditMode,
   vehicle,
+  depositMinimumValue,
+  reservationDepositAmount = null,
 }: VehiclePricingSectionProps) {
+  const rawDeposit =
+    depositMinimumValue !== undefined && depositMinimumValue !== null && String(depositMinimumValue).trim() !== ''
+      ? Number(depositMinimumValue)
+      : null;
+  const depositBelowReservation =
+    reservationDepositAmount != null &&
+    reservationDepositAmount > 0 &&
+    rawDeposit != null &&
+    Number.isFinite(rawDeposit) &&
+    rawDeposit >= 0 &&
+    rawDeposit < reservationDepositAmount;
+
   return (
     <>
       <div className={styles.gridThree}>
@@ -33,7 +55,13 @@ export function VehiclePricingSection({
             disabled={isSubmitting}
             aria-invalid={!!errors.depositMinimum}
           />
-          {(!isEditMode || vehicle?.depositMinimum == null) && (
+          {depositBelowReservation && reservationDepositAmount != null && rawDeposit != null && (
+            <span className={styles.fieldHint} role="status" data-testid="deposit-below-reservation-warning">
+              La garantía (S/ {formatShortPen(rawDeposit)}) es menor que el monto de reserva vigente (S/{' '}
+              {formatShortPen(reservationDepositAmount)}). Este vehículo no podrá reservarse.
+            </span>
+          )}
+          {(!isEditMode || vehicle?.depositMinimum == null) && !depositBelowReservation && (
             <span className={styles.fieldHint}>Si no lo sabe, se le avisará al reservar o alquilar este vehículo.</span>
           )}
         </label>

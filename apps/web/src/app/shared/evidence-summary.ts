@@ -3,15 +3,16 @@
  * frente a «Otras evidencias» (alcoholímetro, MTC, biométrico, RENIEC, combustible, odómetro).
  */
 import { isChecklistEvidenceZone, NON_CHECKLIST_ZONES } from './checklist-upload-cap';
+import { EVIDENCE_ZONE_LABELS, evidenceZoneLabel } from './evidence-labels';
 import { REQUIRED_EVIDENCE_PHOTOS, REQUIRED_EVIDENCE_VIDEOS } from './evidence-sync-state';
 
 export const OTHER_EVIDENCE_LABELS: Record<string, string> = {
-  ALCOHOL_TEST: 'Alcoholímetro',
-  MTC: 'MTC',
-  BIOMETRIC_SHEET: 'Hoja biométrica',
-  RENIEC_RECORD: 'Constancia RENIEC',
-  FUEL_LEVEL: 'Nivel de combustible',
-  ODOMETER: 'Odómetro',
+  ALCOHOL_TEST: EVIDENCE_ZONE_LABELS.ALCOHOL_TEST,
+  MTC: EVIDENCE_ZONE_LABELS.MTC,
+  BIOMETRIC_SHEET: EVIDENCE_ZONE_LABELS.BIOMETRIC_SHEET,
+  RENIEC_RECORD: EVIDENCE_ZONE_LABELS.RENIEC_RECORD,
+  FUEL_LEVEL: EVIDENCE_ZONE_LABELS.FUEL_LEVEL,
+  ODOMETER: EVIDENCE_ZONE_LABELS.ODOMETER,
 };
 
 export interface EvidenceLikeItem {
@@ -57,7 +58,7 @@ function buildOtherByZoneFromItems(items: readonly EvidenceLikeItem[]): OtherEvi
   for (const zone of orderedZones) {
     const count = counts.get(zone) ?? 0;
     if (count > 0) {
-      entries.push({ zone, label: OTHER_EVIDENCE_LABELS[zone] ?? zone, count });
+      entries.push({ zone, label: evidenceZoneLabel(zone), count });
     }
   }
   return entries;
@@ -72,7 +73,7 @@ function buildOtherByZoneFromMap(map: Record<string, number>): OtherEvidenceEntr
   for (const zone of orderedZones) {
     const count = map[zone] ?? 0;
     if (count > 0) {
-      entries.push({ zone, label: OTHER_EVIDENCE_LABELS[zone] ?? zone, count });
+      entries.push({ zone, label: evidenceZoneLabel(zone), count });
     }
   }
   return entries;

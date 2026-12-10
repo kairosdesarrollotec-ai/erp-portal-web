@@ -56,7 +56,8 @@ const DOMAIN_MESSAGES: Record<string, string> = {
   EXTERNAL_AGENT_VERIFICATION_REQUIRED:
     'El pago lo hizo un tercero (agente externo): confirma que verificaste su identidad antes de continuar.',
   PAYMENT_VOUCHER_NOT_FOUND: 'El voucher indicado no existe en este alquiler. Súbelo de nuevo e inténtalo otra vez.',
-  NOTARY_EVALUATION_REQUIRED: 'Primero hay que evaluar la notaría de este alquiler.',
+  NOTARY_EVALUATION_REQUIRED:
+    'Antes de formalizar marca la verificación biométrica y pulsa “Evaluar notaría”.',
   NOTARY_EXCEPTION_NOT_APPLICABLE:
     'Esta evaluación notarial no admite aprobación de excepción por Gerencia (solo tercera vía elegible o revisión manual).',
   NOTARY_EXCEPTION_REQUIRES_APPROVAL: 'La excepción notarial requiere la aprobación de Gerencia antes de continuar.',
@@ -149,8 +150,17 @@ export function describeRentalError(
       return `Este vehículo admite como máximo ${context.passengerCapacity} acompañante(s) (su capacidad de pasajeros) y ya se alcanzó ese número. No se puede registrar a otro acompañante.`;
     }
     if (code === 'DOCUMENTS_INCOMPLETE' && Array.isArray(error.problem?.missingDocuments)) {
-      const missing = (error.problem?.missingDocuments as string[]).map((c) => requiredDocumentLabel(c)).join(', ');
-      return `Faltan documentos requeridos: ${missing}. Súbelos y vuelve a intentar.`;
+      const codes = error.problem.missingDocuments as string[];
+      const hasEntryDate = codes.includes('FECHA_INGRESO');
+      const fileCodes = codes.filter((c) => c !== 'FECHA_INGRESO');
+      if (hasEntryDate && fileCodes.length === 0) {
+        return 'Falta la fecha de ingreso al país en la ficha del cliente.';
+      }
+      const missingFiles = fileCodes.map((c) => requiredDocumentLabel(c)).join(', ');
+      if (hasEntryDate && missingFiles) {
+        return `Falta la fecha de ingreso al país en la ficha del cliente y documentos requeridos: ${missingFiles}.`;
+      }
+      return `Faltan documentos requeridos: ${missingFiles}. Súbelos y vuelve a intentar.`;
     }
     if (code === 'PAYMENT_PROOF_REQUIRED' && error.problem) {
       const specific = describePaymentProofMissing(error.problem);
@@ -162,6 +172,14 @@ export function describeRentalError(
     // O-17 / B1: nunca mostrar el error técnico "estado Borrador".
     if (error.message && (error.message.includes('Borrador') || error.message.includes('DRAFT'))) {
       return 'No se pudo guardar, intenta de nuevo.';
+    }
+    // H-F1 (10-dic-2026): formalizar antes de evaluar notaría (compatibilidad con respuestas previas de RENTAL_STATE_CONFLICT).
+    if (
+      code === 'RENTAL_STATE_CONFLICT' &&
+      /formalizar contrato/i.test(error.problem?.detail ?? error.message ?? '') &&
+      /(NOTARY_EVALUATION|Etapa 3 de 5)/i.test(error.problem?.detail ?? error.message ?? '')
+    ) {
+      return DOMAIN_MESSAGES.NOTARY_EVALUATION_REQUIRED;
     }
     // H-19 (28-oct): el back nombra el estado con su clave interna ("...en estado CONTRACTING"); se muestra la etapa en español.
     if (code === 'RENTAL_STATE_CONFLICT' && error.message) {

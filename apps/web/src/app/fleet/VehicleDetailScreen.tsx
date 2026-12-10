@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { useVehicleDetail } from './useVehicleDetail';
 import { NewVehicleModal } from './NewVehicleModal';
+import { useReservationDepositAmount } from './useReservationDepositAmount';
 import { VehicleDigitalFileSection } from './operational-formats/VehicleDigitalFileSection';
 import { useRolePermissions } from '../shared/useRolePermissions';
 import { usePermissions } from '../shared/usePermissions';
@@ -63,6 +64,7 @@ export function VehicleDetailScreen() {
     editVehicle,
     reload,
   } = useVehicleDetail();
+  const reservationDepositAmount = useReservationDepositAmount(context);
 
   // Atajo desde los avisos de datos faltantes de reserva/alquiler (DEC-ALQ-VEHDATA-001): abre el editor al entrar.
   const location = useLocation();
@@ -378,6 +380,7 @@ export function VehicleDetailScreen() {
         onClearError={() => {/* handled by mutation reset */}}
         vehicle={vehicle}
         canManageThirdPath={canManageThirdPath}
+        reservationDepositAmount={reservationDepositAmount}
       />
     </main>
   );

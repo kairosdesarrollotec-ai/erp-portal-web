@@ -60,6 +60,10 @@ export interface RentalRequiredDocument {
   label: string;
   /** DOCUMENT = el personal lo valida (archivo); DATA = dato del cliente (p. ej. fecha de ingreso al pais). */
   kind: 'DOCUMENT' | 'DATA';
+  /** H-X1 (10-dic-2026): clasificación explícita (`archivo` | `dato`). */
+  tipo?: 'archivo' | 'dato';
+  /** H-X1 (10-dic-2026): false para documentos opcionales (p. ej. Carné de extranjería). */
+  requerido?: boolean;
   /** Campo de validate-documents con el que se confirma (null para DATA). */
   field: string | null;
 }

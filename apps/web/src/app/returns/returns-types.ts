@@ -224,6 +224,8 @@ export interface ReturnResponse {
   manualLateCharge?: ManualLateCharge | null;
   /** Documento de responsabilidad firmado en la inspeccion (null antes de completarla; sin la firma). */
   responsibilityDocument: ResponsibilityDocumentSummary | null;
+  /** H-D4 (10-dic-2026): true si el documento de responsabilidad es obligatorio (tercero o parámetro activo); false si devuelve el titular. */
+  responsabilidadRequerida?: boolean;
   scheduledAt: string;
   receivedAt?: string | null;
   inspectedAt?: string | null;
@@ -271,7 +273,33 @@ export interface ReturnResponse {
     channel: string | null;
     observations: string | null;
     pending: boolean;
+    /** H-D3 (10-dic-2026): true si el API exige la notificación antes de cerrar el expediente. */
+    required?: boolean;
   } | null;
+  /** H-D3 (10-dic-2026): true cuando devolvió un tercero y aún falta notificación formal al titular. */
+  notificacionTitularPendiente?: boolean;
+  /** H-D2 (10-dic-2026): 0 en devoluciones sin garantía (los cargos pasan a cargosAparte). */
+  retenidoDeGarantia?: number | null;
+  /** H-D2 y H-D5 (10-dic-2026): cargos a cobrar aparte (sin garantía o excedente de garantía). */
+  cargosAparte?: Array<{
+    id: string;
+    concepto: string;
+    descripcion: string;
+    monto: number;
+    moneda: string;
+    estado: string;
+  }>;
+  /** H-D5 (10-dic-2026): saldo pendiente de cobro al cliente cuando los cargos superan la garantía (0 en caso contrario). */
+  saldoPendienteCobro?: { monto: number; moneda: string } | null;
+  /** Punto 3 (10-dic-2026): resolución de garantía calculada por el servidor. */
+  resolucionGarantia?: 'LIBERAR' | 'RETENER_TODO' | 'SIN_GARANTIA';
+  guaranteeAmount?: number | null;
+  retainedAmount?: number | null;
+  refundedAmount?: number | null;
+  extraToCollect?: number | null;
+  /** H-N21 (10-dic-2026): solo devuelto cuando el actor cuenta con AUDIT.VIEW_ACTORS. */
+  registradoPor?: { id: string; nombre: string } | null;
+  registradoEn?: string | null;
   identityVerification?: ReturnIdentityVerification | null;
   fuelPenalty?: {
     amount: number;
@@ -357,8 +385,8 @@ export interface CompleteInspectionInput {
   hasDamages: boolean;
   damagesDescription?: string;
   notes?: string;
-  /** Obligatorio (BR-DEV-009): sin el, el backend responde 422 MISSING_RESPONSIBILITY_DOCUMENT. */
-  responsibilityDocument: ResponsibilityDocumentInput;
+  /** H-D4: obligatorio cuando devuelve un tercero (o parámetro activo); opcional si devuelve el titular. */
+  responsibilityDocument?: ResponsibilityDocumentInput;
 }
 
 export interface ResolveAlcoholEscalationInput {

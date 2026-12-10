@@ -18,7 +18,7 @@ describe('evidence-summary (W4)', () => {
     expect(summary.otherEvidenceCount).toBe(4);
     expect(summary.isComplete).toBe(true);
     expect(formatOtherEvidenceBreakdown(summary.otherByType)).toBe(
-      'Alcoholímetro (1), MTC (1), Nivel de combustible (1), Odómetro (1)',
+      'Prueba de alcoholemia (1), Consulta MTC (1), Nivel de combustible (1), Odómetro (1)',
     );
   });
 

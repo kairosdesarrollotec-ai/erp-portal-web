@@ -1,5 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
+import { useCanViewActors } from '../shared/actors/useCanViewActors';
+import { RegisteredByCells, RegisteredByHeaders, type WithRegisteredBy } from '../shared/actors/RegisteredByCells';
 import { EmployeeStatusBadge } from './EmployeeBadge';
 import { EMPLOYEE_STATUS_LABEL, type EmployeeStatus } from './hr-domain';
 import { useHrPermissions } from './hr-permissions';
@@ -18,6 +20,7 @@ const STATUSES = Object.keys(EMPLOYEE_STATUS_LABEL) as EmployeeStatus[];
 function EmployeesList() {
   const list = useEmployeesList();
   const { can } = useHrPermissions();
+  const canViewActors = useCanViewActors();
   const navigate = useNavigate();
   const { state, employees, context } = list;
 
@@ -131,6 +134,7 @@ function EmployeesList() {
                     <th scope="col">Área</th>
                     <th scope="col">Empresa</th>
                     <th scope="col">Relación laboral</th>
+                    <RegisteredByHeaders visible={canViewActors} />
                     <th scope="col">
                       <span className={styles.srOnly}>Acciones</span>
                     </th>
@@ -145,6 +149,7 @@ function EmployeesList() {
                       <td data-label="Relación laboral">
                         <EmployeeStatusBadge status={item.status} />
                       </td>
+                      <RegisteredByCells visible={canViewActors} item={item as typeof item & WithRegisteredBy} />
                       <td>
                         <button type="button" className={styles.smallButton} aria-label={`Abrir ficha de ${item.fullName}`} onClick={() => open(item.id)}>
                           Abrir ficha

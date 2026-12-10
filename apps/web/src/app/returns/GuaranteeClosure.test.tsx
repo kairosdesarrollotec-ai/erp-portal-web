@@ -450,6 +450,34 @@ describe('GuaranteeScreen (DEV-09)', () => {
     });
   });
 
+  it('H-D3: sin garantía el diálogo se titula «Continuar al cierre» y la multa de combustible dice que se cobra aparte', async () => {
+    flowMock.mockReturnValue(
+      makeFlow({
+        ret: makeReturn({
+          status: 'SIN_DANOS',
+          depositRequired: false,
+          fuelLevelAtReturn: 'HALF',
+          fuelPenalty: {
+            amount: 70,
+            notes: '2 líneas',
+            registeredById: 'uid-admin',
+            registeredAt: '2026-12-10T10:00:00Z',
+          },
+        }),
+      }),
+    );
+    mount();
+
+    expect(await screen.findByTestId('no-deposit-banner')).toBeInTheDocument();
+    expect(screen.getByText(/Sin garantía: la multa de S\/ 70\.00 se cobra aparte\./)).toBeInTheDocument();
+    expect(screen.queryByText(/ya está incluida en el monto retenido/)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar al cierre (sin garantía)' }));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('Continuar al cierre');
+    expect(dialog).not.toHaveTextContent('Confirmar liberación de garantía');
+  });
+
   it('no tiene violaciones de accesibilidad (axe)', async () => {
     flowMock.mockReturnValue(makeFlow({ ret: sinDanos() }));
     const { container } = mount();
@@ -871,6 +899,46 @@ describe('ClosureScreen (DEV-10)', () => {
     expect(await screen.findByTestId('guarantee-held-incidents-banner')).toHaveTextContent(
       'Garantía retenida por incidencia sin resolver',
     );
+  });
+
+  it('H-D2 + H-D3: en devolución sin garantía muestra «Cargos a cobrar aparte» sin restas, y si notificación al titular es obligatoria deshabilita el cierre', async () => {
+    flowMock.mockReturnValue(
+      makeFlow({
+        ret: makeReturn({
+          status: 'CIERRE_FINANCIERO',
+          depositRequired: false,
+          finalSettlementAmount: 0,
+          retenidoDeGarantia: 0,
+          cargosAparte: [
+            {
+              id: 'chg-1',
+              concepto: 'MULTA_COMBUSTIBLE',
+              descripcion: 'Multa de combustible (2 líneas × S/ 35.00)',
+              monto: 70,
+              moneda: 'PEN',
+              estado: 'PENDING',
+            },
+          ],
+          holderNotification: {
+            sent: false,
+            sentAt: null,
+            sentBy: null,
+            channel: null,
+            observations: null,
+            pending: true,
+            required: true,
+          },
+        }),
+      }),
+    );
+    mount();
+
+    const separateBlock = await screen.findByTestId('closure-separate-charges');
+    expect(separateBlock).toHaveTextContent('Cargos a cobrar aparte');
+    expect(separateBlock).toHaveTextContent('S/ 70.00');
+    expect(separateBlock).not.toHaveTextContent('− S/ 70.00');
+    expect(screen.queryByText(/Monto retenido de la garantía/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cerrar y archivar expediente' })).toBeDisabled();
   });
 
   it('no tiene violaciones de accesibilidad (axe)', async () => {

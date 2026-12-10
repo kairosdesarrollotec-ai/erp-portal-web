@@ -10,11 +10,11 @@ const PERUVIAN: RentalRequiredDocument[] = [
   { code: 'RECIBO_AGUA_LUZ', label: 'Recibo de servicio: agua, luz o gas', kind: 'DOCUMENT', field: 'addressOrStayProofValid' },
 ];
 const FOREIGN: RentalRequiredDocument[] = [
-  { code: 'PASAPORTE', label: 'Pasaporte', kind: 'DOCUMENT', field: 'passportValid' },
-  { code: 'CARNE_EXTRANJERIA', label: 'Carné de extranjería (CE)', kind: 'DOCUMENT', field: 'foreignerCardValid' },
-  { code: 'LICENCIA_CONDUCIR', label: 'Licencia de conducir vigente', kind: 'DOCUMENT', field: 'driverLicenseValid' },
-  { code: 'CONSTANCIA_HOSPEDAJE', label: 'Constancia de hospedaje', kind: 'DOCUMENT', field: 'addressOrStayProofValid' },
-  { code: 'FECHA_INGRESO', label: 'Fecha de ingreso al país', kind: 'DATA', field: null },
+  { code: 'PASAPORTE', label: 'Pasaporte', kind: 'DOCUMENT', tipo: 'archivo', requerido: true, field: 'passportValid' },
+  { code: 'LICENCIA_CONDUCIR', label: 'Licencia de conducir (anverso y reverso)', kind: 'DOCUMENT', tipo: 'archivo', requerido: true, field: 'driverLicenseValid' },
+  { code: 'CONSTANCIA_HOSPEDAJE', label: 'Constancia de hospedaje', kind: 'DOCUMENT', tipo: 'archivo', requerido: true, field: 'addressOrStayProofValid' },
+  { code: 'FECHA_INGRESO', label: 'Fecha de ingreso al país', kind: 'DATA', tipo: 'dato', requerido: true, field: null },
+  { code: 'CARNE_EXTRANJERIA', label: 'Carné de extranjería (CE)', kind: 'DOCUMENT', tipo: 'archivo', requerido: false, field: 'foreignerCardValid' },
 ];
 const LEGAL_ENTITY: RentalRequiredDocument[] = [
   { code: 'FICHA_RUC', label: 'Ficha RUC o vigencia de poder', kind: 'DOCUMENT', field: 'rucSheetValid' },
@@ -39,6 +39,17 @@ const ORDER = [
 
 export function isLegalEntityDocumentType(docType: string | undefined | null): boolean {
   return (docType ?? '').trim().toUpperCase() === 'RUC';
+}
+
+/** H-X1 (10-dic-2026): documento opcional según el API (`requerido: false`, p. ej. CE en extranjeros). */
+export function isDocumentOptional(doc: RentalRequiredDocument): boolean {
+  if (typeof doc.requerido === 'boolean') return !doc.requerido;
+  return doc.code === 'CARNE_EXTRANJERIA';
+}
+
+/** H-X1 (10-dic-2026): requisito de dato de la ficha del cliente (no un archivo a subir). */
+export function isDataRequirement(doc: RentalRequiredDocument): boolean {
+  return doc.kind === 'DATA' || doc.tipo === 'dato' || doc.code === 'FECHA_INGRESO';
 }
 
 export function stage1RequiredDocuments(

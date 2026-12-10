@@ -812,6 +812,76 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
         'gs://bucket/licencia.pdf',
       );
     });
+
+    it('H-R1: tras enviar el comprobante en reserva remota refresca la reserva y habilita «Confirmar reserva» sin recargar', async () => {
+      const remoteBefore = buildReservation({
+        channelMode: 'VIRTUAL',
+        requirements: {
+          isRemote: true,
+          paymentValidatedAt: null,
+          documentsCompletedAt: '2026-09-16T10:05:00Z',
+          video360UploadedAt: '2026-09-16T10:06:00Z',
+          signedAcceptanceUploadedAt: '2026-09-16T10:07:00Z',
+        },
+        missingRequirements: ['PAYMENT_VALIDATION'],
+      });
+      const remoteAfter = buildReservation({
+        version: 2,
+        channelMode: 'VIRTUAL',
+        requirements: {
+          isRemote: true,
+          paymentValidatedAt: '2026-09-16T10:15:00Z',
+          documentsCompletedAt: '2026-09-16T10:05:00Z',
+          video360UploadedAt: '2026-09-16T10:06:00Z',
+          signedAcceptanceUploadedAt: '2026-09-16T10:07:00Z',
+        },
+        missingRequirements: [],
+      });
+      getReservationMock.mockResolvedValueOnce(remoteBefore).mockResolvedValue(remoteAfter);
+      listReservationDocumentsMock.mockResolvedValue([
+        { id: 'd1', reservationId: 'res-1', documentType: 'ID_DOCUMENT', objectUrl: 'gs://b/dni.pdf', createdAt: '2026-09-16T10:05:00Z' },
+        { id: 'd2', reservationId: 'res-1', documentType: 'DRIVER_LICENSE', objectUrl: 'gs://b/lic.pdf', createdAt: '2026-09-16T10:05:00Z' },
+        { id: 'd3', reservationId: 'res-1', documentType: 'UTILITY_BILL', objectUrl: 'gs://b/rec.pdf', createdAt: '2026-09-16T10:05:00Z' },
+        { id: 'd4', reservationId: 'res-1', documentType: 'VIDEO_360', objectUrl: 'gs://b/v360.mp4', createdAt: '2026-09-16T10:06:00Z' },
+        { id: 'd5', reservationId: 'res-1', documentType: 'SIGNED_ACCEPTANCE', objectUrl: 'gs://b/acc.pdf', createdAt: '2026-09-16T10:07:00Z' },
+      ]);
+      requestReservationDocumentUploadSessionMock.mockResolvedValue({
+        uploadUrl: 'https://storage.googleapis.com/upload-voucher',
+        objectUrl: 'gs://bucket/voucher.jpg',
+      });
+      uploadReservationFileToGcsMock.mockResolvedValue(undefined);
+      recordReservationDocumentMock.mockResolvedValue({
+        id: 'doc-voucher-1',
+        reservationId: 'res-1',
+        documentType: 'PAYMENT_VOUCHER',
+        objectUrl: 'gs://bucket/voucher.jpg',
+        createdAt: '2026-09-16T10:15:00Z',
+      });
+      // Incluso si la respuesta del comando fuera parcial, refreshInPlace reconsulta getReservation y actualiza la pantalla.
+      registerPaymentMock.mockResolvedValue(remoteBefore);
+
+      renderScreen();
+      await waitFor(() =>
+        expect(screen.getByTestId('requirement-status-PAYMENT_VALIDATION')).toHaveTextContent('(Falta)'),
+      );
+      expect(screen.getByRole('button', { name: 'Confirmar reserva' })).toBeDisabled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Registrar pago' }));
+      fireEvent.change(screen.getByLabelText(/Método de pago/i), { target: { value: 'YAPE' } });
+      fireEvent.change(screen.getByLabelText(/operación/i), { target: { value: 'OP-REM-001' } });
+      const voucherFile = new File(['img'], 'voucher.jpg', { type: 'image/jpeg' });
+      const fileInputs = document.querySelectorAll<HTMLInputElement>('input[type="file"]');
+      const voucherInput = Array.from(fileInputs).find((el) => el.accept.includes('image/jpeg') && !el.dataset.testid);
+      expect(voucherInput).toBeTruthy();
+      fireEvent.change(voucherInput!, { target: { files: [voucherFile] } });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Enviar comprobante' }));
+
+      await waitFor(() =>
+        expect(screen.getByTestId('requirement-status-PAYMENT_VALIDATION')).toHaveTextContent('(Presente)'),
+      );
+      expect(screen.getByRole('button', { name: 'Confirmar reserva' })).toBeEnabled();
+    });
   });
 });
 

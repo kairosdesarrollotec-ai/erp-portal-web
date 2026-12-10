@@ -30,6 +30,8 @@ interface NewVehicleModalProps {
    * Solo se ofrece en modo edición.
    */
   canManageThirdPath?: boolean;
+  /** Punto 10 (10-dic-2026): monto de reserva vigente (S/) para mostrar aviso preventivo sin bloquear el guardado. */
+  reservationDepositAmount?: number | null;
 }
 
 const STATUSES: { value: VehicleStatus; label: string }[] = [
@@ -54,6 +56,7 @@ export function NewVehicleModal({
   onClearError,
   vehicle = null,
   canManageThirdPath = false,
+  reservationDepositAmount = null,
 }: NewVehicleModalProps) {
   const isEditMode = vehicle !== null;
 
@@ -62,6 +65,7 @@ export function NewVehicleModal({
     handleSubmit,
     reset,
     setError,
+    watch,
     formState: { errors },
   } = useForm<VehicleFormValues>({
     resolver: zodResolver(vehicleSchema),
@@ -277,6 +281,7 @@ export function NewVehicleModal({
     errors.fuelPrice?.message;
 
   const activeError = photoError ?? firstFieldError ?? errorMessage;
+  const watchedDepositMinimum = watch('depositMinimum');
 
   return (
     <div className={styles.overlay}>
@@ -321,6 +326,8 @@ export function NewVehicleModal({
             isSubmitting={isSubmitting}
             isEditMode={isEditMode}
             vehicle={vehicle}
+            depositMinimumValue={watchedDepositMinimum}
+            reservationDepositAmount={reservationDepositAmount}
           />
 
           {isEditMode && canManageThirdPath && (
