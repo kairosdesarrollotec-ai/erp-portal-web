@@ -36,6 +36,8 @@ export function useReservationDetail() {
   const [reservation, setReservation] = useState<ReservationSummary | null>(null);
   const [documents, setDocuments] = useState<ReservationDocumentRecord[]>([]);
   const [customerNationality, setCustomerNationality] = useState<CustomerNationality>('PERUANO');
+  // N15: cliente con RUC = persona jurídica (Ficha RUC, DNI y licencia del conductor, adenda).
+  const [isLegalEntity, setIsLegalEntity] = useState(false);
   const [savingRequirement, setSavingRequirement] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [vehicleUnavailable, setVehicleUnavailable] = useState<string | null>(null);
@@ -70,6 +72,7 @@ export function useReservationDetail() {
       }
       if (customerResult.status === 'fulfilled' && customerResult.value) {
         setCustomerNationality(resolveCustomerNationality(result, customerResult.value));
+        setIsLegalEntity(String(customerResult.value.documentType ?? '').toUpperCase() === 'RUC');
       }
     } catch {
       setState('RECOVERABLE_ERROR');
@@ -284,6 +287,7 @@ export function useReservationDetail() {
     documents,
     setDocuments,
     customerNationality,
+    isLegalEntity,
     context,
     savingRequirement,
     actionError,

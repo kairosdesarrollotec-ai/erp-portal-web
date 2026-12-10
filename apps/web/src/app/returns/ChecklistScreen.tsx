@@ -356,7 +356,7 @@ export function ChecklistScreen() {
           Confirmado por el servidor — recepción completa
         </p>
       )}
-      {online && !syncerSyncing && !uploading && !synced && loaded && !hasPending && (
+      {online && !syncerSyncing && !uploading && !synced && loaded && !hasPending && (REQUIRED_PHOTOS > photosCount || REQUIRED_VIDEOS > videosCount) && (
         <p className={`${styles.banner} ${styles.banner_info}`} role="status">
           Faltan {Math.max(0, REQUIRED_PHOTOS - photosCount)} fotos y {Math.max(0, REQUIRED_VIDEOS - videosCount)} videos para completar la recepción.
         </p>

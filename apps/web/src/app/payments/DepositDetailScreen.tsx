@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { rentalDisplayCode } from "./rental-display-code";
 import { useNavigate, useParams } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
 import { getFirebaseAuth } from '../providers/firebase';
@@ -226,7 +227,7 @@ export function DepositDetailScreen() {
                     <div>
                       <div className={styles.depositTitle}>
                         <h2 id="dep-header-title" className={styles.depositHeading}>
-                          Garantía — {deposit.rentalCode}
+                          Garantía — {rentalDisplayCode(deposit.rentalCode)}
                         </h2>
                         <DepositStatusBadge status={deposit.currentStatus} />
                       </div>
@@ -328,7 +329,7 @@ export function DepositDetailScreen() {
                   <dl className={styles.infoList}>
                     <div className={styles.infoRow}>
                       <dt>Código</dt>
-                      <dd className={styles.infoCode}>{deposit.rentalCode}</dd>
+                      <dd className={styles.infoCode}>{rentalDisplayCode(deposit.rentalCode)}</dd>
                     </div>
                     <div className={styles.infoRow}>
                       <dt>Cliente</dt>

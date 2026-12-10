@@ -631,6 +631,9 @@ export function Stage4ChecklistScreen() {
       <Stage4RncPhotosSection evidence={evidence} uploadingZone={uploadingRncZone} onPhotoSelected={handleRncPhotoSelected} />
       <fieldset className={styles.fieldset}>
         <legend>Temporizador (mínimo 30 min técnico + 15 min documentario)</legend>
+        <p className={styles.summaryLine} data-testid="timer-exception-help">
+          Si el tiempo real queda por debajo del mínimo, puedes continuar registrando un motivo de excepción.
+        </p>
         <label className={styles.fieldLabel}>
           Minutos técnicos
           <input type="number" min="0" className={styles.input} value={draft.technicalMinutes} onChange={(e) => update({ technicalMinutes: Number(e.target.value) })} />

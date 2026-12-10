@@ -32,6 +32,8 @@ export function CompleteQuickInquiryModal({
   const [destination, setDestination] = useState('');
   const [estimatedDays, setEstimatedDays] = useState(3);
   const [touristUse, setTouristUse] = useState(true);
+  // N16: sin uso turístico la consulta se cierra; se pide confirmación explícita.
+  const [confirmedClose, setConfirmedClose] = useState(false);
   const [isDirtRoad, setIsDirtRoad] = useState(false);
 
   // Datos del cliente
@@ -59,6 +61,11 @@ export function CompleteQuickInquiryModal({
 
     if (!fullName.trim() || !documentNumber.trim()) {
       setErrorMessage('El nombre completo y número de documento del cliente son obligatorios.');
+      return;
+    }
+
+    if (!touristUse && !confirmedClose) {
+      setConfirmedClose(true);
       return;
     }
 
@@ -248,7 +255,7 @@ export function CompleteQuickInquiryModal({
                 <input
                   type="checkbox"
                   checked={touristUse}
-                  onChange={(e) => setTouristUse(e.target.checked)}
+                  onChange={(e) => { setTouristUse(e.target.checked); setConfirmedClose(false); }}
                   disabled={saving}
                 />
                 Uso turístico
@@ -264,6 +271,11 @@ export function CompleteQuickInquiryModal({
                 Ruta incluye trocha
               </label>
             </div>
+            {!touristUse && (
+              <p role="alert" data-testid="tourist-close-warning" style={{ color: '#b45309', fontSize: 13, margin: '0.5rem 0 0' }}>
+                Sin uso turístico la consulta se cierra sin cotización comercial (política de seguros y flota). Al guardar te pediremos confirmarlo.
+              </p>
+            )}
           </div>
 
           <div className={styles.modalFooter}>
@@ -271,7 +283,7 @@ export function CompleteQuickInquiryModal({
               Cancelar
             </Button>
             <Button type="submit" variant="primary" loading={saving}>
-              Completar y pasar a Registrada
+              {confirmedClose && !touristUse ? 'Confirmar y cerrar consulta' : 'Completar y pasar a Registrada'}
             </Button>
           </div>
         </form>

@@ -128,11 +128,13 @@ function hasAnyMissingCode(missingSet: ReadonlySet<string>, codes: readonly stri
 export function buildReservationChecklist(args: {
   reservation: ReservationSummary;
   nationality: CustomerNationality;
+  /** N15: persona jurídica (RUC): Ficha RUC, DNI y licencia del conductor y adenda. */
+  isLegalEntity?: boolean;
   documents: readonly ReservationDocumentRecord[];
   localUploadedKeys?: ReadonlySet<string>;
   isRemote: boolean;
 }): { items: ReservationRequirementItem[]; customerDocumentsComplete: boolean; allRequirementsMet: boolean } {
-  const { reservation, nationality, documents, localUploadedKeys = new Set<string>(), isRemote } = args;
+  const { reservation, nationality, documents, localUploadedKeys = new Set<string>(), isRemote, isLegalEntity = false } = args;
   const missingDocSet = new Set(
     (reservation.requirements?.missingDocuments ?? []).map((code) => String(code).toUpperCase()),
   );
@@ -175,8 +177,42 @@ export function buildReservationChecklist(args: {
     },
   ];
 
-  const customerDocItems: ReservationRequirementItem[] =
-    nationality === 'EXTRANJERO'
+  const customerDocItems: ReservationRequirementItem[] = isLegalEntity
+    ? [
+        {
+          key: 'RUC_SHEET',
+          label: 'Ficha RUC o vigencia de poder',
+          detail: 'Persona jurídica: documento que acredita a la empresa y a su representante',
+          present: docSlotPresent('RUC_SHEET', ['RUC_SHEET'], ['RUC_SHEET']),
+          kind: 'DOCUMENT',
+          uploadDocType: 'RUC_SHEET',
+        },
+        {
+          key: 'DNI',
+          label: 'DNI del conductor',
+          detail: 'Documento nacional de identidad de quien conducirá',
+          present: docSlotPresent('DNI', ['DNI', 'ID_DOCUMENT'], ['DNI', 'ID_DOCUMENT']),
+          kind: 'DOCUMENT',
+          uploadDocType: 'ID_DOCUMENT',
+        },
+        {
+          key: 'DRIVER_LICENSE',
+          label: 'Licencia del conductor',
+          detail: 'Licencia vigente de quien conducirá',
+          present: docSlotPresent('DRIVER_LICENSE', ['DRIVER_LICENSE', 'LICENSE'], ['DRIVER_LICENSE', 'LICENSE']),
+          kind: 'DOCUMENT',
+          uploadDocType: 'DRIVER_LICENSE',
+        },
+        {
+          key: 'ADDENDUM',
+          label: 'Adenda de persona jurídica',
+          detail: 'Adenda firmada por la empresa',
+          present: docSlotPresent('ADDENDUM', ['ADDENDUM'], ['ADDENDUM']),
+          kind: 'DOCUMENT',
+          uploadDocType: 'ADDENDUM',
+        },
+      ]
+    : nationality === 'EXTRANJERO'
       ? [
           {
             key: 'PASSPORT_OR_FOREIGNER_CARD',

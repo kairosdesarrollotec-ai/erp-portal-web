@@ -37,6 +37,7 @@ export function ReservationDetailScreen() {
     documents,
     setDocuments,
     customerNationality,
+    isLegalEntity,
     context,
     savingRequirement,
     actionError,
@@ -142,6 +143,7 @@ export function ReservationDetailScreen() {
       const nextChecklist = buildReservationChecklist({
         reservation,
         nationality: customerNationality,
+        isLegalEntity,
         documents: nextDocs,
         localUploadedKeys: nextKeys,
         isRemote: Boolean(
@@ -167,6 +169,10 @@ export function ReservationDetailScreen() {
 
   async function handleVideo360File(file: File) {
     if (!reservation || !context) return;
+    if (!['video/mp4', 'video/webm'].includes(file.type)) {
+      setVideo360UploadError('El video 360° debe ser un archivo de video (MP4 o WebM).');
+      return;
+    }
     setUploadingKey('VIDEO_360');
     setVideo360UploadError(null);
     try {
@@ -179,7 +185,7 @@ export function ReservationDetailScreen() {
         context.companyId,
         context.branchId,
         'VIDEO_360',
-        file.type as 'image/jpeg' | 'image/webp' | 'image/png' | 'application/pdf',
+        file.type as 'video/mp4' | 'video/webm',
         file.size,
       );
       await uploadReservationFileToGcs(session.uploadUrl, file);
@@ -263,6 +269,7 @@ export function ReservationDetailScreen() {
   const checklist = buildReservationChecklist({
     reservation,
     nationality: customerNationality,
+        isLegalEntity,
     documents,
     localUploadedKeys,
     isRemote,

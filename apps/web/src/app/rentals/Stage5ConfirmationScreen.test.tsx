@@ -152,6 +152,7 @@ describe('Stage5ConfirmationScreen (ENTREGA-05 / ALQ-09)', () => {
     expect(screen.getByText(/55667788/)).toBeInTheDocument();
     expect(screen.getByText(/CONTRATO-rent-000/)).toBeInTheDocument();
     expect(screen.getByText(/500 PEN/)).toBeInTheDocument();
+    expect(screen.getByTestId('guarantee-breakdown')).toHaveTextContent(/Garantía total: S\/ 500\.00 · Reserva aplicada: S\/ 0\.00 · Cobrado en la entrega: S\/ 500\.00/);
   });
 
   it('muestra el resumen de evidencia (fotos y videos) leído del backend', async () => {

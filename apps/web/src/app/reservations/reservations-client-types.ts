@@ -82,6 +82,8 @@ export type ReservationDocumentType =
   | 'DRIVER_LICENSE'
   | 'UTILITY_BILL'
   | 'LODGING_PROOF'
+  | 'RUC_SHEET'
+  | 'ADDENDUM'
   | 'VIDEO_360'
   | 'SIGNED_ACCEPTANCE'
   | 'OTHER';

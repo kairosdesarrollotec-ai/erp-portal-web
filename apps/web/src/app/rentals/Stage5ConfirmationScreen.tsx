@@ -12,6 +12,7 @@ import { ContractNumberPanel } from './ContractNumberPanel';
 import { useContractNumbering } from './useContractNumbering';
 import { contractNumberLabel, resolveContractMetadata } from './contract-numbering';
 import { formatOtherEvidenceBreakdown, summarizeEvidence } from '../shared/evidence-summary';
+import { computeGuaranteeBreakdown, formatPen } from './guarantee-breakdown';
 import styles from './RentalStageForms.module.css';
 
 /**
@@ -189,6 +190,16 @@ export function Stage5ConfirmationScreen() {
             }}
           />
         )}
+        {rental.depositRequired !== false && rental.deposit && (() => {
+          // N2: garantía total, reserva aplicada y lo cobrado ahora (la reserva es el anticipo de la garantía).
+          const b = computeGuaranteeBreakdown(parseFloat(rental.deposit.originalAmount), rental.reservationCredit ?? null, rental.deposit);
+          return (
+            <p className={styles.summaryLine} data-testid="guarantee-breakdown">
+              Garantía total: <strong>{formatPen(b.total)}</strong> · Reserva aplicada: <strong>{formatPen(b.credit)}</strong> · Cobrado en la entrega:{' '}
+              <strong>{formatPen(b.toCollect)}</strong>
+            </p>
+          );
+        })()}
         {rental.depositRequired === false && (
           <p className={styles.summaryLine} data-testid="no-deposit-company-driver">
             Con conductor de la empresa no se cobra garantía.
