@@ -27,6 +27,7 @@ import {
   isNotaryBiometricNotApplicable,
   isSafeHttpUrl,
 } from './rental-file-formatters';
+import { formatRentalChargeBreakdown, type RentalChargeBreakdownLine } from './rental-charge-breakdown';
 import styles from './RentalFileScreen.module.css';
 
 function displayValue(val: unknown, fallback = 'No registrado'): string {
@@ -849,7 +850,66 @@ export function RentalFileScreen() {
                   )}
                 </dd>
               </div>
+              {(() => {
+                const rentExt = rentPayment as
+                  | (typeof rentPayment & { lines?: RentalChargeBreakdownLine[]; summaryText?: string | null })
+                  | undefined;
+                const costsExt = file.costs as
+                  | (typeof file.costs & {
+                      chargeBreakdown?: RentalChargeBreakdownLine[];
+                      chargeBreakdownSummary?: string | null;
+                      companyDriverDailyRate?: number | null;
+                      companyDriverDays?: number | null;
+                      companyDriverTotal?: number | null;
+                    })
+                  | undefined;
+                const breakdownText = formatRentalChargeBreakdown({
+                  apiSummaryText: rentExt?.summaryText ?? costsExt?.chargeBreakdownSummary,
+                  apiLines: rentExt?.lines ?? costsExt?.chargeBreakdown,
+                  rentalSubtotal: costsExt?.rentalTotal ?? null,
+                  driverDailyRate: costsExt?.companyDriverDailyRate ?? null,
+                  driverDays: costsExt?.companyDriverDays ?? null,
+                  driverSubtotal: costsExt?.companyDriverTotal ?? null,
+                  totalLabel: 'Total cobrado',
+                });
+                return breakdownText ? (
+                  <div className={styles.dlItem} data-testid="file-rent-breakdown">
+                    <dt className={styles.dt}>Desglose del cobro</dt>
+                    <dd className={styles.dd}>{breakdownText}</dd>
+                  </div>
+                ) : null;
+              })()}
             </dl>
+            {(() => {
+              type PendingCharge = { id: string; descripcion: string; monto: number; estado: string };
+              const paymentsExt = file.payments as typeof file.payments & {
+                pendingCharges?: PendingCharge[];
+              };
+              const fileExt = file as typeof file & {
+                closure?: { cargosAparte?: PendingCharge[] } | null;
+              };
+              const pending: PendingCharge[] =
+                paymentsExt.pendingCharges ??
+                file.returnClosure?.cargosAparte ??
+                fileExt.closure?.cargosAparte ??
+                [];
+              if (pending.length === 0) return null;
+              return (
+                <div data-testid="file-pending-charges">
+                  <h3 className={styles.subSectionTitle}>Cargos a cobrar aparte</h3>
+                  <dl className={styles.dlGrid}>
+                    {pending.map((charge) => (
+                      <div key={charge.id} className={styles.dlItem}>
+                        <dt className={styles.dt}>{charge.descripcion}</dt>
+                        <dd className={styles.dd}>
+                          {displayPen(charge.monto)} ({charge.estado === 'PENDING' ? 'Pendiente' : charge.estado})
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              );
+            })()}
 
             <h3 className={styles.subSectionTitle}>Garantía</h3>
             {isCompanyDriver ? (
@@ -1085,6 +1145,27 @@ export function RentalFileScreen() {
                     {displayPen(liquidation.retainedAmount ?? file.returnClosure.finalSettlementAmount)}
                   </dd>
                 </div>
+                {(liquidation.refundedAmount != null || file.returnClosure.refundedAmount != null) && (
+                  <div className={styles.dlItem} data-testid="file-closure-refund">
+                    <dt className={styles.dt}>Monto a devolver</dt>
+                    <dd className={styles.dd}>
+                      {displayPen(liquidation.refundedAmount ?? file.returnClosure.refundedAmount)}
+                    </dd>
+                  </div>
+                )}
+                {(() => {
+                  const saldoPendiente =
+                    file.returnClosure.saldoPendienteCobro?.monto ??
+                    liquidation.extraToCollect ??
+                    file.returnClosure.extraToCollect ??
+                    0;
+                  return saldoPendiente > 0 ? (
+                    <div className={styles.dlItem} data-testid="file-closure-pending-balance">
+                      <dt className={styles.dt}>Saldo pendiente de cobro al cliente</dt>
+                      <dd className={styles.dd}>{displayPen(saldoPendiente)}</dd>
+                    </div>
+                  ) : null;
+                })()}
                 <div className={styles.dlItem}>
                   <dt className={styles.dt}>Observaciones finales</dt>
                   <dd className={styles.dd}>{displayValue(file.returnClosure.notes)}</dd>

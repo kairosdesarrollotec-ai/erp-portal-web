@@ -30,7 +30,7 @@ import { describeMissingRncPhotos, missingRncPhotoZones, type RncPhotoZone } fro
 import { ChecklistEvidenceSection } from "./ChecklistEvidenceSection";
 import { ChecklistResponsibilitySection } from "./ChecklistResponsibilitySection";
 import { loadReturnOperationalFormats, persistReturnOperationalFormats } from "./return-checklist-formats";
-import { planCappedUpload } from "../shared/checklist-upload-cap";
+import { partitionFilesByMimeType, planCappedUpload } from "../shared/checklist-upload-cap";
 import styles from "./ReturnForms.module.css";
 
 export function ChecklistScreen() {
@@ -143,7 +143,12 @@ export function ChecklistScreen() {
   const synced = !conflictState && deriveEvidenceSyncState({ ...syncInput, syncing: false, pendingCount: 0 }) === "SYNCED";
   const signedDoc = ret.responsibilityDocument;
   const doc = draft.responsibilityDocument;
-  const docComplete = Boolean(signedDoc) || isResponsibilityDocumentComplete(doc);
+  // H-D4 (10-dic-2026): si devuelve el titular es opcional (según responsabilidadRequerida del API); para tercero sigue siendo obligatorio.
+  const responsibilityRequired =
+    ret.responsabilidadRequerida ??
+    (ret.customerPresent === false || ret.identityVerification?.matchesHolder === false);
+  const effectiveResponsibilityRequired = responsibilityRequired || doc.signerIsHolder === false;
+  const docComplete = !effectiveResponsibilityRequired || Boolean(signedDoc) || isResponsibilityDocumentComplete(doc);
   const wrongState = ret.status !== "INSPECCION" && ret.status !== "SIN_DANOS" && ret.status !== "CON_DANOS";
   const totalPending = syncerPending;
   const hasPending = totalPending > 0;
@@ -240,11 +245,22 @@ export function ChecklistScreen() {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (files.length === 0) return;
+    // H-N20 (10-dic-2026): validar tipo de archivo ANTES de evaluar el tope de cantidad.
+    const allowedTypes = type === "PHOTO" ? PHOTO_TYPES : VIDEO_TYPES;
+    const invalidTypeMsg =
+      type === "PHOTO" ? "Solo se admiten imágenes JPEG o WebP." : "Solo se admiten videos MP4 o WebM.";
+    const { validFiles, typeError } = partitionFilesByMimeType(files, allowedTypes, invalidTypeMsg);
+    if (validFiles.length === 0) {
+      setUploadNotice(null);
+      setQueueError(typeError);
+      return;
+    }
+    setQueueError(typeError);
     const currentCount = type === "PHOTO" ? photosCount : videosCount;
     const maxCount = type === "PHOTO" ? REQUIRED_PHOTOS : REQUIRED_VIDEOS;
     const { accepted, capNotice } = planCappedUpload({
       zone,
-      files,
+      files: validFiles,
       currentChecklistCount: currentCount,
       max: maxCount,
     });
@@ -426,6 +442,8 @@ export function ChecklistScreen() {
       />
       <ChecklistResponsibilitySection
         signedDoc={signedDoc}
+        holderName={ret.customerName}
+        required={responsibilityRequired}
         doc={doc}
         docComplete={docComplete}
         updateDoc={updateDoc}

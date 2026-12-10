@@ -129,7 +129,11 @@ export function RentalsListScreen() {
                       <td data-label="Empresa">{context?.companyName ?? '—'}</td>
                       {canViewActors && (
                         <td data-label="Registrado por">
-                          <ActorStamp name={rental.createdByName} at={rental.createdAt} />
+                          <ActorStamp
+                            actor={(rental as typeof rental & { registradoPor?: { id: string; nombre: string } | null }).registradoPor}
+                            name={rental.createdByName}
+                            at={(rental as typeof rental & { registradoEn?: string | null }).registradoEn ?? rental.createdAt}
+                          />
                         </td>
                       )}
                       <td>

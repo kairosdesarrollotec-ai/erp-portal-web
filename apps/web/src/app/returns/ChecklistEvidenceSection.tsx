@@ -1,6 +1,7 @@
 import { useRef, type ChangeEvent } from "react";
 import { Button } from "../../design-system";
-import { RETURN_ZONES, zoneLabel as formatZoneLabel } from "./return-evidence";
+import { RETURN_ZONES } from "./return-evidence";
+import { formatEvidenceActionLabel, formatEvidenceListLabel } from "../shared/evidence-labels";
 import { ZONE_PHOTO_GUIDES } from "../shared/zone-photo-guides";
 import { RequestEvidenceDeletionButton } from "../evidence/RequestEvidenceDeletionButton";
 import { useOpenEvidenceDeletions } from "../evidence/useOpenEvidenceDeletions";
@@ -166,13 +167,10 @@ export function ChecklistEvidenceSection({
           <legend>Archivos subidos</legend>
           <ul className={styles.evidenceList}>
             {evidence.map((item) => {
-              const zoneLabel = formatZoneLabel(item.zone);
-              const kind = item.type === "PHOTO" ? "Foto" : "Video";
+              const etiqueta = (item as ReturnEvidenceResponse & { etiqueta?: string | null }).etiqueta;
               return (
                 <li key={item.id} className={styles.evidenceListItem}>
-                  <span>
-                    {kind} · {zoneLabel}
-                  </span>
+                  <span>{formatEvidenceListLabel({ type: item.type, zone: item.zone, etiqueta })}</span>
                   {context && id && (
                     <RequestEvidenceDeletionButton
                       companyId={context.companyId}
@@ -180,7 +178,7 @@ export function ChecklistEvidenceSection({
                       targetKind="RETURN"
                       targetId={id}
                       evidenceId={item.id}
-                      label={`${kind.toLowerCase()} ${zoneLabel}`}
+                      label={formatEvidenceActionLabel({ type: item.type, zone: item.zone, etiqueta })}
                       openRequest={openDeletions.byEvidence[item.id] as never}
                       disabled={!online}
                       onRequested={openDeletions.track}

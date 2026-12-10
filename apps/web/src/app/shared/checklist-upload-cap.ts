@@ -43,3 +43,34 @@ export function planCappedUpload<T>(params: {
       : null;
   return { accepted, skippedCount, capNotice };
 }
+
+export interface FileTypePartition<T extends { type: string }> {
+  validFiles: T[];
+  invalidCount: number;
+  typeError: string | null;
+}
+
+/**
+ * H-N20 (10-dic-2026): valida el tipo MIME ANTES de aplicar el tope de cantidad,
+ * para no mostrar «Se subieron N de M: el tope es 3» cuando los archivos no son del tipo esperado.
+ */
+export function partitionFilesByMimeType<T extends { type: string }>(
+  files: readonly T[],
+  allowedMimeTypes: readonly string[],
+  invalidMessage: string,
+): FileTypePartition<T> {
+  const validFiles: T[] = [];
+  let invalidCount = 0;
+  for (const file of files) {
+    if (allowedMimeTypes.includes(file.type)) {
+      validFiles.push(file);
+    } else {
+      invalidCount += 1;
+    }
+  }
+  return {
+    validFiles,
+    invalidCount,
+    typeError: invalidCount > 0 ? invalidMessage : null,
+  };
+}

@@ -1,3 +1,5 @@
+import { evidenceZoneLabel } from '../shared/evidence-labels';
+
 /**
  * DEV-04 / TR-08 - constantes de evidencia de retorno. Mismos minimos que el
  * checklist de entrega (ALQ-09): 35 fotos + 3 videos (PANTALLAS-V3-B-DEVOLUCION.md
@@ -31,15 +33,6 @@ export const NON_CHECKLIST_RETURN_ZONES: readonly string[] = [
   'ODOMETER',
 ];
 
-const EXTRA_ZONE_LABELS: Record<string, string> = {
-  ALCOHOL_TEST: 'Alcoholímetro',
-  MTC: 'MTC',
-  BIOMETRIC_SHEET: 'Hoja biométrica',
-  RENIEC_RECORD: 'Constancia RENIEC',
-  FUEL_LEVEL: 'Nivel de combustible',
-  ODOMETER: 'Odómetro',
-};
-
 export function isChecklistReturnZone(zone: string): boolean {
   return !NON_CHECKLIST_RETURN_ZONES.includes(zone);
 }
@@ -52,8 +45,8 @@ export function countReturnChecklistVideos(evidence: readonly { type: string; zo
   return evidence.filter((e) => e.type === 'VIDEO' && isChecklistReturnZone(e.zone)).length;
 }
 
-export function zoneLabel(value: string): string {
-  return RETURN_ZONES.find((z) => z.value === value)?.label ?? EXTRA_ZONE_LABELS[value] ?? value;
+export function zoneLabel(value: string, apiLabel?: string | null): string {
+  return evidenceZoneLabel(value, apiLabel);
 }
 
 export const PHOTO_TYPES = ['image/jpeg', 'image/webp'];

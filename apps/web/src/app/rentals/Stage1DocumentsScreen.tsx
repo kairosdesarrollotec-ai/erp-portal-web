@@ -408,8 +408,18 @@ export function Stage1DocumentsScreen() {
         uploaded={uploadedCodes}
         uploadingSlot={uploadingSlot}
         uploadError={uploadError}
+        customerId={rental.customerId}
+        context={context}
         onFile={(file, code, side) => void handleFileUpload(file, code, side)}
       />
+
+      {error && /fecha de ingreso/i.test(error) && rental.customerId && (
+        <p className={styles.fieldHint} role="status" data-testid="missing-entry-date-link">
+          <Link to={`/clientes/${rental.customerId}`} state={context ?? undefined}>
+            Completar en la ficha del cliente
+          </Link>
+        </p>
+      )}
 
       <label className={styles.fieldLabel}>
         Notas

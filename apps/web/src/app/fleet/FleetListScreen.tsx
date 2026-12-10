@@ -3,6 +3,9 @@ import { Search, Car, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useFleetList, type VehicleFormData } from './useFleetList';
 import { NewVehicleModal } from './NewVehicleModal';
+import { useReservationDepositAmount } from './useReservationDepositAmount';
+import { useCanViewActors } from '../shared/actors/useCanViewActors';
+import { RegisteredByCells, RegisteredByHeaders, type WithRegisteredBy } from '../shared/actors/RegisteredByCells';
 import { OperationalRemindersModal } from './operational-formats/OperationalRemindersModal';
 import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
@@ -29,6 +32,7 @@ export function FleetListScreen() {
   const navigate = useNavigate();
   const { can } = useRolePermissions();
   const canWrite = can('FLEET', 'WRITE');
+  const canViewActors = useCanViewActors();
   const {
     state,
     vehicles,
@@ -58,6 +62,7 @@ export function FleetListScreen() {
   const [remindersModalOpen, setRemindersModalOpen] = useState(false);
   const [deactivatingConfirmId, setDeactivatingConfirmId] = useState<string | null>(null);
   const [deactivatingId, setDeactivatingId] = useState<string | null>(null);
+  const reservationDepositAmount = useReservationDepositAmount(context);
   const canRegisterOperationalFormat = can('FLEET', 'REGISTER_VEHICLE_OPERATIONAL_FORMAT') || canWrite;
 
   function openEditModal(vehicle: FleetVehicle) {
@@ -225,6 +230,7 @@ export function FleetListScreen() {
                   <th>Tarifa diaria</th>
                   <th>Estado</th>
                   <th>Acción</th>
+                  <RegisteredByHeaders visible={canViewActors} />
                   <th>
                     <span className={styles.srOnly}>Acciones del vehículo</span>
                   </th>
@@ -339,6 +345,7 @@ export function FleetListScreen() {
                         <option value="OUT_OF_SERVICE">Fuera de Servicio</option>
                       </select>
                     </td>
+                    <RegisteredByCells visible={canViewActors} item={v as typeof v & WithRegisteredBy} />
                     <td data-label="Acciones">
                       {canWrite && v.status !== 'OUT_OF_SERVICE' && deactivatingConfirmId === v.id ? (
                         <span className={styles.confirmGroup}>
@@ -409,6 +416,7 @@ export function FleetListScreen() {
         errorMessage={editingVehicle ? editError : createError}
         onClearError={() => (editingVehicle ? setEditError(null) : setCreateError(null))}
         vehicle={editingVehicle}
+        reservationDepositAmount={reservationDepositAmount}
       />
 
       {context && (

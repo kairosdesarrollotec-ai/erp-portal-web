@@ -549,7 +549,7 @@ describe('RentalFileScreen (EXP-01)', () => {
 
     const otherRow = screen.getByTestId('delivery-other-evidence');
     expect(otherRow).toHaveTextContent('4 evidencias');
-    expect(otherRow).toHaveTextContent('Alcoholímetro (1), MTC (1), Nivel de combustible (1), Odómetro (1)');
+    expect(otherRow).toHaveTextContent('Prueba de alcoholemia (1), Consulta MTC (1), Nivel de combustible (1), Odómetro (1)');
   });
 
   it('W6: muestra contractNumber, pago del alquiler, biometría «No aplica» en RENIEC, evaluador de alcohol y nunca expone UIDs crudos', async () => {

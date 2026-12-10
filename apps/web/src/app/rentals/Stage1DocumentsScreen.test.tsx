@@ -141,7 +141,7 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
 
     await upload(container, /Licencia de conducir vigente \(anverso\)/, 1);
     await upload(container, /Licencia de conducir vigente \(reverso\)/, 2);
-    await upload(container, /^Pasaporte$/, 3);
+    await upload(container, /^Pasaporte \*$/, 3);
     // CR-08: basta pasaporte O CE; aún falta la constancia de hospedaje.
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
     await upload(container, /Constancia de hospedaje/, 4);

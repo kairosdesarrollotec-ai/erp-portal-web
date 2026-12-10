@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router-dom';
-import { ActorStamp } from '../shared/actors/ActorStamp';
+import { RegisteredByCells, RegisteredByHeaders, type WithRegisteredBy } from '../shared/actors/RegisteredByCells';
 import { useCanViewActors } from '../shared/actors/useCanViewActors';
 import { RotateCcw } from 'lucide-react';
 import type { ReturnAlertItem } from './returns-client';
@@ -126,7 +126,7 @@ export function ReturnsListScreen() {
                     <th scope="col">Vehículo</th>
                     <th scope="col">Etapa</th>
                     <th scope="col">Fecha programada</th>
-                    {canViewActors && <th scope="col">Registrado por</th>}
+                    <RegisteredByHeaders visible={canViewActors} />
                     <th scope="col"><span className={styles.srOnly}>Acciones</span></th>
                   </tr>
                 </thead>
@@ -164,11 +164,7 @@ export function ReturnsListScreen() {
                         {formatLimaDateTime(item.scheduledAt)}
                         <UrgencyBadge level={urgency} />
                       </td>
-                      {canViewActors && (
-                        <td data-label="Registrado por">
-                          <ActorStamp name={item.createdByName} at={item.createdAt} />
-                        </td>
-                      )}
+                      <RegisteredByCells visible={canViewActors} item={item as typeof item & WithRegisteredBy} />
                       <td>
                         <Button
                           variant="primary"

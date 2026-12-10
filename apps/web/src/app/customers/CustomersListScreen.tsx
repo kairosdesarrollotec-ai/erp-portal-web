@@ -9,6 +9,8 @@ import { useRolePermissions } from '../shared/useRolePermissions';
 import { Button, LoadingState, EmptyState } from '../../design-system';
 import styles from './CustomersListScreen.module.css';
 import { formatLimaDate } from '../shared/lima-time';
+import { useCanViewActors } from '../shared/actors/useCanViewActors';
+import { RegisteredByCells, RegisteredByHeaders, type WithRegisteredBy } from '../shared/actors/RegisteredByCells';
 
 const RISK_SYMBOLS = { NORMAL: '●', AMBAR: '▲', ROJO: '■' } as const;
 
@@ -16,6 +18,7 @@ export function CustomersListScreen() {
   const navigate = useNavigate();
   const { can } = useRolePermissions();
   const canWrite = can('CUSTOMER', 'WRITE');
+  const canViewActors = useCanViewActors();
   const {
     state,
     customers,
@@ -130,6 +133,7 @@ export function CustomersListScreen() {
                   <th>Nacionalidad</th>
                   <th>Semáforo</th>
                   <th>Fecha de registro</th>
+                  <RegisteredByHeaders visible={canViewActors} />
                   <th aria-label="Acciones"></th>
                 </tr>
               </thead>
@@ -171,6 +175,7 @@ export function CustomersListScreen() {
                       )}
                     </td>
                     <td data-label="Fecha de registro">{formatLimaDate(c.createdAt)}</td>
+                    <RegisteredByCells visible={canViewActors} item={c as typeof c & WithRegisteredBy} />
                     <td data-label="Acciones">
                       <div className={styles.rowActions}>
                         <Button

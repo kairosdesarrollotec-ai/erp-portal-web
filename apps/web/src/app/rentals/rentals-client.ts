@@ -70,6 +70,24 @@ export type RentalFileResponse = components['schemas']['RentalFileResponse'] & {
   contract: components['schemas']['RentalFileResponse']['contract'] & RentalFileContractExtras;
   deliveryInspection: components['schemas']['RentalFileResponse']['deliveryInspection'] & RentalFileInspectionExtras;
   returnInspection: components['schemas']['RentalFileResponse']['returnInspection'] & RentalFileInspectionExtras;
+  returnClosure?: (NonNullable<components['schemas']['RentalFileResponse']['returnClosure']> & {
+    guaranteeAmount?: number | null;
+    retainedAmount?: number | null;
+    refundedAmount?: number | null;
+    extraToCollect?: number | null;
+    retenidoDeGarantia?: number | null;
+    cargosAparte?: Array<{
+      id: string;
+      concepto?: string;
+      descripcion: string;
+      monto: number;
+      moneda?: string;
+      estado: string;
+    }>;
+    saldoPendienteCobro?: { monto: number; moneda: string } | null;
+    resolucionGarantia?: 'LIBERAR' | 'RETENER_TODO' | 'SIN_GARANTIA';
+    notificacionTitularPendiente?: boolean;
+  }) | null;
 };
 
 /** Error HTTP de lectura (GET) - mismo patron que ReservationApiError. */
@@ -379,6 +397,8 @@ export async function formalizeContract(
   fingerprintTaken?: boolean,
   /** Ola 2 (30-nov): cobro del alquiler, obligatorio (sin el, 422 RENT_PAYMENT_REQUIRED). Va en el mismo paso que la garantia. */
   rentPayment?: RentPaymentBody,
+  /** H-P1b (10-dic-2026): tarifa diaria del conductor de la empresa, sumada al total del alquiler. */
+  companyDriverDailyRate?: string,
 ): Promise<RentalResponse> {
   const { data, error, response } = await rentalsApiClient.POST('/rentals/{id}/commands/formalize-contract', {
     params: { path: { id }, header: { 'If-Match': `"${version}"` } },
@@ -394,6 +414,7 @@ export async function formalizeContract(
       ...(payment && !variant?.withCompanyDriver ? { payment } : {}),
       ...(fingerprintTaken !== undefined ? { fingerprintTaken } : {}),
       ...(rentPayment ? { rentPayment } : {}),
+      ...(companyDriverDailyRate ? { companyDriverDailyRate } : {}),
     } as unknown as FormalizeContractBody,
   });
   if (error || !data) {

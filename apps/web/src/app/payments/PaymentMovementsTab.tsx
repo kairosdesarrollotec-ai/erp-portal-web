@@ -3,6 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import { getFirebaseAuth } from '../providers/firebase';
 import { LoadingState, Button } from '../../design-system';
 import { formatLimaDateTime } from '../shared/lima-time';
+import { formatRentalChargeBreakdown } from '../rentals/rental-charge-breakdown';
+import { useCanViewActors } from '../shared/actors/useCanViewActors';
+import { RegisteredByCells, RegisteredByHeaders, type WithRegisteredBy } from '../shared/actors/RegisteredByCells';
 import {
   formatCurrency,
   formatPaymentMethodLabel,
@@ -53,6 +56,7 @@ function movementDetailPath(movement: PaymentMovement): string | null {
 
 export function PaymentMovementsTab({ context, contextLoading }: PaymentMovementsTabProps) {
   const navigate = useNavigate();
+  const canViewActors = useCanViewActors();
 
   const [loadState, setLoadState] = useState<MovementsState>('LOADING');
   const [movements, setMovements] = useState<PaymentMovement[]>([]);
@@ -154,6 +158,7 @@ export function PaymentMovementsTab({ context, contextLoading }: PaymentMovement
                   <th scope="col">Nº de operación</th>
                   <th scope="col">Pagador</th>
                   <th scope="col">Voucher</th>
+                  <RegisteredByHeaders visible={canViewActors} />
                   <th scope="col">
                     <span className={styles.srOnly}>Detalle</span>
                   </th>
@@ -186,6 +191,18 @@ export function PaymentMovementsTab({ context, contextLoading }: PaymentMovement
                       <td data-label="Método">{formatPaymentMethodLabel(mov.method)}</td>
                       <td data-label="Monto" className={styles.right}>
                         {formatCurrency(mov.amount, mov.currency)}
+                        {(() => {
+                          const breakdown = formatRentalChargeBreakdown({
+                            apiSummaryText: mov.breakdownSummary,
+                            apiLines: mov.lines,
+                            totalLabel: 'Total cobrado',
+                          });
+                          return breakdown ? (
+                            <div className={styles.mutedText} data-testid="movement-breakdown">
+                              {breakdown}
+                            </div>
+                          ) : null;
+                        })()}
                       </td>
                       <td data-label="Nº de operación">{mov.operationNumber || '—'}</td>
                       <td data-label="Pagador">
@@ -209,6 +226,13 @@ export function PaymentMovementsTab({ context, contextLoading }: PaymentMovement
                           <span className={styles.mutedText}>Sin voucher</span>
                         )}
                       </td>
+                      <RegisteredByCells
+                        visible={canViewActors}
+                        item={{
+                          ...(mov as WithRegisteredBy),
+                          registradoEn: mov.registradoEn ?? mov.registeredAt,
+                        }}
+                      />
                       <td data-label="Detalle" className={styles.actions}>
                         {detailPath ? (
                           <Button

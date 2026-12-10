@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useRentalWizard } from "./useRentalWizard";
 import { RentalWizardShell } from "./RentalWizardShell";
+import { rentalStageForStatus, rentalWizardPathForStatus } from "./rental-status";
 import { ReopenContractingControl } from "./ReopenContractingControl";
 import { CancelRentalControl } from "./CancelRentalControl";
 import { loadChecklistDraft, saveChecklistDraft, RentalChecklistDraft } from "./rental-checklist-draft";
@@ -25,7 +26,7 @@ import { REQUIRED_EVIDENCE_PHOTOS, REQUIRED_EVIDENCE_VIDEOS, deriveEvidenceSyncS
 import { VehicleChecklistForm } from "../shared/VehicleChecklistForm";
 import { Stage4EvidenceSection } from "./Stage4EvidenceSection";
 import { countChecklistPhotos, countChecklistVideos } from "./evidence-zones";
-import { planCappedUpload } from "../shared/checklist-upload-cap";
+import { partitionFilesByMimeType, planCappedUpload } from "../shared/checklist-upload-cap";
 import { Stage4RncPhotosSection } from "./Stage4RncPhotosSection";
 import { describeMissingRncPhotos, missingRncPhotoZones, type RncPhotoZone } from "./rnc-photos";
 import {
@@ -105,6 +106,19 @@ export function Stage4ChecklistScreen() {
   const [uploadProgress, setUploadProgress] = useState<{ done: number; total: number; type: "PHOTO" | "VIDEO" } | null>(null);
   const [uploadNotice, setUploadNotice] = useState<string | null>(null);
   const [uploadingRncZone, setUploadingRncZone] = useState<RncPhotoZone | null>(null);
+  // H-F1 (10-dic-2026): impedir acceso directo por URL a entrega-04 si el alquiler no alcanzó esa etapa.
+  const currentStage = rental ? rentalStageForStatus(rental.status) : null;
+  const stageBlocked = currentStage !== null && currentStage < 4;
+  useEffect(() => {
+    if (!rental || !stageBlocked) return;
+    navigate(rentalWizardPathForStatus(id, rental.status), {
+      replace: true,
+      state: {
+        ...(context ?? {}),
+        stageRedirectNotice: 'Completa primero esta etapa antes de pasar al checklist y evidencias.',
+      },
+    });
+  }, [rental, stageBlocked, id, context, navigate]);
   // Eliminar evidencia = SOLICITUD con doble aprobacion (DEC-EVID-DELETE-002); el borrado directo ya no se usa aqui.
   const openDeletions = useOpenEvidenceDeletions(context, "RENTAL", id);
   function update(patch: Partial<RentalChecklistDraft>) {
@@ -146,20 +160,31 @@ export function Stage4ChecklistScreen() {
   async function handleFilesSelected(type: RentalEvidenceType, files: File[], zoneOverride?: RentalEvidenceZone) {
     const targetZone = zoneOverride ?? zone;
     if (!context || !id || files.length === 0) return;
+
+    // H-N20 (10-dic-2026): validar tipo de archivo ANTES de evaluar el tope de cantidad.
+    const allowedTypes = type === "PHOTO" ? ["image/jpeg", "image/webp"] : ["video/mp4", "video/webm"];
+    const invalidTypeMsg =
+      type === "PHOTO" ? "Solo se admiten imágenes JPEG o WebP." : "Solo se admiten videos MP4 o WebM.";
+    const { validFiles, typeError } = partitionFilesByMimeType(files, allowedTypes, invalidTypeMsg);
+    if (validFiles.length === 0) {
+      setUploadNotice(null);
+      setUploadError(typeError);
+      return;
+    }
+
     const currentCount = type === "PHOTO" ? photosCount : videosCount;
     const maxCount = type === "PHOTO" ? REQUIRED_PHOTOS : REQUIRED_VIDEOS;
     const { accepted, capNotice } = planCappedUpload({
       zone: targetZone,
-      files,
+      files: validFiles,
       currentChecklistCount: currentCount,
       max: maxCount,
     });
     setUploadNotice(capNotice);
+    setUploadError(typeError);
     if (accepted.length === 0) return;
 
-    const allowedTypes = type === "PHOTO" ? ["image/jpeg", "image/webp"] : ["video/mp4", "video/webm"];
     const maxBytes = type === "PHOTO" ? MAX_PHOTO_BYTES : MAX_VIDEO_BYTES;
-    setUploadError(null);
 
     if (!isOnline) {
       let queued = 0;
@@ -440,6 +465,7 @@ export function Stage4ChecklistScreen() {
   if (state === "RECOVERABLE_ERROR" || state === "NOT_FOUND" || !rental) {
     return <p className={styles.statusText}>No pudimos cargar el expediente. Intenta de nuevo.</p>;
   }
+  if (stageBlocked) return <p className={styles.statusText}>Redirigiendo a la etapa actual…</p>;
   if (!context?.branchId) {
     return (
       <div className={styles.statusText} style={{ textAlign: "center", padding: "2rem" }}>

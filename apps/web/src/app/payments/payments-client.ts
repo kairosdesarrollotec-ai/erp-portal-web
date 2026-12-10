@@ -8,7 +8,14 @@ export type AdjustmentResponse = components['schemas']['AdjustmentResponse'];
 export type DepositStatus = components['schemas']['DepositStatus'];
 export type AdjustmentType = components['schemas']['AdjustmentType'];
 export type DepositsSummary = components['schemas']['DepositsSummary'];
-export type PaymentMovement = components['schemas']['PaymentMovement'];
+import type { RentalChargeBreakdownLine } from '../rentals/rental-charge-breakdown';
+
+export type PaymentMovement = components['schemas']['PaymentMovement'] & {
+  lines?: RentalChargeBreakdownLine[] | null;
+  breakdownSummary?: string | null;
+  registradoPor?: { id: string; nombre: string } | null;
+  registradoEn?: string | null;
+};
 export type PaymentMovementSource = PaymentMovement['source'];
 
 export interface PaymentMovementsMeta {

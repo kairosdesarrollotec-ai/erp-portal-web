@@ -3,6 +3,7 @@ import { Button } from "../../design-system";
 import { RequestEvidenceDeletionButton } from "../evidence/RequestEvidenceDeletionButton";
 import type { useOpenEvidenceDeletions } from "../evidence/useOpenEvidenceDeletions";
 import { ZONE_PHOTO_GUIDES } from "../shared/zone-photo-guides";
+import { formatEvidenceActionLabel, formatEvidenceListLabel } from "../shared/evidence-labels";
 import { formatLimaTime } from "../shared/lima-time";
 import type { RentalEvidenceResponse, RentalEvidenceZone, RentalEvidenceType } from "./rentals-client";
 import styles from "./RentalStageForms.module.css";
@@ -14,18 +15,6 @@ const ZONES: { value: RentalEvidenceZone; label: string }[] = [
   { value: "POSTERIOR", label: "Posterior" },
   { value: "INTERIOR", label: "Interior" },
 ];
-
-/** N1: zonas de los pasos 2 y 3 que también aparecen en la lista; se muestran en español, nunca el código. */
-const OTHER_ZONE_LABELS: Record<string, string> = {
-  ALCOHOL_TEST: "Prueba de alcoholemia",
-  MTC: "Consulta MTC",
-  BIOMETRIC_SHEET: "Hoja biométrica",
-  RENIEC_RECORD: "Verificación RENIEC",
-};
-
-function zoneLabel(zone: string): string {
-  return ZONES.find((z) => z.value === zone)?.label ?? OTHER_ZONE_LABELS[zone] ?? zone;
-}
 
 interface Stage4EvidenceSectionProps {
   zone: RentalEvidenceZone;
@@ -126,6 +115,7 @@ export function Stage4EvidenceSection({
             accept="image/jpeg,image/webp"
             multiple
             capture="environment"
+            aria-label="Seleccionar fotos"
             style={{ display: "none" }}
             onChange={onPhotoInputChange}
           />
@@ -165,6 +155,7 @@ export function Stage4EvidenceSection({
             ref={videoInputRef}
             type="file"
             accept="video/mp4,video/webm"
+            aria-label="Seleccionar video"
             style={{ display: "none" }}
             onChange={onVideoInputChange}
           />
@@ -180,28 +171,28 @@ export function Stage4EvidenceSection({
 
       {evidence.length > 0 && (
         <ul className={styles.evidenceList}>
-          {evidence.map((item) => (
-            <li key={item.id} className={styles.evidenceListItem}>
-              <span>
-                {item.type === "PHOTO" ? "Foto" : "Video"} ·{" "}
-                {zoneLabel(item.zone)}
-              </span>
-              <span>{formatLimaTime(item.uploadedAt)}</span>
-              {context && id && (
-                <RequestEvidenceDeletionButton
-                  companyId={context.companyId}
-                  branchId={context.branchId}
-                  targetKind="RENTAL"
-                  targetId={id}
-                  evidenceId={item.id}
-                  label={`${item.type === "PHOTO" ? "foto" : "video"} ${zoneLabel(item.zone)}`}
-                  openRequest={openDeletions.byEvidence[item.id] as never}
-                  disabled={!isOnline}
-                  onRequested={openDeletions.track}
-                />
-              )}
-            </li>
-          ))}
+          {evidence.map((item) => {
+            const etiqueta = (item as RentalEvidenceResponse & { etiqueta?: string | null }).etiqueta;
+            return (
+              <li key={item.id} className={styles.evidenceListItem}>
+                <span>{formatEvidenceListLabel({ type: item.type, zone: item.zone, etiqueta })}</span>
+                <span>{formatLimaTime(item.uploadedAt)}</span>
+                {context && id && (
+                  <RequestEvidenceDeletionButton
+                    companyId={context.companyId}
+                    branchId={context.branchId}
+                    targetKind="RENTAL"
+                    targetId={id}
+                    evidenceId={item.id}
+                    label={formatEvidenceActionLabel({ type: item.type, zone: item.zone, etiqueta })}
+                    openRequest={openDeletions.byEvidence[item.id] as never}
+                    disabled={!isOnline}
+                    onRequested={openDeletions.track}
+                  />
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </>

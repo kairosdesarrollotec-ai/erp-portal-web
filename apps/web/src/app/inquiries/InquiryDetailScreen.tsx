@@ -294,8 +294,12 @@ export function InquiryDetailScreen() {
                   <ul data-testid="required-documents">
                     {inquiry.requiredDocuments.map((doc) => {
                       const code = typeof doc === 'string' ? doc : doc.code;
-                      const label = typeof doc === 'string' ? requiredDocumentLabel(doc) : doc.label || requiredDocumentLabel(doc.code);
-                      return <li key={code}>{label}</li>;
+                      const rawLabel = typeof doc === 'string' ? requiredDocumentLabel(doc) : doc.label || requiredDocumentLabel(doc.code);
+                      const meta = typeof doc === 'string' ? null : (doc as { requerido?: boolean; tipo?: string; kind?: string });
+                      const isOptional = meta?.requerido === false || code === 'CARNE_EXTRANJERIA';
+                      const isData = meta?.tipo === 'dato' || meta?.kind === 'DATA' || code === 'FECHA_INGRESO';
+                      const suffix = isOptional ? ' (opcional)' : isData ? ' (dato de la ficha)' : '';
+                      return <li key={code}>{`${rawLabel}${suffix}`}</li>;
                     })}
                   </ul>
                 </dd>

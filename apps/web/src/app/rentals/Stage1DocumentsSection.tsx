@@ -1,7 +1,16 @@
 import { useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { CheckCircle2, Circle } from 'lucide-react';
 import type { RentalRequiredDocument } from './rentals-client';
-import { SIDE_LABEL, documentHint, documentSides, slotKey, type DocumentSide } from './stage1-documents';
+import {
+  SIDE_LABEL,
+  documentHint,
+  documentSides,
+  isDataRequirement,
+  isDocumentOptional,
+  slotKey,
+  type DocumentSide,
+} from './stage1-documents';
 import styles from './RentalStageForms.module.css';
 
 interface Props {
@@ -11,13 +20,16 @@ interface Props {
   /** Casillero que se esta subiendo ahora. */
   uploadingSlot: string | null;
   uploadError: string | null;
+  customerId?: string | null;
+  context?: { companyId: string; branchId: string } | null;
   onFile: (file: File, code: string, side?: DocumentSide) => void;
 }
 
-/** Pedido 2.2 (27-nov): requisitos obligatorios agrupados; cada documento (y cada lado) se sube, no solo se marca. */
-export function Stage1DocumentsSection({ docs, uploaded, uploadingSlot, uploadError, onFile }: Props) {
+/** Pedido 2.2 (27-nov) + H-X1 (10-dic): requisitos unificados con el API; opcionales marcados explícitamente y datos con enlace a la ficha del cliente. */
+export function Stage1DocumentsSection({ docs, uploaded, uploadingSlot, uploadError, customerId, context, onFile }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const pendingRef = useRef<{ code: string; side?: DocumentSide } | null>(null);
+  const hasOptionalDocs = docs.some((d) => !isDataRequirement(d) && isDocumentOptional(d));
 
   function pick(code: string, side?: DocumentSide) {
     pendingRef.current = { code, side };
@@ -28,26 +40,36 @@ export function Stage1DocumentsSection({ docs, uploaded, uploadingSlot, uploadEr
     <fieldset className={styles.fieldset}>
       <legend>Documentos requeridos</legend>
       <p className={styles.fieldHint} data-testid="documents-required-note">
-        Requisitos obligatorios: sube cada archivo para poder continuar.
+        {hasOptionalDocs
+          ? 'Los documentos marcados con * son obligatorios.'
+          : 'Requisitos obligatorios: sube cada archivo para poder continuar.'}
       </p>
 
       {uploadError && <p className={styles.evidenceError}>{uploadError}</p>}
 
       {docs.map((doc) => {
-        if (doc.kind === 'DATA') {
+        if (isDataRequirement(doc)) {
           return (
             <p key={doc.code} className={styles.fieldHint} data-testid={`doc-data-${doc.code}`}>
-              <strong>{doc.label}:</strong> se toma de la ficha del cliente; debe estar registrada antes de validar. Si falta,
-              completa el dato en Clientes.
+              <strong>{doc.label} *:</strong> se toma de la ficha del cliente; debe estar registrada antes de validar.{' '}
+              {customerId ? (
+                <Link to={`/clientes/${customerId}`} state={context ?? undefined} data-testid={`complete-customer-link-${doc.code}`}>
+                  Completar en la ficha del cliente
+                </Link>
+              ) : (
+                'Completa el dato en la ficha del cliente.'
+              )}
             </p>
           );
         }
+        const optional = isDocumentOptional(doc);
         const sides = documentSides(doc.code);
         const hint = documentHint(doc.code);
+        const suffix = optional ? ' (opcional)' : hasOptionalDocs ? ' *' : '';
         const slots: { side?: DocumentSide; label: string }[] =
           sides.length === 0
-            ? [{ label: doc.label }]
-            : sides.map((side) => ({ side, label: `${doc.label} (${SIDE_LABEL[side]})` }));
+            ? [{ label: `${doc.label}${suffix}` }]
+            : sides.map((side) => ({ side, label: `${doc.label} (${SIDE_LABEL[side]})${suffix}` }));
         return (
           <div key={doc.code} data-testid={`doc-group-${doc.code}`}>
             {slots.map(({ side, label }) => {
@@ -66,7 +88,11 @@ export function Stage1DocumentsSection({ docs, uploaded, uploadingSlot, uploadEr
           </div>
         );
       })}
-      <p className={styles.fieldHint}>Todos los documentos son obligatorios (según la nacionalidad del cliente).</p>
+      <p className={styles.fieldHint}>
+        {hasOptionalDocs
+          ? 'Los documentos marcados con * son obligatorios (según la nacionalidad del cliente).'
+          : 'Todos los documentos son obligatorios (según la nacionalidad del cliente).'}
+      </p>
       <input
         ref={fileInputRef}
         type="file"

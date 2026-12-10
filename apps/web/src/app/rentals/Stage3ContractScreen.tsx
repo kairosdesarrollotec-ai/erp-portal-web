@@ -43,6 +43,7 @@ import { uploadPaymentVoucher } from './stage3-voucher';
 import { useStage3Collections } from './useStage3Collections';
 import { Stage3TemplateSelectionSection } from './Stage3TemplateSelectionSection';
 import { isLegalEntityDocumentType } from './stage1-documents';
+import { computeRentalDaysFromWindow, formatRentalChargeBreakdown } from './rental-charge-breakdown';
 import styles from './RentalStageForms.module.css';
 
 /** DEC-ALQ-DRIVERRATE-001: monto > 0, maximo 2 decimales y hasta 8 enteros (DECIMAL(10,2)); mismo patron que el backend. */
@@ -138,7 +139,7 @@ export function Stage3ContractScreen() {
     });
   }, [id, rental, holderType, withCompanyDriver, justification, paymentAmountInput, paymentDraft, rentDraftState]);
 
-  const { suggestedRent, contractRevalidation } = useStage3Collections({
+  const { suggestedRent, rentalDays, apiBreakdownLines, apiBreakdownSummary, contractRevalidation } = useStage3Collections({
     rentalId: id,
     companyId: context?.companyId,
     branchId: context?.branchId,
@@ -255,12 +256,43 @@ export function Stage3ContractScreen() {
   // El comprobante solo se exige si queda diferencia por cobrar (si la reserva cubre toda la garantía no hay cobro).
   const needsPaymentProof = !noDeposit && breakdown.toCollect > 0;
   const paymentReady = !needsPaymentProof || !hasPaymentErrors(paymentErrors);
-  // El pago del alquiler es obligatorio siempre (tambien con conductor de la empresa): monto, metodo y comprobante.
+  // Punto 12 / H-P1b (10-dic-2026): con conductor de la empresa, la tarifa diaria × días se suma al total del alquiler.
+  const effectiveDays =
+    rentalDays ??
+    driverCharge?.days ??
+    computeRentalDaysFromWindow(rental?.startAt, rental?.expectedEndAt) ??
+    1;
+  const driverDailyRateNum =
+    showDriverRate && driverRateTrim && driverRateValid
+      ? Number(driverRateTrim)
+      : showDriverRate && driverCharge?.configured && driverCharge.dailyRate
+        ? Number(driverCharge.dailyRate)
+        : null;
+  const driverServiceSubtotal =
+    showDriverRate && driverDailyRateNum != null && Number.isFinite(driverDailyRateNum) && driverDailyRateNum > 0
+      ? Math.round(driverDailyRateNum * effectiveDays * 100) / 100
+      : 0;
+  const grossSuggestedRent =
+    suggestedRent != null
+      ? Math.round((suggestedRent + driverServiceSubtotal) * 100) / 100
+      : driverServiceSubtotal > 0
+        ? driverServiceSubtotal
+        : null;
   const effectiveSuggestedRent =
-    suggestedRent != null && rentReservationDiscount > 0
-      ? Math.max(0, Math.round((suggestedRent - rentReservationDiscount) * 100) / 100)
-      : suggestedRent;
-  const rentDraft = !rentAmountTouched && rentDraftState.amount === '' && effectiveSuggestedRent != null
+    grossSuggestedRent != null && rentReservationDiscount > 0
+      ? Math.max(0, Math.round((grossSuggestedRent - rentReservationDiscount) * 100) / 100)
+      : grossSuggestedRent;
+  const chargeBreakdownSummary = formatRentalChargeBreakdown({
+    apiSummaryText: showDriverRate && driverRateTrim ? null : apiBreakdownSummary,
+    apiLines: showDriverRate && driverRateTrim ? null : apiBreakdownLines,
+    rentalSubtotal: suggestedRent,
+    driverDailyRate: showDriverRate ? driverDailyRateNum : null,
+    driverDays: showDriverRate ? effectiveDays : null,
+    driverSubtotal: showDriverRate ? driverServiceSubtotal : null,
+    reservationDiscount: rentReservationDiscount,
+    totalLabel: 'Total',
+  });
+  const rentDraft = !rentAmountTouched && effectiveSuggestedRent != null
     ? { ...rentDraftState, amount: effectiveSuggestedRent.toFixed(2) }
     : rentDraftState;
   const handleRentChange = (next: PaymentProofDraft) => {
@@ -270,7 +302,9 @@ export function Stage3ContractScreen() {
   const rentErrors = validatePaymentDraft(rentDraft, { requireAmount: true });
   const rentReady = !hasPaymentErrors(rentErrors);
   const rentAmountNum = Number(rentDraft.amount) > 0 ? Number(rentDraft.amount) : null;
+  const notaryEvaluated = Boolean(evaluation);
   const canFormalize =
+    notaryEvaluated &&
     fingerprintTaken &&
     (!withCompanyDriver || (driverRateTrim !== '' && driverRateValid)) &&
     exceptionResolved &&
@@ -279,6 +313,10 @@ export function Stage3ContractScreen() {
     rentReady &&
     !rental?.contract &&
     hasTemplate;
+  const formalizeContinueHint =
+    !formalized && !canContinueToDelivery && !notaryEvaluated
+      ? 'Antes de formalizar marca la verificación biométrica y pulsa “Evaluar notaría”.'
+      : null;
 
   async function handleApproveException() {
     if (!rental || !context || justification.trim().length < 10) return;
@@ -356,6 +394,7 @@ export function Stage3ContractScreen() {
         payment,
         fingerprintTaken,
         rentPayment,
+        withCompanyDriver && driverRateTrim && driverRateValid ? driverRateTrim : undefined,
       );
       // La tarifa digitada se guarda tras formalizar (antes no existe contrato con la variante del conductor).
       if (withCompanyDriver && driverRateTrim && canSetDriverRate) {
@@ -448,6 +487,7 @@ export function Stage3ContractScreen() {
       onContinue={() => (canContinueToDelivery ? navigate(`/alquileres/${id}/entrega-04`, { state: context }) : setConfirmOpen(true))}
       continueLabel={canContinueToDelivery ? 'Continuar a la entrega' : 'Formalizar y continuar'}
       continueDisabled={canContinueToDelivery ? false : !canFormalize}
+      continueHint={formalizeContinueHint}
       continueBusy={busy}
       errorMessage={error}
     >
@@ -547,6 +587,8 @@ export function Stage3ContractScreen() {
         onChange={handleRentChange}
         errors={rentErrors}
         suggestedAmount={suggestedRent}
+        totalSuggestedAmount={effectiveSuggestedRent}
+        breakdownSummary={chargeBreakdownSummary}
         reservationDiscountAmount={rentReservationDiscount}
       />
 
@@ -578,6 +620,7 @@ export function Stage3ContractScreen() {
         breakdown={breakdown}
         rentAmount={rentAmountNum}
         rentReservationDiscount={rentReservationDiscount}
+        chargeBreakdownSummary={chargeBreakdownSummary}
         busy={busy}
         onClose={() => setConfirmOpen(false)}
         onFormalize={() => void handleFormalize()}

@@ -50,6 +50,7 @@ export function ReservationDetailScreen() {
     registerReminder,
     requestAirportService,
     reload,
+    refreshInPlace,
   } = useReservationDetail();
   const navigate = useNavigate();
   const { can } = useRolePermissions();
@@ -94,16 +95,19 @@ export function ReservationDetailScreen() {
       if (recorded) {
         setDocuments((prev) => [...prev, recorded]);
       }
-    } catch {
-      setVoucherUploadError('No pudimos subir el comprobante. Intenta de nuevo.');
-      setUploadingKey(null);
+      const updated = await uploadPaymentVoucher(
+        toReservationPaymentBody(draft, reservation.customer.name, voucherDocumentId),
+      );
+      if (updated) {
+        await refreshInPlace();
+      }
+      return Boolean(updated);
+    } catch (err) {
+      setVoucherUploadError(describeApiError(err, 'No pudimos subir el comprobante. Intenta de nuevo.'));
       return false;
+    } finally {
+      setUploadingKey(null);
     }
-    setUploadingKey(null);
-    const updated = await uploadPaymentVoucher(
-      toReservationPaymentBody(draft, reservation.customer.name, voucherDocumentId),
-    );
-    return Boolean(updated);
   }
 
   async function handleDocumentFile(itemKey: string, docType: ReservationDocumentType, file: File) {
@@ -156,6 +160,7 @@ export function ReservationDetailScreen() {
       if (nextChecklist.customerDocumentsComplete && !reservation.requirements.documentsCompletedAt) {
         await uploadDocuments();
       }
+      await refreshInPlace();
     } catch (err) {
       if (err instanceof ReservationCommandError) {
         setDocumentUploadError(describeApiError(err, describeReservationError(err)));
@@ -197,9 +202,9 @@ export function ReservationDetailScreen() {
         'VIDEO_360',
         session.objectUrl,
       );
-      await reload();
-    } catch {
-      setVideo360UploadError('No pudimos subir el video 360°. Intenta de nuevo.');
+      await refreshInPlace();
+    } catch (err) {
+      setVideo360UploadError(describeApiError(err, 'No pudimos subir el video 360°. Intenta de nuevo.'));
     } finally {
       setUploadingKey(null);
     }
@@ -231,9 +236,11 @@ export function ReservationDetailScreen() {
         'SIGNED_ACCEPTANCE',
         session.objectUrl,
       );
-      await reload();
-    } catch {
-      setSignedAcceptanceUploadError('No pudimos subir el documento de aceptación firmado. Intenta de nuevo.');
+      await refreshInPlace();
+    } catch (err) {
+      setSignedAcceptanceUploadError(
+        describeApiError(err, 'No pudimos subir el documento de aceptación firmado. Intenta de nuevo.'),
+      );
     } finally {
       setUploadingKey(null);
     }
