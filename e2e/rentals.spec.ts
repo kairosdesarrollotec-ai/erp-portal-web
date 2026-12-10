@@ -222,9 +222,19 @@ test.describe('ENTREGA-03 Garantía y contrato', () => {
 
 // ── ENTREGA-04 Stage 4 ─────────────────────────────────────────────────────
 
+const STAGE4_RENTAL = { ...RENTAL_FIXTURE, status: 'PENDING_DELIVERY' as const, alcoholTestResult: 'FAVORABLE' as const };
+
 test.describe('ENTREGA-04 Checklist y evidencias', () => {
-  test('muestra contadores de fotos y videos', async ({ page }) => {
+  test('H-F1: entrar directo a entrega-04 con alquiler en DRAFT redirige a etapa 1 con aviso', async ({ page }) => {
     await setupTest(page);
+    await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-04`);
+
+    await page.waitForURL(`**/alquileres/${RENTAL_FIXTURE.id}/entrega-01`);
+    await expect(page.getByRole('status')).toContainText('Completa primero esta etapa antes de pasar al checklist y evidencias.');
+  });
+
+  test('muestra contadores de fotos y videos', async ({ page }) => {
+    await setupTest(page, { detail: STAGE4_RENTAL });
     await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-04`);
 
     await expect(page.getByText(/Fotos \(/)).toBeVisible();
@@ -244,14 +254,14 @@ test.describe('ENTREGA-04 Checklist y evidencias', () => {
       }
     }, RENTAL_FIXTURE.id);
 
-    await setupTest(page, { evidence: makeEvidenceFixture() });
+    await setupTest(page, { detail: STAGE4_RENTAL, evidence: makeEvidenceFixture() });
     await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-04`);
 
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled();
   });
 
   test('W3: subida múltiple con 30 fotos subidas sube solo 5 de 10 y avisa el tope de 35', async ({ page }) => {
-    await setupTest(page, { evidence: makeEvidenceFixture(RENTAL_FIXTURE.id, 30, 0, true) });
+    await setupTest(page, { detail: STAGE4_RENTAL, evidence: makeEvidenceFixture(RENTAL_FIXTURE.id, 30, 0, true) });
     await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-04`);
 
     await expect(page.getByText('Fotos (30/35)')).toBeVisible();
@@ -286,7 +296,7 @@ test.describe('ENTREGA-04 Checklist y evidencias', () => {
       }
     }, RENTAL_FIXTURE.id);
 
-    await setupTest(page, { evidence: makeEvidenceFixture() });
+    await setupTest(page, { detail: STAGE4_RENTAL, evidence: makeEvidenceFixture() });
     await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-04`);
 
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeEnabled();
