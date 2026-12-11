@@ -218,6 +218,26 @@ test.describe('ENTREGA-03 Garantía y contrato', () => {
     await expect(page.locator('canvas')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Formalizar y continuar/i })).toBeEnabled();
   });
+
+  test('C2: con conductor de la empresa (sin garantía) no muestra «Doble depósito de garantía» en el bloque de notaría', async ({ page }) => {
+    await setupTest(page, {
+      detail: {
+        ...RENTAL_FIXTURE,
+        status: 'CONTRACTING',
+        depositRequired: false,
+        notaryEvaluation: {
+          result: 'DOUBLE_DEPOSIT',
+          reason: 'Cliente nuevo: se requiere doble depósito de garantía.',
+          biometricVerified: true,
+        },
+        companyDriverCharge: { configured: true, dailyRate: '80.00', days: 2, total: '160.00', currency: 'PEN' },
+      },
+    });
+    await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-03`);
+
+    await expect(page.getByText('Sin garantía (conductor de la empresa)')).toBeVisible();
+    await expect(page.getByText(/Doble depósito de garantía/i)).toHaveCount(0);
+  });
 });
 
 // ── ENTREGA-04 Stage 4 ─────────────────────────────────────────────────────
@@ -321,6 +341,42 @@ test.describe('ENTREGA-05 Confirmación de entrega', () => {
     await expect(page.getByText(/Validaciones y alcoholímetro/i)).toBeVisible();
     await expect(page.locator('p').filter({ hasText: 'Garantía y contrato' })).toBeVisible();
     await expect(page.getByText(/Checklist y evidencias/i)).toBeVisible();
+  });
+
+  test('C1 + C2: Paso 5 con conductor de la empresa muestra las dos líneas (total S/ 460.00) y oculta «Doble depósito de garantía»', async ({ page }) => {
+    await setupTest(page, {
+      detail: {
+        ...RENTAL_FIXTURE,
+        status: 'PENDING_DELIVERY',
+        alcoholTestResult: 'FAVORABLE',
+        depositRequired: false,
+        deposit: null,
+        notaryEvaluation: {
+          result: 'DOUBLE_DEPOSIT',
+          reason: 'Cliente nuevo: doble depósito.',
+          biometricVerified: true,
+        },
+        companyDriverCharge: { configured: true, dailyRate: '80.00', days: 2, total: '160.00', currency: 'PEN' },
+        chargeBreakdown: {
+          currency: 'PEN',
+          rentalSubtotal: 300,
+          driverSubtotal: 160,
+          reservationCreditApplied: 0,
+          total: 460,
+          lines: [
+            { concepto: 'ALQUILER', label: 'Alquiler', dailyRate: 150, days: 2, subtotal: 300, currency: 'PEN' },
+            { concepto: 'SERVICIO_CONDUCTOR', label: 'Servicio de conductor', dailyRate: 80, days: 2, subtotal: 160, currency: 'PEN' },
+          ],
+          summaryText: 'Alquiler S/ 300.00 · Servicio de conductor S/ 160.00 (S/ 80.00 × 2 días) · Total S/ 460.00',
+        },
+      },
+    });
+    await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-05`);
+
+    await expect(page.getByTestId('stage5-charge-breakdown')).toContainText(
+      'Alquiler S/ 300.00 · Servicio de conductor S/ 160.00 (S/ 80.00 × 2 días) · Total S/ 460.00',
+    );
+    await expect(page.getByText(/Doble depósito de garantía/i)).toHaveCount(0);
   });
 
   test('Confirmar entrega abre modal y navega al confirmar', async ({ page }) => {

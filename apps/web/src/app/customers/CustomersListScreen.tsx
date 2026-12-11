@@ -175,7 +175,11 @@ export function CustomersListScreen() {
                       )}
                     </td>
                     <td data-label="Fecha de registro">{formatLimaDate(c.createdAt)}</td>
-                    <RegisteredByCells visible={canViewActors} item={c as typeof c & WithRegisteredBy} />
+                    <RegisteredByCells
+                      visible={canViewActors}
+                      item={c as typeof c & WithRegisteredBy}
+                      emptyLabel="Sin registro"
+                    />
                     <td data-label="Acciones">
                       <div className={styles.rowActions}>
                         <Button

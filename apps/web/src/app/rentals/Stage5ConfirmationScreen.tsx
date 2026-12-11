@@ -13,7 +13,7 @@ import { useContractNumbering } from './useContractNumbering';
 import { contractNumberLabel, resolveContractMetadata } from './contract-numbering';
 import { formatOtherEvidenceBreakdown, summarizeEvidence } from '../shared/evidence-summary';
 import { computeGuaranteeBreakdown, formatPen } from './guarantee-breakdown';
-import { formatRentalChargeBreakdown, type RentalChargeBreakdownLine } from './rental-charge-breakdown';
+import { formatRentalChargeBreakdown } from './rental-charge-breakdown';
 import styles from './RentalStageForms.module.css';
 
 /**
@@ -185,7 +185,13 @@ export function Stage5ConfirmationScreen() {
           </a>
         </p>
         <p className={styles.summaryLine}>
-          Notaría: {rental.notaryEvaluation ? (NOTARY_RESULT_LABELS[rental.notaryEvaluation.result] ?? rental.notaryEvaluation.result) : 'sin evaluar'} · Contrato:{' '}
+          Notaría:{' '}
+          {rental.notaryEvaluation
+            ? rental.depositRequired === false && rental.notaryEvaluation.result === 'DOUBLE_DEPOSIT'
+              ? 'Sin garantía (conductor de la empresa)'
+              : (NOTARY_RESULT_LABELS[rental.notaryEvaluation.result] ?? rental.notaryEvaluation.result)
+            : 'sin evaluar'}{' '}
+          · Contrato:{' '}
           {rental.contract ? contractNumberLabel(contractNumbering.entry, rental.contract.documentRef) : 'pendiente'} · Depósito:{' '}
           {rental.depositRequired === false
             ? 'sin garantía (conductor de la empresa)'
@@ -217,14 +223,11 @@ export function Stage5ConfirmationScreen() {
           );
         })()}
         {(() => {
-          const rentalExt = rental as typeof rental & {
-            chargeBreakdown?: RentalChargeBreakdownLine[];
-            chargeBreakdownSummary?: string | null;
-          };
           const driverCharge = rental.companyDriverCharge;
+          // C1 (10-dic-2026): lee chargeBreakdown (objeto { lines, summaryText } o arreglo) devuelto por GET /rentals/:id.
           const summary = formatRentalChargeBreakdown({
-            apiSummaryText: rentalExt.chargeBreakdownSummary,
-            apiLines: rentalExt.chargeBreakdown,
+            apiSummaryText: rental.chargeBreakdownSummary,
+            apiBreakdown: rental.chargeBreakdown,
             driverDailyRate: driverCharge?.dailyRate ? Number(driverCharge.dailyRate) : null,
             driverDays: driverCharge?.days ?? null,
             driverSubtotal: driverCharge?.total ? Number(driverCharge.total) : null,

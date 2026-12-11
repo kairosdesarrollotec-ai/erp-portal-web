@@ -1,5 +1,6 @@
 import type { components } from '../../api/rentals.generated';
 import type { RentalStatus, NotaryResult, AlcoholTestResult } from './rental-status';
+import type { RentalChargeBreakdownPayload } from './rental-charge-breakdown';
 import type { IdentityMode, ReniecResult } from './stage3-reniec';
 
 export type CreateRentalBody = components['schemas']['CreateRentalRequest'];
@@ -239,6 +240,9 @@ export interface RentalResponse {
   reservationCredit?: ReservationCreditResponse | null;
   /** Solo con conductor de la empresa (GET detalle y tras set-company-driver-daily-rate); null/ausente en otro caso. */
   companyDriverCharge?: CompanyDriverChargeResponse | null;
+  /** C1 / H-P1b (10-dic-2026): desglose unificado del cobro (ALQUILER + SERVICIO_CONDUCTOR − RESERVA_APLICADA). */
+  chargeBreakdown?: RentalChargeBreakdownPayload | null;
+  chargeBreakdownSummary?: string | null;
   extensions?: RentalExtensionResponse[];
   hasExtensionBreach?: boolean;
 }

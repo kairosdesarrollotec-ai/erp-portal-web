@@ -96,4 +96,59 @@ test.describe('Módulo de Flota (FLO-01 / FLO-02)', () => {
     await expect(page.getByRole('heading', { name: /Flota/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Nuevo Vehículo/i })).toBeVisible();
   });
+
+  test('FLO-01/02: el formulario de Flota no tiene campo «Monto de reserva» por unidad y avisa si garantía < parámetro del sistema', async ({ page }) => {
+    await interceptFleet(page);
+    // Parámetro global del sistema RESERVA_MONTO = S/ 350.00 (no por vehículo)
+    await page.route(/\/admin\/parameters\/reservation-deposit-policy/, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          current: { version: 2, amount: '350.00', currency: 'PEN', effectiveFrom: '2026-12-01T00:00:00.000Z' },
+          history: [],
+        }),
+      }),
+    );
+
+    await loginViaUI(page, { role: 'GERENCIA' });
+    await page.waitForURL('**/tablero', { timeout: 10_000 });
+
+    await page.goto('/flota');
+    await page.waitForLoadState('networkidle');
+
+    // No existe columna ni etiqueta «Monto de reserva» en el catálogo
+    await expect(page.getByRole('columnheader', { name: /Monto de reserva/i })).toHaveCount(0);
+
+    // Abrir modal de alta de nueva unidad
+    await page.getByRole('button', { name: /Nuevo Vehículo/i }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+
+    // No existe campo «Monto de reserva» por vehículo en el formulario de creación
+    await expect(dialog.getByLabel(/Monto de reserva/i)).toHaveCount(0);
+
+    // Garantía (S/ 200) < parámetro del sistema (S/ 350) -> muestra aviso preventivo F-01 sin bloquear guardado
+    const guaranteeInput = dialog.getByLabel(/Garantía \(S\/\)/i);
+    await guaranteeInput.fill('200');
+    await expect(dialog.getByTestId('deposit-below-reservation-warning')).toContainText(
+      'La garantía (S/ 200) es menor que el monto de reserva vigente (S/ 350). Este vehículo no podrá reservarse.',
+    );
+    await expect(dialog.getByRole('button', { name: /Registrar|Guardar/i })).toBeEnabled();
+
+    // Al subir la garantía a S/ 500 (>= S/ 350), desaparece el aviso
+    await guaranteeInput.fill('500');
+    await expect(dialog.getByTestId('deposit-below-reservation-warning')).toHaveCount(0);
+
+    // Cerrar alta y verificar también el modal de edición
+    await dialog.getByRole('button', { name: /Cancelar/i }).click();
+    await page.getByRole('button', { name: 'Editar' }).first().click();
+    const editDialog = page.getByRole('dialog');
+    await expect(editDialog).toBeVisible();
+    await expect(editDialog.getByLabel(/Monto de reserva/i)).toHaveCount(0);
+    await editDialog.getByLabel(/Garantía \(S\/\)/i).fill('250');
+    await expect(editDialog.getByTestId('deposit-below-reservation-warning')).toContainText(
+      'La garantía (S/ 250) es menor que el monto de reserva vigente (S/ 350). Este vehículo no podrá reservarse.',
+    );
+  });
 });

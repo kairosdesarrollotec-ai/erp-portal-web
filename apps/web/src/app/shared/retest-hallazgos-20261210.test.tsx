@@ -16,6 +16,7 @@ import { Stage1DocumentsSection } from '../rentals/Stage1DocumentsSection';
 import { stage1RequiredDocuments } from '../rentals/stage1-documents';
 import { Stage3RentPaymentSection } from '../rentals/Stage3RentPaymentSection';
 import { Stage3ConfirmModal } from '../rentals/Stage3ConfirmModal';
+import { Stage3NotarySection } from '../rentals/Stage3NotarySection';
 import { RentalFileScreen } from '../rentals/RentalFileScreen';
 import { ChecklistResponsibilitySection } from '../returns/ChecklistResponsibilitySection';
 import { GuaranteeScreen } from '../returns/GuaranteeScreen';
@@ -699,6 +700,99 @@ describe('Hallazgos re-test 10-dic-2026 (WEB)', () => {
       const dialog = screen.getByRole('dialog');
       expect(within(dialog).getByText('Continuar al cierre')).toBeInTheDocument();
       expect(within(dialog).getByRole('button', { name: 'Continuar' })).toBeInTheDocument();
+    });
+  });
+
+  describe('16. Ronda 3 post-deploy — C1, C2 y C3', () => {
+    it('C1: formatRentalChargeBreakdown lee el objeto chargeBreakdown de GET /rentals/:id (Alquiler 300 + Conductor 160 = Total 460)', () => {
+      const fromObjectWithSummary = formatRentalChargeBreakdown({
+        apiBreakdown: {
+          currency: 'PEN',
+          rentalSubtotal: 300,
+          driverSubtotal: 160,
+          reservationCreditApplied: 0,
+          total: 460,
+          lines: [
+            { concepto: 'ALQUILER', label: 'Alquiler', dailyRate: 150, days: 2, subtotal: 300, currency: 'PEN' },
+            { concepto: 'SERVICIO_CONDUCTOR', label: 'Servicio de conductor', dailyRate: 80, days: 2, subtotal: 160, currency: 'PEN' },
+          ],
+          summaryText: 'Alquiler S/ 300.00 · Servicio de conductor S/ 160.00 (S/ 80.00 × 2 días) · Total S/ 460.00',
+        },
+        driverDailyRate: 80,
+        driverDays: 2,
+        driverSubtotal: 160,
+        totalLabel: 'Total',
+      });
+      expect(fromObjectWithSummary).toBe(
+        'Alquiler S/ 300.00 · Servicio de conductor S/ 160.00 (S/ 80.00 × 2 días) · Total S/ 460.00',
+      );
+
+      const fromObjectLinesOnly = formatRentalChargeBreakdown({
+        apiBreakdown: {
+          lines: [
+            { concepto: 'ALQUILER', label: 'Alquiler', dailyRate: 150, days: 2, subtotal: 300, currency: 'PEN' },
+            { concepto: 'SERVICIO_CONDUCTOR', label: 'Servicio de conductor', dailyRate: 80, days: 2, subtotal: 160, currency: 'PEN' },
+          ],
+        },
+        totalLabel: 'Total',
+      });
+      expect(fromObjectLinesOnly).toBe(
+        'Alquiler S/ 300.00 · Servicio de conductor S/ 160.00 (S/ 80.00 × 2 días) · Total S/ 460.00',
+      );
+    });
+
+    it('C2: Stage3NotarySection sin garantía (conductor de empresa) oculta «Doble depósito de garantía» y muestra «Sin garantía (conductor de la empresa)»', () => {
+      render(
+        <Stage3NotarySection
+          rental={{ id: 'r1', status: 'CONTRACTING', vehicleModel: 'Kia Rio', depositRequired: false } as never}
+          noDeposit={true}
+          evaluating={false}
+          evaluation={{
+            result: 'DOUBLE_DEPOSIT',
+            reason: 'Cliente nuevo: se requiere doble depósito de garantía.',
+            biometricVerified: true,
+          } as never}
+          needsException={false}
+          identity={{ mode: 'NOTARY', biometricVerified: true, reniecVerified: false, reniecVerifierName: '', reniecResult: 'FAVORABLE', backgroundCheckReviewed: false } as never}
+          onIdentityChange={vi.fn()}
+          attachments={{ items: [], uploadingZone: null, isMissing: () => false, error: null, upload: vi.fn() } as never}
+          canApproveNotaryException={false}
+          justification=""
+          busy={false}
+          onEvaluate={vi.fn()}
+          onJustificationChange={vi.fn()}
+          onApproveException={vi.fn()}
+        />,
+      );
+
+      expect(screen.queryByText(/Doble depósito de garantía/i)).not.toBeInTheDocument();
+      expect(screen.getByText('Sin garantía (conductor de la empresa)')).toBeInTheDocument();
+    });
+
+    it('C3: RegisteredByCells con emptyLabel="Sin registro" (Clientes) muestra el actor si existe y «Sin registro» cuando falta', () => {
+      render(
+        <table>
+          <tbody>
+            <tr>
+              <RegisteredByCells
+                visible={true}
+                emptyLabel="Sin registro"
+                item={{ registradoPor: { id: 'u1', nombre: 'María Clientes' }, registradoEn: '2026-12-10T18:00:00.000Z' }}
+              />
+            </tr>
+            <tr>
+              <RegisteredByCells
+                visible={true}
+                emptyLabel="Sin registro"
+                item={{ registradoPor: null, registradoEn: '2026-12-01T15:00:00.000Z' }}
+              />
+            </tr>
+          </tbody>
+        </table>,
+      );
+
+      expect(screen.getByText('María Clientes')).toBeInTheDocument();
+      expect(screen.getByText('Sin registro')).toBeInTheDocument();
     });
   });
 });
