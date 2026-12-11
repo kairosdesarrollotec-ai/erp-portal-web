@@ -7,6 +7,12 @@ import { Stage5ConfirmationScreen } from './Stage5ConfirmationScreen';
 import { useContractNumbering } from './useContractNumbering';
 import { RentalCommandError } from './rentals-client';
 
+vi.mock('../providers/firebase', () => ({
+  getFirebaseAuth: () => ({
+    currentUser: { email: 'qa@veloxrent.pe', getIdToken: vi.fn().mockResolvedValue('tok-1') },
+  }),
+}));
+
 const mockUseRentalWizard = vi.fn();
 vi.mock('./useRentalWizard', () => ({
   useRentalWizard: () => mockUseRentalWizard(),
