@@ -27,6 +27,8 @@ const NOTARY_RESULT_EXPLANATIONS: Record<string, string> = {
 
 interface Stage3NotarySectionProps {
   rental: RentalResponse;
+  /** C2 (10-dic-2026): alquiler con conductor de la empresa (sin garantía); oculta textos de doble depósito. */
+  noDeposit?: boolean;
   evaluating: boolean;
   evaluation: NotaryEvaluationResponse | null;
   needsException: boolean;
@@ -43,6 +45,7 @@ interface Stage3NotarySectionProps {
 
 export function Stage3NotarySection({
   rental,
+  noDeposit = rental.depositRequired === false,
   evaluating,
   evaluation,
   needsException,
@@ -71,13 +74,26 @@ export function Stage3NotarySection({
             Este vehículo está marcado por Gerencia como elegible para la tercera vía.
           </p>
         )}
-        {evaluation && (
+        {evaluation && (() => {
+          // C2 (10-dic-2026): sin garantía (conductor de la empresa) no mostrar «Doble depósito de garantía».
+          const hideDoubleDeposit = noDeposit && evaluation.result === 'DOUBLE_DEPOSIT';
+          const badgeLabel = hideDoubleDeposit
+            ? 'Sin garantía (conductor de la empresa)'
+            : (NOTARY_RESULT_LABELS[evaluation.result] ?? evaluation.result);
+          const explanationText = hideDoubleDeposit
+            ? 'Con conductor de la empresa no aplica garantía ni doble depósito.'
+            : NOTARY_RESULT_EXPLANATIONS[evaluation.result];
+          const reasonText =
+            hideDoubleDeposit && /doble\s+dep[oó]sito|garant[ií]a/i.test(evaluation.reason ?? '')
+              ? 'Alquiler con conductor de la empresa: no se exige garantía.'
+              : evaluation.reason;
+          return (
           <>
-            <span className={styles.statusBadge}>{NOTARY_RESULT_LABELS[evaluation.result] ?? evaluation.result}</span>
-            <p className={styles.summaryLine}>{evaluation.reason}</p>
-            {NOTARY_RESULT_EXPLANATIONS[evaluation.result] && (
+            <span className={styles.statusBadge}>{badgeLabel}</span>
+            <p className={styles.summaryLine}>{reasonText}</p>
+            {explanationText && (
               <p className={styles.fieldHint} data-testid="notary-explanation">
-                {NOTARY_RESULT_EXPLANATIONS[evaluation.result]}
+                {explanationText}
               </p>
             )}
             {evaluation.previousRentalsCount != null && (
@@ -102,7 +118,8 @@ export function Stage3NotarySection({
               </p>
             )}
           </>
-        )}
+          );
+        })()}
         {(!evaluation || (needsException && !evaluation.approvedBy)) && (
           <div data-testid="notary-evaluate-step">
             <Stage3IdentityFields

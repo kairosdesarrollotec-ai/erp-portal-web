@@ -43,16 +43,19 @@ export function RegisteredByHeaders({ visible }: { visible: boolean }) {
 export function RegisteredByCells({
   visible,
   item,
+  emptyLabel = '—',
 }: {
   visible: boolean;
   item: WithRegisteredBy;
+  /** C3 (10-dic-2026): etiqueta cuando no consta actor histórico (default '—'; p. ej. 'Sin registro' en Clientes). */
+  emptyLabel?: string;
 }) {
   if (!visible) return null;
   const { name, at } = resolveRegisteredByDisplay(item);
   return (
     <>
       <td data-label="Registrado por" data-testid="registered-by-cell">
-        {name || '—'}
+        {name || emptyLabel}
       </td>
       <td data-label="Fecha y hora" data-testid="registered-at-cell">
         {at ? formatLimaDateTime(at) : '—'}

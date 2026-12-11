@@ -13,9 +13,21 @@ export interface RentalChargeBreakdownLine {
   currency: string;
 }
 
+/** C1 (10-dic-2026): forma real devuelta por GET /rentals/:id (`chargeBreakdown`). */
+export interface RentalChargeBreakdownPayload {
+  currency?: string | null;
+  rentalSubtotal?: number | null;
+  driverSubtotal?: number | null;
+  reservationCreditApplied?: number | null;
+  total?: number | null;
+  lines?: readonly RentalChargeBreakdownLine[] | null;
+  summaryText?: string | null;
+}
+
 export interface BuildChargeBreakdownSummaryInput {
   apiSummaryText?: string | null;
-  apiLines?: readonly RentalChargeBreakdownLine[] | null;
+  apiBreakdown?: RentalChargeBreakdownPayload | readonly RentalChargeBreakdownLine[] | null;
+  apiLines?: readonly RentalChargeBreakdownLine[] | RentalChargeBreakdownPayload | null;
   rentalSubtotal?: number | null;
   driverDailyRate?: number | null;
   driverDays?: number | null;
@@ -28,6 +40,21 @@ function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
+function extractApiBreakdown(
+  source: RentalChargeBreakdownPayload | readonly RentalChargeBreakdownLine[] | null | undefined,
+): { summaryText: string | null; lines: readonly RentalChargeBreakdownLine[] | null; rentalSubtotal: number | null } {
+  if (!source) return { summaryText: null, lines: null, rentalSubtotal: null };
+  if (Array.isArray(source)) {
+    return { summaryText: null, lines: source, rentalSubtotal: null };
+  }
+  const obj = source as RentalChargeBreakdownPayload;
+  return {
+    summaryText: typeof obj.summaryText === 'string' && obj.summaryText.trim().length > 0 ? obj.summaryText.trim() : null,
+    lines: Array.isArray(obj.lines) ? obj.lines : null,
+    rentalSubtotal: typeof obj.rentalSubtotal === 'number' && Number.isFinite(obj.rentalSubtotal) ? obj.rentalSubtotal : null,
+  };
+}
+
 /**
  * Formatea un resumen unificado idéntico al del backend:
  * «Alquiler S/ 600.00 · Servicio de conductor S/ 160.00 (S/ 80.00 × 2 días) · Reserva aplicada − S/ X · Total S/ 760.00»
@@ -37,12 +64,20 @@ export function formatRentalChargeBreakdown(input: BuildChargeBreakdownSummaryIn
     return input.apiSummaryText.trim();
   }
 
-  const totalLabel = input.totalLabel ?? 'Total';
+  const fromBreakdown = extractApiBreakdown(input.apiBreakdown);
+  const fromLines = extractApiBreakdown(input.apiLines);
+  const resolvedSummaryText = fromBreakdown.summaryText ?? fromLines.summaryText;
+  if (resolvedSummaryText) {
+    return resolvedSummaryText;
+  }
 
-  if (input.apiLines && input.apiLines.length > 0) {
+  const totalLabel = input.totalLabel ?? 'Total';
+  const resolvedLines = fromBreakdown.lines ?? fromLines.lines;
+
+  if (resolvedLines && resolvedLines.length > 0) {
     const parts: string[] = [];
     let total = 0;
-    for (const line of input.apiLines) {
+    for (const line of resolvedLines) {
       total += Number(line.subtotal) || 0;
       if (line.concepto === 'ALQUILER') {
         parts.push(`Alquiler ${formatPen(line.subtotal)}`);
@@ -64,7 +99,8 @@ export function formatRentalChargeBreakdown(input: BuildChargeBreakdownSummaryIn
     return parts.join(' · ');
   }
 
-  const base = typeof input.rentalSubtotal === 'number' && Number.isFinite(input.rentalSubtotal) ? round2(input.rentalSubtotal) : null;
+  const fallbackBase = input.rentalSubtotal ?? fromBreakdown.rentalSubtotal ?? fromLines.rentalSubtotal;
+  const base = typeof fallbackBase === 'number' && Number.isFinite(fallbackBase) ? round2(fallbackBase) : null;
   const days = typeof input.driverDays === 'number' && input.driverDays > 0 ? Math.round(input.driverDays) : null;
   const rate = typeof input.driverDailyRate === 'number' && input.driverDailyRate > 0 ? round2(input.driverDailyRate) : null;
   const driverSub =

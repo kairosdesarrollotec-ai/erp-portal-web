@@ -231,11 +231,11 @@ export function Stage3ContractScreen() {
   const breakdown = computeGuaranteeBreakdown(paymentAmountNum, rental?.reservationCredit ?? null, rental?.deposit ?? null);
   const hasTemplate = templateState === 'READY' && !!templateSel?.template;
   // Con conductor de la empresa NO hay garantia (DEC-ALQ-COMPANY-DRIVER-004): se omite el cobro y la reserva se descuenta del alquiler.
-  const noDeposit = withCompanyDriver;
+  const contractIsCompanyDriver = !!rental?.contract?.contractVariant?.endsWith('_WITH_DRIVER');
+  const noDeposit = withCompanyDriver || rental?.depositRequired === false || contractIsCompanyDriver;
   const rentReservationDiscount = noDeposit ? getReservationCreditAmount(rental?.reservationCredit) : 0;
   // DEC-ALQ-DRIVERRATE-001 (F-02): tarifa diaria del conductor de la empresa. La variante solo se conoce en el contrato
   // formalizado; antes de formalizar vale lo marcado en el checkbox y la tarifa digitada se guarda justo despues.
-  const contractIsCompanyDriver = !!rental?.contract?.contractVariant?.endsWith('_WITH_DRIVER');
   const showDriverRate = withCompanyDriver || contractIsCompanyDriver;
   const driverRateTrim = driverRate.trim();
   const driverRateValid = driverRateTrim === '' || DAILY_RATE_PATTERN.test(driverRateTrim);
@@ -510,6 +510,7 @@ export function Stage3ContractScreen() {
         <>
       <Stage3NotarySection
         rental={rental}
+        noDeposit={noDeposit}
         evaluating={evaluating}
         evaluation={evaluation}
         needsException={needsException}
