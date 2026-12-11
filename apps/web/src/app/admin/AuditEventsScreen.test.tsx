@@ -66,7 +66,7 @@ describe('AuditEventsScreen (ADM-04)', () => {
     expect(screen.getByText('23/09/2026 07:00')).toBeInTheDocument();
   });
 
-  it('muestra el actor con nombre y correo cuando actorName esta disponible', async () => {
+  it('muestra el actor con correo arriba y nombre abajo cuando actorName esta disponible', async () => {
     listAuditEventsMock.mockResolvedValue([
       {
         id: 'event-actor-name',
@@ -82,13 +82,14 @@ describe('AuditEventsScreen (ADM-04)', () => {
     ]);
     renderScreen();
 
-    expect(await screen.findByText('Administrador Velox (admin@veloxrent.pe)')).toBeInTheDocument();
+    expect(await screen.findByTestId('actor-label-primary')).toHaveTextContent('admin@veloxrent.pe');
+    expect(screen.getByTestId('actor-label-secondary')).toHaveTextContent('Administrador Velox');
     expect(screen.getAllByText('Vehículo actualizado').length).toBeGreaterThan(0);
     expect(screen.getByText(/Multa de combustible por línea:/)).toBeInTheDocument();
     expect(screen.getByText(/de 35 a 45/)).toBeInTheDocument();
   });
 
-  it('muestra el nombre del actor y correo cuando actorName está disponible', async () => {
+  it('muestra el correo primero y el nombre del actor debajo cuando actorName está disponible', async () => {
     listAuditEventsMock.mockResolvedValue([
       {
         id: 'event-actor',
@@ -104,7 +105,8 @@ describe('AuditEventsScreen (ADM-04)', () => {
     ]);
     renderScreen();
 
-    expect(await screen.findByText('Carlos Administrador (carlos@veloxrent.pe)')).toBeInTheDocument();
+    expect(await screen.findByTestId('actor-label-primary')).toHaveTextContent('carlos@veloxrent.pe');
+    expect(screen.getByTestId('actor-label-secondary')).toHaveTextContent('Carlos Administrador');
     expect(screen.getByRole('cell', { name: 'Alquileres y devoluciones' })).toBeInTheDocument();
     expect(screen.getByText('Alquiler registrado')).toBeInTheDocument();
   });

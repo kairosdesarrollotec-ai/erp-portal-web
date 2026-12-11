@@ -25,6 +25,7 @@ export function useIncidentDetail() {
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [rentalSummary, setRentalSummary] = useState<string | null>(null);
+  const [responsibleEmail, setResponsibleEmail] = useState<string | null>(null);
   const [responsibleName, setResponsibleName] = useState<string | null>(null);
 
   const getIdToken = useCallback(async () => {
@@ -72,7 +73,8 @@ export function useIncidentDetail() {
       try {
         const user = getFirebaseAuth().currentUser;
         if (!cancelled && user && user.uid === incident.responsibleUserId) {
-          setResponsibleName(user.displayName || user.email || null);
+          setResponsibleEmail(user.email || null);
+          setResponsibleName(user.displayName || null);
         }
       } catch {
         // best-effort
@@ -169,6 +171,7 @@ export function useIncidentDetail() {
     state,
     incident: incident ?? null,
     rentalSummary,
+    responsibleEmail,
     responsibleName,
     context,
     error: commandError,

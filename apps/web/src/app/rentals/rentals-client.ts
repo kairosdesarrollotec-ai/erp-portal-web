@@ -9,12 +9,15 @@ export type { RentalStatus, NotaryResult, AlcoholTestResult };
 export interface RentalFileReniecExtras {
   identityMode?: IdentityMode | null;
   verifierName?: string | null;
+  verifiedByEmail?: string | null;
   verifiedByName?: string | null;
   result?: ReniecResult | null;
   backgroundCheckReviewed?: boolean | null;
 }
 
 export interface RentalFileInspectionExtras {
+  inspectedByEmail?: string | null;
+  inspectedByName?: string | null;
   checklistPhotoCount?: number | null;
   checklistVideoCount?: number | null;
   otherEvidenceCount?: number | null;
@@ -37,9 +40,18 @@ export interface RentalFileRentPaymentExtra {
   method?: string | null;
   operationNumber?: string | null;
   voucherUrl?: string | null;
+  paidByEmail?: string | null;
+  paidByName?: string | null;
+  registeredByEmail?: string | null;
+  registeredByName?: string | null;
 }
 
-export type RentalFileResponse = components['schemas']['RentalFileResponse'] & {
+export type RentalFileRequirementItem = components['schemas']['RentalFileResponse']['requirements'][number] & {
+  verifiedByEmail?: string | null;
+  verifiedByName?: string | null;
+};
+
+export type RentalFileResponse = Omit<components['schemas']['RentalFileResponse'], 'requirements'> & {
   signedLinksLimited?: boolean;
   contractNumber?: string | null;
   contractStatus?: 'DRAFT' | 'ISSUED' | 'VOIDED' | 'NOT_ISSUED' | null;
@@ -50,19 +62,26 @@ export type RentalFileResponse = components['schemas']['RentalFileResponse'] & {
   verifiedAt?: string | null;
   verifiedBy?: string | null;
   verifiedById?: string | null;
+  verifiedByEmail?: string | null;
   verifiedByName?: string | null;
+  reniecVerifiedByEmail?: string | null;
+  reniecVerifiedByName?: string | null;
   alcoholTestedAt?: string | null;
   alcoholTestedById?: string | null;
+  alcoholTestedByEmail?: string | null;
   alcoholTestedByName?: string | null;
   notaryBiometricStatus?: string | null;
   rentPayment?: RentalFileRentPaymentExtra | null;
+  requirements: RentalFileRequirementItem[];
   verifications: {
-    reniec?: RentalFileReniecExtras;
+    reniec?: components['schemas']['RentalFileResponse']['verifications']['reniec'] & RentalFileReniecExtras;
     notaryBiometric?: components['schemas']['RentalFileResponse']['verifications']['notaryBiometric'] & {
       status?: string | null;
+      verifiedByEmail?: string | null;
       verifiedByName?: string | null;
     };
     alcoholTest?: components['schemas']['RentalFileResponse']['verifications']['alcoholTest'] & {
+      testedByEmail?: string | null;
       testedByName?: string | null;
       videoUrl?: string | null;
     };
@@ -71,6 +90,8 @@ export type RentalFileResponse = components['schemas']['RentalFileResponse'] & {
   deliveryInspection: components['schemas']['RentalFileResponse']['deliveryInspection'] & RentalFileInspectionExtras;
   returnInspection: components['schemas']['RentalFileResponse']['returnInspection'] & RentalFileInspectionExtras;
   returnClosure?: (NonNullable<components['schemas']['RentalFileResponse']['returnClosure']> & {
+    closedByEmail?: string | null;
+    closedByName?: string | null;
     guaranteeAmount?: number | null;
     retainedAmount?: number | null;
     refundedAmount?: number | null;
@@ -83,6 +104,9 @@ export type RentalFileResponse = components['schemas']['RentalFileResponse'] & {
       monto: number;
       moneda?: string;
       estado: string;
+      paidByEmail?: string | null;
+      paidByName?: string | null;
+      cobradoPor?: { id: string; correo?: string | null; nombre: string } | null;
     }>;
     saldoPendienteCobro?: { monto: number; moneda: string } | null;
     resolucionGarantia?: 'LIBERAR' | 'RETENER_TODO' | 'SIN_GARANTIA';

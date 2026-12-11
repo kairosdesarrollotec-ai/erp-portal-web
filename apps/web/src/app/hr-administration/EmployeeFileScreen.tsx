@@ -27,6 +27,8 @@ import {
 } from './hr-domain';
 import { useHrPermissions } from './hr-permissions';
 import { formatDate } from './hr-format';
+import { ActorLabel } from '../shared/actors/ActorLabel';
+import { formatActorInline } from '../shared/actors/actor-display';
 import { useHrAreaCatalog } from './useHrAreaCatalog';
 import { useHrResource } from './useHrResource';
 import styles from './HrFlow.module.css';
@@ -37,15 +39,20 @@ import styles from './HrFlow.module.css';
  * La ficha de Empleado es un registro propio: si la persona fue Candidato, Reclutamiento se
  * muestra como referencia enlazada, nunca fusionada.
  */
-function formatRegistradoPor(val: string | null | undefined): string {
-  if (!val) return '—';
-  // O-3 / O-11: evitar mostrar UIDs o UUIDs crudos al usuario
-  const isRawUid =
-    (/^[a-zA-Z0-9_-]{20,}$/.test(val) && !val.includes('@') && !val.includes(' ')) ||
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val) ||
-    val.startsWith('firebase-') ||
-    val.startsWith('uid-');
-  return isRawUid ? 'Personal autorizado' : val;
+const SYSTEM_ACTOR_LITERALS = new Set(['RECLUTAMIENTO', 'SISTEMA']);
+
+export function formatRegistradoPor(
+  val: string | null | undefined,
+  email?: string | null,
+  name?: string | null,
+): string {
+  const trimmed = val?.trim() ?? '';
+  if (!email && !name && SYSTEM_ACTOR_LITERALS.has(trimmed.toUpperCase())) {
+    return trimmed;
+  }
+  const hasAny = Boolean(trimmed || email?.trim() || name?.trim());
+  if (!hasAny) return '—';
+  return formatActorInline({ email, name, fallback: val }, 'Personal autorizado');
 }
 
 export function EmployeeFileScreen() {
@@ -345,7 +352,33 @@ export function EmployeeFileScreen() {
               <div>
                 <dt>Registrado por</dt>
                 <dd data-testid="expectation-registered-by">
-                  {formatRegistradoPor(expectationDoc?.signedRegisteredBy || expectationDoc?.registeredBy)}
+                  {(() => {
+                    const useSigned = Boolean(
+                      expectationDoc?.signedRegisteredByEmail ||
+                        expectationDoc?.signedRegisteredByName ||
+                        expectationDoc?.signedRegisteredBy,
+                    );
+                    const email = useSigned
+                      ? expectationDoc?.signedRegisteredByEmail
+                      : expectationDoc?.registeredByEmail;
+                    const name = useSigned
+                      ? expectationDoc?.signedRegisteredByName
+                      : expectationDoc?.registeredByName;
+                    const raw = useSigned ? expectationDoc?.signedRegisteredBy : expectationDoc?.registeredBy;
+                    const trimmed = raw?.trim() ?? '';
+                    if (!email && !name && SYSTEM_ACTOR_LITERALS.has(trimmed.toUpperCase())) {
+                      return trimmed;
+                    }
+                    const hasAny = Boolean(trimmed || email?.trim() || name?.trim());
+                    return (
+                      <ActorLabel
+                        email={email}
+                        name={name}
+                        fallback={raw}
+                        emptyLabel={hasAny ? 'Personal autorizado' : '—'}
+                      />
+                    );
+                  })()}
                   {expectationDoc?.signedAt ? ` (${formatDate(expectationDoc.signedAt)})` : ''}
                 </dd>
               </div>

@@ -30,7 +30,10 @@ export interface InquirySummary {
   createdAt: string;
   /** Quién registró; null si no consta. Solo se muestra con AUDIT.VIEW_ACTORS. */
   createdBy?: string | null;
+  createdByEmail?: string | null;
   createdByName?: string | null;
+  registradoPor?: { id: string; correo?: string | null; nombre: string } | null;
+  registradoEn?: string | null;
   /** BR-CON-004: documentos exigidos segun la nacionalidad del cliente (los devuelve el backend). */
   requiredDocuments?: Array<{ code: string; label: string } | string>;
   /**

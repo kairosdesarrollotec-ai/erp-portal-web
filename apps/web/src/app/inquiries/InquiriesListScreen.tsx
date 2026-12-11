@@ -224,7 +224,12 @@ export function InquiriesListScreen() {
                     <td data-label="Empresa">{context?.companyName ?? '—'}</td>
                     {canViewActors && (
                       <td data-label="Registrado por">
-                        <ActorStamp name={inquiry.createdByName} at={inquiry.createdAt} />
+                        <ActorStamp
+                          actor={inquiry.registradoPor}
+                          email={inquiry.createdByEmail}
+                          name={inquiry.createdByName}
+                          at={inquiry.registradoEn ?? inquiry.createdAt}
+                        />
                       </td>
                     )}
                   </tr>

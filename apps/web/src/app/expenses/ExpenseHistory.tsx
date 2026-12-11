@@ -1,35 +1,34 @@
 import { formatLimaDateTime } from '../shared/lima-time';
+import { ActorLabel } from '../shared/actors/ActorLabel';
 import type { Expense } from './expenses-client';
 import styles from './ExpenseDetailScreen.module.css';
 
 const DEFAULT_ACTOR_LABEL = 'Personal autorizado';
 
-function actorName(name?: string | null): string {
-  const trimmed = name?.trim();
-  return trimmed ? trimmed : DEFAULT_ACTOR_LABEL;
-}
-
 /**
  * Historial del gasto, armado con los campos de auditoría de la respuesta:
  * registro, última corrección de datos menores (version > 1) y anulación.
- * Muestra el nombre resuelto del actor (createdByName, updatedByName, voidedByName)
- * y si viene null, muestra «Personal autorizado» (sin ID visible).
+ * Muestra correo (línea 1) y nombre (línea 2) mediante ActorLabel; si no hay datos, «Personal autorizado».
  */
 export function ExpenseHistory({ expense }: { expense: Expense }) {
   const entries = [
     {
       key: 'created',
       at: expense.createdAt,
-      text: `Registrado por ${actorName(expense.createdByName)}`,
-      uid: expense.createdBy,
+      prefix: 'Registrado por ',
+      email: expense.createdByEmail ?? expense.registradoPor?.correo,
+      name: expense.createdByName ?? expense.registradoPor?.nombre,
+      suffix: '',
     },
     ...(expense.version > 1 && expense.status !== 'VOIDED'
       ? [
           {
             key: 'updated',
             at: expense.updatedAt,
-            text: `Datos corregidos por ${actorName(expense.updatedByName)}`,
-            uid: expense.updatedBy ?? undefined,
+            prefix: 'Datos corregidos por ',
+            email: expense.updatedByEmail,
+            name: expense.updatedByName,
+            suffix: '',
           },
         ]
       : []),
@@ -38,8 +37,10 @@ export function ExpenseHistory({ expense }: { expense: Expense }) {
           {
             key: 'voided',
             at: expense.voidedAt ?? expense.updatedAt,
-            text: `Anulado por ${actorName(expense.voidedByName)}${expense.voidReason ? ` — motivo: ${expense.voidReason}` : ''}`,
-            uid: expense.voidedBy ?? undefined,
+            prefix: 'Anulado por ',
+            email: expense.voidedByEmail,
+            name: expense.voidedByName,
+            suffix: expense.voidReason ? ` — motivo: ${expense.voidReason}` : '',
           },
         ]
       : []),
@@ -51,7 +52,11 @@ export function ExpenseHistory({ expense }: { expense: Expense }) {
         {entries.map((entry) => (
           <li key={entry.key}>
             <span className={styles.historyAt}>{formatLimaDateTime(entry.at)}</span>{' '}
-            <span title={entry.uid ? `ID: ${entry.uid}` : undefined}>{entry.text}</span>
+            <span>
+              {entry.prefix}
+              <ActorLabel email={entry.email} name={entry.name} emptyLabel={DEFAULT_ACTOR_LABEL} />
+              {entry.suffix}
+            </span>
           </li>
         ))}
       </ol>

@@ -3,6 +3,7 @@ import { AppHeader } from '../shared/AppHeader';
 import { Button, LoadingState } from '../../design-system';
 import { getFirebaseAuth } from '../providers/firebase';
 import { formatLimaDateTime, limaDateToInstant, limaEndOfDayInstant } from '../shared/lima-time';
+import { ActorLabel } from '../shared/actors/ActorLabel';
 import { useWorkContextForAdmin } from './useWorkContextForAdmin';
 import { listUserActivity, type UserActivityItem } from './user-activity-client';
 import styles from './AuditEventsScreen.module.css';
@@ -105,7 +106,9 @@ export function UserActivityScreen() {
               <tbody>
                 {items.map((u) => (
                   <tr key={u.userId} data-testid="user-activity-row">
-                    <td data-label="Usuario">{u.userName}</td>
+                    <td data-label="Usuario">
+                      <ActorLabel email={u.userEmail} name={u.userName} />
+                    </td>
                     <td data-label="Último ingreso">{stamp(u.lastLoginAt)}</td>
                     <td data-label="Última actividad">{stamp(u.lastActivityAt)}</td>
                     <td data-label="Sesiones">{u.sessionsCount}</td>

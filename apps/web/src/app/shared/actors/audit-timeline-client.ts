@@ -2,8 +2,12 @@ import { transversalApiClient } from '../../../api/transversal-api-client';
 import type { components } from '../../../api/transversal.generated';
 
 export type AuditEntityType = 'inquiry' | 'reservation' | 'rental' | 'return';
-export type EntityTimeline = components['schemas']['EntityTimelineResponse'];
-export type TimelineItem = components['schemas']['TimelineItemResponse'];
+export type TimelineItem = components['schemas']['TimelineItemResponse'] & {
+  actorEmail?: string | null;
+};
+export type EntityTimeline = Omit<components['schemas']['EntityTimelineResponse'], 'items'> & {
+  items: TimelineItem[];
+};
 
 /** Error HTTP de la línea de tiempo; 403 = falta AUDIT.VIEW_ACTORS. */
 export class TimelineApiError extends Error {

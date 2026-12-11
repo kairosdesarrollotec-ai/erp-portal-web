@@ -153,6 +153,29 @@ describe('EvidenceDeletionRequestsScreen', () => {
     expect(m.list).not.toHaveBeenCalled();
   });
 
+  it('no recorta el UID del solicitante y muestra correo y nombre cuando llegan del API', async () => {
+    m.list.mockResolvedValue([
+      makeDeletionRequest({
+        id: 'r-actor',
+        requestedBy: 'aB3dEfGhIjKlMnOpQrStUvWxYz12',
+        requestedByEmail: 'ops@veloxrent.pe',
+        requestedByName: 'Ana Operadora',
+      }),
+      makeDeletionRequest({
+        id: 'r-no-actor',
+        evidenceId: 'ev-99',
+        requestedBy: 'zY9xWvUtSrQpOnMlKjIhGfEdCb21',
+      }),
+    ]);
+    renderScreen();
+    const rows = await screen.findAllByTestId('evidence-request-row');
+    expect(within(rows[0]).getByTestId('actor-label-primary')).toHaveTextContent('ops@veloxrent.pe');
+    expect(within(rows[0]).getByTestId('actor-label-secondary')).toHaveTextContent('Ana Operadora');
+    expect(within(rows[0]).queryByText(/aB3dEfGh/)).not.toBeInTheDocument();
+    expect(within(rows[1]).getByTestId('actor-label-empty')).toHaveTextContent('Usuario no identificado');
+    expect(within(rows[1]).queryByText(/zY9xWvUt/)).not.toBeInTheDocument();
+  });
+
   it('estado FORBIDDEN si el back responde 403', async () => {
     m.list.mockRejectedValue(new EvidenceDeletionError(403, { code: 'ROLE_NOT_ALLOWED', detail: 'x' }));
     renderScreen();

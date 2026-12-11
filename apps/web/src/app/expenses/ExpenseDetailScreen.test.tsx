@@ -44,7 +44,7 @@ describe('ExpenseDetailScreen (GAS-03)', () => {
     expect(screen.getByRole('link', { name: 'Ver comprobante' })).toHaveAttribute('href', 'https://storage.example.com/voucher.pdf');
     expect(screen.getByRole('link', { name: 'Ver comprobante' })).toHaveAttribute('rel', 'noopener noreferrer');
     const history = screen.getByRole('region', { name: 'Historial' });
-    expect(within(history).getByText(/Registrado por Personal autorizado/)).toBeInTheDocument();
+    expect(history).toHaveTextContent(/Registrado por Personal autorizado/);
   });
 
   it('SC-GAS-002.01: anula con motivo de 5 o más caracteres; queda visible, deja de sumar y registra quién y cuándo', async () => {
@@ -59,7 +59,7 @@ describe('ExpenseDetailScreen (GAS-03)', () => {
     await waitFor(() => expect(voidExpenseMock).toHaveBeenCalledWith('tok', 'exp-1', 3, 'Monto digitado por error'));
     expect(await screen.findByText(/Este gasto está anulado y no suma en los totales/)).toBeInTheDocument();
     expect(screen.getByText('Anulado')).toBeInTheDocument();
-    expect(within(screen.getByRole('region', { name: 'Historial' })).getByText(/Anulado por Personal autorizado.*Monto digitado por error/)).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Historial' })).toHaveTextContent(/Anulado por Personal autorizado.*Monto digitado por error/);
     // Ya anulado: no se ofrece anular ni corregir de nuevo.
     expect(screen.queryByRole('button', { name: 'Anular gasto' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Corregir datos' })).toBeNull();
@@ -168,8 +168,8 @@ describe('ExpenseDetailScreen (GAS-03)', () => {
     );
     renderScreen();
     const history = await screen.findByRole('region', { name: 'Historial' });
-    expect(within(history).getByText(/Registrado por Ana Contador/)).toBeInTheDocument();
-    expect(within(history).getByText(/Anulado por Carlos Gerente — motivo: Duplicado con factura F-002/)).toBeInTheDocument();
+    expect(history).toHaveTextContent(/Registrado por Ana Contador/);
+    expect(history).toHaveTextContent(/Anulado por Carlos Gerente — motivo: Duplicado con factura F-002/);
     expect(within(history).queryByText(/uid-registrador/)).toBeNull();
     expect(within(history).queryByText(/uid-anulador/)).toBeNull();
   });
@@ -190,8 +190,8 @@ describe('ExpenseDetailScreen (GAS-03)', () => {
     );
     renderScreen();
     const history = await screen.findByRole('region', { name: 'Historial' });
-    expect(within(history).getByText(/Registrado por Personal autorizado/)).toBeInTheDocument();
-    expect(within(history).getByText(/Anulado por Personal autorizado — motivo: Error de digitación/)).toBeInTheDocument();
+    expect(history).toHaveTextContent(/Registrado por Personal autorizado/);
+    expect(history).toHaveTextContent(/Anulado por Personal autorizado — motivo: Error de digitación/);
     expect(within(history).queryByText(/uid-regi/)).toBeNull();
     expect(within(history).queryByText(/uid-anul/)).toBeNull();
   });

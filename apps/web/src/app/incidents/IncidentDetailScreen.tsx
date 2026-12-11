@@ -19,6 +19,7 @@ import {
 import { IncidentStatusBadge, SeverityBadge } from './IncidentBadges';
 import { ReasonDialog } from './ReasonDialog';
 import { LoadingState, Button } from '../../design-system';
+import { ActorLabel } from '../shared/actors/ActorLabel';
 import styles from './IncidentDetailScreen.module.css';
 import { formatLimaDateTime } from '../shared/lima-time';
 
@@ -38,6 +39,7 @@ export function IncidentDetailScreen() {
     state,
     incident,
     rentalSummary,
+    responsibleEmail,
     responsibleName,
     context,
     error,
@@ -185,7 +187,13 @@ export function IncidentDetailScreen() {
                 </div>
                 <div>
                   <dt>Responsable</dt>
-                  <dd>{responsibleName || shortUserId(incident.responsibleUserId, currentUserId)}</dd>
+                  <dd>
+                    <ActorLabel
+                      email={incident.responsibleUserEmail ?? responsibleEmail}
+                      name={incident.responsibleUserName ?? responsibleName}
+                      emptyLabel={shortUserId(incident.responsibleUserId, currentUserId)}
+                    />
+                  </dd>
                 </div>
                 <div>
                   <dt>Fecha de reporte</dt>
@@ -241,7 +249,11 @@ export function IncidentDetailScreen() {
                       {' · '}
                       <time dateTime={entryTime}>{formatDateTime(entryTime)}</time>
                       {' · '}
-                      <span>{shortUserId(entry.authorUserId, currentUserId)}</span>
+                      <ActorLabel
+                        email={entry.authorEmail}
+                        name={entry.authorName}
+                        emptyLabel={shortUserId(entry.authorUserId, currentUserId)}
+                      />
                     </p>
                     <p className={styles.entryText}>{entry.description}</p>
                   </li>

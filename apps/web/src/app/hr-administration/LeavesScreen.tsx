@@ -17,6 +17,7 @@ import {
 } from './hr-client';
 import { LEAVE_STATUS_LABEL, LEAVE_TYPE_LABEL, localToIso, type LeaveStatus, type LeaveType, limaToday } from './hr-domain';
 import { formatDate, formatTime } from './hr-format';
+import { ActorLabel } from '../shared/actors/ActorLabel';
 import { useHrPermissions } from './hr-permissions';
 import { useHrCommand, useUnsavedWarning } from './useHrCommand';
 import { useHrResource } from './useHrResource';
@@ -241,9 +242,10 @@ export function LeavesScreen() {
                       <span className={`${styles.badge} ${STATUS_CLASS[leave.status]}`}>{LEAVE_STATUS_LABEL[leave.status]}</span>
                     </div>
                     <p className={styles.entryText}>Motivo: {leave.reason}</p>
-                    {leave.status !== 'SOLICITADO' && leave.authorizedByName && (
+                    {leave.status !== 'SOLICITADO' && (leave.authorizedByEmail || leave.authorizedByName) && (
                       <p className={styles.entryMeta}>
-                        Resuelto por {leave.authorizedByName}
+                        Resuelto por{' '}
+                        <ActorLabel email={leave.authorizedByEmail} name={leave.authorizedByName} emptyLabel="" />
                         {leave.resolutionNotes ? ` · ${leave.resolutionNotes}` : ''}
                       </p>
                     )}

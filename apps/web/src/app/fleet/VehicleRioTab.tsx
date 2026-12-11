@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, EmptyState, LoadingState } from '../../design-system';
 import { formatLimaDateTime } from '../shared/lima-time';
+import { ActorLabel } from '../shared/actors/ActorLabel';
 import { SubsanateObservationModal } from './operational-formats/SubsanateObservationModal';
 import type { OperationalRecordItem } from './operational-formats/operational-format-types';
 import { severityTone, type RioObservationStatus, type RioSeverityTone, type VehicleRioFilters, type VehicleRioItem } from './fleet-rio-client';
@@ -40,9 +41,12 @@ function toOperationalRecord(item: VehicleRioItem, vehicleId: string): Operation
     observations: item.observations,
     observationStatus: item.observationStatus,
     subsanacionAction: item.subsanacionAction,
+    subsanatedByEmail: item.subsanatedByEmail,
     subsanatedByName: item.subsanatedByName,
     subsanatedAt: item.subsanatedAt,
     performedBy: item.performedBy,
+    performedByEmail: item.performedByEmail,
+    performedByName: item.performedByName,
     performedAt: item.performedAt,
     createdAt: item.performedAt,
   };
@@ -159,7 +163,16 @@ export function VehicleRioTab({ vehicleId, vehiclePlate, companyId, branchId, ca
                       <>
                         <div>{item.subsanacionAction ?? '—'}</div>
                         <div className={styles.muted}>
-                          {item.subsanatedByName ? `Por: ${item.subsanatedByName}` : ''}
+                          {(item.subsanatedByEmail || item.subsanatedByName) && (
+                            <>
+                              Por:{' '}
+                              <ActorLabel
+                                email={item.subsanatedByEmail}
+                                name={item.subsanatedByName}
+                                emptyLabel="Usuario no identificado"
+                              />
+                            </>
+                          )}
                           {item.subsanatedAt ? ` · ${formatLimaDateTime(item.subsanatedAt)}` : ''}
                         </div>
                       </>

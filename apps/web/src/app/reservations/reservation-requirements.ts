@@ -24,6 +24,7 @@ export interface ReservationHistoryDisplayItem {
   label: string;
   detail?: string;
   at: string;
+  actorEmail?: string | null;
   actorName?: string | null;
 }
 
@@ -317,6 +318,7 @@ function formatBackendEvent(event: ReservationHistoryEvent, index: number): Rese
     label,
     detail: event.detail ?? event.description ?? undefined,
     at: event.occurredAt ?? event.createdAt ?? '',
+    actorEmail: event.actorEmail ?? null,
     actorName: event.actorName ?? null,
   };
 }
@@ -340,7 +342,8 @@ export function buildReservationHistory(
       id: `created-${reservation.id}`,
       label: 'Reserva creada',
       at: reservation.createdAt,
-      actorName: reservation.createdByName ?? null,
+      actorEmail: reservation.createdByEmail ?? reservation.registradoPor?.correo ?? null,
+      actorName: reservation.createdByName ?? reservation.registradoPor?.nombre ?? null,
     });
   }
 

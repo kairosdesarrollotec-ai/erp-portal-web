@@ -6,9 +6,14 @@ export type EmployeeDetail = components["schemas"]["EmployeeDetailResponse"];
 export type AttendanceRecord = components["schemas"]["AttendanceRecordResponse"];
 export type AttendanceSummary = components["schemas"]["MonthlyAttendanceSummaryResponse"];
 export type ApplyDeductionsResult = components["schemas"]["ApplyDeductionsResponse"];
-export type LeaveRequest = components["schemas"]["LeaveRequestResponse"];
+export type LeaveRequest = components["schemas"]["LeaveRequestResponse"] & {
+  authorizedByEmail?: string | null;
+};
 export type VacationRequest = components["schemas"]["VacationRequestResponse"];
-export type FieldTrip = components["schemas"]["FieldTripResponse"];
+export type FieldTrip = components["schemas"]["FieldTripResponse"] & {
+  authorizedByEmail?: string | null;
+  rejectedByEmail?: string | null;
+};
 export type TerminationResult = components["schemas"]["EmploymentTerminationResponse"];
 export type HrMemo = components["schemas"]["HrMemoResponse"];
 export type Training = components["schemas"]["TrainingResponse"];
@@ -194,7 +199,11 @@ export interface ExpectationDocument {
   fileUrl: string | null;
   signedAt: string | null;
   registeredBy: string;
+  registeredByEmail?: string | null;
+  registeredByName?: string | null;
   signedRegisteredBy: string | null;
+  signedRegisteredByEmail?: string | null;
+  signedRegisteredByName?: string | null;
   notes: string | null;
   createdAt: string;
   updatedAt: string;
