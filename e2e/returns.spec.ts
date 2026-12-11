@@ -86,8 +86,9 @@ test.describe('DEV-02 / DEV-03 Recepción y alcoholímetro', () => {
     await page.goto('/devoluciones/recepcion/rent-e2e-001');
 
     await expect(page.getByRole('button', { name: 'Recibir vehículo' })).toBeDisabled();
-    await page.getByLabel('Kilometraje al recibir').fill('15000');
-    await page.getByLabel('Nivel de combustible').selectOption('HALF');
+    // Decisión 04-dic-2026: la recepción ya no pide km ni combustible (el RNC del checklist es la única lectura).
+    await expect(page.getByLabel('Kilometraje al recibir')).toHaveCount(0);
+    await expect(page.getByLabel('Nivel de combustible')).toHaveCount(0);
     // HU-03: la verificacion de identidad es obligatoria y no viene pre-marcada.
     await expect(page.getByRole('button', { name: 'Recibir vehículo' })).toBeDisabled();
     await page.getByLabel('Identidad verificada físicamente').check();
@@ -217,6 +218,46 @@ test.describe('DEV-04 Checklist de recepción', () => {
     await putRequest;
     await expect(page.getByRole('button', { name: 'Agregar fotos' })).toBeEnabled();
     expect(intercepted.commands).toEqual([]); // la evidencia no es un comando con If-Match
+  });
+
+  test('W1: devolución sin fotos de combustible y odómetro explica qué falta; al subirlas guarda RNC/FIV/FCKE y pasa a /resultado', async ({ page }) => {
+    await setup(page, {
+      initial: { status: 'INSPECCION' },
+      evidence: makeReturnEvidence('ret-e2e-001', 35, 3, false),
+    });
+    await page.goto('/devoluciones/ret-e2e-001/checklist');
+    await expect(page.getByText('Confirmado por el servidor — recepción completa')).toBeVisible();
+    await signResponsibilityDocument(page);
+
+    // Sin las 2 fotos del RNC el botón explica qué falta y sigue deshabilitado
+    await expect(page.getByRole('button', { name: 'Continuar a Resultado' })).toBeDisabled();
+    await expect(page.getByTestId('continue-hint')).toContainText(
+      'Falta la foto del nivel de combustible y la foto del odómetro',
+    );
+
+    // Subir foto de combustible y foto de odómetro
+    await page.getByTestId('rnc-photo-input-FUEL_LEVEL').setInputFiles({
+      name: 'combustible.jpg',
+      mimeType: 'image/jpeg',
+      buffer: Buffer.from('fake-fuel'),
+    });
+    await expect(page.getByTestId('rnc-photo-status-FUEL_LEVEL')).toContainText('Registrada (1)');
+    await expect(page.getByTestId('continue-hint')).toContainText('Falta la foto del odómetro');
+
+    await page.getByTestId('rnc-photo-input-ODOMETER').setInputFiles({
+      name: 'odometro.jpg',
+      mimeType: 'image/jpeg',
+      buffer: Buffer.from('fake-odometer'),
+    });
+    await expect(page.getByTestId('rnc-photo-status-ODOMETER')).toContainText('Registrada (1)');
+
+    // No cuentan en las 35 del checklist
+    await expect(page.getByText('Fotos (35/35)')).toBeVisible();
+
+    const continueBtn = page.getByRole('button', { name: 'Continuar a Resultado' });
+    await expect(continueBtn).toBeEnabled();
+    await continueBtn.click();
+    await expect(page).toHaveURL(/\/resultado$/);
   });
 });
 

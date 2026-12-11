@@ -161,3 +161,32 @@ export function toGuaranteePaymentBody(
     ...(voucherDocumentId ? { voucherDocumentId } : {}),
   };
 }
+
+/** Objeto `rentPayment` de `formalize-contract` (cobro del alquiler, obligatorio desde la Ola 2). */
+export interface RentPaymentBody {
+  method: PaymentMethod;
+  amount: string;
+  currency: 'PEN';
+  operationNumber?: string;
+  payerName?: string;
+  payerDocumentNumber?: string;
+  voucherDocumentId?: string;
+}
+
+export function toRentPaymentBody(
+  draft: PaymentProofDraft,
+  holderName: string,
+  voucherDocumentId?: string,
+): RentPaymentBody {
+  const operationNumber = draft.operationNumber.trim();
+  const docNumber = draft.payerDocumentNumber.trim();
+  return {
+    method: draft.method,
+    amount: Number(draft.amount).toFixed(2),
+    currency: 'PEN',
+    ...(operationNumber ? { operationNumber } : {}),
+    payerName: payerNameOf(draft, holderName),
+    ...(draft.payerType === 'AGENTE_EXTERNO' && docNumber ? { payerDocumentNumber: docNumber } : {}),
+    ...(voucherDocumentId ? { voucherDocumentId } : {}),
+  };
+}

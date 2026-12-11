@@ -19,6 +19,8 @@ interface Props {
   reload: () => Promise<void>;
   /** Informa la multa calculada por líneas del RNC (null si no aplica) para que la garantía la incluya en el neto. */
   onAutoPenalty?: (amount: number | null) => void;
+  /** F7: lectura RNC de la devolucion (lineas segun el maximo del vehiculo) para mostrar una escala coherente en el resumen. */
+  onReturnedLines?: (lines: number | null) => void;
 }
 
 /**
@@ -26,7 +28,7 @@ interface Props {
  * Se descuenta de la garantía al igual que el cargo por retraso. El usuario autorizado
  * puede registrar o ajustar el monto con su sustento obligatorio.
  */
-export function ManualFuelPenaltyPanel({ ret, context, getIdToken, setRet, reload, onAutoPenalty }: Props) {
+export function ManualFuelPenaltyPanel({ ret, context, getIdToken, setRet, reload, onAutoPenalty, onReturnedLines }: Props) {
   const { can } = useReturnPermissions();
   const registered = ret.fuelPenalty ?? null;
   // Decisión 28-oct #1: sugerencia = líneas del RNC faltantes (entrega vs devolución) x precio por línea del vehículo.
@@ -58,6 +60,10 @@ export function ManualFuelPenaltyPanel({ ret, context, getIdToken, setRet, reloa
   useEffect(() => {
     onAutoPenalty?.(byLines);
   }, [byLines, onAutoPenalty]);
+  const returnedLines = readings?.returned ?? null;
+  useEffect(() => {
+    onReturnedLines?.(returnedLines);
+  }, [returnedLines, onReturnedLines]);
   // Sin lecturas RNC de entrega y devolución no hay cálculo oficial por líneas: no se sugiere monto por nivel recibido (decisión 30-oct).
   const suggested = byLines ?? 0;
 

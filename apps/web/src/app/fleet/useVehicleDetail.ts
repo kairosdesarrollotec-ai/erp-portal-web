@@ -16,7 +16,7 @@ import {
 } from './fleet-client';
 import { handleSessionExpired } from '../shared/session-expired';
 import { useWorkContextForFleet } from './useWorkContextForFleet';
-import type { VehicleEditFormData } from './useFleetList';
+import { FLEET_LIST_KEY, type VehicleEditFormData } from './useFleetList';
 
 export type VehicleDetailState = 'LOADING' | 'READY' | 'RECOVERABLE_ERROR' | 'FORBIDDEN';
 
@@ -70,10 +70,12 @@ export function useVehicleDetail() {
           status: newStatus,
         });
       },
-      onSuccess: (updated) => {
+      onSuccess: async (updated) => {
         if (id) {
           queryClient.setQueryData(VEHICLE_DETAIL_KEY(id), updated);
         }
+        // W7: invalidar la lista de vehículos al actualizar estado o datos (p. ej. fuelMaxLines) desde el detalle.
+        await queryClient.invalidateQueries({ queryKey: FLEET_LIST_KEY });
       },
     });
 
@@ -117,14 +119,17 @@ export function useVehicleDetail() {
           ratePlus: formData.ratePlus,
           rateLibre: formData.rateLibre,
           fuelPenaltyPerLine: formData.fuelPenaltyPerLine,
+          fuelMaxLines: formData.fuelMaxLines,
           ...(formData.thirdPathEligible !== undefined ? { thirdPathEligible: formData.thirdPathEligible } : {}),
           photoUrl,
         });
       },
-      onSuccess: (updated) => {
+      onSuccess: async (updated) => {
         if (id) {
           queryClient.setQueryData(VEHICLE_DETAIL_KEY(id), updated);
         }
+        // W7: invalidar la lista de vehículos al actualizar estado o datos (p. ej. fuelMaxLines) desde el detalle.
+        await queryClient.invalidateQueries({ queryKey: FLEET_LIST_KEY });
       },
     });
 
@@ -152,10 +157,13 @@ export function useVehicleDetail() {
     [editMutateAsync],
   );
 
-  const reload = useCallback(
-    () => id ? queryClient.invalidateQueries({ queryKey: VEHICLE_DETAIL_KEY(id) }) : undefined,
-    [queryClient, id],
-  );
+  const reload = useCallback(async () => {
+    if (!id) return;
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: VEHICLE_DETAIL_KEY(id) }),
+      queryClient.invalidateQueries({ queryKey: FLEET_LIST_KEY }),
+    ]);
+  }, [queryClient, id]);
 
   const statusErrorMessage = statusError instanceof FleetCommandError || statusError instanceof GcsUploadError
     ? statusError.message

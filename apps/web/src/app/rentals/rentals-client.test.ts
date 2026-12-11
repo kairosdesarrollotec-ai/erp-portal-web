@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { listRentals, getRental, createRental, validateDocuments, getContractTemplate, formalizeContract, registerAuthorizedDriver, registerCompanion, setCompanyDriverDailyRate, RentalApiError, RentalCommandError } from './rentals-client';
+import { listRentals, getRental, createRental, validateDocuments, getContractTemplate, formalizeContract, listCompanyBankAccounts, registerAuthorizedDriver, registerCompanion, setCompanyDriverDailyRate, RentalApiError, RentalCommandError } from './rentals-client';
 
 function jsonResponse(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -64,7 +64,7 @@ describe('rentals-client', () => {
 
   it('formalizeContract envia withCompanyDriver en el body y expone CONTRACT_VARIANT_DRIVER_CONFLICT', async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, { id: 'r1' }));
-    await formalizeContract('token', 'r1', 'c1', 'b1', 3, 'DOC', '0.00', 'PEN', undefined, undefined, { holderType: 'NATURAL', withCompanyDriver: false });
+    await formalizeContract('token', 'r1', 'c1', 'b1', 3, 'DOC', '0.00', 'PEN', undefined, { holderType: 'NATURAL', withCompanyDriver: false });
     const body = await (fetchMock.mock.calls[0][0] as Request).json();
     expect(body).toMatchObject({ holderType: 'NATURAL', withCompanyDriver: false, depositAmount: '0.00' });
     expect(body).not.toHaveProperty('withDriver');
@@ -74,15 +74,51 @@ describe('rentals-client', () => {
 
   it('formalizeContract NO envia garantia con conductor de la empresa', async () => {
     fetchMock.mockResolvedValue(jsonResponse(200, { id: 'r1', deposit: null, depositRequired: false }));
-    await formalizeContract('token', 'r1', 'c1', 'b1', 3, 'DOC', null, null, undefined, undefined, { holderType: 'LEGAL', withCompanyDriver: true });
+    await formalizeContract('token', 'r1', 'c1', 'b1', 3, 'DOC', null, null, undefined, { holderType: 'LEGAL', withCompanyDriver: true });
     const body = await (fetchMock.mock.calls[0][0] as Request).json();
     expect(body).toMatchObject({ withCompanyDriver: true, holderType: 'LEGAL' });
     expect(body).not.toHaveProperty('depositAmount');
     expect(body).not.toHaveProperty('depositCurrency');
     // aunque se pase un monto, con conductor de la empresa se omite
     fetchMock.mockResolvedValue(jsonResponse(200, { id: 'r1' }));
-    await formalizeContract('token', 'r1', 'c1', 'b1', 3, 'DOC', '500', 'PEN', undefined, undefined, { holderType: 'LEGAL', withCompanyDriver: true });
+    await formalizeContract('token', 'r1', 'c1', 'b1', 3, 'DOC', '500', 'PEN', undefined, { holderType: 'LEGAL', withCompanyDriver: true });
     expect(await (fetchMock.mock.calls[1][0] as Request).json()).not.toHaveProperty('depositAmount');
+  });
+
+  it('formalizeContract envia rentPayment (cobro del alquiler) y payment de garantia sin cuenta destino', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { id: 'r1' }));
+    await formalizeContract(
+      'token', 'r1', 'c1', 'b1', 3, 'DOC', '500', 'PEN', undefined, undefined,
+      { method: 'TRANSFERENCIA', payerName: 'Ana', payerIsExternalAgent: false, voucherDocumentId: 'doc-g' },
+      true,
+      { method: 'YAPE', amount: '450.00', currency: 'PEN', payerName: 'Ana', voucherDocumentId: 'doc-1' },
+    );
+    const body = await (fetchMock.mock.calls[0][0] as Request).json();
+    expect(body.rentPayment).toEqual({ method: 'YAPE', amount: '450.00', currency: 'PEN', payerName: 'Ana', voucherDocumentId: 'doc-1' });
+    expect(body.payment).toEqual({ method: 'TRANSFERENCIA', payerName: 'Ana', payerIsExternalAgent: false, voucherDocumentId: 'doc-g' });
+    expect(body.payment).not.toHaveProperty('destinationBankAccountId');
+    expect(body.rentPayment).not.toHaveProperty('destinationBankAccountId');
+  });
+
+  it('formalizeContract sin rentPayment no lo envia', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, { id: 'r1' }));
+    await formalizeContract('token', 'r1', 'c1', 'b1', 3, 'DOC', '500', 'PEN');
+    expect(await (fetchMock.mock.calls[0][0] as Request).json()).not.toHaveProperty('rentPayment');
+  });
+
+  it('listCompanyBankAccounts hace GET con companyId y devuelve las cuentas', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(200, [{ id: 'a1', bankName: 'BCP', accountNumber: '191-1', cci: null }]));
+    const accounts = await listCompanyBankAccounts('token', 'c1');
+    const request = fetchMock.mock.calls[0][0] as Request;
+    expect(request.method).toBe('GET');
+    expect(request.url).toContain('/rentals/catalogs/company-bank-accounts');
+    expect(request.url).toContain('companyId=c1');
+    expect(accounts[0].bankName).toBe('BCP');
+  });
+
+  it('listCompanyBankAccounts lanza RentalApiError si el servidor falla', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(500, { code: 'X' }));
+    await expect(listCompanyBankAccounts('token', 'c1')).rejects.toBeInstanceOf(RentalApiError);
   });
 
   it('setCompanyDriverDailyRate hace POST con If-Match, Idempotency-Key y body {companyId, branchId, dailyRate}', async () => {

@@ -203,8 +203,19 @@ export interface ReturnResponse {
   status: ReturnStatus;
   custodyHolder: CustodyHolder;
   customerPresent: boolean;
+  /** Deprecado: la lectura oficial es el RNC del checklist (returnInspection). */
   mileageAtReturn?: number | null;
+  /** Deprecado: la lectura oficial es el RNC del checklist (returnInspection). */
   fuelLevelAtReturn?: ReturnFuelLevel | null;
+  /** Máximo de líneas del medidor de combustible del vehículo (null = falta registrarlo en Flota). */
+  fuelMaxLines?: number | null;
+  /** RNC de la entrega (referencia para validar el kilometraje de la devolución). */
+  deliveryOdometerKm?: number | null;
+  deliveryFuelLines?: number | null;
+  /** Lectura oficial de la devolución (RNC del checklist). */
+  returnInspection?: { odometerKm?: number | null; fuelLevelLines?: number | null; fuelMaxLines?: number | null } | null;
+  /** Recepción física del vehículo («Devolución real»). */
+  actualReturnAt?: string | null;
   alcoholTestResult?: ReturnAlcoholTestResult | null;
   alcoholTestNotes?: string | null;
   /** Decision de Gerencia ante alcolimetro desfavorable (null si aun no hubo). */
@@ -213,6 +224,8 @@ export interface ReturnResponse {
   manualLateCharge?: ManualLateCharge | null;
   /** Documento de responsabilidad firmado en la inspeccion (null antes de completarla; sin la firma). */
   responsibilityDocument: ResponsibilityDocumentSummary | null;
+  /** H-D4 (10-dic-2026): true si el documento de responsabilidad es obligatorio (tercero o parámetro activo); false si devuelve el titular. */
+  responsabilidadRequerida?: boolean;
   scheduledAt: string;
   receivedAt?: string | null;
   inspectedAt?: string | null;
@@ -221,6 +234,8 @@ export interface ReturnResponse {
   notes?: string | null;
   createdAt: string;
   createdBy: string;
+  /** Quién registró; null si no consta. Solo se muestra con AUDIT.VIEW_ACTORS. */
+  createdByName?: string | null;
   updatedAt: string;
   updatedBy: string;
   version: number;
@@ -258,7 +273,33 @@ export interface ReturnResponse {
     channel: string | null;
     observations: string | null;
     pending: boolean;
+    /** H-D3 (10-dic-2026): true si el API exige la notificación antes de cerrar el expediente. */
+    required?: boolean;
   } | null;
+  /** H-D3 (10-dic-2026): true cuando devolvió un tercero y aún falta notificación formal al titular. */
+  notificacionTitularPendiente?: boolean;
+  /** H-D2 (10-dic-2026): 0 en devoluciones sin garantía (los cargos pasan a cargosAparte). */
+  retenidoDeGarantia?: number | null;
+  /** H-D2 y H-D5 (10-dic-2026): cargos a cobrar aparte (sin garantía o excedente de garantía). */
+  cargosAparte?: Array<{
+    id: string;
+    concepto: string;
+    descripcion: string;
+    monto: number;
+    moneda: string;
+    estado: string;
+  }>;
+  /** H-D5 (10-dic-2026): saldo pendiente de cobro al cliente cuando los cargos superan la garantía (0 en caso contrario). */
+  saldoPendienteCobro?: { monto: number; moneda: string } | null;
+  /** Punto 3 (10-dic-2026): resolución de garantía calculada por el servidor. */
+  resolucionGarantia?: 'LIBERAR' | 'RETENER_TODO' | 'SIN_GARANTIA';
+  guaranteeAmount?: number | null;
+  retainedAmount?: number | null;
+  refundedAmount?: number | null;
+  extraToCollect?: number | null;
+  /** H-N21 (10-dic-2026): solo devuelto cuando el actor cuenta con AUDIT.VIEW_ACTORS. */
+  registradoPor?: { id: string; nombre: string } | null;
+  registradoEn?: string | null;
   identityVerification?: ReturnIdentityVerification | null;
   fuelPenalty?: {
     amount: number;
@@ -319,13 +360,17 @@ export interface ReturnEvidenceResponse {
 
 export interface ListReturnsOptions {
   status?: ReturnStatus;
+  /** Responsable (usuario que registró); exige AUDIT.VIEW_ACTORS. */
+  createdBy?: string;
   limit?: number;
   cursor?: { createdAt: string; id: string };
 }
 
 export interface ReceiveProvisionalInput {
-  mileageAtReturn: number;
-  fuelLevelAtReturn: ReturnFuelLevel;
+  /** Deprecado: ya no se pide en la recepción (el RNC del checklist es la única lectura). */
+  mileageAtReturn?: number;
+  /** Deprecado: ya no se pide en la recepción (el RNC del checklist es la única lectura). */
+  fuelLevelAtReturn?: ReturnFuelLevel;
   customerPresent: boolean;
   notes?: string;
   identityVerified: boolean;
@@ -340,8 +385,8 @@ export interface CompleteInspectionInput {
   hasDamages: boolean;
   damagesDescription?: string;
   notes?: string;
-  /** Obligatorio (BR-DEV-009): sin el, el backend responde 422 MISSING_RESPONSIBILITY_DOCUMENT. */
-  responsibilityDocument: ResponsibilityDocumentInput;
+  /** H-D4: obligatorio cuando devuelve un tercero (o parámetro activo); opcional si devuelve el titular. */
+  responsibilityDocument?: ResponsibilityDocumentInput;
 }
 
 export interface ResolveAlcoholEscalationInput {

@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/inquiries/quick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Registro rápido manual de consulta (Solo precio) */
+        post: operations["createQuickInquiry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/inquiries": {
         parameters: {
             query?: never;
@@ -36,7 +53,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Edita una consulta activa (SOLO_PRECIO, REGISTRADA, COTIZADA) */
+        patch: operations["updateInquiry"];
         trace?: never;
     };
     "/inquiries/{id}/commands/quote": {
@@ -50,6 +68,23 @@ export interface paths {
         put?: never;
         /** Cotiza un vehiculo elegible - snapshot del tarifario versionado (CON-P07, BR-CON-005) */
         post: operations["quoteInquiry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/inquiries/{id}/commands/complete-quick": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Completa una consulta en SOLO_PRECIO pasando a REGISTRADA */
+        post: operations["completeQuickInquiry"];
         delete?: never;
         options?: never;
         head?: never;
@@ -113,6 +148,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/inquiries/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Línea de tiempo cronológica de acciones sobre la consulta (exige AUDIT.VIEW_ACTORS) */
+        get: operations["getInquiryTimeline"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -122,7 +174,7 @@ export interface components {
             detail?: string;
         };
         /** @enum {string} */
-        InquiryStatus: "REGISTRADA" | "COTIZADA" | "CONVERTIDA" | "CERRADA_SIN_CONVERSION" | "CANCELADA";
+        InquiryStatus: "SOLO_PRECIO" | "REGISTRADA" | "COTIZADA" | "CONVERTIDA" | "CERRADA_SIN_CONVERSION" | "CANCELADA";
         /** @enum {string} */
         InquiryChannel: "WHATSAPP" | "LLAMADA" | "PRESENCIAL" | "WEB" | "REDES";
         /**
@@ -186,6 +238,48 @@ export interface components {
             /** @description CON-02 personas (opcional) */
             partySize?: number;
         };
+        CreateQuickInquiryRequest: components["schemas"]["CommandScopeRequest"] & {
+            channel: components["schemas"]["InquiryChannel"];
+            contactPhone: string;
+            inquiryDetails: string;
+            contactName?: string;
+            /** Format: date-time */
+            inquiryDate?: string;
+        };
+        CompleteQuickInquiryRequest: components["schemas"]["CommandScopeRequest"] & {
+            /** Format: uuid */
+            customerId?: string;
+            prospect?: {
+                fullName: string;
+                documentType: string;
+                documentNumber: string;
+                nationality: components["schemas"]["InquiryNationality"];
+                /** Format: date */
+                countryEntryDate?: string;
+            };
+            destination: string;
+            estimatedDays: number;
+            touristUse?: boolean;
+            /** Format: date */
+            travelStartDate?: string;
+            partySize?: number;
+            isDirtRoad?: boolean;
+        };
+        UpdateInquiryRequest: components["schemas"]["CommandScopeRequest"] & {
+            channel?: components["schemas"]["InquiryChannel"];
+            /** Format: uuid */
+            customerId?: string;
+            touristUse?: boolean;
+            destination?: string;
+            estimatedDays?: number;
+            /** Format: date */
+            travelStartDate?: string;
+            partySize?: number;
+            isDirtRoad?: boolean;
+            contactName?: string;
+            contactPhone?: string;
+            inquiryDetails?: string;
+        };
         QuoteRequest: components["schemas"]["CommandScopeRequest"] & {
             /** Format: uuid */
             vehicleId: string;
@@ -246,9 +340,16 @@ export interface components {
             partySize: number | null;
             dataOrigin: components["schemas"]["InquiryDataOrigin"];
             closedReason: string | null;
+            contactName: string | null;
+            contactPhone: string | null;
+            inquiryDetails: string | null;
+            /** Format: date-time */
+            quickCompletedAt: string | null;
             version: number;
             /** Format: date-time */
             createdAt: string;
+            createdBy: string;
+            createdByName: string | null;
         };
         InquiryResponse: components["schemas"]["InquirySummaryResponse"] & {
             /** @description BR-CON-004 / CON-P06. Documentos que se informan al cliente segun su nacionalidad (solo informativo; Consulta no recibe documentos). Vacio si el cliente no tiene nacionalidad registrada. */
@@ -305,6 +406,29 @@ export interface components {
             /** @description Ver packages/contracts/openapi/rentals.yaml#/components/schemas/RentalResponse (status DRAFT, startAt/expectedEndAt null, inquiryId = id de la consulta) */
             rental: Record<string, never>;
         };
+        TimelineItemResponse: {
+            id: string;
+            action: string;
+            rawAction: string;
+            actorUserId: string | null;
+            actorName: string | null;
+            /** Format: date-time */
+            occurredAt: string;
+            details?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        EntityTimelineResponse: {
+            entityType: string;
+            entityId: string;
+            total: number;
+            /** Format: date-time */
+            startedAt: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            durationMinutes: number | null;
+            items: components["schemas"]["TimelineItemResponse"][];
+        };
     };
     responses: {
         /** @description IDEMPOTENCY_KEY_REUSED o IDEMPOTENCY_KEY_IN_PROGRESS */
@@ -339,6 +463,48 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    createQuickInquiry: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description TDD-CON-001.md 15. Opcional mientras erp-portal-web no lo envie en todos los comandos. Si llega: se reserva atomicamente antes de ejecutar; un reintento identico ya completado devuelve la respuesta guardada sin re-ejecutar; una clave aun en curso -> 409 IDEMPOTENCY_KEY_IN_PROGRESS; misma clave con otro cuerpo -> 409 IDEMPOTENCY_KEY_REUSED. Validez 24 h. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateQuickInquiryRequest"];
+            };
+        };
+        responses: {
+            /** @description Consulta registrada en SOLO_PRECIO */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InquiryResponse"];
+                };
+            };
+            /** @description Validación */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: components["responses"]["IdempotencyConflict"];
+            /** @description CUSTOMER_BLOCKED (cliente en ROJO) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listInquiries: {
         parameters: {
             query: {
@@ -350,6 +516,8 @@ export interface operations {
                 createdFrom?: string;
                 createdTo?: string;
                 limit?: number;
+                /** @description Filtro por responsable (exige AUDIT.VIEW_ACTORS) */
+                createdBy?: string;
                 /** @description Keyset: createdAt de la ULTIMA fila de la pagina anterior. Se envia junto con cursorId. La pagina siguiente contiene las filas con (createdAt, id) estrictamente menor, en orden createdAt DESC, id DESC. */
                 cursorCreatedAt?: string;
                 /** @description id de la ULTIMA fila de la pagina anterior */
@@ -481,6 +649,73 @@ export interface operations {
             };
         };
     };
+    updateInquiry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ETag fuerte con la version vigente, ej. "3" */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description TDD-CON-001.md 15. Opcional mientras erp-portal-web no lo envie en todos los comandos. Si llega: se reserva atomicamente antes de ejecutar; un reintento identico ya completado devuelve la respuesta guardada sin re-ejecutar; una clave aun en curso -> 409 IDEMPOTENCY_KEY_IN_PROGRESS; misma clave con otro cuerpo -> 409 IDEMPOTENCY_KEY_REUSED. Validez 24 h. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInquiryRequest"];
+            };
+        };
+        responses: {
+            /** @description Consulta actualizada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InquiryResponse"];
+                };
+            };
+            /** @description DESTINATION_REQUIRED, INVALID_ESTIMATED_DAYS o validación */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description ROLE_NOT_ALLOWED */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INQUIRY_NOT_FOUND, CUSTOMER_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: components["responses"]["IdempotencyConflict"];
+            /** @description INQUIRY_VERSION_CONFLICT */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INQUIRY_NOT_TRANSITIONABLE (estados terminales), CUSTOMER_BLOCKED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     quoteInquiry: {
         parameters: {
             query?: never;
@@ -554,6 +789,66 @@ export interface operations {
                 content?: never;
             };
             503: components["responses"]["QuotingNotProductionReady"];
+        };
+    };
+    completeQuickInquiry: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description ETag fuerte con la version vigente, ej. "3" */
+                "If-Match": components["parameters"]["IfMatch"];
+                /** @description TDD-CON-001.md 15. Opcional mientras erp-portal-web no lo envie en todos los comandos. Si llega: se reserva atomicamente antes de ejecutar; un reintento identico ya completado devuelve la respuesta guardada sin re-ejecutar; una clave aun en curso -> 409 IDEMPOTENCY_KEY_IN_PROGRESS; misma clave con otro cuerpo -> 409 IDEMPOTENCY_KEY_REUSED. Validez 24 h. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                id: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteQuickInquiryRequest"];
+            };
+        };
+        responses: {
+            /** @description Consulta completada y transicionada a REGISTRADA */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InquiryResponse"];
+                };
+            };
+            /** @description Validación */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INQUIRY_NOT_FOUND o CUSTOMER_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            409: components["responses"]["IdempotencyConflict"];
+            /** @description INQUIRY_VERSION_CONFLICT */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INQUIRY_NOT_TRANSITIONABLE o CUSTOMER_BLOCKED */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     closeInquiry: {
@@ -787,6 +1082,47 @@ export interface operations {
                 content?: never;
             };
             503: components["responses"]["QuotingNotProductionReady"];
+        };
+    };
+    getInquiryTimeline: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: components["parameters"]["InquiryId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Línea de tiempo de la consulta */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityTimelineResponse"];
+                };
+            };
+            /** @description ROLE_NOT_ALLOWED - exige permiso AUDIT.VIEW_ACTORS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description INQUIRY_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
 }

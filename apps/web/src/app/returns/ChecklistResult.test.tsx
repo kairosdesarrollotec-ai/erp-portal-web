@@ -117,6 +117,8 @@ function fullEvidence() {
   return [
     ...Array.from({ length: 35 }, (_, i) => evidence('PHOTO', i)),
     ...Array.from({ length: 3 }, (_, i) => evidence('VIDEO', i)),
+    evidence('PHOTO', 100, 'FUEL_LEVEL'),
+    evidence('PHOTO', 101, 'ODOMETER'),
   ];
 }
 
@@ -178,7 +180,19 @@ describe('ChecklistScreen (DEV-04)', () => {
     expect(await screen.findByText('pantalla resultado')).toBeInTheDocument();
   });
 
-  it('con la evidencia completa pero sin documento de responsabilidad firmado no permite continuar', async () => {
+  it('H-D4: cuando devuelve el titular (responsabilidadRequerida=false), permite continuar sin documento firmado y marca la sección como opcional', async () => {
+    flowMock.mockReturnValue(makeFlow({ ret: makeReturn({ customerPresent: true, responsabilidadRequerida: false }) }));
+    listReturnEvidenceMock.mockResolvedValue(fullEvidence());
+    saveReturnChecklist('ret-1', { ...EMPTY_RETURN_CHECKLIST, rnc_kilometraje: 51200, rnc_nivel_combustible_lineas: 8 });
+    renderChecklist();
+    await screen.findByText('Confirmado por el servidor — recepción completa');
+    expect(screen.getByText('Documento de responsabilidad (opcional)')).toBeInTheDocument();
+    expect(screen.queryByText(/Falta el documento de responsabilidad firmado/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuar a Resultado' })).toBeEnabled();
+  });
+
+  it('con la evidencia completa pero sin documento de responsabilidad firmado (tercero) no permite continuar', async () => {
+    flowMock.mockReturnValue(makeFlow({ ret: makeReturn({ customerPresent: false, responsabilidadRequerida: true }) }));
     listReturnEvidenceMock.mockResolvedValue(fullEvidence());
     renderChecklist();
     await screen.findByText('Confirmado por el servidor — recepción completa');
@@ -360,8 +374,11 @@ describe('ResultScreen (DEV-05, hub)', () => {
     expect(loadReturnChecklist('ret-1').responsibilityDocument.signatureData).toBe('');
   });
 
-  it('sin documento de responsabilidad firmado (otro dispositivo) no se puede cerrar la inspeccion y se devuelve al checklist', async () => {
+  it('sin documento de responsabilidad firmado (tercero en otro dispositivo) no se puede cerrar la inspeccion y se devuelve al checklist', async () => {
     sessionStorage.clear();
+    flowMock.mockReturnValue(
+      makeFlow({ ret: makeReturn({ status: 'INSPECCION', customerPresent: false, responsabilidadRequerida: true }) }),
+    );
     renderResult();
     await screen.findByAltText('Entrega — zona Frontal');
     await markAll(['OK', 'OK', 'OK', 'OK', 'OK']);

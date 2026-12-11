@@ -78,6 +78,7 @@ describe('FleetListScreen — DEC-FLT-CAP-001: vehículos sin capacidad registra
     status: 'AVAILABLE',
     dailyRate: 280,
     fuelPenaltyPerLine: 35,
+    fuelMaxLines: 16,
     photoUrl: null,
     createdAt: '2026-09-28T12:00:00.000Z',
     updatedAt: '2026-09-28T12:00:00.000Z',
@@ -86,6 +87,61 @@ describe('FleetListScreen — DEC-FLT-CAP-001: vehículos sin capacidad registra
   beforeEach(() => {
     vi.clearAllMocks();
     getWorkContextAssignmentsMock.mockResolvedValue(oneAssignment);
+  });
+
+  it('la lista marca «Falta el máximo de líneas de combustible» solo en los vehículos sin máximo', async () => {
+    listVehiclesMock.mockResolvedValue({
+      items: [
+        { ...baseVehicle, id: 'v-nomax', plate: 'NMX-001', passengerCapacity: 5, fuelMaxLines: null, fuelMaxLinesMissing: true },
+        { ...baseVehicle, id: 'v-ok', plate: 'OKK-002', passengerCapacity: 5 },
+      ],
+      total: 2,
+    });
+    renderScreen();
+
+    expect(await screen.findByText('NMX-001')).toBeInTheDocument();
+    expect(screen.getByTestId('missing-fuel-max-lines-v-nomax')).toHaveTextContent('Falta el máximo de líneas');
+    expect(screen.queryByTestId('missing-fuel-max-lines-v-ok')).not.toBeInTheDocument();
+  });
+
+  it('W7: al guardar el máximo de líneas en «Completar» invalida la lista y quita la etiqueta sin recargar', async () => {
+    const missing = {
+      ...baseVehicle,
+      id: 'v-nomax',
+      plate: 'NMX-001',
+      passengerCapacity: 5,
+      fuelMaxLines: null,
+      fuelMaxLinesMissing: true,
+    };
+    const updated = {
+      ...baseVehicle,
+      id: 'v-nomax',
+      plate: 'NMX-001',
+      passengerCapacity: 5,
+      fuelMaxLines: 12,
+      fuelMaxLinesMissing: false,
+    };
+    listVehiclesMock
+      .mockResolvedValueOnce({ items: [missing], total: 1 })
+      .mockResolvedValueOnce({ items: [updated], total: 1 });
+    updateVehicleMock.mockResolvedValue(updated);
+
+    renderScreen();
+    expect(await screen.findByTestId('missing-fuel-max-lines-v-nomax')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Completar máximo de líneas de NMX-001' }));
+    fireEvent.change(screen.getByLabelText(/Máximo de líneas del medidor de combustible/i), { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
+
+    await waitFor(() => {
+      expect(updateVehicleMock).toHaveBeenCalledWith(
+        'fake-id-token',
+        'v-nomax',
+        expect.objectContaining({ fuelMaxLines: 12 }),
+      );
+    });
+    await waitFor(() => expect(listVehiclesMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByTestId('missing-fuel-max-lines-v-nomax')).not.toBeInTheDocument());
   });
 
   it('la lista marca «Falta registrar la capacidad» solo en los vehículos sin capacidad', async () => {

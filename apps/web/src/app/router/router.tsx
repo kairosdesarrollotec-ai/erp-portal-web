@@ -28,6 +28,7 @@ import { VehicleDetailScreen } from '../fleet/VehicleDetailScreen';
 import { RentalsListScreen } from '../rentals/RentalsListScreen';
 import { NewRentalScreen } from '../rentals/NewRentalScreen';
 import { ActiveRentalScreen } from '../rentals/ActiveRentalScreen';
+import { ContractSequencesScreen } from '../rentals/ContractSequencesScreen';
 import { RentalFileScreen } from '../rentals/RentalFileScreen';
 import { Stage1DocumentsScreen } from '../rentals/Stage1DocumentsScreen';
 import { Stage2ValidationsScreen } from '../rentals/Stage2ValidationsScreen';
@@ -95,6 +96,7 @@ const NewEmployeeScreen = lazyNamed(() => import('../hr-administration/NewEmploy
 const RolePermissionMatrixScreen = lazyNamed(() => import('../admin/RolePermissionMatrixScreen'), 'RolePermissionMatrixScreen');
 const AdminUsersScreen = lazyNamed(() => import('../admin/AdminUsersScreen'), 'AdminUsersScreen');
 const AuditEventsScreen = lazyNamed(() => import('../admin/AuditEventsScreen'), 'AuditEventsScreen');
+const UserActivityScreen = lazyNamed(() => import('../admin/UserActivityScreen'), 'UserActivityScreen');
 const ReservationDepositPolicyScreen = lazyNamed(() => import('../admin/ReservationDepositPolicyScreen'), 'ReservationDepositPolicyScreen');
 const NotificationTemplatesScreen = lazyNamed(() => import('../admin/NotificationTemplatesScreen'), 'NotificationTemplatesScreen');
 const DocumentTemplatesScreen = lazyNamed(() => import('../admin/DocumentTemplatesScreen'), 'DocumentTemplatesScreen');
@@ -161,6 +163,10 @@ export const router = createBrowserRouter([
               { path: '/flota/:id', element: <VehicleDetailScreen /> },
               { path: '/alquileres', element: <RentalsListScreen /> },
               { path: '/alquileres/nuevo', element: <NewRentalScreen /> },
+              {
+                element: <RequirePermission anyOf={[{ module: 'RENTAL', action: 'READ' }]} />,
+                children: [{ path: '/alquileres/correlativos', element: <ContractSequencesScreen /> }],
+              },
               {
                 element: <RequirePermission anyOf={[{ module: 'RENTAL', action: 'VIEW_FILE' }]} />,
                 children: [{ path: '/alquileres/:id/expediente', element: <RentalFileScreen /> }],
@@ -244,6 +250,10 @@ export const router = createBrowserRouter([
               },
               { path: '/admin/usuarios', element: <AdminUsersScreen /> },
               { path: '/admin/auditoria', element: <AuditEventsScreen /> },
+              {
+                element: <RequirePermission anyOf={[{ module: 'AUDIT', action: 'VIEW_ACTORS' }]} />,
+                children: [{ path: '/admin/auditoria/uso-personal', element: <UserActivityScreen /> }],
+              },
               { path: '/admin/parametros', element: <ReservationDepositPolicyScreen /> },
               // TR-10: guard proactivo por el permiso que la pantalla ya usa (el backend valida ADMIN.MANAGE_PERMISSIONS).
               {

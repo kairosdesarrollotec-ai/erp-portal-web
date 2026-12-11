@@ -103,9 +103,17 @@ export function ClosureScreen() {
   // O-65: con incidencias abiertas el botón queda deshabilitado y se explica el motivo (el servidor sigue siendo la barrera real).
   const openIncidentsCount = unresolvedIncidents.filter((i) => i.status === 'ABIERTA').length;
   const incidentsGate = openIncidentsCount === 0;
-  const incidentsHint = incidentsGate
-    ? null
-    : `Hay ${openIncidentsCount} incidencia(s) abierta(s): ciérralas antes de archivar.`;
+  // H-D3 (10-dic-2026): si el API marca la notificación al titular como obligatoria, deshabilita el cierre hasta registrarla.
+  const holderNotificationPending = Boolean(ret.holderNotification?.pending || ret.notificacionTitularPendiente);
+  const holderNotificationRequired = Boolean(ret.holderNotification?.required);
+  const holderNotificationGate = !holderNotificationRequired || Boolean(ret.holderNotification?.sent);
+  const incidentsHint = !incidentsGate
+    ? `Hay ${openIncidentsCount} incidencia(s) abierta(s): ciérralas antes de archivar.`
+    : !holderNotificationGate
+      ? 'Registra primero la notificación formal al titular ausente antes de archivar el expediente.'
+      : null;
+  // H-D2 (10-dic-2026): devolución sin garantía (conductor de la empresa).
+  const noDeposit = ret.depositRequired === false || rental?.depositRequired === false;
   // O-69: el desglose del servidor (líneas faltantes x precio por línea) también cubre la multa calculada por el RNC, que no
   // llega en `ret.fuelPenalty` (solo existe cuando se registró a mano).
   const fuelBreakdown = ret.fuelPenaltyBreakdown;
@@ -121,7 +129,15 @@ export function ClosureScreen() {
       ? deriveFuelPenaltyLines(ret.fuelPenalty.amount, ret.vehicleFuelPenaltyPerLine)
       : null;
   const fuelPricePerLine = fuelFromBreakdown ? fuelFromBreakdown.price : (ret.vehicleFuelPenaltyPerLine ?? 0);
-  const canSubmit = actionable && !blocked && offlineGate && incidentsGate && mechanicReportGate && can('CLOSE') && (!wantsAct || signature.trim().length > 0);
+  const canSubmit =
+    actionable &&
+    !blocked &&
+    offlineGate &&
+    incidentsGate &&
+    holderNotificationGate &&
+    mechanicReportGate &&
+    can('CLOSE') &&
+    (!wantsAct || signature.trim().length > 0);
 
   async function handleClose() {
     if (!context || !ret) return;
@@ -245,10 +261,10 @@ export function ClosureScreen() {
         </p>
       )}
 
-      {ret.holderNotification?.pending && (
+      {holderNotificationPending && !ret.holderNotification?.sent && (
         <div className={`${styles.banner} ${styles.banner_warning}`} role="alert" data-testid="holder-notification-pending-banner">
           <p>
-            <strong>Aviso:</strong> Notificación formal al titular ausente pendiente de registro. El vehículo fue devuelto por un tercero y debe notificarse formalmente al titular.
+            <strong>{holderNotificationRequired ? 'Requisito obligatorio:' : 'Aviso:'}</strong> Notificación formal al titular ausente pendiente de registro. El vehículo fue devuelto por un tercero y debe notificarse formalmente al titular.
           </p>
           {!closed && (
             <div style={{ marginTop: '0.5rem' }}>
@@ -333,7 +349,12 @@ export function ClosureScreen() {
         <p className={styles.reviewSectionTitle}>Recepción</p>
         <p className={styles.summaryLine}>
           Recibido: {ret.receivedAt ? formatLimaDateTime(ret.receivedAt) : '—'} · Kilometraje:{' '}
-          {ret.mileageAtReturn ?? '—'} · Combustible: {ret.fuelLevelAtReturn ? FUEL_LEVEL_LABELS[ret.fuelLevelAtReturn] : '—'}
+          {ret.returnInspection?.odometerKm ?? ret.mileageAtReturn ?? '—'} · Combustible:{' '}
+          {ret.returnInspection?.fuelLevelLines != null
+            ? `${ret.returnInspection.fuelLevelLines}${ret.returnInspection.fuelMaxLines ? ` de ${ret.returnInspection.fuelMaxLines}` : ''} líneas`
+            : ret.fuelLevelAtReturn
+              ? FUEL_LEVEL_LABELS[ret.fuelLevelAtReturn]
+              : '—'}
         </p>
         <p className={styles.summaryLine}>
           Alcoholímetro: {ret.alcoholTestResult ? ALCOHOL_RESULT_LABELS[ret.alcoholTestResult] : 'sin registro'} · Cliente
@@ -349,19 +370,106 @@ export function ClosureScreen() {
 
       <section className={styles.reviewSection}>
         <p className={styles.reviewSectionTitle}>Liquidación</p>
+        {noDeposit ? (() => {
+          // H-D2 (10-dic-2026): sin garantía no se resta de ningún depósito; los cargos quedan aparte por cobrar.
+          const apiCharges = ret.cargosAparte ?? [];
+          const fallbackCharges: Array<{ id: string; descripcion: string; monto: number }> = [];
+          if (apiCharges.length === 0) {
+            if (fuelPenaltyAmount != null && fuelPenaltyAmount > 0) {
+              const desc =
+                fuelPenaltyLines != null
+                  ? `Multa de combustible (${fuelPenaltyLines} ${fuelPenaltyLines === 1 ? 'línea' : 'líneas'} × ${formatPen(fuelPricePerLine)})`
+                  : 'Multa de combustible';
+              fallbackCharges.push({ id: 'fuel', descripcion: desc, monto: fuelPenaltyAmount });
+            }
+            if (ret.damages && ret.damages.length > 0) {
+              const dmgTotal = ret.damages.reduce((sum, d) => sum + (d.estimatedAmount ?? 0), 0);
+              if (dmgTotal > 0) fallbackCharges.push({ id: 'damages', descripcion: 'Cargos por daños valorados', monto: dmgTotal });
+            }
+            if (ret.manualLateCharge && ret.manualLateCharge.amount > 0) {
+              fallbackCharges.push({ id: 'late', descripcion: 'Cargo por retraso / mora', monto: ret.manualLateCharge.amount });
+            }
+            if (ret.immobilizationCharges && ret.immobilizationCharges.length > 0) {
+              const immobTotal = ret.immobilizationCharges.reduce((sum, c) => sum + c.totalAmount, 0);
+              if (immobTotal > 0) fallbackCharges.push({ id: 'immob', descripcion: 'Cargos por días de inmovilización', monto: immobTotal });
+            }
+          }
+          const separateCharges =
+            apiCharges.length > 0
+              ? apiCharges.map((c) => ({ id: c.id, descripcion: c.descripcion, monto: c.monto }))
+              : fallbackCharges;
+          const totalSeparate = separateCharges.reduce((acc, c) => acc + c.monto, 0);
+          return (
+            <div data-testid="closure-separate-charges">
+              <p className={styles.summaryLine}>
+                Sin garantía (conductor de la empresa): no corresponde retención ni devolución de garantía.
+              </p>
+              {separateCharges.length > 0 ? (
+                <>
+                  <p className={styles.summaryLine} style={{ fontWeight: 600, marginTop: '0.5rem' }}>
+                    Cargos a cobrar aparte
+                  </p>
+                  <table className={styles.amountTable} style={{ marginTop: '0.5rem' }}>
+                    <tbody>
+                      {separateCharges.map((charge) => (
+                        <tr key={charge.id} data-testid="closure-separate-charge-row">
+                          <td>{charge.descripcion}</td>
+                          <td>{formatPen(charge.monto)}</td>
+                        </tr>
+                      ))}
+                      <tr>
+                        <td><strong>Total a cobrar aparte</strong></td>
+                        <td><strong>{formatPen(totalSeparate)}</strong></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </>
+              ) : (
+                <p className={styles.summaryLine}>Sin cargos a cobrar aparte.</p>
+              )}
+            </div>
+          );
+        })() : (() => {
+          // H-D5 (10-dic-2026): si los cargos superan la garantía, muestra el saldo pendiente de cobro al cliente y los cargos aparte.
+          const guaranteeTotal =
+            ret.guaranteeAmount ?? (rental?.deposit?.originalAmount != null ? Number(rental.deposit.originalAmount) : null);
+          const retainedDisplay = ret.retainedAmount ?? ret.finalSettlementAmount ?? null;
+          const refundDisplay =
+            ret.refundedAmount ??
+            (guaranteeTotal != null && retainedDisplay != null ? Math.max(0, guaranteeTotal - retainedDisplay) : null);
+          const excessCharges = ret.cargosAparte ?? [];
+          const excessChargesSum = excessCharges.reduce((acc, c) => acc + c.monto, 0);
+          const pendingBalance =
+            ret.saldoPendienteCobro?.monto ??
+            ret.extraToCollect ??
+            (excessChargesSum > 0 ? excessChargesSum : 0);
+          return (
+          <>
         <p className={styles.summaryLine}>
-          Liquidación final:{' '}
-          <strong>{ret.finalSettlementAmount != null ? formatPen(ret.finalSettlementAmount) : 'pendiente'}</strong>
+          Monto retenido de la garantía:{' '}
+          <strong>{retainedDisplay != null ? formatPen(retainedDisplay) : 'pendiente'}</strong>
         </p>
+        {refundDisplay != null && (
+          <p className={styles.summaryLine} data-testid="closure-refund-line">
+            Monto a devolver al cliente:{' '}
+            <strong>{formatPen(refundDisplay)}</strong>
+          </p>
+        )}
+        {pendingBalance > 0 && (
+          <p className={styles.summaryLine} data-testid="closure-pending-balance">
+            Saldo pendiente de cobro al cliente:{' '}
+            <strong>{formatPen(pendingBalance)}</strong>
+          </p>
+        )}
         <p className={styles.summaryLine} style={{ color: 'var(--color-ink-muted, #64748b)', fontSize: '0.9rem' }}>
-          La liquidación final representa el importe total retenido de la garantía del cliente para cubrir los conceptos detallados.
+          Es el importe de la garantía que se retiene para cubrir los conceptos detallados; el resto se devuelve al cliente.
         </p>
         <table className={styles.amountTable} style={{ marginTop: '0.75rem' }}>
           <tbody>
-            {rental?.deposit?.originalAmount != null && (
+            {guaranteeTotal != null && (
               <tr>
                 <td>Garantía total</td>
-                <td>{formatPen(Number(rental.deposit.originalAmount))}</td>
+                <td>{formatPen(guaranteeTotal)}</td>
               </tr>
             )}
             {ret.damages && ret.damages.length > 0 && (
@@ -400,24 +508,50 @@ export function ClosureScreen() {
                 <td>− {formatPen(ret.immobilizationCharges.reduce((sum, c) => sum + c.totalAmount, 0))}</td>
               </tr>
             )}
-            {ret.finalSettlementAmount != null && (
+            {retainedDisplay != null && (
               <tr>
                 <td><strong>Total retenido</strong></td>
-                <td><strong>{formatPen(ret.finalSettlementAmount)}</strong></td>
+                <td><strong>{formatPen(retainedDisplay)}</strong></td>
               </tr>
             )}
-            {rental?.deposit?.originalAmount != null && ret.finalSettlementAmount != null && (
+            {refundDisplay != null && (
               <tr>
                 <td><strong>Monto a devolver</strong></td>
                 <td>
                   <strong>
-                    {formatPen(Math.max(0, Number(rental.deposit.originalAmount) - ret.finalSettlementAmount))}
+                    {formatPen(refundDisplay)}
                   </strong>
                 </td>
               </tr>
             )}
+            {pendingBalance > 0 && (
+              <tr>
+                <td><strong>Saldo pendiente de cobro al cliente</strong></td>
+                <td><strong>{formatPen(pendingBalance)}</strong></td>
+              </tr>
+            )}
           </tbody>
         </table>
+        {excessCharges.length > 0 && (
+          <div data-testid="closure-separate-charges" style={{ marginTop: '0.75rem' }}>
+            <p className={styles.summaryLine} style={{ fontWeight: 600 }}>
+              Cargos a cobrar aparte
+            </p>
+            <table className={styles.amountTable} style={{ marginTop: '0.5rem' }}>
+              <tbody>
+                {excessCharges.map((charge) => (
+                  <tr key={charge.id} data-testid="closure-separate-charge-row">
+                    <td>{charge.descripcion}</td>
+                    <td>{formatPen(charge.monto)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+          </>
+          );
+        })()}
       </section>
 
       <section className={styles.reviewSection}>

@@ -63,6 +63,7 @@ export const RENTAL_FIXTURE = {
   vehicleBrand: 'Toyota',
   vehicleModel: 'Hilux',
   vehiclePlate: 'ABC-123',
+  fuelMaxLines: 16,
   planCode: 'NORMAL',
   startAt: '2026-10-01T09:00:00Z',
   expectedEndAt: '2026-10-05T09:00:00Z',
@@ -77,6 +78,7 @@ export function makeEvidenceFixture(
   rentalId = RENTAL_FIXTURE.id,
   photos = 35,
   videos = 3,
+  includeRncPhotos = true,
 ): object[] {
   const items: object[] = [];
   for (let i = 0; i < photos; i++) {
@@ -100,6 +102,28 @@ export function makeEvidenceFixture(
       uploadedBy: 'fake-uid-e2e',
       uploadedAt: '2026-10-01T09:00:00Z',
     });
+  }
+  if (includeRncPhotos) {
+    items.push(
+      {
+        id: 'evidence-rnc-fuel',
+        rentalId,
+        type: 'PHOTO',
+        zone: 'FUEL_LEVEL',
+        objectUrl: 'https://storage.test/evidence-fuel.jpg',
+        uploadedBy: 'fake-uid-e2e',
+        uploadedAt: '2026-10-01T09:00:00Z',
+      },
+      {
+        id: 'evidence-rnc-odometer',
+        rentalId,
+        type: 'PHOTO',
+        zone: 'ODOMETER',
+        objectUrl: 'https://storage.test/evidence-odometer.jpg',
+        uploadedBy: 'fake-uid-e2e',
+        uploadedAt: '2026-10-01T09:00:00Z',
+      },
+    );
   }
   return items;
 }

@@ -191,9 +191,9 @@ export function OperationalRemindersModal({
         <VehicleOperationalModal
           isOpen={Boolean(selectedReminder)}
           onClose={() => setSelectedReminder(null)}
-          onSuccess={() => {
+          onSuccess={async () => {
+            await loadReminders();
             setSelectedReminder(null);
-            void loadReminders();
           }}
           vehicleId={selectedReminder.vehicleId}
           vehiclePlate={selectedReminder.plate || selectedReminder.vehicleId}

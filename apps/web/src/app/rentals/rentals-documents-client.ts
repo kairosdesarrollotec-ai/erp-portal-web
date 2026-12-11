@@ -13,8 +13,22 @@ export type RentalEvidenceZone =
   | 'LATERAL_DERECHO'
   | 'POSTERIOR'
   | 'INTERIOR'
-  | 'ALCOHOL_TEST';
-export type RentalEvidenceContentType = 'image/jpeg' | 'image/webp' | 'video/mp4' | 'video/webm';
+  | 'ALCOHOL_TEST'
+  /** Ola 2 (T3): adjunto de la consulta al MTC en el paso 2 (PDF o imagen). */
+  | 'MTC'
+  /** Ola 2 (paso 3, rentals.yaml 1.18.0): hoja del biométrico de notaría y constancia RENIEC sin notaría (PDF o imagen, ≤ 12 MB). */
+  | 'BIOMETRIC_SHEET'
+  | 'RENIEC_RECORD'
+  /** Ola 2 (T7): fotos obligatorias del RNC (Formato 06), nivel de combustible y odómetro. */
+  | 'FUEL_LEVEL'
+  | 'ODOMETER';
+export type RentalEvidenceContentType =
+  | 'image/jpeg'
+  | 'image/webp'
+  | 'image/png'
+  | 'application/pdf'
+  | 'video/mp4'
+  | 'video/webm';
 
 export interface EvidenceUploadSessionResponse {
   uploadUrl: string;
@@ -86,14 +100,24 @@ export async function recordEvidence(
   objectUrl: string,
   /** O-67: clave estable por archivo; un reintento con la misma clave no registra la evidencia dos veces. */
   idempotencyKey?: string,
+  /** W7: duración del video en segundos (entero >= 0). */
+  durationSeconds?: number,
 ): Promise<RentalEvidenceResponse> {
+  const body = {
+    companyId,
+    branchId,
+    type,
+    zone,
+    objectUrl,
+    ...(typeof durationSeconds === 'number' ? { durationSeconds } : {}),
+  };
   const { data, error, response } = await rentalsApiClient.POST('/rentals/{id}/evidence', {
     params: {
       path: { id: rentalId },
       header: { 'Idempotency-Key': idempotencyKey ?? crypto.randomUUID() },
     },
     headers: { Authorization: `Bearer ${idToken}` },
-    body: { companyId, branchId, type, zone, objectUrl } as unknown as RecordEvidenceBody,
+    body: body as unknown as RecordEvidenceBody,
   });
   if (error || !data) {
     const problem = (error as unknown as { code?: string; detail?: string } | null) ?? null;
@@ -118,7 +142,7 @@ export async function listRentalEvidence(
   return data as unknown as RentalEvidenceResponse[];
 }
 
-/** ALQ-09 - elimina una evidencia registrada por error (solo mientras el alquiler esta pendiente de entrega). */
+/** ALQ-09 - elimina una evidencia registrada por error (pendiente de entrega; los adjuntos del paso 3 tambien en NOTARY_EVALUATION y CONTRACTING). */
 export async function deleteRentalEvidence(
   idToken: string,
   rentalId: string,

@@ -131,6 +131,7 @@ export async function listReturns(
         companyId,
         branchId,
         ...(options.status ? { status: options.status } : {}),
+        ...(options.createdBy ? { createdBy: options.createdBy } : {}),
         ...(options.limit !== undefined ? { limit: options.limit } : {}),
         ...(options.cursor ? { cursorCreatedAt: options.cursor.createdAt, cursorId: options.cursor.id } : {}),
       },
@@ -289,12 +290,16 @@ export async function completeInspection(
       hasDamages: input.hasDamages,
       ...(input.damagesDescription ? { damagesDescription: input.damagesDescription } : {}),
       ...(input.notes ? { notes: input.notes } : {}),
-      responsibilityDocument: {
-        signerName: doc.signerName,
-        signerIsHolder: doc.signerIsHolder,
-        ...(!doc.signerIsHolder && doc.signerRelationToHolder ? { signerRelationToHolder: doc.signerRelationToHolder } : {}),
-        signatureData: doc.signatureData,
-      },
+      ...(doc
+        ? {
+            responsibilityDocument: {
+              signerName: doc.signerName,
+              signerIsHolder: doc.signerIsHolder,
+              ...(!doc.signerIsHolder && doc.signerRelationToHolder ? { signerRelationToHolder: doc.signerRelationToHolder } : {}),
+              signatureData: doc.signatureData,
+            },
+          }
+        : {}),
     } as unknown as never,
   });
   if (error || !data) {

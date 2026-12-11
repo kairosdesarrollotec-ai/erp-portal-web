@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
 import { Button } from '../../design-system';
 import styles from './RentalWizardShell.module.css';
@@ -19,6 +20,10 @@ export interface RentalWizardShellProps {
   onRetry?: () => void;
   /** Accion secundaria (p. ej. cancelar alquiler, DEC-ALQ-CANCEL-001) junto al boton de avance. */
   cancelControl?: ReactNode;
+  /** «Volver» al paso anterior sin perder lo cargado (T9). Solo en pasos que el API deja re-guardar. */
+  onBack?: () => void;
+  /** Abre un paso ya completado desde el indicador de avance. Si falta, el indicador no es navegable. */
+  onStepSelect?: (step: 1 | 2 | 3 | 4 | 5) => void;
 }
 
 const STAGE_LABELS = ['Cliente y documentos', 'Validaciones', 'Garantía y contrato', 'Checklist', 'Confirmación'];
@@ -41,10 +46,21 @@ export function RentalWizardShell({
   errorMessage,
   onRetry,
   cancelControl,
+  onBack,
+  onStepSelect,
 }: RentalWizardShellProps) {
+  const location = useLocation();
+  const redirectNotice = (location.state as { stageRedirectNotice?: string } | null)?.stageRedirectNotice ?? null;
+
   return (
     <main className={styles.wrapper}>
       <AppHeader pageTitle={`Alquiler · ${title}`} />
+
+      {redirectNotice && (
+        <div className={styles.errorBar} role="status" data-testid="stage-redirect-notice">
+          <span>{redirectNotice}</span>
+        </div>
+      )}
 
       <ol className={styles.progress} aria-label="Avance del asistente de entrega">
         {STAGE_LABELS.map((label, index) => {
@@ -52,8 +68,23 @@ export function RentalWizardShell({
           const status = stepNumber < stage ? 'done' : stepNumber === stage ? 'active' : 'pending';
           return (
             <li key={label} className={`${styles.step} ${styles[`step_${status}`]}`}>
-              <span className={styles.stepNumber}>{stepNumber}</span>
-              <span className={styles.stepLabel}>{label}</span>
+              {status === 'done' && onStepSelect ? (
+                <button
+                  type="button"
+                  className={styles.stepButton}
+                  onClick={() => onStepSelect(stepNumber)}
+                  aria-label={`Volver al paso ${stepNumber}: ${label}`}
+                  data-testid={`step-link-${stepNumber}`}
+                >
+                  <span className={styles.stepNumber}>{stepNumber}</span>
+                  <span className={styles.stepLabel}>{label}</span>
+                </button>
+              ) : (
+                <>
+                  <span className={styles.stepNumber}>{stepNumber}</span>
+                  <span className={styles.stepLabel}>{label}</span>
+                </>
+              )}
             </li>
           );
         })}
@@ -81,24 +112,31 @@ export function RentalWizardShell({
 
       {cancelControl && <div className={styles.cancelBar}>{cancelControl}</div>}
 
-      {onContinue && (
+      {(onContinue || onBack) && (
         <div className={styles.continueBar}>
+          {onBack && (
+            <Button type="button" variant="secondary" size="md" className={styles.backButton} onClick={onBack} disabled={continueBusy} data-testid="back-btn">
+              Volver
+            </Button>
+          )}
           {continueDisabled && continueHint && (
             <p className={styles.continueHint} data-testid="continue-hint">
               {continueHint}
             </p>
           )}
-          <Button
-            type="button"
-            variant="accent"
-            size="md"
-            className={styles.continueButton}
-            onClick={onContinue}
-            disabled={continueDisabled || continueBusy}
-            loading={continueBusy}
-          >
-            {continueLabel}
-          </Button>
+          {onContinue && (
+            <Button
+              type="button"
+              variant="accent"
+              size="md"
+              className={styles.continueButton}
+              onClick={onContinue}
+              disabled={continueDisabled || continueBusy}
+              loading={continueBusy}
+            >
+              {continueLabel}
+            </Button>
+          )}
         </div>
       )}
     </main>

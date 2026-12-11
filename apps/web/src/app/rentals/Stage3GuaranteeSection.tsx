@@ -1,4 +1,4 @@
-import { formatPen } from './guarantee-breakdown';
+import { formatPen, getReservationCreditAmount, isReservationCreditApplied } from './guarantee-breakdown';
 import { PaymentProofFields } from '../shared/PaymentProofFields';
 import type { PaymentProofDraft, PaymentProofErrors } from '../shared/payment-proof';
 import type { RentalResponse, RentalRequiredGuarantee } from './rentals-client';
@@ -37,17 +37,25 @@ export function Stage3GuaranteeSection({
   setPaymentDraft,
   paymentErrors,
 }: Stage3GuaranteeSectionProps) {
+  const creditApplied = isReservationCreditApplied(rental.reservationCredit);
+  const creditAmount = getReservationCreditAmount(rental.reservationCredit);
+
   if (noDeposit) {
     return (
       <fieldset className={styles.fieldset} data-testid="no-deposit-company-driver">
         <legend>Garantía</legend>
-        <p className={styles.summaryLine} role="status">Con conductor de la empresa no se cobra garantía.</p>
+        <p className={styles.summaryLine} role="status">
+          Con conductor de la empresa no se cobra garantía.
+          {creditApplied && creditAmount > 0 && (
+            <> La reserva pagada ({formatPen(creditAmount)}) se descuenta del alquiler.</>
+          )}
+        </p>
       </fieldset>
     );
   }
 
   return (
-    <fieldset className={styles.fieldset}>
+    <fieldset className={styles.fieldset} data-testid="guarantee-payment-section">
       <legend>Pago de garantía</legend>
       <label className={styles.fieldLabel}>
         Garantía total (PEN)
@@ -68,6 +76,8 @@ export function Stage3GuaranteeSection({
           step="0.01"
           value={paymentAmount}
           onChange={(e) => setPaymentAmountInput(e.target.value)}
+          // 27-nov: con el campo enfocado, la rueda del mouse bajaba el monto (1000 → 999.99) sin que se notara.
+          onWheel={(e) => e.currentTarget.blur()}
           aria-invalid={depositBelowMinimum}
         />
         {depositBelowMinimum && (
@@ -76,7 +86,7 @@ export function Stage3GuaranteeSection({
           </span>
         )}
       </label>
-      {rental.reservationCredit && !rental.reservationCredit.applied && (
+      {rental.reservationCredit && !creditApplied && rental.reservationCredit.reason !== 'NO_RESERVATION' && (
         <p className={styles.fieldHint} role="status">
           La reserva de origen no traslada monto
           {rental.reservationCredit.reason === 'RESERVATION_NOT_ACTIVE' ? ' (fue cancelada o no está vigente)' : ''}

@@ -19,6 +19,15 @@ vi.mock('./useRentalWizard', () => ({
   useRentalWizard: () => useRentalWizardMock(),
 }));
 
+const optionalVideoDurationMock = vi.hoisted(() => vi.fn<() => Promise<number | null>>());
+vi.mock('../shared/video-duration', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../shared/video-duration')>();
+  return {
+    ...actual,
+    measureOptionalVideoDuration: (file: File) => actual.measureOptionalVideoDuration(file, optionalVideoDurationMock),
+  };
+});
+
 const registerAlcoholTestMock = vi.fn();
 const requestSessionMock = vi.fn();
 const uploadGcsMock = vi.fn();
@@ -35,8 +44,32 @@ vi.mock('./rentals-client', async () => {
 });
 
 function confirmManualChecks() {
-  fireEvent.click(screen.getAllByLabelText('Confirmar verificación manual')[0]);
-  fireEvent.click(screen.getAllByLabelText('Confirmar verificación manual')[1]);
+  fireEvent.click(screen.getByLabelText('Confirmar verificación manual'));
+}
+
+/** Ola 2 (T3): el video de la prueba es obligatorio con cualquier resultado. */
+function attachVideo(file = new File(['v'], 'prueba.mp4', { type: 'video/mp4' })) {
+  fireEvent.change(screen.getByLabelText(/Video de la prueba del alcoholímetro/), { target: { files: [file] } });
+}
+
+/** Ola 2 (T3): con resultado favorable el documento del MTC es obligatorio. */
+function attachMtcDocument(file = new File(['m'], 'consulta-mtc.pdf', { type: 'application/pdf' })) {
+  fireEvent.change(screen.getByLabelText(/Documento de la consulta al MTC/), { target: { files: [file] } });
+}
+
+/** Deja el formulario favorable completo: resultado, hora, MTC confirmado, documento MTC y video. */
+function fillFavorable() {
+  fireEvent.click(screen.getByLabelText('Favorable'));
+  fireEvent.change(screen.getByLabelText(/Fecha y hora de la prueba/), { target: { value: '2024-01-01T10:30' } });
+  confirmManualChecks();
+  attachMtcDocument();
+  attachVideo();
+}
+
+function mockUploadsOk() {
+  requestSessionMock.mockResolvedValue({ uploadUrl: 'https://gcs/up', objectUrl: 'https://gcs/obj' });
+  uploadGcsMock.mockResolvedValue(undefined);
+  recordEvidenceMock.mockResolvedValue({});
 }
 
 // ── fixtures ────────────────────────────────────────────────────────────────
@@ -98,6 +131,8 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
     requestSessionMock.mockReset();
     uploadGcsMock.mockReset();
     recordEvidenceMock.mockReset();
+    optionalVideoDurationMock.mockReset();
+    optionalVideoDurationMock.mockResolvedValue(null);
     useRentalWizardMock.mockReset();
   });
 
@@ -133,6 +168,14 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
     expect(screen.getByLabelText('Desfavorable')).toBeInTheDocument();
   });
 
+  it('aclara los umbrales del alcoholímetro y llama «Observaciones» al campo de notas', () => {
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+    expect(screen.getByTestId('alcohol-thresholds-hint')).toHaveTextContent(/menor o igual a 0,5 g\/L/);
+    expect(screen.getByTestId('alcohol-thresholds-hint')).toHaveTextContent(/mayor a 0,5 g\/L/);
+    expect(screen.getByLabelText('Observaciones')).toBeInTheDocument();
+  });
+
   it('Continuar está deshabilitado sin resultado ni hora', () => {
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
@@ -141,7 +184,7 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
 
   // ── validación: resultado + hora habilitan Continuar ─────────────────────
 
-  it('Continuar se habilita solo cuando el resultado es FAVORABLE y hay hora', () => {
+  it('Continuar se habilita solo cuando el resultado es FAVORABLE, hay hora, MTC confirmado, documento MTC y video', () => {
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
 
@@ -149,36 +192,40 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled(); // aún falta la hora
 
     fireEvent.change(screen.getByLabelText(/Fecha y hora de la prueba/), { target: { value: '2024-01-01T10:30' } });
-    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled(); // faltan RENIEC y MTC
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled(); // falta MTC
 
     confirmManualChecks();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled(); // falta el documento MTC y el video
+
+    attachMtcDocument();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled(); // falta el video
+
+    attachVideo();
     expect(screen.getByRole('button', { name: 'Continuar' })).not.toBeDisabled();
   });
 
-  it('A-02: con RENIEC confirmado pero MTC pendiente, Continuar sigue bloqueado (MTC no admite excepción)', () => {
-    setPermissions(['RENTAL.APPROVE_NOTARY_EXCEPTION']);
+  it('Ola 2: la casilla de MTC sin el documento adjunto no alcanza para continuar', () => {
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
     fireEvent.click(screen.getByLabelText('Favorable'));
     fireEvent.change(screen.getByLabelText(/Fecha y hora de la prueba/), { target: { value: '2024-01-01T10:30' } });
-    fireEvent.click(screen.getByLabelText(/Excepción de Gerencia \(solo RENIEC\)/));
+    confirmManualChecks();
+    attachVideo();
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
-    fireEvent.click(screen.getAllByLabelText('Confirmar verificación manual')[1]);
-    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled(); // falta el motivo de la excepción
-    fireEvent.change(screen.getByLabelText(/Motivo de la excepción/), { target: { value: 'RENIEC caído' } });
-    expect(screen.getByRole('button', { name: 'Continuar' })).not.toBeDisabled();
-    clearPermissions();
+    expect(screen.getByTestId('validations-pending-hint')).toHaveTextContent(/documento de la consulta/);
   });
 
-  it('A-02: sin permiso de Gerencia no se ofrece la excepción de RENIEC', () => {
-    clearPermissions();
+  it('Ola 2: el paso 2 ya no pide RENIEC ni su excepción (pasó a la evaluación notarial del paso 3)', () => {
+    setPermissions(['RENTAL.APPROVE_NOTARY_EXCEPTION']);
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
+    expect(screen.queryByText(/Consulta RENIEC/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Excepción de Gerencia/)).not.toBeInTheDocument();
+    clearPermissions();
   });
 
   it.each([['Desfavorable'], ['Se negó']])(
-    'con «%s» pide la foto del alcoholímetro (obligatoria), sin hora, y bloquea el botón hasta adjuntarla',
+    'con «%s» pide la foto (obligatoria) y el video del alcoholímetro, sin hora, y bloquea el botón hasta adjuntarlos',
     (label) => {
       useRentalWizardMock.mockReturnValue(makeWizard());
       renderScreen();
@@ -190,26 +237,30 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
 
       const file = new File(['x'], 'prueba.jpg', { type: 'image/jpeg' });
       fireEvent.change(screen.getByLabelText(/Foto de la prueba del alcoholímetro/), { target: { files: [file] } });
+      expect(screen.getByRole('button', { name: 'Registrar y cancelar el alquiler' })).toBeDisabled(); // falta el video
+
+      attachVideo();
       expect(screen.getByRole('button', { name: 'Registrar y cancelar el alquiler' })).not.toBeDisabled();
     },
   );
 
-  it('sube la foto con la zona ALCOHOL_TEST y luego registra el resultado desfavorable (sin hora)', async () => {
+  it('sube el video y la foto con la zona ALCOHOL_TEST y luego registra el resultado desfavorable (sin hora)', async () => {
     const setRentalMock = vi.fn();
     useRentalWizardMock.mockReturnValue(makeWizard({ setRental: setRentalMock }));
-    requestSessionMock.mockResolvedValue({ uploadUrl: 'https://gcs/up', objectUrl: 'https://gcs/obj' });
-    uploadGcsMock.mockResolvedValue(undefined);
-    recordEvidenceMock.mockResolvedValue({});
+    mockUploadsOk();
     registerAlcoholTestMock.mockResolvedValue({ ...baseRental, status: 'CANCELLED', version: 3 });
     renderScreen();
 
     fireEvent.click(screen.getByLabelText('Desfavorable'));
     const file = new File(['x'], 'prueba.jpg', { type: 'image/jpeg' });
     fireEvent.change(screen.getByLabelText(/Foto de la prueba del alcoholímetro/), { target: { files: [file] } });
+    attachVideo();
     fireEvent.click(screen.getByRole('button', { name: 'Registrar y cancelar el alquiler' }));
 
     await waitFor(() => expect(registerAlcoholTestMock).toHaveBeenCalled());
+    expect(requestSessionMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'VIDEO', 'ALCOHOL_TEST', 'video/mp4', 1);
     expect(requestSessionMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'PHOTO', 'ALCOHOL_TEST', 'image/jpeg', 1);
+    expect(recordEvidenceMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'VIDEO', 'ALCOHOL_TEST', 'https://gcs/obj');
     expect(recordEvidenceMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'PHOTO', 'ALCOHOL_TEST', 'https://gcs/obj');
     expect(registerAlcoholTestMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 2, 'DESFAVORABLE', undefined, undefined);
     expect(setRentalMock).toHaveBeenCalled();
@@ -221,8 +272,42 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
     fireEvent.click(screen.getByLabelText('Se negó'));
     const file = new File(['x'], 'prueba.png', { type: 'image/png' });
     fireEvent.change(screen.getByLabelText(/Foto de la prueba del alcoholímetro/), { target: { files: [file] } });
+    attachVideo();
     fireEvent.click(screen.getByRole('button', { name: 'Registrar y cancelar el alquiler' }));
     expect(await screen.findByText('Solo se admiten imágenes JPEG o WebP.')).toBeInTheDocument();
+    expect(requestSessionMock).not.toHaveBeenCalled();
+  });
+
+  it('rechaza un video que no es MP4/WebM sin llamar al API', async () => {
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+    fillFavorable();
+    attachVideo(new File(['v'], 'prueba.avi', { type: 'video/x-msvideo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByText('El video debe ser MP4 o WebM.')).toBeInTheDocument();
+    expect(requestSessionMock).not.toHaveBeenCalled();
+    expect(registerAlcoholTestMock).not.toHaveBeenCalled();
+  });
+
+  it('rechaza un video de más de 200 MB sin llamar al API', async () => {
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+    fillFavorable();
+    const big = new File(['v'], 'prueba.mp4', { type: 'video/mp4' });
+    Object.defineProperty(big, 'size', { value: 200 * 1024 * 1024 + 1 });
+    attachVideo(big);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByText('El video supera el tamaño máximo de 200 MB.')).toBeInTheDocument();
+    expect(requestSessionMock).not.toHaveBeenCalled();
+  });
+
+  it('rechaza un documento MTC con un formato no admitido sin llamar al API', async () => {
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+    fillFavorable();
+    attachMtcDocument(new File(['m'], 'consulta.docx', { type: 'application/msword' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByText('El documento del MTC debe ser PDF, JPEG, PNG o WebP.')).toBeInTheDocument();
     expect(requestSessionMock).not.toHaveBeenCalled();
   });
 
@@ -238,8 +323,60 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
     fireEvent.change(screen.getByLabelText(/Foto de la prueba del alcoholímetro/), {
       target: { files: [new File(['x'], 'p.jpg', { type: 'image/jpeg' })] },
     });
+    attachVideo();
     fireEvent.click(screen.getByRole('button', { name: 'Registrar y cancelar el alquiler' }));
     expect(await screen.findByText(/Falta la foto de la prueba del alcoholímetro/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['ALCOHOL_TEST_VIDEO_REQUIRED', /Falta el video de la prueba del alcoholímetro/],
+    ['MTC_ATTACHMENT_REQUIRED', /Falta el documento de la consulta al MTC/],
+  ])('traduce %s a un mensaje de negocio', async (code, expected) => {
+    const { RentalCommandError } = await import('./rentals-client');
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    mockUploadsOk();
+    registerAlcoholTestMock.mockRejectedValue(new RentalCommandError(422, { code, detail: 'raw' }));
+    renderScreen();
+    fillFavorable();
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+  });
+
+  it('favorable: sube el video y el documento MTC (zona MTC) y registra solo la confirmación de MTC', async () => {
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    mockUploadsOk();
+    registerAlcoholTestMock.mockResolvedValue({ ...baseRental, status: 'NOTARY_EVALUATION', version: 3 });
+    renderScreen();
+    fillFavorable();
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    expect(await screen.findByText('etapa 3')).toBeInTheDocument();
+    expect(requestSessionMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'VIDEO', 'ALCOHOL_TEST', 'video/mp4', 1);
+    expect(requestSessionMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'PHOTO', 'MTC', 'application/pdf', 1);
+    expect(recordEvidenceMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'VIDEO', 'ALCOHOL_TEST', 'https://gcs/obj');
+    expect(recordEvidenceMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'PHOTO', 'MTC', 'https://gcs/obj');
+    // La foto de la prueba solo se pide con resultado desfavorable.
+    expect(requestSessionMock).not.toHaveBeenCalledWith(
+      'tok', 'rent-1', 'c1', 'b1', 'PHOTO', 'ALCOHOL_TEST', expect.anything(), expect.anything(),
+    );
+  });
+
+  it('si el registro falla después de subir, el reintento no vuelve a subir los adjuntos', async () => {
+    const { RentalCommandError } = await import('./rentals-client');
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    mockUploadsOk();
+    registerAlcoholTestMock
+      .mockRejectedValueOnce(new RentalCommandError(409, { code: 'RENTAL_VERSION_CONFLICT', detail: 'x' }))
+      .mockResolvedValueOnce({ ...baseRental, status: 'NOTARY_EVALUATION', version: 3 });
+    renderScreen();
+    fillFavorable();
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByText(/El alquiler cambió mientras lo editabas/)).toBeInTheDocument();
+    expect(requestSessionMock).toHaveBeenCalledTimes(2);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByText('etapa 3')).toBeInTheDocument();
+    expect(requestSessionMock).toHaveBeenCalledTimes(2);
   });
 
   // ── guardado: submit exitoso ──────────────────────────────────────────────
@@ -247,13 +384,12 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
   it('navega a etapa 3 y llama a setRental cuando registerAlcoholTest resuelve', async () => {
     const setRentalMock = vi.fn();
     useRentalWizardMock.mockReturnValue(makeWizard({ setRental: setRentalMock }));
+    mockUploadsOk();
     registerAlcoholTestMock.mockResolvedValue({ ...baseRental, status: 'NOTARY_EVALUATION', version: 3 });
 
     renderScreen();
 
-    fireEvent.click(screen.getByLabelText('Favorable'));
-    fireEvent.change(screen.getByLabelText(/Fecha y hora de la prueba/), { target: { value: '2024-01-01T10:30' } });
-    confirmManualChecks();
+    fillFavorable();
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
 
     expect(await screen.findByText('etapa 3')).toBeInTheDocument();
@@ -266,7 +402,7 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
       2,
       'FAVORABLE',
       expect.stringContaining('10:30'),
-      { reniecVerified: true, mtcVerified: true },
+      { mtcVerified: true },
     );
   });
 
@@ -275,15 +411,14 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
   it('muestra el mensaje del RentalCommandError cuando el comando rechaza', async () => {
     const { RentalCommandError } = await import('./rentals-client');
     useRentalWizardMock.mockReturnValue(makeWizard());
+    mockUploadsOk();
     registerAlcoholTestMock.mockRejectedValue(
       new RentalCommandError(409, { code: 'VERSION_MISMATCH', detail: 'Conflicto de versión detectado' }),
     );
 
     renderScreen();
 
-    fireEvent.click(screen.getByLabelText('Favorable'));
-    fireEvent.change(screen.getByLabelText(/Fecha y hora de la prueba/), { target: { value: '2024-01-01T10:30' } });
-    confirmManualChecks();
+    fillFavorable();
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
 
     expect(await screen.findByText('Conflicto de versión detectado')).toBeInTheDocument();
@@ -291,16 +426,77 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
 
   it('muestra mensaje genérico cuando el error no es RentalCommandError', async () => {
     useRentalWizardMock.mockReturnValue(makeWizard());
+    mockUploadsOk();
     registerAlcoholTestMock.mockRejectedValue(new Error('Network error'));
 
     renderScreen();
 
-    fireEvent.click(screen.getByLabelText('Favorable'));
-    fireEvent.change(screen.getByLabelText(/Fecha y hora de la prueba/), { target: { value: '2024-01-01T10:30' } });
-    confirmManualChecks();
+    fillFavorable();
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
 
     expect(await screen.findByText(/No pudimos registrar la validación/)).toBeInTheDocument();
+  });
+
+  it('W7: el video del alcoholímetro envía durationSeconds (p. ej. 30 s) y sigue exento del mínimo de 5 min', async () => {
+    optionalVideoDurationMock.mockResolvedValue(29.8);
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    mockUploadsOk();
+    registerAlcoholTestMock.mockResolvedValue({});
+
+    renderScreen();
+
+    fillFavorable();
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    await waitFor(() =>
+      expect(recordEvidenceMock).toHaveBeenCalledWith(
+        'tok',
+        'rent-1',
+        'c1',
+        'b1',
+        'VIDEO',
+        'ALCOHOL_TEST',
+        'https://gcs/obj',
+        undefined,
+        30,
+      ),
+    );
+    expect(await screen.findByText('etapa 3')).toBeInTheDocument();
+  });
+
+  it('W9: muestra «Guardando…» deshabilitado y estado de progreso mientras Continuar sube archivos y guarda', async () => {
+    let resolveUpload!: () => void;
+    requestSessionMock.mockResolvedValue({ uploadUrl: 'https://gcs/up', objectUrl: 'https://gcs/obj' });
+    uploadGcsMock.mockImplementation(() => new Promise<void>((resolve) => { resolveUpload = resolve; }));
+    recordEvidenceMock.mockResolvedValue({});
+    registerAlcoholTestMock.mockResolvedValue({ ...baseRental, status: 'NOTARY_EVALUATION', version: 3 });
+
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+
+    fillFavorable();
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    const savingBtn = await screen.findByRole('button', { name: 'Guardando…' });
+    expect(savingBtn).toBeDisabled();
+    expect(screen.getByTestId('stage2-saving-progress')).toHaveTextContent(/Subiendo video/);
+
+    uploadGcsMock.mockResolvedValue(undefined);
+    resolveUpload();
+    expect(await screen.findByText('etapa 3')).toBeInTheDocument();
+  });
+
+  it('W10: aclara que la identidad (biométrico con notaría, o RENIEC sin notaría) se completa en el paso 3', () => {
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+    confirmManualChecks();
+    expect(screen.getByTestId('stage2-identity-step3-hint')).toHaveTextContent(
+      'La verificación de identidad (biométrico con notaría, o RENIEC sin notaría) se completa en el paso 3.',
+    );
+    fireEvent.click(screen.getByLabelText('Favorable'));
+    expect(screen.getByTestId('validations-pending-hint')).toHaveTextContent(
+      /identidad \(biométrico con notaría, o RENIEC sin notaría\) se completa en el paso 3/,
+    );
   });
 
 });

@@ -93,6 +93,17 @@ vi.mock('../fleet/fleet-client', async () => {
 });
 
 // Mock del modulo de queue offline
+// Decisión 1-dic: los videos del checklist duran >= 5 min. jsdom no carga metadatos de video: se inyecta el lector de duración.
+const durationMock = vi.hoisted(() => vi.fn());
+vi.mock('../shared/video-duration', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../shared/video-duration')>();
+  return {
+    ...actual,
+    validateChecklistVideoDuration: (file: File) => actual.validateChecklistVideoDuration(file, durationMock),
+    measureChecklistVideoDuration: (file: File) => actual.measureChecklistVideoDuration(file, durationMock),
+  };
+});
+
 const addEvidenceToQueueMock = vi.fn();
 vi.mock('../../offline/queue/evidence-upload-queue', () => ({
   addEvidenceToQueue: (...args: unknown[]) => addEvidenceToQueueMock(...args),
@@ -119,10 +130,11 @@ function evidence(type: 'PHOTO' | 'VIDEO', i: number, zone = 'FRONTAL') {
   };
 }
 
-function fullEvidence() {
+function fullEvidence(includeRncPhotos = true) {
   return [
     ...Array.from({ length: 35 }, (_, i) => evidence('PHOTO', i)),
     ...Array.from({ length: 3 }, (_, i) => evidence('VIDEO', i)),
+    ...(includeRncPhotos ? [evidence('PHOTO', 100, 'FUEL_LEVEL'), evidence('PHOTO', 101, 'ODOMETER')] : []),
   ];
 }
 
@@ -157,7 +169,7 @@ function setOnline(value: boolean) {
 }
 
 beforeEach(() => {
-  [flowMock, listReturnEvidenceMock, requestSessionMock, uploadGcsMock, recordEvidenceMock, deleteEvidenceMock, getResponsibilityTemplateMock, addEvidenceToQueueMock].forEach((m) => m.mockReset());
+  [flowMock, listReturnEvidenceMock, requestSessionMock, uploadGcsMock, recordEvidenceMock, deleteEvidenceMock, getResponsibilityTemplateMock, addEvidenceToQueueMock, durationMock].forEach((m) => m.mockReset());
   syncManagerMock.mockReset();
   sessionStorage.clear();
   setPermissions(RETURN_FULL);
@@ -167,6 +179,7 @@ beforeEach(() => {
   getResponsibilityTemplateMock.mockResolvedValue({ type: 'RETURN_RESPONSIBILITY', name: 'Documento de Responsabilidad', content: '', version: 1, documentUrl: 'https://storage.googleapis.com/test-bucket/doc.pdf', documentFormat: 'pdf' });
   syncManagerMock.mockReturnValue(syncManagerIdle());
   addEvidenceToQueueMock.mockResolvedValue(1);
+  durationMock.mockResolvedValue(360);
 });
 
 afterEach(() => {
@@ -249,6 +262,32 @@ describe('ChecklistScreen — estado OFFLINE (PROTO-DEV-04-CHECKLIST-RECEPCION-S
 
     // Verifica que NO se llamó al servidor (requestReturnEvidenceUploadSession)
     expect(requestSessionMock).not.toHaveBeenCalled();
+  });
+
+  it('sin conexion: un video de menos de 5:00 no se encola y muestra el mensaje', async () => {
+    setOnline(false);
+    durationMock.mockResolvedValue(130);
+    renderChecklist();
+    act(() => { window.dispatchEvent(new Event('offline')); });
+    await screen.findByText(/Sin conexión/);
+    const videoInput = document.querySelector('input[aria-label="Seleccionar video"]') as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(videoInput, { target: { files: [makeFile('v.mp4', 'video/mp4')] } });
+    });
+    expect(await screen.findByText('El video dura 2:10; el mínimo es 5:00. Grábalo de nuevo.')).toBeInTheDocument();
+    expect(addEvidenceToQueueMock).not.toHaveBeenCalled();
+  });
+
+  it('sin conexion: un video de 6:00 se encola en Dexie', async () => {
+    setOnline(false);
+    renderChecklist();
+    act(() => { window.dispatchEvent(new Event('offline')); });
+    await screen.findByText(/Sin conexión/);
+    const videoInput = document.querySelector('input[aria-label="Seleccionar video"]') as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(videoInput, { target: { files: [makeFile('v.mp4', 'video/mp4')] } });
+    });
+    await waitFor(() => expect(addEvidenceToQueueMock).toHaveBeenCalledWith(expect.objectContaining({ type: 'VIDEO', returnId: 'ret-1' })));
   });
 
   it('el contador de cola local aumenta al encolar archivos offline', async () => {
@@ -473,10 +512,7 @@ describe('ChecklistScreen — solicitar eliminación de evidencia', () => {
       },
     });
 
-    listReturnEvidenceMock.mockResolvedValue([
-      ...Array.from({ length: 35 }, (_, i) => evidence('PHOTO', i)),
-      ...Array.from({ length: 3 }, (_, i) => evidence('VIDEO', i)),
-    ]);
+    listReturnEvidenceMock.mockResolvedValue(fullEvidence());
 
     renderChecklist();
 
@@ -591,4 +627,204 @@ describe('ChecklistScreen — solicitar eliminación de evidencia', () => {
   });
 });
 
+// ── Suite W1: fotos obligatorias del RNC (FUEL_LEVEL y ODOMETER) en devolución ──
+describe('ChecklistScreen — W1 fotos obligatorias del RNC (combustible y odómetro)', () => {
+  const signedDoc = {
+    signerName: 'Maria Quispe',
+    signerIsHolder: true,
+    signerRelationToHolder: '',
+    signatureData: 'data:image/png;base64,FIRMA',
+  };
 
+  it('sin fotos FUEL_LEVEL ni ODOMETER deshabilita Continuar, explica qué falta y no llama al API', async () => {
+    saveReturnChecklist('ret-1', {
+      ...EMPTY_RETURN_CHECKLIST,
+      rnc_kilometraje: 51200,
+      rnc_nivel_combustible_lineas: 8,
+      responsibilityDocument: signedDoc,
+    });
+    listReturnEvidenceMock.mockResolvedValue(fullEvidence(false));
+    renderChecklist();
+
+    await screen.findByText('Confirmado por el servidor — recepción completa');
+    expect(screen.getByRole('button', { name: 'Continuar a Resultado' })).toBeDisabled();
+    expect(screen.getByTestId('continue-hint')).toHaveTextContent(
+      'Falta la foto del nivel de combustible y la foto del odómetro (obligatoria en el registro RNC).',
+    );
+    expect(screen.getByTestId('rnc-photo-status-FUEL_LEVEL')).toHaveTextContent('Pendiente');
+    expect(screen.getByTestId('rnc-photo-status-ODOMETER')).toHaveTextContent('Pendiente');
+    expect(recordVehicleOperationalFormatMock).not.toHaveBeenCalled();
+  });
+
+  it('si solo falta ODOMETER indica exactamente la foto faltante', async () => {
+    saveReturnChecklist('ret-1', {
+      ...EMPTY_RETURN_CHECKLIST,
+      rnc_kilometraje: 51200,
+      rnc_nivel_combustible_lineas: 8,
+      responsibilityDocument: signedDoc,
+    });
+    listReturnEvidenceMock.mockResolvedValue([...fullEvidence(false), evidence('PHOTO', 100, 'FUEL_LEVEL')]);
+    renderChecklist();
+
+    await screen.findByText('Confirmado por el servidor — recepción completa');
+    expect(screen.getByRole('button', { name: 'Continuar a Resultado' })).toBeDisabled();
+    expect(screen.getByTestId('continue-hint')).toHaveTextContent(
+      'Falta la foto del odómetro (obligatoria en el registro RNC).',
+    );
+    expect(screen.getByTestId('rnc-photo-status-FUEL_LEVEL')).toHaveTextContent('Registrada (1)');
+    expect(screen.getByTestId('rnc-photo-status-ODOMETER')).toHaveTextContent('Pendiente');
+  });
+
+  it('las fotos FUEL_LEVEL y ODOMETER no cuentan en el tope de 35 ni en el progreso por zona y se suben a su zona', async () => {
+    requestSessionMock.mockResolvedValue({ uploadUrl: 'https://gcs/upload', objectUrl: 'https://gcs/fuel.jpg', expiresAt: 'x' });
+    uploadGcsMock.mockResolvedValue(undefined);
+    recordEvidenceMock.mockResolvedValue(evidence('PHOTO', 200, 'FUEL_LEVEL'));
+    listReturnEvidenceMock.mockResolvedValue([evidence('PHOTO', 100, 'FUEL_LEVEL'), evidence('PHOTO', 101, 'ODOMETER')]);
+
+    renderChecklist();
+    await screen.findByText(/Faltan 35 fotos y 3 videos/);
+    expect(screen.getByText('Fotos (0/35)')).toBeInTheDocument();
+
+    const fuelInput = screen.getByTestId('rnc-photo-input-FUEL_LEVEL') as HTMLInputElement;
+    const fuelFile = makeFile('combustible.jpg', 'image/jpeg');
+    await act(async () => {
+      fireEvent.change(fuelInput, { target: { files: [fuelFile] } });
+    });
+
+    await waitFor(() =>
+      expect(requestSessionMock).toHaveBeenCalledWith(
+        'tok',
+        'ret-1',
+        'c1',
+        'b1',
+        'PHOTO',
+        'FUEL_LEVEL',
+        'image/jpeg',
+        fuelFile.size,
+      ),
+    );
+    expect(recordEvidenceMock).toHaveBeenCalledWith(
+      'tok',
+      'ret-1',
+      'c1',
+      'b1',
+      'PHOTO',
+      'FUEL_LEVEL',
+      'https://gcs/fuel.jpg',
+      expect.any(String),
+    );
+  });
+
+  it('W3: con 30 fotos subidas en devolución, seleccionar 10 sube solo 5 y muestra el aviso de tope', async () => {
+    listReturnEvidenceMock.mockResolvedValue([
+      ...Array.from({ length: 30 }, (_, i) => evidence('PHOTO', i, 'FRONTAL')),
+      evidence('PHOTO', 100, 'FUEL_LEVEL'),
+      evidence('PHOTO', 101, 'ODOMETER'),
+    ]);
+    requestSessionMock.mockResolvedValue({ uploadUrl: 'https://gcs/upload', objectUrl: 'https://gcs/p.jpg', expiresAt: 'x' });
+    uploadGcsMock.mockResolvedValue(undefined);
+    recordEvidenceMock.mockImplementation((_t, _id, _c, _b, _type, _z, _u, key) =>
+      Promise.resolve({ id: `rec-${key}`, returnId: 'ret-1', type: 'PHOTO', zone: 'FRONTAL', objectUrl: 'https://gcs/p.jpg', createdAt: '2026-10-04T10:00:00Z' }),
+    );
+
+    renderChecklist();
+    await screen.findByText('Fotos (30/35)');
+
+    const photoInput = document.querySelector('input[aria-label="Seleccionar fotos"]') as HTMLInputElement;
+    const files = Array.from({ length: 10 }, (_, i) => makeFile(`foto-${i}.jpg`, 'image/jpeg'));
+    await act(async () => {
+      fireEvent.change(photoInput, { target: { files } });
+    });
+
+    await waitFor(() => expect(recordEvidenceMock).toHaveBeenCalledTimes(5));
+    expect(screen.getByTestId('upload-cap-notice')).toHaveTextContent('Se subieron 5 de 10: el tope es 35.');
+  });
+
+  it('W7: al subir un video en devolución envía durationSeconds redondeado a entero', async () => {
+    durationMock.mockResolvedValue(305.6);
+    requestSessionMock.mockResolvedValue({ uploadUrl: 'https://gcs/upload', objectUrl: 'https://gcs/vid.mp4', expiresAt: 'x' });
+    uploadGcsMock.mockResolvedValue(undefined);
+    recordEvidenceMock.mockResolvedValue(evidence('VIDEO', 1, 'FRONTAL'));
+
+    renderChecklist();
+    await screen.findByText('Videos (0/3)');
+
+    const videoInput = document.querySelector('input[aria-label="Seleccionar video"]') as HTMLInputElement;
+    await act(async () => {
+      fireEvent.change(videoInput, { target: { files: [makeFile('v.mp4', 'video/mp4')] } });
+    });
+
+    await waitFor(() =>
+      expect(recordEvidenceMock).toHaveBeenCalledWith(
+        'tok',
+        'ret-1',
+        'c1',
+        'b1',
+        'VIDEO',
+        'FRONTAL',
+        'https://gcs/vid.mp4',
+        expect.any(String),
+        306,
+      ),
+    );
+  });
+
+  it('W5: en devolución, marcar M sin observación bloquea Continuar, muestra aviso RIO y al completar >= 5 caracteres persiste itemObservations', async () => {
+    saveReturnChecklist('ret-1', {
+      ...EMPTY_RETURN_CHECKLIST,
+      rnc_kilometraje: 51200,
+      rnc_nivel_combustible_lineas: 8,
+      fcke_extintor: 'M',
+      responsibilityDocument: signedDoc,
+    });
+    listReturnEvidenceMock.mockResolvedValue(fullEvidence());
+    renderChecklist();
+
+    await screen.findByText('Confirmado por el servidor — recepción completa');
+    expect(screen.getByTestId('mal-rio-warning-fcke_extintor')).toHaveTextContent(/observación RIO/);
+    expect(screen.getByRole('button', { name: 'Continuar a Resultado' })).toBeDisabled();
+    expect(screen.getByTestId('continue-hint')).toHaveTextContent(/mínimo 5 caracteres/);
+
+    fireEvent.change(screen.getByLabelText(/^Observación: Extintor de incendios/), {
+      target: { value: 'Extintor descargado al devolver' },
+    });
+    const continueBtn = screen.getByRole('button', { name: 'Continuar a Resultado' });
+    await waitFor(() => expect(continueBtn).toBeEnabled());
+    fireEvent.click(continueBtn);
+
+    await waitFor(() =>
+      expect(recordVehicleOperationalFormatMock).toHaveBeenCalledWith(
+        expect.any(String),
+        'veh-1',
+        expect.objectContaining({
+          formatType: 'FORMATO_08_FCKE',
+          data: expect.objectContaining({
+            itemObservations: { fcke_extintor: 'Extintor descargado al devolver' },
+          }),
+        }),
+        'return-ret-1-fcke',
+      ),
+    );
+  });
+});
+
+
+
+describe('RNC con máximo de líneas por vehículo', () => {
+  it('sin máximo de líneas en el vehículo avisa en el RNC', async () => {
+    flowMock.mockReturnValue(makeFlow({ ret: makeReturn({ status: 'INSPECCION', fuelMaxLines: null }) }));
+    renderChecklist();
+    expect(await screen.findByTestId('rnc-fuel-max-missing')).toBeInTheDocument();
+  });
+
+  it('con máximo de 8 líneas ofrece atajos hasta 8 y avisa si el km es menor al de la entrega', async () => {
+    flowMock.mockReturnValue(
+      makeFlow({ ret: makeReturn({ status: 'INSPECCION', fuelMaxLines: 8, deliveryOdometerKm: 45300 }) }),
+    );
+    renderChecklist();
+    expect(await screen.findByRole('button', { name: 'Lleno (8)' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Lleno (16)' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/Kilometraje/i), { target: { value: '12500' } });
+    expect(await screen.findByTestId('rnc-odometer-below-delivery')).toBeInTheDocument();
+  });
+});

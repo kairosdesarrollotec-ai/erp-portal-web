@@ -1,0 +1,115 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { EditInquiryModal } from './EditInquiryModal';
+import { buildInquiryChanges } from './inquiries-edit-client';
+import { InquiryCommandError, type InquirySummary } from './inquiries-client';
+
+const updateInquiryMock = vi.fn();
+vi.mock('./inquiries-edit-client', async () => ({
+  ...(await vi.importActual<typeof import('./inquiries-edit-client')>('./inquiries-edit-client')),
+  updateInquiry: (...args: unknown[]) => updateInquiryMock(...args),
+}));
+vi.mock('../providers/firebase', () => ({
+  getFirebaseAuth: () => ({ currentUser: { getIdToken: vi.fn().mockResolvedValue('tok') } }),
+}));
+
+const inquiry: InquirySummary = {
+  id: 'con-1',
+  status: 'REGISTRADA',
+  channel: 'WHATSAPP',
+  version: 7,
+  companyId: 'c1',
+  branchId: 'b1',
+  customerId: 'cust-1',
+  touristUse: true,
+  createdAt: '2026-09-16T00:00:00Z',
+  destination: 'Ayacucho',
+  estimatedDays: 3,
+  travelStartDate: '2099-10-10',
+  partySize: 2,
+  isDirtRoad: false,
+  contactName: 'Maria',
+  contactPhone: '999111222',
+  inquiryDetails: 'Pide cotización',
+};
+
+const onClose = vi.fn();
+const onSuccess = vi.fn();
+const renderModal = () =>
+  render(<EditInquiryModal inquiry={inquiry} companyId="c1" branchId="b1" onClose={onClose} onSuccess={onSuccess} />);
+
+describe('EditInquiryModal (T11)', () => {
+  beforeEach(() => {
+    updateInquiryMock.mockReset();
+    onClose.mockReset();
+    onSuccess.mockReset();
+  });
+
+  it('precarga los valores y envía solo los campos modificados con la versión cargada', async () => {
+    updateInquiryMock.mockResolvedValue({ ...inquiry, version: 8 });
+    renderModal();
+    expect(screen.getByLabelText('Destino del viaje *')).toHaveValue('Ayacucho');
+    fireEvent.change(screen.getByLabelText('Destino del viaje *'), { target: { value: '  Cusco ' } });
+    fireEvent.change(screen.getByLabelText('Días estimados'), { target: { value: '5' } });
+    fireEvent.click(screen.getByLabelText('Ruta incluye trocha'));
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    expect(updateInquiryMock).toHaveBeenCalledWith('tok', 'con-1', 7, 'c1', 'b1', {
+      destination: 'Cusco',
+      estimatedDays: 5,
+      isDirtRoad: true,
+    });
+  });
+
+  it('no permite guardar con el destino vacío ni sin cambios', async () => {
+    renderModal();
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('No hay cambios para guardar.');
+    fireEvent.change(screen.getByLabelText('Destino del viaje *'), { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(await screen.findByText('El destino del viaje es obligatorio.')).toBeInTheDocument();
+    expect(updateInquiryMock).not.toHaveBeenCalled();
+  });
+
+  it('rechaza días no enteros o menores que 1 antes de llamar al API', async () => {
+    renderModal();
+    fireEvent.change(screen.getByLabelText('Días estimados'), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(await screen.findByText(/días estimados deben ser un entero/)).toBeInTheDocument();
+    expect(updateInquiryMock).not.toHaveBeenCalled();
+  });
+
+  it('muestra el mensaje traducido si el API rechaza (422 INQUIRY_NOT_TRANSITIONABLE) y no cierra', async () => {
+    updateInquiryMock.mockRejectedValue(new InquiryCommandError(422, { code: 'INQUIRY_NOT_TRANSITIONABLE' }));
+    renderModal();
+    fireEvent.change(screen.getByLabelText('Destino del viaje *'), { target: { value: 'Cusco' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    expect(await screen.findByText(/ya no se puede editar/)).toBeInTheDocument();
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it('buildInquiryChanges ignora lo que no cambió', () => {
+    const form = {
+      channel: 'WHATSAPP', destination: 'Ayacucho', estimatedDays: '3', travelStartDate: '2099-10-10', partySize: '2',
+      touristUse: true, isDirtRoad: false, contactName: 'Maria', contactPhone: '999111222', inquiryDetails: 'Pide cotización',
+    };
+    expect(buildInquiryChanges(inquiry, form)).toEqual({});
+    expect(buildInquiryChanges(inquiry, { ...form, channel: 'LLAMADA', contactPhone: '988' })).toEqual({
+      channel: 'LLAMADA',
+      contactPhone: '988',
+    });
+  });
+  it('buildInquiryChanges envía null al vaciar un campo opcional y omite el que no se toca', () => {
+    const form = {
+      channel: 'WHATSAPP', destination: 'Ayacucho', estimatedDays: '3', travelStartDate: '2099-10-10', partySize: '2',
+      touristUse: true, isDirtRoad: false, contactName: 'Maria', contactPhone: '999111222', inquiryDetails: 'Pide cotización',
+    };
+    expect(
+      buildInquiryChanges(inquiry, {
+        ...form, contactPhone: '  ', inquiryDetails: '', travelStartDate: '', partySize: '',
+      }),
+    ).toEqual({ contactPhone: null, inquiryDetails: null, travelStartDate: null, partySize: null });
+    expect(buildInquiryChanges(inquiry, { ...form, contactName: '' })).toEqual({ contactName: null });
+  });
+});

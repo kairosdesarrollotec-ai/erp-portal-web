@@ -34,7 +34,7 @@ vi.mock('../evidence/evidence-client', async (importOriginal) => ({
 
 function openRequest(status: 'PENDING' | 'APPROVED_1') {
   return {
-    id: 'req-1', companyId: 'c1', branchId: 'b1', targetKind: 'RENTAL' as const, targetId: 'rent-1', evidenceId: 'ev-PHOTO-0',
+    id: 'req-1', companyId: 'c1', branchId: 'b1', targetKind: 'RENTAL' as const, targetId: 'rent-1', evidenceId: 'ev-PHOTO-2',
     evidence: { type: 'PHOTO', zone: 'FRONTAL', uploadedBy: 'uid-1', uploadedAt: '2026-10-22T10:00:00Z' },
     reason: 'Foto movida por error', status, requestedBy: 'uid-1', requestedAt: '2026-10-22T10:05:00Z',
     firstApprovedBy: null, firstApprovedAt: null, firstApprovalNote: null, secondApprovedBy: null, secondApprovedAt: null,
@@ -69,6 +69,17 @@ vi.mock('../fleet/fleet-client', async () => {
 
 // ── mocks de infraestructura offline ────────────────────────────────────────
 
+// Decisión 1-dic: los videos del checklist duran >= 5 min. jsdom no carga metadatos de video: se inyecta el lector de duración.
+const durationMock = vi.hoisted(() => vi.fn());
+vi.mock('../shared/video-duration', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../shared/video-duration')>();
+  return {
+    ...actual,
+    validateChecklistVideoDuration: (file: File) => actual.validateChecklistVideoDuration(file, durationMock),
+    measureChecklistVideoDuration: (file: File) => actual.measureChecklistVideoDuration(file, durationMock),
+  };
+});
+
 const addEvidenceToQueueMock = vi.fn();
 const refreshCountsMock = vi.fn().mockResolvedValue(undefined);
 
@@ -90,6 +101,7 @@ vi.mock('../../offline/synchronization/use-sync-manager', () => ({
 
 const baseRental = {
   id: 'rent-1',
+  fuelMaxLines: 16,
   status: 'PENDING_DELIVERY',
   customerName: 'Ana Torres',
   customerDocNumber: '11223344',
@@ -135,16 +147,25 @@ function makeSyncManager(overrides?: Partial<ReturnType<typeof useSyncManagerMoc
   };
 }
 
-function evidenceItem(type: 'PHOTO' | 'VIDEO', i: number) {
+function evidenceItem(type: 'PHOTO' | 'VIDEO', i: number, zone: 'FUEL_LEVEL' | 'ODOMETER' | 'FRONTAL' | 'ALCOHOL_TEST' = 'FRONTAL') {
   return {
     id: `ev-${type}-${i}`,
     rentalId: 'rent-1',
     type,
-    zone: 'FRONTAL' as const,
+    zone,
     objectUrl: `https://storage.googleapis.com/bucket/${type}-${i}.jpg`,
     uploadedBy: 'uid-1',
     uploadedAt: new Date().toISOString(),
   };
+}
+
+function fullDeliveryEvidence() {
+  return [
+    ...Array.from({ length: 35 }, (_, i) => evidenceItem('PHOTO', i, 'FRONTAL')),
+    ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i, 'FRONTAL')),
+    evidenceItem('PHOTO', 100, 'FUEL_LEVEL'),
+    evidenceItem('PHOTO', 101, 'ODOMETER'),
+  ];
 }
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -197,6 +218,8 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     listDeletionMock.mockResolvedValue([]);
     clearPermissions();
     addEvidenceToQueueMock.mockReset();
+    durationMock.mockReset();
+    durationMock.mockResolvedValue(360);
     useSyncManagerMock.mockReset();
     listRentalEvidenceMock.mockResolvedValue([]);
     useSyncManagerMock.mockReturnValue(makeSyncManager());
@@ -247,10 +270,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
   // ── validación: completar checklist habilita Continuar ────────────────────
 
   it('Continuar se habilita cuando el backend reporta 35 fotos y 3 videos', async () => {
-    listRentalEvidenceMock.mockResolvedValue([
-      ...Array.from({ length: 35 }, (_, i) => evidenceItem('PHOTO', i)),
-      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
-    ]);
+    listRentalEvidenceMock.mockResolvedValue(fullDeliveryEvidence());
     sessionStorage.setItem(
       CHECKLIST_KEY,
       JSON.stringify({ rnc_kilometraje: 50000, rnc_nivel_combustible_lineas: 8, technicalMinutes: 35, documentaryMinutes: 20, exceptionReason: '', notes: '' }),
@@ -281,10 +301,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
   // ── guardado: navegación a etapa 5 ───────────────────────────────────────
 
   it('navega a etapa 5 al hacer clic en Continuar cuando el checklist está completo', async () => {
-    listRentalEvidenceMock.mockResolvedValue([
-      ...Array.from({ length: 35 }, (_, i) => evidenceItem('PHOTO', i)),
-      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
-    ]);
+    listRentalEvidenceMock.mockResolvedValue(fullDeliveryEvidence());
     sessionStorage.setItem(
       CHECKLIST_KEY,
       JSON.stringify({ rnc_kilometraje: 50000, rnc_nivel_combustible_lineas: 8, technicalMinutes: 35, documentaryMinutes: 20, exceptionReason: '', notes: '' }),
@@ -300,10 +317,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
   // ── confirmación: modal de excepción de tiempo ───────────────────────────
 
   it('abre el modal de excepción cuando el tiempo está por debajo del mínimo', async () => {
-    listRentalEvidenceMock.mockResolvedValue([
-      ...Array.from({ length: 35 }, (_, i) => evidenceItem('PHOTO', i)),
-      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
-    ]);
+    listRentalEvidenceMock.mockResolvedValue(fullDeliveryEvidence());
     sessionStorage.setItem(
       CHECKLIST_KEY,
       JSON.stringify({ rnc_kilometraje: 50000, rnc_nivel_combustible_lineas: 8, technicalMinutes: 10, documentaryMinutes: 5, exceptionReason: '', notes: '' }),
@@ -318,10 +332,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
   });
 
   it('permite continuar con excepción tras ingresar el motivo en el modal', async () => {
-    listRentalEvidenceMock.mockResolvedValue([
-      ...Array.from({ length: 35 }, (_, i) => evidenceItem('PHOTO', i)),
-      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
-    ]);
+    listRentalEvidenceMock.mockResolvedValue(fullDeliveryEvidence());
     sessionStorage.setItem(
       CHECKLIST_KEY,
       JSON.stringify({ rnc_kilometraje: 50000, rnc_nivel_combustible_lineas: 8, technicalMinutes: 10, documentaryMinutes: 5, exceptionReason: '', notes: '' }),
@@ -388,7 +399,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
   it('solicita eliminar una foto con motivo obligatorio y no llama al borrado directo', async () => {
     setPermissions(['EVIDENCE.REQUEST_DELETION']);
     requestDeletionMock.mockResolvedValue(openRequest('PENDING'));
-    listRentalEvidenceMock.mockResolvedValue([evidenceItem('PHOTO', 0)]);
+    listRentalEvidenceMock.mockResolvedValue([evidenceItem('PHOTO', 2)]);
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
 
@@ -404,7 +415,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
         branchId: 'b1',
         targetKind: 'RENTAL',
         targetId: 'rent-1',
-        evidenceId: 'ev-PHOTO-0',
+        evidenceId: 'ev-PHOTO-2',
         reason: 'Foto movida por error',
       }),
     );
@@ -417,7 +428,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     listDeletionMock.mockImplementation(async (_t: string, p: { status: string }) =>
       p.status === 'APPROVED_1' ? [openRequest('APPROVED_1')] : [],
     );
-    listRentalEvidenceMock.mockResolvedValue([evidenceItem('PHOTO', 0)]);
+    listRentalEvidenceMock.mockResolvedValue([evidenceItem('PHOTO', 2)]);
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
 
@@ -427,7 +438,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
 
   it('sin el permiso EVIDENCE.REQUEST_DELETION no ofrece eliminar evidencia', async () => {
     setPermissions([]);
-    listRentalEvidenceMock.mockResolvedValue([evidenceItem('PHOTO', 0)]);
+    listRentalEvidenceMock.mockResolvedValue([evidenceItem('PHOTO', 2)]);
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
 
@@ -440,7 +451,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     requestDeletionMock.mockRejectedValue(
       new EvidenceDeletionError(409, { code: 'EVIDENCE_DELETION_ALREADY_REQUESTED', detail: 'x' }),
     );
-    listRentalEvidenceMock.mockResolvedValue([evidenceItem('PHOTO', 0)]);
+    listRentalEvidenceMock.mockResolvedValue([evidenceItem('PHOTO', 2)]);
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
 
@@ -497,10 +508,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
   it('Continuar está deshabilitado cuando offline aunque haya evidencia suficiente', async () => {
     Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
     // Simular que la query cacheada devuelve evidencia suficiente
-    listRentalEvidenceMock.mockResolvedValue([
-      ...Array.from({ length: 35 }, (_, i) => evidenceItem('PHOTO', i)),
-      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
-    ]);
+    listRentalEvidenceMock.mockResolvedValue(fullDeliveryEvidence());
     sessionStorage.setItem(
       CHECKLIST_KEY,
       JSON.stringify({ rnc_kilometraje: 50000, rnc_nivel_combustible_lineas: 8, technicalMinutes: 35, documentaryMinutes: 20, exceptionReason: '', notes: '' }),
@@ -550,6 +558,62 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     expect(addEvidenceToQueueMock).not.toHaveBeenCalled();
   });
 
+  describe('duración mínima de videos (5 min)', () => {
+    const videoInput = (c: HTMLElement) => c.querySelector('input[type="file"][accept^="video"]') as HTMLInputElement;
+    const video = () => new File(['data'], 'frontal.mp4', { type: 'video/mp4' });
+
+    it('online: un video de 2:10 se rechaza con el mensaje y no se pide URL firmada', async () => {
+      durationMock.mockResolvedValue(130);
+      useRentalWizardMock.mockReturnValue(makeWizard());
+      const { container } = renderScreen();
+      await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
+      fireEvent.change(videoInput(container), { target: { files: [video()] } });
+      expect(await screen.findByText('El video dura 2:10; el mínimo es 5:00. Grábalo de nuevo.')).toBeInTheDocument();
+      expect(requestEvidenceUploadSessionMock).not.toHaveBeenCalled();
+    });
+
+    it('online: si no se puede leer la duración no se sube', async () => {
+      durationMock.mockResolvedValue(null);
+      useRentalWizardMock.mockReturnValue(makeWizard());
+      const { container } = renderScreen();
+      await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
+      fireEvent.change(videoInput(container), { target: { files: [video()] } });
+      expect(await screen.findByText(/No pudimos leer la duración del video/)).toBeInTheDocument();
+      expect(requestEvidenceUploadSessionMock).not.toHaveBeenCalled();
+    });
+
+    it('online: un video de 5:00 o más se sube', async () => {
+      durationMock.mockResolvedValue(300);
+      requestEvidenceUploadSessionMock.mockResolvedValue({ uploadUrl: 'https://storage.googleapis.com/u', objectUrl: 'https://storage.googleapis.com/o.mp4' });
+      uploadEvidenceToGcsMock.mockResolvedValue(undefined);
+      recordEvidenceMock.mockResolvedValue(evidenceItem('VIDEO', 0));
+      useRentalWizardMock.mockReturnValue(makeWizard());
+      const { container } = renderScreen();
+      await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
+      fireEvent.change(videoInput(container), { target: { files: [video()] } });
+      await waitFor(() => expect(recordEvidenceMock).toHaveBeenCalled());
+    });
+
+    it('offline: un video corto NO se encola en Dexie', async () => {
+      Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+      durationMock.mockResolvedValue(130);
+      useRentalWizardMock.mockReturnValue(makeWizard());
+      const { container } = renderScreen();
+      fireEvent.change(videoInput(container), { target: { files: [video()] } });
+      expect(await screen.findByText(/el mínimo es 5:00/)).toBeInTheDocument();
+      expect(addEvidenceToQueueMock).not.toHaveBeenCalled();
+    });
+
+    it('offline: un video de 6:00 se encola en Dexie', async () => {
+      Object.defineProperty(navigator, 'onLine', { value: false, configurable: true });
+      addEvidenceToQueueMock.mockResolvedValue(1);
+      useRentalWizardMock.mockReturnValue(makeWizard());
+      const { container } = renderScreen();
+      fireEvent.change(videoInput(container), { target: { files: [video()] } });
+      await waitFor(() => expect(addEvidenceToQueueMock).toHaveBeenCalledWith(expect.objectContaining({ type: 'VIDEO', mimeType: 'video/mp4' })));
+    });
+  });
+
   // ── SYNCING: sincronización en progreso ───────────────────────────────────
 
   it('muestra el banner de sincronización cuando syncing es true', () => {
@@ -562,10 +626,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
 
   it('Continuar está deshabilitado mientras syncing es true', () => {
     useSyncManagerMock.mockReturnValue(makeSyncManager({ syncing: true, pendingCount: 0 }));
-    listRentalEvidenceMock.mockResolvedValue([
-      ...Array.from({ length: 35 }, (_, i) => evidenceItem('PHOTO', i)),
-      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
-    ]);
+    listRentalEvidenceMock.mockResolvedValue(fullDeliveryEvidence());
     sessionStorage.setItem(
       CHECKLIST_KEY,
       JSON.stringify({ rnc_kilometraje: 50000, rnc_nivel_combustible_lineas: 8, technicalMinutes: 35, documentaryMinutes: 20, exceptionReason: '', notes: '' }),
@@ -578,10 +639,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
 
   it('Continuar está deshabilitado cuando hay items pendientes aunque no esté sincronizando', () => {
     useSyncManagerMock.mockReturnValue(makeSyncManager({ syncing: false, pendingCount: 2 }));
-    listRentalEvidenceMock.mockResolvedValue([
-      ...Array.from({ length: 35 }, (_, i) => evidenceItem('PHOTO', i)),
-      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
-    ]);
+    listRentalEvidenceMock.mockResolvedValue(fullDeliveryEvidence());
     sessionStorage.setItem(
       CHECKLIST_KEY,
       JSON.stringify({ rnc_kilometraje: 50000, rnc_nivel_combustible_lineas: 8, technicalMinutes: 35, documentaryMinutes: 20, exceptionReason: '', notes: '' }),
@@ -610,10 +668,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
   });
 
   it('persiste formatos FIV, FCKE y RNC en el servidor al continuar (C2)', async () => {
-    listRentalEvidenceMock.mockResolvedValue([
-      ...Array.from({ length: 35 }, (_, i) => evidenceItem('PHOTO', i)),
-      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
-    ]);
+    listRentalEvidenceMock.mockResolvedValue(fullDeliveryEvidence());
     sessionStorage.setItem(
       CHECKLIST_KEY,
       JSON.stringify({
@@ -689,10 +744,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
   });
 
   it('bloquea Continuar y muestra aviso de bloqueo cuando fiv_soat_vigente o fiv_revision_tecnica_vigente es M (A3)', async () => {
-    listRentalEvidenceMock.mockResolvedValue([
-      ...Array.from({ length: 35 }, (_, i) => evidenceItem('PHOTO', i)),
-      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
-    ]);
+    listRentalEvidenceMock.mockResolvedValue(fullDeliveryEvidence());
     sessionStorage.setItem(
       CHECKLIST_KEY,
       JSON.stringify({
@@ -712,10 +764,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
 
   it('usa odometerKm como fallback sobre rnc_kilometraje para el odómetro de FIV (A2)', async () => {
     recordVehicleOperationalFormatMock.mockClear();
-    listRentalEvidenceMock.mockResolvedValue([
-      ...Array.from({ length: 35 }, (_, i) => evidenceItem('PHOTO', i)),
-      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
-    ]);
+    listRentalEvidenceMock.mockResolvedValue(fullDeliveryEvidence());
     sessionStorage.setItem(
       CHECKLIST_KEY,
       JSON.stringify({
@@ -786,6 +835,230 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
 
     fireEvent.change(select, { target: { value: 'INTERIOR' } });
     expect(screen.getByTestId('zone-photo-guide')).toHaveTextContent(/Salón completo, tapicería/);
+  });
+  // ── RNC: fotos obligatorias de combustible y odómetro (T7) ─────────────────
+
+  function storeCompleteDraft() {
+    sessionStorage.setItem(
+      CHECKLIST_KEY,
+      JSON.stringify({ rnc_kilometraje: 50000, rnc_nivel_combustible_lineas: 8, technicalMinutes: 35, documentaryMinutes: 20, exceptionReason: '', notes: '' }),
+    );
+  }
+
+  it('con 35 fotos y 3 videos pero sin las fotos del RNC, Continuar queda deshabilitado y explica qué falta', async () => {
+    listRentalEvidenceMock.mockResolvedValue([
+      ...Array.from({ length: 35 }, (_, i) => ({ ...evidenceItem('PHOTO', i), zone: 'FRONTAL' as const })),
+      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
+    ]);
+    storeCompleteDraft();
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByTestId('rnc-photo-status-FUEL_LEVEL')).toHaveTextContent('Pendiente'));
+    expect(screen.getByTestId('rnc-photo-status-ODOMETER')).toHaveTextContent('Pendiente');
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+    expect(await screen.findByText(/Falta la foto del nivel de combustible y la foto del odómetro/)).toBeInTheDocument();
+  });
+
+  it('con solo la foto de combustible sigue bloqueado y pide la del odómetro', async () => {
+    listRentalEvidenceMock.mockResolvedValue([
+      evidenceItem('PHOTO', 100, 'FUEL_LEVEL'),
+      ...Array.from({ length: 35 }, (_, i) => evidenceItem('PHOTO', i, 'FRONTAL')),
+      ...Array.from({ length: 3 }, (_, i) => evidenceItem('VIDEO', i)),
+    ]);
+    storeCompleteDraft();
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByTestId('rnc-photo-status-FUEL_LEVEL')).toHaveTextContent('Registrada (1)'));
+    expect(screen.getByTestId('rnc-photo-status-ODOMETER')).toHaveTextContent('Pendiente');
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+    expect(screen.getByText(/Falta la foto del odómetro/)).toBeInTheDocument();
+  });
+
+  it('sube la foto del odómetro con la zona ODOMETER', async () => {
+    requestEvidenceUploadSessionMock.mockResolvedValue({ uploadUrl: 'https://storage.googleapis.com/bucket/signed', objectUrl: 'https://storage.googleapis.com/bucket/odo.jpg' });
+    uploadEvidenceToGcsMock.mockResolvedValue(undefined);
+    recordEvidenceMock.mockResolvedValue({ ...evidenceItem('PHOTO', 1) });
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+    await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
+
+    const file = new File(['data'], 'odometro.jpg', { type: 'image/jpeg' });
+    fireEvent.change(screen.getByTestId('rnc-photo-input-ODOMETER'), { target: { files: [file] } });
+
+    await waitFor(() => expect(recordEvidenceMock).toHaveBeenCalled());
+    expect(requestEvidenceUploadSessionMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'PHOTO', 'ODOMETER', 'image/jpeg', file.size);
+    expect(recordEvidenceMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'PHOTO', 'ODOMETER', 'https://storage.googleapis.com/bucket/odo.jpg');
+  });
+
+  it('traduce FUEL_AND_ODOMETER_PHOTOS_REQUIRED del API a un mensaje claro y no avanza', async () => {
+    const { FleetCommandError } = await vi.importActual<typeof import('../fleet/fleet-client')>('../fleet/fleet-client');
+    recordVehicleOperationalFormatMock.mockImplementation(async (_t: string, _v: string, payload: { formatType: string }) => {
+      if (payload.formatType === 'FORMATO_06_RNC') {
+        throw new FleetCommandError(400, { code: 'FUEL_AND_ODOMETER_PHOTOS_REQUIRED', detail: 'El registro de combustible (RNC) requiere fotos obligatorias de nivel de combustible y odómetro.' } as never);
+      }
+      return { id: 'rec-1' };
+    });
+    listRentalEvidenceMock.mockResolvedValue(fullDeliveryEvidence());
+    storeCompleteDraft();
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    await waitFor(() => expect(screen.getByTestId('formats-error')).toHaveTextContent(/foto del nivel de combustible y la foto del odómetro/));
+    expect(screen.queryByText('etapa 5')).not.toBeInTheDocument();
+    recordVehicleOperationalFormatMock.mockReset();
+    recordVehicleOperationalFormatMock.mockResolvedValue({ id: 'rec-1' });
+  });
+
+  // ── observaciones opcionales por zona FIV e implemento FCKE ────────────────
+
+  it('envía zoneObservations (FIV) e itemObservations (FCKE) dentro de data cuando hay texto', async () => {
+    listRentalEvidenceMock.mockResolvedValue(fullDeliveryEvidence());
+    storeCompleteDraft();
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+
+    fireEvent.change(screen.getByLabelText('Observación de la zona Exteriores'), { target: { value: 'Rayón en puerta' } });
+    fireEvent.change(screen.getByLabelText(/^Observación: Extintor de incendios/), { target: { value: 'Vence en marzo' } });
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).not.toBeDisabled());
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    await waitFor(() => {
+      expect(recordVehicleOperationalFormatMock).toHaveBeenCalledWith(
+        expect.any(String), 'veh-1',
+        expect.objectContaining({ formatType: 'FORMATO_02_FIV', data: expect.objectContaining({ zoneObservations: { EXTERIORES: 'Rayón en puerta' } }) }),
+        'rental-rent-1-fiv',
+      );
+      expect(recordVehicleOperationalFormatMock).toHaveBeenCalledWith(
+        expect.any(String), 'veh-1',
+        expect.objectContaining({ formatType: 'FORMATO_08_FCKE', data: expect.objectContaining({ itemObservations: { fcke_extintor: 'Vence en marzo' } }) }),
+        'rental-rent-1-fcke',
+      );
+    });
+  });
+
+  it('W5: un ítem en M sin observación (o < 5 caracteres) bloquea Continuar, avisa bloqueo RIO y al escribir >= 5 caracteres habilita', async () => {
+    listRentalEvidenceMock.mockResolvedValue(fullDeliveryEvidence());
+    sessionStorage.setItem(
+      CHECKLIST_KEY,
+      JSON.stringify({ rnc_kilometraje: 50000, rnc_nivel_combustible_lineas: 8, technicalMinutes: 35, documentaryMinutes: 20, exceptionReason: '', notes: '', fcke_extintor: 'M', fiv_pintura_detalles: 'M' }),
+    );
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByTestId('mal-rio-warning-fcke_extintor')).toHaveTextContent(/observación RIO/));
+    expect(screen.getByTestId('mal-rio-warning-EXTERIORES')).toHaveTextContent(/bloquea la disponibilidad/);
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+
+    // Con menos de 5 caracteres sigue bloqueado
+    fireEvent.change(screen.getByLabelText(/^Observación: Extintor de incendios/), { target: { value: 'Malo' } });
+    fireEvent.change(screen.getByLabelText('Observación de la zona Exteriores'), { target: { value: 'Roto' } });
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+
+    // Con >= 5 caracteres se habilita
+    fireEvent.change(screen.getByLabelText(/^Observación: Extintor de incendios/), { target: { value: 'Extintor vencido' } });
+    fireEvent.change(screen.getByLabelText('Observación de la zona Exteriores'), { target: { value: 'Rayón en puerta delantera' } });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).not.toBeDisabled());
+  });
+
+  it('restaura las observaciones guardadas desde data del registro de formatos', async () => {
+    listVehicleOperationalRecordsMock.mockResolvedValueOnce({
+      items: [
+        { id: 'rec-fiv-1', formatType: 'FORMATO_02_FIV', processType: 'RENTAL', processId: 'rent-1', odometerKm: null, fuelLevelLines: null, data: { zoneObservations: { INTERIOR: 'Mancha en asiento' } } },
+      ],
+      total: 1,
+    });
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByLabelText('Observación de la zona Interior')).toHaveValue('Mancha en asiento'));
+  });
+
+  // ── W3: tope de 35 fotos y 3 videos en subida múltiple ───────────────────
+
+  it('W3: con 30 fotos subidas, seleccionar 10 sube solo 5 y avisa el tope de 35', async () => {
+    listRentalEvidenceMock.mockResolvedValue([
+      ...Array.from({ length: 30 }, (_, i) => evidenceItem('PHOTO', i, 'FRONTAL')),
+      evidenceItem('PHOTO', 100, 'FUEL_LEVEL'),
+      evidenceItem('PHOTO', 101, 'ODOMETER'),
+    ]);
+    requestEvidenceUploadSessionMock.mockResolvedValue({
+      uploadUrl: 'https://storage.googleapis.com/bucket/signed',
+      objectUrl: 'https://storage.googleapis.com/bucket/p.jpg',
+    });
+    uploadEvidenceToGcsMock.mockResolvedValue(undefined);
+    recordEvidenceMock.mockResolvedValue(evidenceItem('PHOTO', 200, 'FRONTAL'));
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    const { container } = renderScreen();
+
+    await waitFor(() => expect(screen.getByText(/Fotos \(30\/35\)/)).toBeInTheDocument());
+    const input = container.querySelector('input[accept="image/jpeg,image/webp"][multiple]') as HTMLInputElement;
+    const files = Array.from({ length: 10 }, (_, i) => new File(['img'], `f-${i}.jpg`, { type: 'image/jpeg' }));
+    fireEvent.change(input, { target: { files } });
+
+    await waitFor(() => expect(recordEvidenceMock).toHaveBeenCalledTimes(5));
+    expect(screen.getByTestId('upload-cap-notice')).toHaveTextContent('Se subieron 5 de 10: el tope es 35.');
+  });
+
+  // ── W7: envío de durationSeconds y manejo de 422 EVIDENCE_VIDEO_TOO_SHORT ──
+
+  it('W7: al subir un video del checklist envía durationSeconds redondeado a entero', async () => {
+    durationMock.mockResolvedValue(300.4);
+    requestEvidenceUploadSessionMock.mockResolvedValue({
+      uploadUrl: 'https://storage.googleapis.com/bucket/signed',
+      objectUrl: 'https://storage.googleapis.com/bucket/vid.mp4',
+    });
+    uploadEvidenceToGcsMock.mockResolvedValue(undefined);
+    recordEvidenceMock.mockResolvedValue(evidenceItem('VIDEO', 0));
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    const { container } = renderScreen();
+    await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
+
+    const input = container.querySelector('input[accept="video/mp4,video/webm"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['v'], 'video.mp4', { type: 'video/mp4' })] } });
+
+    await waitFor(() =>
+      expect(recordEvidenceMock).toHaveBeenCalledWith(
+        'tok',
+        'rent-1',
+        'c1',
+        'b1',
+        'VIDEO',
+        'FRONTAL',
+        'https://storage.googleapis.com/bucket/vid.mp4',
+        undefined,
+        300,
+      ),
+    );
+  });
+
+  it('W7: si el servidor responde 422 EVIDENCE_VIDEO_TOO_SHORT muestra el detail real', async () => {
+    const { RentalCommandError } = await vi.importActual<typeof import('./rentals-client')>('./rentals-client');
+    durationMock.mockResolvedValue(310);
+    requestEvidenceUploadSessionMock.mockResolvedValue({
+      uploadUrl: 'https://storage.googleapis.com/bucket/signed',
+      objectUrl: 'https://storage.googleapis.com/bucket/vid.mp4',
+    });
+    uploadEvidenceToGcsMock.mockResolvedValue(undefined);
+    recordEvidenceMock.mockRejectedValue(
+      new RentalCommandError(422, {
+        code: 'EVIDENCE_VIDEO_TOO_SHORT',
+        detail: 'El video dura 240 s y el mínimo exigido es 300 s.',
+      }),
+    );
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    const { container } = renderScreen();
+    await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
+
+    const input = container.querySelector('input[accept="video/mp4,video/webm"]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['v'], 'video.mp4', { type: 'video/mp4' })] } });
+
+    expect(await screen.findByText('El video dura 240 s y el mínimo exigido es 300 s.')).toBeInTheDocument();
   });
 });
 

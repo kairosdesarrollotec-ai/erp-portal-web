@@ -253,7 +253,11 @@ export function useSyncManager(params: SyncManagerParams): SyncManagerResult {
                 objectUrl = session.objectUrl;
                 await markEvidenceUploaded(item.id, objectUrl);
               }
-              await recordReturnEvidence(idToken, resourceId, companyId, branchId, item.type, zone, objectUrl, idempotencyKey);
+              if (item.durationSeconds !== undefined) {
+                await recordReturnEvidence(idToken, resourceId, companyId, branchId, item.type, zone, objectUrl, idempotencyKey, item.durationSeconds);
+              } else {
+                await recordReturnEvidence(idToken, resourceId, companyId, branchId, item.type, zone, objectUrl, idempotencyKey);
+              }
             } else {
               let objectUrl = item.objectUrl;
               if (!objectUrl) {
@@ -271,16 +275,30 @@ export function useSyncManager(params: SyncManagerParams): SyncManagerResult {
                 objectUrl = session.objectUrl;
                 await markEvidenceUploaded(item.id, objectUrl);
               }
-              await recordEvidence(
-                idToken,
-                resourceId,
-                companyId,
-                branchId,
-                item.type,
-                zone as Parameters<typeof recordEvidence>[5],
-                objectUrl,
-                idempotencyKey,
-              );
+              if (item.durationSeconds !== undefined) {
+                await recordEvidence(
+                  idToken,
+                  resourceId,
+                  companyId,
+                  branchId,
+                  item.type,
+                  zone as Parameters<typeof recordEvidence>[5],
+                  objectUrl,
+                  idempotencyKey,
+                  item.durationSeconds,
+                );
+              } else {
+                await recordEvidence(
+                  idToken,
+                  resourceId,
+                  companyId,
+                  branchId,
+                  item.type,
+                  zone as Parameters<typeof recordEvidence>[5],
+                  objectUrl,
+                  idempotencyKey,
+                );
+              }
             }
             await markEvidenceSynced(item.id);
             syncedCount++;

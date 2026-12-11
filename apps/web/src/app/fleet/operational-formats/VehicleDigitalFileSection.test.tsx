@@ -220,6 +220,112 @@ describe('VehicleDigitalFileSection (C4: Ficha Digital por Vehículo)', () => {
     expect(screen.getByTestId('btn-resolve-reminder')).toBeInTheDocument();
   });
 
+  it('W8: tras registrar el FIVI refresca los recordatorios y baja de 2 pendientes a 1 (manteniendo el FITVM pendiente)', async () => {
+    vi.mocked(fleetClient.listVehicleOperationalRecords)
+      .mockResolvedValueOnce({ items: [], total: 0 })
+      .mockResolvedValueOnce({
+        items: [
+          {
+            id: 'rec-fivi-1',
+            vehicleId: 'veh-1',
+            formatType: 'FORMATO_01_FIVI',
+            processType: null,
+            processId: null,
+            odometerKm: 35000,
+            fuelLevelLines: 16,
+            data: {},
+            observations: null,
+            performedBy: 'Operador QA',
+            performedAt: '2026-12-07T14:00:00Z',
+            createdAt: '2026-12-07T14:00:00Z',
+          },
+        ],
+        total: 1,
+      });
+
+    vi.mocked(fleetClient.listVehicleOperationalReminders)
+      .mockResolvedValueOnce({
+        items: [
+          {
+            id: 'rem-fivi',
+            vehicleId: 'veh-1',
+            formatType: 'FORMATO_01_FIVI',
+            dueDate: '2026-12-07T00:00:00Z',
+            status: 'PENDING',
+            createdAt: '2026-12-05T00:00:00Z',
+          },
+          {
+            id: 'rem-fitvm',
+            vehicleId: 'veh-1',
+            formatType: 'FORMATO_03_FITVM',
+            dueDate: '2026-12-01T00:00:00Z',
+            status: 'OVERDUE',
+            createdAt: '2026-11-01T00:00:00Z',
+          },
+        ],
+        total: 2,
+      })
+      .mockResolvedValueOnce({
+        items: [
+          {
+            id: 'rem-fivi',
+            vehicleId: 'veh-1',
+            formatType: 'FORMATO_01_FIVI',
+            dueDate: '2026-12-07T00:00:00Z',
+            status: 'COMPLETED',
+            createdAt: '2026-12-05T00:00:00Z',
+          },
+          {
+            id: 'rem-fitvm',
+            vehicleId: 'veh-1',
+            formatType: 'FORMATO_03_FITVM',
+            dueDate: '2026-12-01T00:00:00Z',
+            status: 'OVERDUE',
+            createdAt: '2026-11-01T00:00:00Z',
+          },
+        ],
+        total: 2,
+      });
+
+    vi.mocked(fleetClient.recordVehicleOperationalFormat).mockResolvedValue({
+      id: 'rec-fivi-1',
+      vehicleId: 'veh-1',
+      formatType: 'FORMATO_01_FIVI',
+    });
+
+    const onRecordsChanged = vi.fn();
+    render(
+      <VehicleDigitalFileSection
+        vehicleId={vehicleId}
+        vehiclePlate={vehiclePlate}
+        companyId={companyId}
+        branchId={branchId}
+        idToken="token-1"
+        canRegister={true}
+        onRecordsChanged={onRecordsChanged}
+      />,
+    );
+
+    const alertBox = await screen.findByTestId('vehicle-active-reminders');
+    expect(alertBox).toHaveTextContent('Esta unidad tiene 2 inspección(es) pendiente(s) o vencida(s).');
+
+    fireEvent.click(screen.getByTestId('btn-resolve-reminder'));
+    fireEvent.change(screen.getByLabelText(/Responsable \/ Verificador/i), {
+      target: { value: 'Operador QA' },
+    });
+    fireEvent.click(screen.getByText('Guardar Formato'));
+
+    await waitFor(() => expect(fleetClient.listVehicleOperationalReminders).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(screen.getByTestId('vehicle-active-reminders')).toHaveTextContent(
+        'Esta unidad tiene 1 inspección(es) pendiente(s) o vencida(s).',
+      ),
+    );
+    expect(screen.getByTestId('vehicle-active-reminders')).toHaveTextContent(/FITVM/);
+    expect(screen.getByTestId('vehicle-active-reminders')).not.toHaveTextContent(/FIVI/);
+    expect(onRecordsChanged).toHaveBeenCalledTimes(1);
+  });
+
   it('permite registrar un nuevo formato operativo (Formato 05 RIO) y lo envía al API', async () => {
     vi.mocked(fleetClient.listVehicleOperationalRecords).mockResolvedValue({
       items: [],
@@ -354,6 +460,52 @@ describe('VehicleDigitalFileSection (C4: Ficha Digital por Vehículo)', () => {
         }),
       );
     });
+  });
+
+  it('permite abrir el detalle de cualquier registro del historial (bug 2.25)', async () => {
+    vi.mocked(fleetClient.listVehicleOperationalRecords).mockResolvedValue({
+      items: [
+        {
+          id: 'rec-rio-det',
+          vehicleId: 'veh-1',
+          formatType: 'FORMATO_05_RIO',
+          processType: null,
+          processId: null,
+          odometerKm: 34500,
+          fuelLevelLines: 12,
+          data: { descripcion: 'La puerta posterior no cierra bien', zona: 'Exteriores' },
+          observations: 'Puerta posterior floja',
+          observationStatus: 'PENDIENTE',
+          performedBy: 'Carlos Mecánico',
+          performedAt: '2026-10-23T10:00:00Z',
+          createdAt: '2026-10-23T10:00:00Z',
+        },
+      ],
+      total: 1,
+    });
+    vi.mocked(fleetClient.listVehicleOperationalReminders).mockResolvedValue({ items: [], total: 0 });
+
+    render(
+      <VehicleDigitalFileSection
+        vehicleId={vehicleId}
+        vehiclePlate={vehiclePlate}
+        companyId={companyId}
+        branchId={branchId}
+        idToken="token-1"
+        canRegister={true}
+      />,
+    );
+
+    const button = await screen.findByTestId('view-detail-btn-rec-rio-det');
+    fireEvent.click(button);
+
+    const detail = screen.getByTestId('operational-record-detail');
+    expect(detail).toHaveTextContent('Puerta posterior floja');
+    expect(detail).toHaveTextContent('La puerta posterior no cierra bien');
+    expect(detail).toHaveTextContent('Exteriores');
+
+    fireEvent.click(screen.getByLabelText('Cerrar detalle'));
+    expect(screen.queryByTestId('operational-record-detail')).not.toBeInTheDocument();
   });
 
   it('no muestra el botón Subsanar si canSubsanate es false', async () => {

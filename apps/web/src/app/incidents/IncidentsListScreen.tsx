@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, Plus } from 'lucide-react';
 import { AppHeader } from '../shared/AppHeader';
+import { useCanViewActors } from '../shared/actors/useCanViewActors';
+import { RegisteredByCells, RegisteredByHeaders, type WithRegisteredBy } from '../shared/actors/RegisteredByCells';
 import { getFirebaseAuth } from '../providers/firebase';
 import { useIncidentsList } from './useIncidentsList';
 import { useIncidentPermissions } from './incident-permissions';
@@ -55,6 +57,7 @@ export function IncidentsListScreen() {
   } = useIncidentsList();
   const navigate = useNavigate();
   const { can } = useIncidentPermissions();
+  const canViewActors = useCanViewActors();
 
   const [searchParams] = useSearchParams();
   // `?registrar=1` (desde Devolucion) abre el formulario ya preseleccionado.
@@ -235,6 +238,7 @@ export function IncidentsListScreen() {
                     <th scope="col">Expediente relacionado</th>
                     <th scope="col">Estado</th>
                     <th scope="col">Responsable</th>
+                    <RegisteredByHeaders visible={canViewActors} />
                     <th scope="col">
                       <span className={styles.srOnly}>Acciones</span>
                     </th>
@@ -273,6 +277,7 @@ export function IncidentsListScreen() {
                           <IncidentStatusBadge status={item.status} />
                         </td>
                         <td data-label="Responsable">{responsible}</td>
+                        <RegisteredByCells visible={canViewActors} item={item as typeof item & WithRegisteredBy} />
                         <td data-label="Acciones" className={styles.actions}>
                           <Button
                             type="button"

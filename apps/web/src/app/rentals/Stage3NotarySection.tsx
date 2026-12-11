@@ -1,6 +1,17 @@
 import { Button } from '../../design-system';
 import { NOTARY_RESULT_LABELS, RENTAL_STATUS_LABELS } from './rental-status';
 import type { NotaryEvaluationResponse, RentalResponse } from './rentals-client';
+import { Stage3IdentityFields } from './Stage3IdentityFields';
+import { Stage3AttachmentSection } from './Stage3AttachmentSection';
+import { canUploadStep3 } from './stage3-attachments';
+import {
+  IDENTITY_ATTACHMENT_ZONE,
+  IDENTITY_MODE_LABELS,
+  isIdentityDataReady,
+  isReniecProhibitedVehicle,
+  type IdentityDraft,
+} from './stage3-reniec';
+import type { Stage3Attachments } from './useStage3Attachments';
 import styles from './RentalStageForms.module.css';
 
 /** DEC-ALQ-THIRDPATH-001 / BR-ALQ-004: explicaciones de resultados de matriz. */
@@ -16,14 +27,17 @@ const NOTARY_RESULT_EXPLANATIONS: Record<string, string> = {
 
 interface Stage3NotarySectionProps {
   rental: RentalResponse;
+  /** C2 (10-dic-2026): alquiler con conductor de la empresa (sin garantía); oculta textos de doble depósito. */
+  noDeposit?: boolean;
   evaluating: boolean;
   evaluation: NotaryEvaluationResponse | null;
   needsException: boolean;
-  biometricVerified: boolean;
+  identity: IdentityDraft;
+  onIdentityChange: (val: IdentityDraft) => void;
+  attachments: Stage3Attachments;
   canApproveNotaryException: boolean;
   justification: string;
   busy: boolean;
-  onBiometricChange: (val: boolean) => void;
   onEvaluate: () => void;
   onJustificationChange: (val: string) => void;
   onApproveException: () => void;
@@ -31,18 +45,25 @@ interface Stage3NotarySectionProps {
 
 export function Stage3NotarySection({
   rental,
+  noDeposit = rental.depositRequired === false,
   evaluating,
   evaluation,
   needsException,
-  biometricVerified,
+  identity,
+  onIdentityChange,
+  attachments,
   canApproveNotaryException,
   justification,
   busy,
-  onBiometricChange,
   onEvaluate,
   onJustificationChange,
   onApproveException,
 }: Stage3NotarySectionProps) {
+  const reniecBlocked = isReniecProhibitedVehicle(rental.vehicleModel);
+  // La zona del adjunto sigue a la modalidad evaluada; antes de evaluar, a la elegida en pantalla.
+  const attachmentZone = IDENTITY_ATTACHMENT_ZONE[evaluation?.identityMode ?? identity.mode];
+  const attachmentMissing = attachments.isMissing(IDENTITY_ATTACHMENT_ZONE[identity.mode]);
+  const canEvaluate = isIdentityDataReady(identity, canApproveNotaryException) && !attachmentMissing;
   return (
     <>
       <section className={styles.reviewSection}>
@@ -53,13 +74,26 @@ export function Stage3NotarySection({
             Este vehículo está marcado por Gerencia como elegible para la tercera vía.
           </p>
         )}
-        {evaluation && (
+        {evaluation && (() => {
+          // C2 (10-dic-2026): sin garantía (conductor de la empresa) no mostrar «Doble depósito de garantía».
+          const hideDoubleDeposit = noDeposit && evaluation.result === 'DOUBLE_DEPOSIT';
+          const badgeLabel = hideDoubleDeposit
+            ? 'Sin garantía (conductor de la empresa)'
+            : (NOTARY_RESULT_LABELS[evaluation.result] ?? evaluation.result);
+          const explanationText = hideDoubleDeposit
+            ? 'Con conductor de la empresa no aplica garantía ni doble depósito.'
+            : NOTARY_RESULT_EXPLANATIONS[evaluation.result];
+          const reasonText =
+            hideDoubleDeposit && /doble\s+dep[oó]sito|garant[ií]a/i.test(evaluation.reason ?? '')
+              ? 'Alquiler con conductor de la empresa: no se exige garantía.'
+              : evaluation.reason;
+          return (
           <>
-            <span className={styles.statusBadge}>{NOTARY_RESULT_LABELS[evaluation.result] ?? evaluation.result}</span>
-            <p className={styles.summaryLine}>{evaluation.reason}</p>
-            {NOTARY_RESULT_EXPLANATIONS[evaluation.result] && (
+            <span className={styles.statusBadge}>{badgeLabel}</span>
+            <p className={styles.summaryLine}>{reasonText}</p>
+            {explanationText && (
               <p className={styles.fieldHint} data-testid="notary-explanation">
-                {NOTARY_RESULT_EXPLANATIONS[evaluation.result]}
+                {explanationText}
               </p>
             )}
             {evaluation.previousRentalsCount != null && (
@@ -73,27 +107,28 @@ export function Stage3NotarySection({
                 Verificación biométrica favorable registrada{evaluation.biometricVerifiedBy ? ' por el personal' : ''}.
               </p>
             )}
+            {evaluation.identityMode && (
+              <p className={styles.fieldHint} data-testid="notary-identity-mode">
+                Modalidad de verificación: {IDENTITY_MODE_LABELS[evaluation.identityMode]}.
+              </p>
+            )}
             {needsException && !evaluation.approvedBy && (
               <p className={styles.blockedNotice} role="status" data-testid="notary-pending-approval">
                 Pendiente de aprobación de Gerencia para continuar.
               </p>
             )}
           </>
-        )}
+          );
+        })()}
         {(!evaluation || (needsException && !evaluation.approvedBy)) && (
           <div data-testid="notary-evaluate-step">
-            <label className={styles.checkboxRow}>
-              <input
-                type="checkbox"
-                checked={biometricVerified}
-                disabled={evaluating}
-                onChange={(e) => onBiometricChange(e.target.checked)}
-              />{' '}
-              Verificación biométrica favorable
-            </label>
-            <span className={styles.fieldHint}>
-              Marca solo si verificaste la biometría del cliente; queda registrada con tu usuario. Debe marcarse antes de evaluar.
-            </span>
+            <Stage3IdentityFields
+              identity={identity}
+              onChange={onIdentityChange}
+              disabled={evaluating}
+              reniecBlocked={reniecBlocked}
+              canApproveNotaryException={canApproveNotaryException}
+            />
             <div className={styles.modalActions}>
               <Button
                 type="button"
@@ -101,9 +136,10 @@ export function Stage3NotarySection({
                 size="sm"
                 className={styles.retryButton}
                 onClick={onEvaluate}
-                disabled={evaluating || !biometricVerified || rental.status !== 'NOTARY_EVALUATION'}
+                disabled={evaluating || !canEvaluate || rental.status !== 'NOTARY_EVALUATION'}
+                loading={evaluating}
               >
-                {evaluation ? 'Volver a evaluar' : 'Evaluar notaría'}
+                {evaluating ? 'Guardando…' : evaluation ? 'Volver a evaluar' : 'Evaluar notaría'}
               </Button>
               {rental.status !== 'NOTARY_EVALUATION' && (
                 <span className={styles.fieldHint} data-testid="notary-not-applicable">
@@ -113,6 +149,16 @@ export function Stage3NotarySection({
             </div>
           </div>
         )}
+        {attachmentMissing && (
+          <p className={styles.fieldHint} data-testid="stage3-attachment-required">
+            El adjunto de la modalidad elegida es obligatorio para evaluar.
+          </p>
+        )}
+        <Stage3AttachmentSection
+          zone={attachmentZone}
+          attachments={attachments}
+          canUpload={canUploadStep3(rental.status)}
+        />
       </section>
 
       {needsException && !evaluation?.approvedBy && (

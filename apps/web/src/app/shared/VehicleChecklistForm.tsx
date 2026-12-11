@@ -1,4 +1,12 @@
+import { Fragment } from 'react';
 import { FIV_ITEMS, FCKE_ITEMS, type ChecklistItemStatus } from './vehicle-checklist-items';
+import {
+  MAL_RIO_WARNING_TEXT,
+  MIN_MAL_OBSERVATION_LENGTH,
+  itemObservationKey,
+  zoneForCategory,
+  zoneObservationKey,
+} from './checklist-observations';
 import styles from './VehicleChecklistForm.module.css';
 
 export interface VehicleChecklistValues {
@@ -9,13 +17,46 @@ interface VehicleChecklistFormProps {
   values: VehicleChecklistValues;
   onChange: (key: string, value: string | number | boolean) => void;
   disabled?: boolean;
+  /** Muestra el campo de observación opcional por implemento (FCKE) y por zona (FIV). Solo la entrega lo usa. */
+  showObservations?: boolean;
+  /**
+   * Máximo de líneas del medidor de combustible del vehículo (dato de Flota). null = falta registrarlo: no se asume 16 y el
+   * RNC queda bloqueado hasta completarlo (decisión 04-dic-2026).
+   */
+  fuelMaxLines: number | null;
+  /** Kilometraje del RNC de la entrega: en la devolución el odómetro no puede ser menor. */
+  minOdometerKm?: number | null;
 }
 
-export function VehicleChecklistForm({ values, onChange, disabled = false }: VehicleChecklistFormProps) {
+/** Atajos del nivel: vacío, 1/4, 1/2, 3/4 y lleno según el máximo del vehículo (sin repetir valores). */
+function fuelQuickLevels(max: number): { label: string; lines: number }[] {
+  const raw: { label: string; lines: number }[] = [
+    { label: 'Vacío', lines: 0 },
+    { label: '1/4', lines: Math.round(max / 4) },
+    { label: '1/2', lines: Math.round(max / 2) },
+    { label: '3/4', lines: Math.round((max * 3) / 4) },
+    { label: 'Lleno', lines: max },
+  ];
+  const seen = new Set<number>();
+  return raw.filter((l) => (seen.has(l.lines) ? false : (seen.add(l.lines), true)));
+}
+
+export function VehicleChecklistForm({
+  values,
+  onChange,
+  disabled = false,
+  showObservations = false,
+  fuelMaxLines,
+  minOdometerKm = null,
+}: VehicleChecklistFormProps) {
   // H-06 (28-oct): el nivel NO se asume; hasta que la persona lo elige queda "sin registrar" y se exige para continuar.
   const fuelLines: number | null = typeof values['rnc_nivel_combustible_lineas'] === 'number' ? Number(values['rnc_nivel_combustible_lineas']) : null;
   const odometerVal = typeof values['odometerKm'] === 'number' ? values['odometerKm'] : values['rnc_kilometraje'];
   const odometer = typeof odometerVal === 'number' ? Number(odometerVal) : '';
+
+  function observationValue(key: string): string {
+    return typeof values[key] === 'string' ? (values[key] as string) : '';
+  }
 
   function setStatus(key: string, status: ChecklistItemStatus) {
     if (disabled) return;
@@ -33,67 +74,49 @@ export function VehicleChecklistForm({ values, onChange, disabled = false }: Veh
         <div className={styles.rncGrid}>
           <div className={styles.field}>
             <label htmlFor="rnc-fuel-lines" className={styles.label}>
-              Nivel de combustible (Líneas): <strong>{fuelLines === null ? 'Sin registrar' : `${fuelLines} líneas`}</strong>
+              Nivel de combustible (Líneas):{' '}
+              <strong>
+                {fuelLines === null ? 'Sin registrar' : `${fuelLines}${fuelMaxLines !== null ? ` / ${fuelMaxLines}` : ''} líneas`}
+              </strong>
             </label>
-            <div className={styles.fuelInputGroup}>
-              <input
-                id="rnc-fuel-lines"
-                type="number"
-                min="0"
-                max="32"
-                step="1"
-                value={fuelLines ?? ''}
-                disabled={disabled}
-                placeholder="Número de líneas"
-                className={styles.textInput}
-                onChange={(e) => {
-                  const val = parseInt(e.target.value, 10);
-                  if (!isNaN(val)) onChange('rnc_nivel_combustible_lineas', Math.max(0, val));
-                }}
-              />
-              <div className={styles.fuelQuickBtns} role="group" aria-label="Nivel rápido de combustible">
-                <button
-                  type="button"
+            {fuelMaxLines === null ? (
+              <p className={styles.hint} role="alert" data-testid="rnc-fuel-max-missing">
+                Este vehículo no tiene registrado el máximo de líneas del medidor de combustible. Pide completarlo en Flota
+                (Editar vehículo) para poder registrar el RNC.
+              </p>
+            ) : (
+              <div className={styles.fuelInputGroup}>
+                <input
+                  id="rnc-fuel-lines"
+                  type="number"
+                  min="0"
+                  max={fuelMaxLines}
+                  step="1"
+                  value={fuelLines ?? ''}
                   disabled={disabled}
-                  className={fuelLines === 0 ? `${styles.fuelBtn} ${styles.fuelBtnActive}` : styles.fuelBtn}
-                  onClick={() => onChange('rnc_nivel_combustible_lineas', 0)}
-                >
-                  Vacío (0)
-                </button>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  className={fuelLines === 4 ? `${styles.fuelBtn} ${styles.fuelBtnActive}` : styles.fuelBtn}
-                  onClick={() => onChange('rnc_nivel_combustible_lineas', 4)}
-                >
-                  1/4 (4)
-                </button>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  className={fuelLines === 8 ? `${styles.fuelBtn} ${styles.fuelBtnActive}` : styles.fuelBtn}
-                  onClick={() => onChange('rnc_nivel_combustible_lineas', 8)}
-                >
-                  1/2 (8)
-                </button>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  className={fuelLines === 12 ? `${styles.fuelBtn} ${styles.fuelBtnActive}` : styles.fuelBtn}
-                  onClick={() => onChange('rnc_nivel_combustible_lineas', 12)}
-                >
-                  3/4 (12)
-                </button>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  className={fuelLines === 16 ? `${styles.fuelBtn} ${styles.fuelBtnActive}` : styles.fuelBtn}
-                  onClick={() => onChange('rnc_nivel_combustible_lineas', 16)}
-                >
-                  Lleno (16)
-                </button>
+                  placeholder={`De 0 a ${fuelMaxLines} líneas`}
+                  className={styles.textInput}
+                  aria-invalid={fuelLines !== null && fuelLines > fuelMaxLines}
+                  onChange={(e) => {
+                    const val = parseInt(e.target.value, 10);
+                    if (!isNaN(val)) onChange('rnc_nivel_combustible_lineas', Math.min(fuelMaxLines, Math.max(0, val)));
+                  }}
+                />
+                <div className={styles.fuelQuickBtns} role="group" aria-label="Nivel rápido de combustible">
+                  {fuelQuickLevels(fuelMaxLines).map((level) => (
+                    <button
+                      key={level.label}
+                      type="button"
+                      disabled={disabled}
+                      className={fuelLines === level.lines ? `${styles.fuelBtn} ${styles.fuelBtnActive}` : styles.fuelBtn}
+                      onClick={() => onChange('rnc_nivel_combustible_lineas', level.lines)}
+                    >
+                      {level.label} ({level.lines})
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           <div className={styles.field}>
@@ -114,6 +137,16 @@ export function VehicleChecklistForm({ values, onChange, disabled = false }: Veh
                 onChange('rnc_kilometraje', val);
               }}
             />
+            {minOdometerKm != null && (
+              <p className={styles.hint} data-testid="rnc-delivery-odometer">
+                Kilometraje de la entrega: {minOdometerKm} km. El de la devolución no puede ser menor.
+              </p>
+            )}
+            {minOdometerKm != null && typeof odometer === 'number' && odometer < minOdometerKm && (
+              <p className={styles.hint} role="alert" data-testid="rnc-odometer-below-delivery">
+                El kilometraje ({odometer} km) es menor al de la entrega ({minOdometerKm} km). Revísalo antes de continuar.
+              </p>
+            )}
           </div>
 
           <div className={styles.field} style={{ gridColumn: '1 / -1' }}>
@@ -142,8 +175,10 @@ export function VehicleChecklistForm({ values, onChange, disabled = false }: Veh
         <div className={styles.itemList}>
           {FCKE_ITEMS.map((item) => {
             const currentStatus = (values[item.key] as ChecklistItemStatus) || 'B';
+            const obsKey = itemObservationKey(item.key);
             return (
-              <div key={item.key} className={styles.itemRow}>
+              <Fragment key={item.key}>
+              <div className={styles.itemRow}>
                 <span className={styles.itemLabel}>{item.label}</span>
                 <div className={styles.btnGroup} role="radiogroup" aria-label={item.label}>
                   <button
@@ -175,6 +210,30 @@ export function VehicleChecklistForm({ values, onChange, disabled = false }: Veh
                   </button>
                 </div>
               </div>
+              {showObservations && (
+                <>
+                  <input
+                    type="text"
+                    aria-label={`Observación: ${item.label}`}
+                    aria-required={currentStatus === 'M' || undefined}
+                    placeholder={
+                      currentStatus === 'M'
+                        ? `Observación obligatoria (mínimo ${MIN_MAL_OBSERVATION_LENGTH} caracteres)`
+                        : 'Observación (opcional)'
+                    }
+                    value={observationValue(obsKey)}
+                    disabled={disabled}
+                    className={styles.obsInput}
+                    onChange={(e) => onChange(obsKey, e.target.value)}
+                  />
+                  {currentStatus === 'M' && (
+                    <p className={styles.hint} data-testid={`mal-rio-warning-${item.key}`}>
+                      {MAL_RIO_WARNING_TEXT}
+                    </p>
+                  )}
+                </>
+              )}
+              </Fragment>
             );
           })}
         </div>
@@ -187,10 +246,13 @@ export function VehicleChecklistForm({ values, onChange, disabled = false }: Veh
           Evalúa cada sistema del vehículo (B: Buen Estado, M: Mal Estado, N/A: No Aplica).
         </p>
         <div className={styles.itemList}>
-          {FIV_ITEMS.map((item) => {
+          {FIV_ITEMS.map((item, index) => {
             const currentStatus = (values[item.key] as ChecklistItemStatus) || 'B';
+            const isLastOfZone = FIV_ITEMS[index + 1]?.category !== item.category;
+            const zone = isLastOfZone ? zoneForCategory(item.category) : undefined;
             return (
-              <div key={item.key} className={styles.itemRow}>
+              <Fragment key={item.key}>
+              <div className={styles.itemRow}>
                 <div className={styles.itemMeta}>
                   <span className={styles.itemCategory}>{item.category}</span>
                   <span className={styles.itemLabel}>{item.label}</span>
@@ -225,6 +287,33 @@ export function VehicleChecklistForm({ values, onChange, disabled = false }: Veh
                   </button>
                 </div>
               </div>
+              {showObservations && zone && (() => {
+                const zoneHasMal = FIV_ITEMS.some((i) => i.category === zone.category && values[i.key] === 'M');
+                return (
+                  <>
+                    <input
+                      type="text"
+                      aria-label={`Observación de la zona ${zone.label}`}
+                      aria-required={zoneHasMal || undefined}
+                      placeholder={
+                        zoneHasMal
+                          ? `Observación obligatoria de ${zone.label} (mínimo ${MIN_MAL_OBSERVATION_LENGTH} caracteres)`
+                          : `Observación de ${zone.label} (opcional)`
+                      }
+                      value={observationValue(zoneObservationKey(zone.code))}
+                      disabled={disabled}
+                      className={styles.obsInput}
+                      onChange={(e) => onChange(zoneObservationKey(zone.code), e.target.value)}
+                    />
+                    {zoneHasMal && (
+                      <p className={styles.hint} data-testid={`mal-rio-warning-${zone.code}`}>
+                        {MAL_RIO_WARNING_TEXT}
+                      </p>
+                    )}
+                  </>
+                );
+              })()}
+              </Fragment>
             );
           })}
         </div>

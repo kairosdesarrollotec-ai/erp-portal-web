@@ -83,22 +83,26 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
     const { container } = renderScreen();
 
     expect(await screen.findByText(/Maria Quispe/)).toBeInTheDocument();
-    expect(screen.getByText('Recibo de agua o luz')).toBeInTheDocument();
+    expect(screen.getByText('Recibo de servicio: agua, luz o gas')).toBeInTheDocument();
     expect(screen.queryByText(/opcional/i)).not.toBeInTheDocument();
     const continueButton = screen.getByRole('button', { name: 'Continuar' });
     expect(continueButton).toBeDisabled();
 
-    await upload(container, /Licencia de conducir/, 1);
+    await upload(container, /Licencia de conducir vigente \(anverso\)/, 1);
     expect(requestUploadSessionMock).toHaveBeenCalledWith(
       'fake-id-token', 'rent-1', 'c1', 'b1', 'LICENSE', 'application/pdf', expect.any(Number),
     );
-    await upload(container, /^DNI$/, 2);
+    expect(continueButton).toBeDisabled(); // falta el reverso de la licencia
+    await upload(container, /Licencia de conducir vigente \(reverso\)/, 2);
+    await upload(container, /^DNI \(anverso\)$/, 3);
     expect(requestUploadSessionMock).toHaveBeenCalledWith(
       'fake-id-token', 'rent-1', 'c1', 'b1', 'ID_DOCUMENT', 'application/pdf', expect.any(Number),
     );
+    expect(continueButton).toBeDisabled(); // falta el reverso del DNI y el comprobante de domicilio
+    await upload(container, /^DNI \(reverso\)$/, 4);
     expect(continueButton).toBeDisabled(); // aun falta el comprobante de domicilio
 
-    await upload(container, /Recibo de agua o luz/, 3);
+    await upload(container, /Recibo de servicio: agua, luz o gas/, 5);
     expect(requestUploadSessionMock).toHaveBeenCalledWith(
       'fake-id-token', 'rent-1', 'c1', 'b1', 'PROOF_OF_ADDRESS', 'application/pdf', expect.any(Number),
     );
@@ -133,13 +137,14 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
     const { container } = renderScreen();
     expect(await screen.findByText(/Maria Quispe/)).toBeInTheDocument();
     expect(screen.getByTestId('doc-data-FECHA_INGRESO')).toBeInTheDocument();
-    expect(screen.queryByText('DNI')).not.toBeInTheDocument();
+    expect(screen.queryByText(/^DNI/)).not.toBeInTheDocument();
 
-    await upload(container, /Licencia de conducir/, 1);
-    await upload(container, /^Pasaporte$/, 2);
+    await upload(container, /Licencia de conducir vigente \(anverso\)/, 1);
+    await upload(container, /Licencia de conducir vigente \(reverso\)/, 2);
+    await upload(container, /^Pasaporte \*$/, 3);
     // CR-08: basta pasaporte O CE; aún falta la constancia de hospedaje.
     expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
-    await upload(container, /Constancia de hospedaje/, 3);
+    await upload(container, /Constancia de hospedaje/, 4);
     await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).not.toBeDisabled());
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
 
@@ -152,6 +157,20 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
     });
   });
 
+  it('pedido 2.2: DNI y licencia piden anverso y reverso; el recibo un solo archivo; Continuar solo con todo subido', async () => {
+    getRentalMock.mockResolvedValue(baseRental);
+    renderScreen();
+    await screen.findByText(/Maria Quispe/);
+    expect(screen.getByText('DNI (anverso)')).toBeInTheDocument();
+    expect(screen.getByText('DNI (reverso)')).toBeInTheDocument();
+    expect(screen.getByText('Licencia de conducir vigente (anverso)')).toBeInTheDocument();
+    expect(screen.getByText('Licencia de conducir vigente (reverso)')).toBeInTheDocument();
+    expect(screen.getByText('Recibo de servicio: agua, luz o gas')).toBeInTheDocument();
+    expect(screen.getByText(/DNI azul o electrónico/)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Subir' })).toHaveLength(5);
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+  });
+
   it('muestra los documentos faltantes cuando el back responde 422 DOCUMENTS_INCOMPLETE', async () => {
     const { RentalCommandError } = await import('./rentals-client');
     getRentalMock.mockResolvedValue(baseRental);
@@ -160,11 +179,13 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
     );
     const { container } = renderScreen();
     await screen.findByText(/Maria Quispe/);
-    await upload(container, /Licencia de conducir/, 1);
-    await upload(container, /^DNI$/, 2);
-    await upload(container, /Recibo de agua o luz/, 3);
+    await upload(container, /Licencia de conducir vigente \(anverso\)/, 1);
+    await upload(container, /Licencia de conducir vigente \(reverso\)/, 2);
+    await upload(container, /^DNI \(anverso\)$/, 3);
+    await upload(container, /^DNI \(reverso\)$/, 4);
+    await upload(container, /Recibo de servicio: agua, luz o gas/, 5);
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByText(/Faltan documentos requeridos: Recibo de agua o luz/)).toBeInTheDocument();
+    expect(await screen.findByText(/Faltan documentos requeridos: Recibo de servicio: agua, luz o gas/)).toBeInTheDocument();
   });
 
   it('O-49: para persona natural, el chip de Persona jurídica está deshabilitado y muestra tooltip y explicación', async () => {
@@ -213,8 +234,11 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
 
     // Muestra los 4 documentos del set jurídico
     expect(screen.getByText(/Ficha RUC o vigencia de poder/i)).toBeInTheDocument();
-    expect(screen.getByText(/DNI del conductor/i)).toBeInTheDocument();
-    expect(screen.getByText(/Licencia del conductor/i)).toBeInTheDocument();
+    // DNI y licencia llevan un casillero por lado (pedido 2.2).
+    expect(screen.getByText('DNI del conductor (anverso)')).toBeInTheDocument();
+    expect(screen.getByText('DNI del conductor (reverso)')).toBeInTheDocument();
+    expect(screen.getByText('Licencia del conductor (anverso)')).toBeInTheDocument();
+    expect(screen.getByText('Licencia del conductor (reverso)')).toBeInTheDocument();
     expect(screen.getByText(/Adenda de persona jurídica/i)).toBeInTheDocument();
   });
 
@@ -224,9 +248,11 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
 
     const { container } = renderScreen();
     await screen.findByText(/Maria Quispe/);
-    await upload(container, /Licencia de conducir/, 1);
-    await upload(container, /^DNI$/, 2);
-    await upload(container, /Recibo de agua o luz/, 3);
+    await upload(container, /Licencia de conducir vigente \(anverso\)/, 1);
+    await upload(container, /Licencia de conducir vigente \(reverso\)/, 2);
+    await upload(container, /^DNI \(anverso\)$/, 3);
+    await upload(container, /^DNI \(reverso\)$/, 4);
+    await upload(container, /Recibo de servicio: agua, luz o gas/, 5);
 
     const continueBtn = screen.getByRole('button', { name: 'Continuar' });
     expect(continueBtn).not.toBeDisabled();
@@ -240,6 +266,6 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
     expect(screen.getByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
 
     // Conserva los documentos subidos
-    expect(container.querySelectorAll('svg[class*="checkDone"]')).toHaveLength(3);
+    expect(container.querySelectorAll('svg[class*="checkDone"]')).toHaveLength(5);
   });
 });

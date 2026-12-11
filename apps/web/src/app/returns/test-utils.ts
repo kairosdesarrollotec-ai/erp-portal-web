@@ -19,6 +19,7 @@ export function makeReturn(overrides: Partial<ReturnResponse> = {}): ReturnRespo
     vehicleId: 'veh-1',
     customerId: 'cust-1',
     vehiclePlate: 'D0Y-704',
+    fuelMaxLines: 16,
     customerName: 'Maria Quispe',
     status: 'RECEPCION_PROVISIONAL',
     custodyHolder: 'VELOXRENT',

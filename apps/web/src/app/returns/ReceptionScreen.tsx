@@ -4,16 +4,14 @@ import { ReturnFlowShell } from './ReturnFlowShell';
 import { useWorkContextForReturns } from './useWorkContextForReturns';
 import { getFirebaseAuth } from '../providers/firebase';
 import { getRental, RentalResponse } from '../rentals/rentals-client';
-import { receiveProvisional, ReturnFuelLevel } from './returns-client';
+import { receiveProvisional } from './returns-client';
 import { describeReturnError } from './return-errors';
-import { FUEL_LEVEL_LABELS } from './return-status';
 import { useReturnPermissions } from './return-permissions';
 import { LoadingState } from '../../design-system';
 import styles from './ReturnForms.module.css';
 import { formatLimaDateTime } from '../shared/lima-time';
 
 type Returner = 'TITULAR' | 'OTRA_PERSONA';
-const FUEL_OPTIONS = Object.keys(FUEL_LEVEL_LABELS) as ReturnFuelLevel[];
 
 /**
  * DEV-02 - Recordatorio y recepcion (Identificacion). Vehiculo, cliente y
@@ -38,8 +36,6 @@ export function ReceptionScreen() {
   const [returnerName, setReturnerName] = useState('');
   const [relation, setRelation] = useState('');
   const [responsible, setResponsible] = useState('');
-  const [mileage, setMileage] = useState('');
-  const [fuel, setFuel] = useState<ReturnFuelLevel | ''>('');
   const [identityVerified, setIdentityVerified] = useState(false);
   const [identityDocType, setIdentityDocType] = useState('');
   const [identityDocNumber, setIdentityDocNumber] = useState('');
@@ -77,8 +73,6 @@ export function ReceptionScreen() {
   }, [context, contextLoading, rentalId]);
 
   const thirdParty = returner === 'OTRA_PERSONA';
-  const mileageValue = Number(mileage);
-  const mileageValid = mileage.trim() !== '' && Number.isInteger(mileageValue) && mileageValue >= 0;
   const thirdPartyComplete = !thirdParty || (returnerName.trim() && relation.trim() && responsible.trim());
   const identityComplete =
     identityVerified &&
@@ -88,15 +82,11 @@ export function ReceptionScreen() {
     identityResult !== '';
   const canSubmit =
     can('RECEIVE_PROVISIONAL') &&
-    mileageValid &&
-    fuel !== '' &&
     Boolean(thirdPartyComplete) &&
     identityComplete;
 
   const missingParts: string[] = [];
   if (!can('RECEIVE_PROVISIONAL')) missingParts.push('permiso de recepción');
-  if (!mileageValid) missingParts.push('kilometraje válido al recibir');
-  if (fuel === '') missingParts.push('nivel de combustible');
   if (!thirdPartyComplete) missingParts.push('datos completos de quien devuelve');
   if (!identityVerified) missingParts.push('marcar la verificación de identidad');
   else {
@@ -108,7 +98,7 @@ export function ReceptionScreen() {
   const continueHint = !canSubmit && missingParts.length > 0 ? `Falta para continuar: ${missingParts.join(', ')}.` : null;
 
   async function handleReceive() {
-    if (!context || !rental || fuel === '' || !identityComplete) return;
+    if (!context || !rental || !identityComplete) return;
     setBusy(true);
     setError(null);
     try {
@@ -123,8 +113,6 @@ export function ReceptionScreen() {
         notes.trim(),
       ].filter(Boolean);
       const created = await receiveProvisional(idToken, context.companyId, context.branchId, rental.id, {
-        mileageAtReturn: mileageValue,
-        fuelLevelAtReturn: fuel,
         customerPresent: !thirdParty,
         identityVerified: true,
         identityDocumentType: identityDocType,
@@ -324,30 +312,9 @@ export function ReceptionScreen() {
         </fieldset>
       )}
 
-      <label className={styles.fieldLabel}>
-        Kilometraje al recibir
-        <input
-          type="number"
-          min="0"
-          step="1"
-          inputMode="numeric"
-          className={styles.input}
-          value={mileage}
-          onChange={(e) => setMileage(e.target.value)}
-        />
-      </label>
-
-      <label className={styles.fieldLabel}>
-        Nivel de combustible
-        <select className={styles.select} value={fuel} onChange={(e) => setFuel(e.target.value as ReturnFuelLevel | '')}>
-          <option value="">Selecciona…</option>
-          {FUEL_OPTIONS.map((level) => (
-            <option key={level} value={level}>
-              {FUEL_LEVEL_LABELS[level]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <p className={styles.fieldHint} data-testid="reception-rnc-hint">
+        El kilometraje y el nivel de combustible se registran una sola vez, en el RNC del checklist de recepción (con sus fotos).
+      </p>
 
       <label className={styles.fieldLabel}>
         Observaciones

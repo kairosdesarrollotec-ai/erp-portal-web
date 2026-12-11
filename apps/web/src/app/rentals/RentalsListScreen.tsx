@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { ActorStamp } from '../shared/actors/ActorStamp';
+import { useCanViewActors } from '../shared/actors/useCanViewActors';
 import { useRentalsList } from './useRentalsList';
+import { ResponsibleFilter } from '../shared/actors/ResponsibleFilter';
+import { urgencyFor } from '../shared/urgency';
+import { UrgencyBadge } from '../shared/UrgencyBadge';
 import { RENTAL_STATUS_LABELS, rentalStageForStatus, rentalWizardPathForStatus } from './rental-status';
 import { type RentalResponse } from './rentals-client';
 import { AppHeader } from '../shared/AppHeader';
@@ -19,7 +24,8 @@ import styles from './RentalsListScreen.module.css';
  * "Convertir a Alquiler").
  */
 export function RentalsListScreen() {
-  const { state, rentals, context, reload } = useRentalsList();
+  const canViewActors = useCanViewActors();
+  const { state, rentals, context, reload, createdBy, setCreatedBy, responsibleOptions } = useRentalsList();
   const navigate = useNavigate();
   const { can: canIncident } = useIncidentPermissions();
   const { can } = usePermissions();
@@ -52,6 +58,18 @@ export function RentalsListScreen() {
       <AppHeader pageTitle="Alquileres" />
 
       <div className={styles.content}>
+        {can('RENTAL', 'READ') && (
+          <p>
+            <Link to="/alquileres/correlativos" state={context ?? undefined} className={styles.secondaryLink} data-testid="contract-sequences-link">
+              Correlativos de contrato de la sede
+            </Link>
+          </p>
+        )}
+        {(state === 'READY' || createdBy !== '') && (
+          <div className={styles.filters}>
+            <ResponsibleFilter className={styles.filterInput} value={createdBy} options={responsibleOptions} onChange={setCreatedBy} />
+          </div>
+        )}
         {state === 'LOADING' && <LoadingState message="Cargando alquileres…" />}
 
         {state === 'RECOVERABLE_ERROR' && (
@@ -71,14 +89,18 @@ export function RentalsListScreen() {
                   <th>Vehículo</th>
                   <th>Etapa</th>
                   <th>Empresa</th>
+                  {canViewActors && <th>Registrado por</th>}
                   <th />
                 </tr>
               </thead>
               <tbody>
                 {rentals.map((rental) => {
                   const stage = rentalStageForStatus(rental.status);
+                  // Solo alquileres en uso (el vehiculo aun no regresa); cerrados y cancelados no se colorean.
+                  const inUse = rental.status === 'ACTIVE' || rental.status === 'EXTENSION_PENDING' || rental.status === 'RETURN_IN_PROGRESS';
+                  const urgency = urgencyFor(rental.expectedEndAt, inUse);
                   return (
-                    <tr key={rental.id} className={styles.row} onClick={() => openRental(rental)}>
+                    <tr key={rental.id} className={styles.row} data-urgency={urgency ?? undefined} onClick={() => openRental(rental)}>
                       <td data-label="Cliente">{rental.customerName}</td>
                       <td data-label="Vehículo">
                         {rental.vehicleBrand} {rental.vehicleModel} - {rental.vehiclePlate}
@@ -87,6 +109,7 @@ export function RentalsListScreen() {
                         <span className={`${styles.badge} ${styles[`badge_${rental.status}`] ?? ''}`}>
                           {RENTAL_STATUS_LABELS[rental.status]}
                         </span>
+                        <UrgencyBadge level={urgency} />
                         {rental.hasExtensionBreach && (
                           <span className={`${styles.badge} ${styles.badge_BREACH}`} data-testid={`rental-breach-${rental.id}`}>
                             Incumplimiento grave
@@ -104,6 +127,15 @@ export function RentalsListScreen() {
                         )}
                       </td>
                       <td data-label="Empresa">{context?.companyName ?? '—'}</td>
+                      {canViewActors && (
+                        <td data-label="Registrado por">
+                          <ActorStamp
+                            actor={(rental as typeof rental & { registradoPor?: { id: string; nombre: string } | null }).registradoPor}
+                            name={rental.createdByName}
+                            at={(rental as typeof rental & { registradoEn?: string | null }).registradoEn ?? rental.createdAt}
+                          />
+                        </td>
+                      )}
                       <td>
                         {rental.status === 'ACTIVE' && (
                           <Button

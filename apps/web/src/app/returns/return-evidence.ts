@@ -1,3 +1,5 @@
+import { evidenceZoneLabel } from '../shared/evidence-labels';
+
 /**
  * DEV-04 / TR-08 - constantes de evidencia de retorno. Mismos minimos que el
  * checklist de entrega (ALQ-09): 35 fotos + 3 videos (PANTALLAS-V3-B-DEVOLUCION.md
@@ -21,8 +23,30 @@ export const RETURN_ZONES: readonly ReturnZone[] = [
   { value: 'INTERIOR', label: 'Interior' },
 ];
 
-export function zoneLabel(value: string): string {
-  return RETURN_ZONES.find((z) => z.value === value)?.label ?? value;
+/** Zonas que NO cuentan dentro de las 35 fotos ni los 3 videos del checklist vehicular. */
+export const NON_CHECKLIST_RETURN_ZONES: readonly string[] = [
+  'ALCOHOL_TEST',
+  'MTC',
+  'BIOMETRIC_SHEET',
+  'RENIEC_RECORD',
+  'FUEL_LEVEL',
+  'ODOMETER',
+];
+
+export function isChecklistReturnZone(zone: string): boolean {
+  return !NON_CHECKLIST_RETURN_ZONES.includes(zone);
+}
+
+export function countReturnChecklistPhotos(evidence: readonly { type: string; zone: string }[]): number {
+  return evidence.filter((e) => e.type === 'PHOTO' && isChecklistReturnZone(e.zone)).length;
+}
+
+export function countReturnChecklistVideos(evidence: readonly { type: string; zone: string }[]): number {
+  return evidence.filter((e) => e.type === 'VIDEO' && isChecklistReturnZone(e.zone)).length;
+}
+
+export function zoneLabel(value: string, apiLabel?: string | null): string {
+  return evidenceZoneLabel(value, apiLabel);
 }
 
 export const PHOTO_TYPES = ['image/jpeg', 'image/webp'];

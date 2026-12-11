@@ -114,6 +114,33 @@ export function limaNowInputValue(now: Date = new Date()): string {
   return toLimaInputValue(now);
 }
 
+/**
+ * W5: hora de inicio por defecto (`YYYY-MM-DDTHH:mm`, America/Lima) al convertir una consulta en reserva.
+ * Si la fecha de viaje a las 09:00 de Lima todavía está en el futuro (al menos `marginMinutes` después de `now`),
+ * propone esa fecha a las 09:00; en caso contrario propone la próxima hora válida (`now + marginMinutes`,
+ * redondeada hacia arriba a múltiplos de 15 min) para evitar fallos por «inicio en el pasado».
+ */
+export function defaultReservationStartAt(
+  travelStartDate?: string | null,
+  now: Date = new Date(),
+  marginMinutes = 30,
+): string {
+  const minMs = now.getTime() + marginMinutes * 60_000;
+  if (travelStartDate) {
+    const datePart = travelStartDate.slice(0, 10);
+    if (isDateOnly(datePart)) {
+      const candidate = `${datePart}T09:00`;
+      const candidateIso = limaDateTimeToInstant(candidate);
+      if (candidateIso && new Date(candidateIso).getTime() >= minMs) {
+        return candidate;
+      }
+    }
+  }
+  const stepMs = 15 * 60_000;
+  const nextValidMs = Math.ceil(minMs / stepMs) * stepMs;
+  return toLimaInputValue(new Date(nextValidMs));
+}
+
 // --- Mostrar -----------------------------------------------------------------------
 
 const DASH = '—';

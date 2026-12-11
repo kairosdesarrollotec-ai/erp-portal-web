@@ -2,15 +2,18 @@ import { SESSION_DURATION_MS } from './session-time';
 
 /**
  * SEC-F3 - Timeout de sesion. Valores EXACTOS aprobados en TDD-00 8.4 /
- * SDD-00 15.5 (SAD-KAIROS-MVP-001 12.2): absoluta 8 h; inactividad general
- * 30 min; roles privilegiados (Gerencia, Finanzas, RR.HH.) 15 min.
+ * SDD-00 15.5 (SAD-KAIROS-MVP-001 12.2): absoluta 8 h; roles privilegiados
+ * (Gerencia, Finanzas, RR.HH.) 15 min. La inactividad general era 30 min y desde el
+ * 27-nov-2026 es 8 h (decision de Russbel; ver Decision Log).
  *
  * Esto es el control de EXPERIENCIA (opcion B del Decision Log: tracker de
  * inactividad en el front + signOut). La revocacion real de tokens vive en
  * Firebase/back (objetivo <=5 min tras baja); el front no es una frontera de
  * seguridad por si solo.
  */
-export const IDLE_LIMIT_GENERAL_MS = 30 * 60 * 1000;
+// 27-nov-2026: la inactividad general sube de 30 min a 8 h (igual a la duracion absoluta de la sesion)
+// a pedido de Operaciones; los roles privilegiados siguen en 15 min.
+export const IDLE_LIMIT_GENERAL_MS = 8 * 60 * 60 * 1000;
 export const IDLE_LIMIT_PRIVILEGED_MS = 15 * 60 * 1000;
 export const ABSOLUTE_LIMIT_MS = SESSION_DURATION_MS;
 

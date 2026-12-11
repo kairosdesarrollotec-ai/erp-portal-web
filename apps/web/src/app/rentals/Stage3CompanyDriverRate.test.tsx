@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { axe } from 'jest-axe';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { Stage3ContractScreen } from './Stage3ContractScreen';
@@ -26,9 +26,15 @@ vi.mock('./rentals-client', async () => {
   return {
     ...actual,
     evaluateNotary: vi.fn(),
+    listRentalEvidence: vi.fn().mockResolvedValue([]),
     approveNotaryException: vi.fn(),
     formalizeContract: (...args: unknown[]) => formalizeContractMock(...args),
     setCompanyDriverDailyRate: (...args: unknown[]) => setRateMock(...args),
+    // Ola 2: el paso 3 cobra tambien el alquiler (expediente y comprobante, sin cuentas destino).
+    getRentalFile: vi.fn().mockResolvedValue({ costs: { rentalTotal: 450 } }),
+    requestRentalDocumentUploadSession: vi.fn().mockResolvedValue({ uploadUrl: 'https://gcs/up', objectUrl: 'https://gcs/obj' }),
+    uploadFileToGcs: vi.fn().mockResolvedValue(undefined),
+    recordRentalDocument: vi.fn().mockResolvedValue({ id: 'doc-77' }),
     getContractTemplate: vi.fn().mockResolvedValue({
       variant: { holderType: 'NATURAL', withCompanyDriver: true },
       requestedType: 'RENTAL_CONTRACT_NATURAL_DRIVER',
@@ -88,10 +94,20 @@ async function enableCompanyDriver() {
   return screen.findByLabelText('Tarifa diaria del conductor (S/)');
 }
 
+/** Ola 2: el pago del alquiler es obligatorio para formalizar (tambien con conductor de la empresa). */
+async function fillRentPayment() {
+  const rent = screen.getByTestId('rent-payment-proof-form');
+  fireEvent.change(within(rent).getByLabelText(/Monto pagado/), { target: { value: '450.00' } });
+  fireEvent.change(within(rent).getByLabelText(/Nº de operación/), { target: { value: 'OP-RENT-1' } });
+  fireEvent.change(within(rent).getByLabelText(/Comprobante de pago/), {
+    target: { files: [new File(['v'], 'voucher.png', { type: 'image/png' })] },
+  });
+}
+
 async function formalizeWithDriver(rate = '100') {
   fireEvent.change(await enableCompanyDriver(), { target: { value: rate } });
-  fireEvent.click(screen.getByLabelText(/Área de firma digital/));
   fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
+  await fillRentPayment();
   await waitFor(() => expect(screen.getByRole('button', { name: 'Formalizar y continuar' })).toBeEnabled());
 }
 
@@ -118,9 +134,9 @@ describe('ENTREGA-03: tarifa diaria del conductor de la empresa (DEC-ALQ-DRIVERR
     useRentalWizardMock.mockReturnValue(wizard(baseRental));
     renderScreen();
     await enableCompanyDriver();
-    fireEvent.click(screen.getByLabelText(/Área de firma digital/));
     fireEvent.click(screen.getByTestId('fingerprint-taken-checkbox'));
-    await waitFor(() => expect(screen.getByLabelText(/Área de firma digital/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('fingerprint-taken-checkbox')).toBeInTheDocument());
+    await fillRentPayment();
     expect(rateInput()).toBeRequired();
     expect(screen.getByRole('button', { name: 'Formalizar y continuar' })).toBeDisabled();
     fireEvent.change(rateInput(), { target: { value: '100' } });

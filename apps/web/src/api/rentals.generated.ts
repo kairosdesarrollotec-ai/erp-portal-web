@@ -22,6 +22,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rentals/catalogs/company-bank-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Listar cuentas bancarias activas de la empresa para cobros */
+        get: operations["listCompanyBankAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rentals/from-reservation/{reservationId}": {
         parameters: {
             query?: never;
@@ -71,6 +88,23 @@ export interface paths {
          * @description Requiere permiso RENTAL.VIEW_FILE. Vista consolidada de los datos del alquiler, cliente, requisitos, verificaciones, contrato, pagos y garantía, inspección de entrega y devolución, incidencias y cierre. Incluye panel de completitud con estado Presente, Falta o No aplica (BR-EXP-002).
          */
         get: operations["getRentalFile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rentals/{id}/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Línea de tiempo cronológica de acciones sobre el alquiler (exige AUDIT.VIEW_ACTORS) */
+        get: operations["getRentalTimeline"];
         put?: never;
         post?: never;
         delete?: never;
@@ -167,6 +201,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/rentals/{id}/contract/document": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Descarga el PDF imprimible del contrato con correlativo, paginación y marcas de agua (T2a)
+         * @description Descarga la plantilla PDF activa desde GCS con `pdf-lib`, rellena campos AcroForm de texto si la plantilla los define (sin inventar coordenadas en caso contrario) y estampa correlativo, fecha de impresión (America/Lima), "Página X de Y", marca de agua "BORRADOR" si el contrato no está formalizado, y leyenda "REIMPRESIÓN" si `contractPrintCount > 0`. No incrementa `contractPrintCount` (solo `POST /rentals/{id}/contract/print` lo incrementa). Audita descarga (`CONTRACT_DOCUMENT_DOWNLOADED`). Mismos permisos que imprimir (`RENTAL.READ`).
+         *     **Convención AcroForm reconocida hoy por el handler (`GetRentalContractDocumentHandler`):** El nombre de cada `PDFTextField` se normaliza quitando tildes, espacios y signos de puntuación en minúsculas (ej. `Fecha_Inicio`, `fecha inicio` y `fechaInicio` coinciden con `fechainicio`). Variables disponibles del alquiler y sus alias AcroForm reconocidos actualmente: - **Correlativo:** `contractnumber`, `correlativo`, `numerocontrato` - **Fecha de impresión (Lima):** `printdate`, `fechaimpresion` - **Nombre del cliente:** `customername`, `cliente`, `nombrecliente` - **DNI / documento del cliente:** `customerdocument`, `dni`, `documentocliente` - **Dirección del cliente:** `customeraddress`, `direccion` - **Teléfono del cliente:** `customerphone`, `telefono` - **Placa del vehículo:** `vehicleplate`, `placa` - **Marca del vehículo:** `vehiclebrand`, `marca` - **Modelo del vehículo:** `vehiclemodel`, `modelo` - **Sede:** `branchname`, `sede` - **Fecha de inicio (dd/mm/yyyy Lima):** `startat`, `fechainicio` - **Fecha fin estimada (dd/mm/yyyy Lima):** `expectedendat`, `fechafin` - **Garantía (`monto moneda`):** `depositamount`, `garantia` - **Monto total del alquiler:** aún no tiene alias AcroForm mapeado en el handler actual. Si la plantilla PDF no contiene campos AcroForm (o los nombres no coinciden), el documento se entrega igualmente estampando solo correlativo, fecha de impresión, paginación y marcas de agua.
+         */
+        get: operations["getRentalContractDocument"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rentals/{id}/contract/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Impresión / vista previa de contrato con numeración secuencial por sede (REQ-VR-23, T8) */
+        post: operations["printRentalContract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rentals/{id}/contract/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Anular número de contrato asignado (REQ-VR-23, T8) */
+        post: operations["voidContractNumber"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rentals/branches/{branchId}/contract-sequences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lista de números de contratos emitidos por sede con saltos detectados (REQ-VR-23, T8) */
+        get: operations["listBranchContractSequences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/rentals/{id}/commands/register-authorized-driver": {
         parameters: {
             query?: never;
@@ -241,6 +347,26 @@ export interface paths {
          * @description `depositAmount` es la garantía TOTAL del vehículo (se digita a mano hasta que Flota la provea). En alquileres de origen Reserva el monto pagado por la reserva se traslada íntegro a esa garantía (P0-03 opción a) y solo se cobra la diferencia: la respuesta trae `deposit.reservationCreditAmount` y `deposit.amountCollected`. En alquiler directo no hay traslado. El traslado solo aplica si la reserva sigue CONFIRMED/CONVERTED con el pago validado; una reserva cancelada (incluye no-show) no traslada nada. La plantilla se elige por `holderType` + `withCompanyDriver` (BR-DOC-003). Si el monto de la reserva supera la garantía, se aplica hasta cubrirla y el sobrante se informa en `deposit.reservationCreditExcess`.
          */
         post: operations["formalizeContract"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rentals/{id}/commands/reopen-contracting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reabrir contratación autorizada por Gerencia (T9)
+         * @description Permite volver del estado PENDING_DELIVERY a CONTRACTING únicamente con permiso de Gerencia (permiso RENTAL.APPROVE_NOTARY_EXCEPTION) y motivo justificado. Anula automáticamente el número de contrato asignado, conserva pagos y exige nueva firma y huella.
+         */
+        post: operations["reopenContracting"];
         delete?: never;
         options?: never;
         head?: never;
@@ -555,6 +681,8 @@ export interface components {
              * @enum {string}
              */
             planCode: "NORMAL" | "PLUS" | "LIBRE";
+            /** @description Motivo obligatorio cuando el cliente se presenta pasada la fecha pactada de la reserva (B2). */
+            lateArrivalReason?: string;
         };
         /** @description BR-CON-004. PERUANO: identityDocumentValid + driverLicenseValid + addressOrStayProofValid (recibo agua/luz). EXTRANJERO: passportValid + foreignerCardValid + driverLicenseValid + addressOrStayProofValid (constancia de hospedaje) + fecha de ingreso en el cliente. Un cuerpo sin detalle ya no valida nada. */
         ValidateDocumentsRequest: {
@@ -592,16 +720,41 @@ export interface components {
             /** @description Excepcion de RENIEC autorizada por Gerencia, con motivo. Otro rol -> 403 RENIEC_EXCEPTION_FORBIDDEN. */
             reniecExceptionReason?: string;
         };
+        /**
+         * @description Modalidad de verificacion de identidad del paso 3 (NOTARY = con notaria + hoja BIOMETRIC_SHEET; RENIEC = sin notaria + constancia RENIEC_RECORD).
+         * @enum {string}
+         */
+        IdentityMode: "NOTARY" | "RENIEC";
+        /**
+         * @description Resultado del registro de verificacion RENIEC sin notaria (opcional en esta entrega).
+         * @enum {string}
+         */
+        ReniecResult: "FAVORABLE" | "APP_FALLO_CON_ANTECEDENTES" | "OBSERVADO";
         EvaluateNotaryRequest: {
             /** Format: uuid */
             companyId: string;
             /** Format: uuid */
             branchId: string;
+            /** @description Modalidad de verificacion de identidad (NOTARY | RENIEC). Campo TRANSITORIAMENTE opcional mientras la web se actualiza: si se omite, biometricVerified=true infiere NOTARY y reniecVerified/reniecExceptionReason infiere RENIEC. Pasara a obligatorio una vez desplegada la web. */
+            identityMode?: components["schemas"]["IdentityMode"];
             /**
-             * @description Casilla que marca el personal tras la verificacion biometrica; se audita con quien la marco (DEC-ALQ-THIRDPATH-001). OBLIGATORIA para evaluar (A-01): sin ella 422 BIOMETRIC_VERIFICATION_REQUIRED.
+             * @description Casilla que marca el personal tras la verificacion biometrica de notaria; obligatoria en modalidad NOTARY (422 BIOMETRIC_VERIFICATION_REQUIRED) junto con evidencia BIOMETRIC_SHEET (422 BIOMETRIC_SHEET_REQUIRED).
              * @default false
              */
             biometricVerified: boolean;
+            /**
+             * @description Confirmacion de verificacion RENIEC en modalidad RENIEC (obligatoria salvo excepcion de Gerencia, siempre acompanada de evidencia RENIEC_RECORD).
+             * @default false
+             */
+            reniecVerified: boolean;
+            /** @description Motivo de excepcion de RENIEC autorizada por Gerencia (app caida / revision de antecedentes). Otro rol -> 403 RENIEC_EXCEPTION_FORBIDDEN. No habilita tercera via (va a MANUAL_REVIEW) y exige igualmente evidencia RENIEC_RECORD. */
+            reniecExceptionReason?: string;
+            /** @description Opcional. Nombre de quien realizo la verificacion RENIEC sin notaria (ej. Jose Pariona). */
+            reniecVerifierName?: string;
+            /** @description Opcional. Resultado de la verificacion RENIEC sin notaria. */
+            reniecResult?: components["schemas"]["ReniecResult"];
+            /** @description Opcional. Indica si se revisaron antecedentes en verificacion sin notaria. */
+            backgroundCheckReviewed?: boolean;
         };
         RequiredGuarantee: {
             /** @description Garantia del vehiculo en Flota */
@@ -609,6 +762,15 @@ export interface components {
             /** @enum {integer} */
             multiplier: 1 | 2;
             amount: string;
+        };
+        ReopenContractingRequest: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            expectedVersion: number;
+            /** @description Motivo obligatorio de reapertura autorizado por Gerencia */
+            reason: string;
         };
         CancelRentalRequest: {
             /** Format: uuid */
@@ -635,6 +797,26 @@ export interface components {
              * Format: uuid
              * @description Documento PAYMENT_VOUCHER de este alquiler
              */
+            voucherDocumentId?: string;
+            /** Format: uuid */
+            destinationBankAccountId?: string;
+            destinationBankName?: string;
+            destinationAccountNumber?: string;
+        };
+        RentPaymentRequest: {
+            /** @enum {string} */
+            method: "TRANSFERENCIA" | "DEPOSITO" | "PLIN" | "YAPE" | "EFECTIVO" | "POS";
+            amount: string;
+            /** @enum {string} */
+            currency?: "PEN" | "USD";
+            operationNumber?: string;
+            payerName?: string;
+            payerDocumentNumber?: string;
+            /** Format: uuid */
+            destinationBankAccountId?: string;
+            destinationBankName?: string;
+            destinationAccountNumber?: string;
+            /** Format: uuid */
             voucherDocumentId?: string;
         };
         GuaranteePayment: {
@@ -711,11 +893,13 @@ export interface components {
             addendumDocumentRef?: string;
             holderType?: components["schemas"]["ContractHolderType"];
         };
-        /** @description Forma de los errores de dominio del módulo. */
+        /** @description Forma estándar de errores de negocio del módulo Alquileres. Incluye `retryable` (true solo en fallos transitorios). Códigos relevantes (A1/A9/R7): CONTRACT_NUMBER_REQUIRED, EVIDENCE_FILE_TOO_LARGE, EVIDENCE_INVALID_CONTENT_TYPE, INVALID_EVIDENCE_OBJECT_URL, EVIDENCE_STORAGE_TRANSIENT_ERROR, EVIDENCE_RECORD_TRANSIENT_ERROR, IDEMPOTENCY_KEY_IN_PROGRESS, CHECKLIST_PHOTO_LIMIT_EXCEEDED, CHECKLIST_VIDEO_LIMIT_EXCEEDED, EVIDENCE_VIDEO_TOO_SHORT, CONTRACT_TEMPLATE_STORAGE_ERROR. */
         RentalErrorResponse: {
             statusCode: number;
             code: string;
             detail: string;
+            /** @description true cuando el error es transitorio y el cliente puede reintentar de forma segura. */
+            retryable?: boolean;
         };
         SetCompanyDriverDailyRateRequest: {
             /** Format: uuid */
@@ -742,6 +926,13 @@ export interface components {
              */
             depositCurrency?: "PEN" | "USD";
             payment?: components["schemas"]["GuaranteePaymentRequest"];
+            guaranteePayment?: components["schemas"]["GuaranteePaymentRequest"];
+            rentPayment: components["schemas"]["RentPaymentRequest"];
+            /**
+             * @default GUARANTEE
+             * @enum {string}
+             */
+            reservationCreditTarget: "GUARANTEE" | "RENT";
             holderType?: components["schemas"]["ContractHolderType"];
             /** @description BR-DOC-003. El cliente pide que la empresa le OFREZCA un conductor (servicio). No es el conductor distinto del titular de BR-ALQ-015. Obligatorio si se envía holderType. */
             withCompanyDriver?: boolean;
@@ -750,7 +941,10 @@ export interface components {
              * @description DEPRECADO (DEC-ALQ-DRIVER-001). Alias de withCompanyDriver; si ambos difieren, 400 CONTRACT_VARIANT_DRIVER_CONFLICT.
              */
             withDriver?: boolean;
-            /** @description Firma digital del cliente capturada en canvas como PNG base64 (data URI sin el prefijo "data:image/png;base64,"). Opcional - se almacena junto al contrato cuando se proporciona. */
+            /**
+             * @deprecated
+             * @description DEPRECADO (Cierre Ola 2, T7): El contrato se firma físicamente en papel; este campo ya no es requerido ni usado por validaciones, reapertura ni expediente. Se mantiene opcional por compatibilidad hacia atrás.
+             */
             signatureData?: string | null;
         };
         CompleteDeliveryRequest: {
@@ -776,10 +970,10 @@ export interface components {
             message: string;
         };
         /**
-         * @description ALCOHOL_TEST = foto de la prueba de alcoholímetro (ENTREGA-02; solo en VALIDATION; no cuenta para las 35 fotos del checklist).
+         * @description ALCOHOL_TEST = foto/video de la prueba de alcoholímetro (VALIDATION); MTC = captura o PDF de récord MTC (VALIDATION); BIOMETRIC_SHEET = hoja del biométrico entregada por notaría (NOTARY_EVALUATION o CONTRACTING, solo PDF/imagen <= 12 MB); RENIEC_RECORD = constancia de verificación RENIEC sin notaría (NOTARY_EVALUATION o CONTRACTING, solo PDF/imagen <= 12 MB); FUEL_LEVEL/ODOMETER = fotos obligatorias del registro de combustible (RNC, T7). Las zonas de paso 2 y paso 3 no cuentan para las 35 fotos ni los 3 videos del checklist de entrega.
          * @enum {string}
          */
-        RentalEvidenceZone: "FRONTAL" | "LATERAL_IZQUIERDO" | "LATERAL_DERECHO" | "POSTERIOR" | "INTERIOR" | "ALCOHOL_TEST";
+        RentalEvidenceZone: "FRONTAL" | "LATERAL_IZQUIERDO" | "LATERAL_DERECHO" | "POSTERIOR" | "INTERIOR" | "ALCOHOL_TEST" | "MTC" | "BIOMETRIC_SHEET" | "RENIEC_RECORD" | "FUEL_LEVEL" | "ODOMETER";
         RequestEvidenceUploadSessionRequest: {
             /** Format: uuid */
             companyId: string;
@@ -789,9 +983,11 @@ export interface components {
             type: "PHOTO" | "VIDEO";
             zone: components["schemas"]["RentalEvidenceZone"];
             /** @enum {string} */
-            contentType: "image/jpeg" | "image/webp" | "video/mp4" | "video/webm";
+            contentType: "image/jpeg" | "image/webp" | "image/png" | "video/mp4" | "video/webm" | "application/pdf";
             /** @description Tamaño exacto del archivo en bytes. Máximo 12 MB para PHOTO, 200 MB para VIDEO (supuesto propio de esta tarea, sin BR que fije un límite de video). */
             contentLength: number;
+            /** @description Rótulo opcional de video (T10). */
+            videoTag?: string | null;
         };
         EvidenceUploadSessionResponse: {
             /**
@@ -818,6 +1014,10 @@ export interface components {
              * @description objectUrl devuelto por POST /rentals/{id}/evidence/upload-url, ya subido a GCS.
              */
             objectUrl: string;
+            /** @description Rótulo opcional de video (T10). */
+            videoTag?: string | null;
+            /** @description Duración del video en segundos declarada por el cliente (opcional por compatibilidad transitoria). Si type=VIDEO y zone != ALCOHOL_TEST y se envía un valor menor a 300 s (5 minutos, configurable via MIN_CHECKLIST_VIDEO_SECONDS), el servidor rechaza con 422 EVIDENCE_VIDEO_TOO_SHORT. Nota: es un valor declarado por el cliente, no inspeccionado del archivo binario en servidor. */
+            durationSeconds?: number;
         };
         RentalEvidenceResponse: {
             /** Format: uuid */
@@ -829,6 +1029,10 @@ export interface components {
             zone: components["schemas"]["RentalEvidenceZone"];
             /** Format: uri */
             objectUrl: string;
+            /** @description Rótulo opcional de video (T10). */
+            videoTag?: string | null;
+            /** @description Duración declarada del video en segundos (null si no se envió o es foto). */
+            durationSeconds?: number | null;
             uploadedBy: string;
             /** Format: date-time */
             uploadedAt: string;
@@ -892,6 +1096,16 @@ export interface components {
             previousRentalsCount?: number | null;
             /** @description true = falta aprobacion de Gerencia (THIRD_PATH_ELIGIBLE / MANUAL_REVIEW sin approvedBy) */
             pendingApproval?: boolean;
+            identityMode?: components["schemas"]["IdentityMode"] | null;
+            reniecVerified?: boolean | null;
+            reniecVerifiedBy?: string | null;
+            /** Format: date-time */
+            reniecVerifiedAt?: string | null;
+            reniecExceptionReason?: string | null;
+            reniecExceptionApprovedBy?: string | null;
+            reniecVerifierName?: string | null;
+            reniecResult?: components["schemas"]["ReniecResult"] | null;
+            backgroundCheckReviewed?: boolean | null;
         };
         RentalContractResponse: {
             /** Format: uuid */
@@ -917,6 +1131,19 @@ export interface components {
              * @description Fecha y hora del registro de la huella física
              */
             fingerprintMarkedAt?: string | null;
+            /** @description R1: Número correlativo vigente (o anulado si VOIDED). */
+            contractNumber?: string | null;
+            /**
+             * @description R1: Estado de ciclo de vida del número de contrato.
+             * @enum {string}
+             */
+            contractStatus?: "DRAFT" | "ISSUED" | "VOIDED";
+            /** Format: date-time */
+            contractVoidedAt?: string | null;
+            contractVoidReason?: string | null;
+            contractPrintCount?: number;
+            /** Format: date-time */
+            contractLastPrintedAt?: string | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -951,6 +1178,96 @@ export interface components {
                 /** Format: date-time */
                 effectiveFrom?: string | null;
             } | null;
+        };
+        PrintRentalContractRequest: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            /** @description true para vista previa sin número secuencial (marca Borrador) */
+            preview?: boolean;
+        };
+        PrintRentalContractResponse: {
+            /** Format: uuid */
+            rentalId: string;
+            /** @description Referencia interna permanente CONTRATO-<8 chars del UUID> */
+            internalReference: string;
+            /** @description Número correlativo asignado por sede, e.g. LIM-000001 (null en preview) */
+            correlativeNumber?: string | null;
+            /** @description Número correlativo numérico */
+            sequenceNumber?: number | null;
+            /** @enum {string} */
+            printType: "PREVIEW" | "FIRST_PRINT" | "REPRINT" | "REISSUE";
+            /** @description Borrador, Reimpresión, o null */
+            watermark?: string | null;
+            isReprint: boolean;
+            /** @description A1/R1: Número correlativo anulado previo cuando esta emisión corresponde a una reemisión (printType = REISSUE). */
+            reissuedFromCorrelative?: string | null;
+            templateVersion: number;
+            /** @example Página X de Y */
+            pageFormat: string;
+            /** Format: date-time */
+            printedAt: string;
+            printedBy: string;
+        };
+        VoidContractRequest: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            /** @description Motivo de anulación */
+            reason: string;
+            /** @description UID o nombre de quien autoriza la anulación */
+            authorizedBy?: string;
+        };
+        VoidContractResponse: {
+            /** Format: uuid */
+            rentalId: string;
+            /** Format: uuid */
+            contractId: string;
+            correlativeNumber: string;
+            isVoided: boolean;
+            voidReason: string;
+            voidedBy: string;
+            /** Format: date-time */
+            voidedAt: string;
+        };
+        BranchContractSequenceResponse: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            branchName: string;
+            lastSequenceNumber: number;
+            issuedContracts: {
+                /** Format: uuid */
+                rentalId: string;
+                /** Format: uuid */
+                contractId: string;
+                internalReference: string;
+                correlativeNumber: string;
+                sequenceNumber: number;
+                printCount: number;
+                isVoided: boolean;
+                voidReason?: string | null;
+                voidedBy?: string | null;
+                /** Format: date-time */
+                voidedAt?: string | null;
+                /** @description A1/R1: Historial de números correlativos anulados previos de este mismo alquiler. */
+                voidedHistory?: {
+                    correlativeNumber?: string;
+                    sequenceNumber?: number | null;
+                    voidReason?: string | null;
+                    voidedBy?: string | null;
+                    /** Format: date-time */
+                    voidedAt?: string | null;
+                }[];
+                printedBy?: string | null;
+                /** Format: date-time */
+                printedAt?: string | null;
+            }[];
+            /** @description Saltos detectados en la numeración correlativa (vacío si no hay huecos) */
+            detectedGaps: number[];
         };
         RentalDepositResponse: {
             /** Format: uuid */
@@ -1019,6 +1336,11 @@ export interface components {
             reason?: string | null;
             requirements: components["schemas"]["ExtensionRequirements"];
         };
+        /**
+         * @description Estado del correlativo del contrato (DRAFT = borrador sin correlativo emitido, ISSUED = emitido, VOIDED = anulado).
+         * @enum {string}
+         */
+        RentalContractLifecycleStatus: "DRAFT" | "ISSUED" | "VOIDED";
         RentalResponse: {
             /** Format: uuid */
             id: string;
@@ -1055,6 +1377,8 @@ export interface components {
             vehiclePassengerCapacity: number | null;
             /** @description Precio del combustible del vehículo (PEN). Null = no registrado en Flota (genera aviso VEHICLE_FUEL_PRICE_MISSING). */
             vehicleFuelPrice: number | null;
+            /** @description Máximo de líneas del medidor de combustible del vehículo (1..64; null si falta completar en Flota). */
+            fuelMaxLines?: number | null;
             /** @description Un aviso por cada dato del vehículo que falta (capacidad, garantía, combustible). Vacío si está completo. No bloquea. */
             vehicleWarnings: components["schemas"]["VehicleDataWarning"][];
             /** @description Acompañantes registrados en el alquiler (parties con rol RESPONSIBLE). Se compara contra vehiclePassengerCapacity. */
@@ -1069,11 +1393,21 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             createdBy: string;
+            createdByName: string | null;
             /** Format: date-time */
             updatedAt: string;
             updatedBy: string;
             version: number;
             etag: string;
+            /** @description Correlativo asignado al contrato (null mientras es borrador). */
+            contractNumber: string | null;
+            contractStatus: components["schemas"]["RentalContractLifecycleStatus"];
+            /** Format: date-time */
+            contractVoidedAt: string | null;
+            contractVoidReason: string | null;
+            contractPrintCount: number;
+            /** Format: date-time */
+            contractLastPrintedAt: string | null;
             parties?: components["schemas"]["RentalPartyResponse"][];
             notaryEvaluation?: components["schemas"]["NotaryEvaluationResponse"] | null;
             contract?: components["schemas"]["RentalContractResponse"] | null;
@@ -1265,7 +1599,11 @@ export interface components {
                 category?: string | null;
                 /** @example ALQUILADO */
                 status?: string | null;
+                /** @description Máximo de líneas del medidor de combustible del vehículo (1..64; null si falta en Flota). */
+                fuelMaxLines?: number | null;
             };
+            /** @description Máximo de líneas del medidor de combustible del vehículo (1..64; null si falta en Flota). */
+            fuelMaxLines?: number | null;
             plan: {
                 /** @example DIARIO_LIBRE */
                 type: string;
@@ -1283,8 +1621,16 @@ export interface components {
                 startAt: string;
                 /** Format: date-time */
                 scheduledReturnAt: string;
-                /** Format: date-time */
+                /**
+                 * Format: date-time
+                 * @description Devolución real (fecha y hora de la recepción física del vehículo).
+                 */
                 actualReturnAt?: string | null;
+                /**
+                 * Format: date-time
+                 * @description Fecha de cierre formal de la devolución (aparte de la recepción física).
+                 */
+                closedAt?: string | null;
                 /** @example 3 */
                 daysCount: number;
             };
@@ -1343,15 +1689,18 @@ export interface components {
                 verifiedBy?: string | null;
             }[];
             verifications: {
-                /** @description Validación RENIEC. Excluida de alcance en MVP (DEC-MVP-RENIEC-MTC-EXCL); fija en NOT_APPLICABLE sin datos, no cuenta en la completitud. */
+                /** @description Validación RENIEC persistida en evaluación notarial. */
                 reniec?: {
-                    /**
-                     * @default NOT_APPLICABLE
-                     * @enum {string}
-                     */
-                    status: "NOT_APPLICABLE";
-                    /** @example Excluido de alcance en MVP (DEC-MVP-RENIEC-MTC-EXCL) */
-                    reason?: string;
+                    /** @enum {string} */
+                    status: "NOT_APPLICABLE" | "VERIFIED" | "EXCEPTION" | "PENDING";
+                    reason?: string | null;
+                    /** Format: date-time */
+                    verifiedAt?: string | null;
+                    verifiedBy?: string | null;
+                    identityMode?: components["schemas"]["IdentityMode"] | null;
+                    verifierName?: string | null;
+                    result?: components["schemas"]["ReniecResult"] | null;
+                    backgroundCheckReviewed?: boolean | null;
                 };
                 /** @description Validación MTC/Récord de conductor. Excluida de alcance en MVP (DEC-MVP-RENIEC-MTC-EXCL); fija en NOT_APPLICABLE sin datos, no cuenta en la completitud. */
                 mtc?: {
@@ -1394,6 +1743,14 @@ export interface components {
                 fingerprintTaken?: boolean | null;
                 /** Format: uri */
                 documentUrl?: string | null;
+                contractNumber?: string | null;
+                contractStatus?: components["schemas"]["RentalContractLifecycleStatus"];
+                /** Format: date-time */
+                contractVoidedAt?: string | null;
+                contractVoidReason?: string | null;
+                contractPrintCount?: number;
+                /** Format: date-time */
+                contractLastPrintedAt?: string | null;
             };
             payments: {
                 reservation?: {
@@ -1428,6 +1785,11 @@ export interface components {
                      * @description Monto efectivamente depositado y validado (reservationCreditAmount + paymentAmount).
                      */
                     depositedAmount?: number | null;
+                    /**
+                     * Format: float
+                     * @description Garantía efectivamente depositada (A6); null si no aplica garantía.
+                     */
+                    guaranteeAmount?: number | null;
                     status?: string | null;
                     paymentMethod?: string | null;
                     operationNumber?: string | null;
@@ -1440,9 +1802,19 @@ export interface components {
                     returnedAmount?: number | null;
                     /**
                      * Format: float
+                     * @description Monto devuelto al cliente al liquidar la garantía (A6).
+                     */
+                    refundedAmount?: number | null;
+                    /**
+                     * Format: float
                      * @description Monto retenido por la empresa (returns.final_settlement_amount).
                      */
                     retainedAmount?: number | null;
+                    /**
+                     * Format: float
+                     * @description Cobro adicional cuando lo retenido supera la garantía depositada (R4).
+                     */
+                    extraToCollect?: number | null;
                     /** Format: date-time */
                     settledAt?: string | null;
                 };
@@ -1454,18 +1826,39 @@ export interface components {
                  * @description Nullable; no existe columna delivery_inspected_at en rentals (se aproxima por uploaded_at de evidencias o start_at).
                  */
                 inspectedAt?: string | null;
-                /** @description Nullable; no existe columna delivery_inspected_by en rentals (solo uploaded_by en evidencias). */
+                /** @description Nombre humano del inspector de entrega resuelto desde auditoría/evidencia/formatos operativos (A3). */
                 inspectedBy?: string | null;
+                inspectedById?: string | null;
+                inspectedByName?: string | null;
                 /** @example FIV */
                 formatCode?: string | null;
                 /** @example 45000 */
                 odometerKm?: number | null;
                 /** @example 16 */
                 fuelLevelLines?: number | null;
+                /** @example 16 */
+                fuelMaxLines?: number | null;
                 /** @example 5 */
                 photoCount?: number;
                 /** @example 1 */
                 videoCount?: number;
+                checklistPhotoCount?: number;
+                checklistVideoCount?: number;
+                otherEvidenceCount?: {
+                    [key: string]: number;
+                };
+                otherEvidenceTotal?: number;
+                otherEvidence?: {
+                    zone: string;
+                    type: string;
+                    label: string;
+                    /** Format: uri */
+                    url: string | null;
+                }[];
+                /** Format: uri */
+                fuelPhotoUrl?: string | null;
+                /** Format: uri */
+                odometerPhotoUrl?: string | null;
                 evidenceUrls?: string[];
             };
             returnInspection: {
@@ -1475,18 +1868,48 @@ export interface components {
                  * @description Fecha y hora de inspección (returns.inspected_at).
                  */
                 inspectedAt?: string | null;
-                /** @description Nullable; no existe columna inspected_by en returns. */
+                /** @description Nombre humano del inspector de devolución resuelto desde returns.inspected_by/auditoría/evidencia/formatos (A3). */
                 inspectedBy?: string | null;
+                inspectedById?: string | null;
+                inspectedByName?: string | null;
                 /** @example RNC */
                 formatCode?: string | null;
-                /** @example 45450 */
+                /**
+                 * @description Odómetro final tomado exclusivamente del RNC (Formato 06) de devolución.
+                 * @example 45450
+                 */
                 odometerKm?: number | null;
-                /** @example 16 */
+                /**
+                 * @description Nivel de combustible en líneas tomado exclusivamente del RNC (Formato 06) de devolución.
+                 * @example 12
+                 */
                 fuelLevelLines?: number | null;
+                /**
+                 * @description Máximo de líneas del tablero configurado para el vehículo en Flota.
+                 * @example 16
+                 */
+                fuelMaxLines?: number | null;
                 /** @example 5 */
                 photoCount?: number;
                 /** @example 1 */
                 videoCount?: number;
+                checklistPhotoCount?: number;
+                checklistVideoCount?: number;
+                otherEvidenceCount?: {
+                    [key: string]: number;
+                };
+                otherEvidenceTotal?: number;
+                otherEvidence?: {
+                    zone: string;
+                    type: string;
+                    label: string;
+                    /** Format: uri */
+                    url: string | null;
+                }[];
+                /** Format: uri */
+                fuelPhotoUrl?: string | null;
+                /** Format: uri */
+                odometerPhotoUrl?: string | null;
                 evidenceUrls?: string[];
             };
             incidents: {
@@ -1509,8 +1932,12 @@ export interface components {
                  * @description Fecha y hora de cierre (returns.closed_at).
                  */
                 closedAt?: string | null;
-                /** @description Nullable; no existe columna closed_by en returns (solo updated_by genérico). */
+                /** @description Nombre humano de quien cerró la devolución (nunca UID crudo; A5). */
                 closedBy?: string | null;
+                /** @description UID del actor de cierre para auditoría (A5). */
+                closedById?: string | null;
+                /** @description Nombre humano resuelto del actor de cierre (A5). */
+                closedByName?: string | null;
                 /** Format: float */
                 damagesTotal?: number | null;
                 /** Format: float */
@@ -1524,6 +1951,26 @@ export interface components {
                  * @description Monto total retenido al cliente en la liquidación (returns.final_settlement_amount).
                  */
                 finalSettlementAmount?: number | null;
+                /**
+                 * Format: float
+                 * @description Garantía efectivamente depositada (A6).
+                 */
+                guaranteeAmount?: number | null;
+                /**
+                 * Format: float
+                 * @description Monto retenido por la empresa en la liquidación (A6).
+                 */
+                retainedAmount?: number | null;
+                /**
+                 * Format: float
+                 * @description Monto devuelto al cliente en la liquidación (A6).
+                 */
+                refundedAmount?: number | null;
+                /**
+                 * Format: float
+                 * @description Cobro adicional cuando lo retenido supera la garantía depositada (R4).
+                 */
+                extraToCollect?: number | null;
                 notes?: string | null;
             } | null;
             completeness: {
@@ -1548,6 +1995,107 @@ export interface components {
             };
             /** @description Presente (true) solo si el expediente tenía más enlaces de archivos que el tope por lote (100) y los excedentes se devuelven sin firmar. Ausente cuando todos los enlaces fueron firmados (campo aditivo opcional; O-1). */
             signedLinksLimited?: boolean;
+            revalidationRequired?: {
+                validation?: boolean;
+                notary?: boolean;
+                contract?: boolean;
+            };
+            videoCounts?: {
+                alcoholTest?: number;
+                bodyworkAndCabin?: number;
+                totalVideos?: number;
+            };
+            reniecVerification?: {
+                /** @example VERIFIED */
+                status?: string;
+                reason?: string | null;
+                /** Format: date-time */
+                verifiedAt?: string | null;
+                verifiedBy?: string | null;
+                verifiedById?: string | null;
+                verifiedByName?: string | null;
+                identityMode?: components["schemas"]["IdentityMode"] | null;
+                verifierName?: string | null;
+                result?: components["schemas"]["ReniecResult"] | null;
+                backgroundCheckReviewed?: boolean | null;
+                /** Format: uri */
+                documentUrl?: string | null;
+            };
+            createdBy?: string | null;
+            createdByName?: string | null;
+            /** Format: date-time */
+            verifiedAt?: string | null;
+            verifiedById?: string | null;
+            verifiedByName?: string | null;
+            reniecVerifiedById?: string | null;
+            reniecVerifiedByName?: string | null;
+            /** Format: date-time */
+            alcoholTestedAt?: string | null;
+            alcoholTestedById?: string | null;
+            alcoholTestedByName?: string | null;
+            notaryBiometricStatus?: components["schemas"]["NotaryBiometricStatus"];
+            rentPayment?: components["schemas"]["RentalFileRentPaymentResponse"] | null;
+            checklistPhotoCount?: number;
+            checklistVideoCount?: number;
+            otherEvidenceCount?: {
+                [key: string]: number;
+            };
+            /**
+             * @description Correlativo asignado al contrato en la primera impresión oficial (null si aún está en borrador).
+             * @example LIMA-000001
+             */
+            contractNumber?: string | null;
+            contractStatus?: components["schemas"]["RentalContractLifecycleStatus"];
+            /** Format: date-time */
+            contractVoidedAt?: string | null;
+            contractVoidReason?: string | null;
+            /** @example 1 */
+            contractPrintCount?: number;
+            /** Format: date-time */
+            contractLastPrintedAt?: string | null;
+        };
+        /**
+         * @description Estado legible de biometría notarial en el expediente (NOT_APPLICABLE en modalidad RENIEC).
+         * @enum {string}
+         */
+        NotaryBiometricStatus: "NOT_APPLICABLE" | "PENDING" | "CONFORME" | "NO_CONFORME";
+        RentalFileRentPaymentResponse: {
+            /** Format: float */
+            amount: number;
+            /** @example PEN */
+            currency: string;
+            /** @example EFECTIVO */
+            method: string;
+            /** Format: date-time */
+            paidAt: string;
+            operationNumber: string | null;
+            /** Format: uuid */
+            voucherEvidenceId: string | null;
+            /** Format: uri */
+            voucherUrl: string | null;
+        };
+        TimelineItemResponse: {
+            id: string;
+            action: string;
+            rawAction: string;
+            actorUserId: string | null;
+            actorName: string | null;
+            /** Format: date-time */
+            occurredAt: string;
+            details?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        EntityTimelineResponse: {
+            entityType: string;
+            entityId: string;
+            total: number;
+            /** Format: date-time */
+            startedAt: string | null;
+            /** Format: date-time */
+            completedAt: string | null;
+            durationMinutes: number | null;
+            items: components["schemas"]["TimelineItemResponse"][];
         };
     };
     responses: never;
@@ -1564,6 +2112,8 @@ export interface operations {
                 companyId: string;
                 branchId: string;
                 status?: components["schemas"]["RentalStatus"];
+                /** @description Filtro por responsable (exige AUDIT.VIEW_ACTORS) */
+                createdBy?: string;
                 limit?: number;
                 cursorCreatedAt?: string;
                 cursorId?: string;
@@ -1679,6 +2229,51 @@ export interface operations {
             };
             /** @description Error interno del servidor */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listCompanyBankAccounts: {
+        parameters: {
+            query: {
+                companyId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lista de cuentas bancarias */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id?: string;
+                        bankName?: string;
+                        accountNumber?: string;
+                        cci?: string | null;
+                        currency?: string;
+                        alias?: string | null;
+                        active?: boolean;
+                    }[];
+                };
+            };
+            /** @description Token de autenticación ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No autorizado */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1860,6 +2455,47 @@ export interface operations {
             };
         };
     };
+    getRentalTimeline: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Línea de tiempo del alquiler */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntityTimelineResponse"];
+                };
+            };
+            /** @description ROLE_NOT_ALLOWED - exige permiso AUDIT.VIEW_ACTORS */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RENTAL_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     validateDocuments: {
         parameters: {
             query?: never;
@@ -1984,7 +2620,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description ALCOHOL_TEST_PHOTO_REQUIRED (DESFAVORABLE o RECHAZADO sin foto ALCOHOL_TEST subida antes) */
+            /** @description ALCOHOL_TEST_PHOTO_REQUIRED (DESFAVORABLE o RECHAZADO sin foto ALCOHOL_TEST), ALCOHOL_TEST_VIDEO_REQUIRED (sin video de alcolímetro), MTC_ATTACHMENT_REQUIRED (sin evidencia MTC ni documento MTC_RECORD) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2036,6 +2672,7 @@ export interface operations {
                             /** @description Alquileres previos CERRADOS del cliente; cliente antiguo = mas de 2. */
                             previousRentalsCount: number;
                             biometricVerified: boolean;
+                            identityMode: components["schemas"]["IdentityMode"];
                             vehicleThirdPathEligible: boolean;
                             /** @enum {integer} */
                             depositMultiplier: 1 | 2;
@@ -2051,14 +2688,14 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description No autorizado para el contexto o rol insuficiente */
+            /** @description No autorizado para el contexto, rol insuficiente o RENIEC_EXCEPTION_FORBIDDEN (solo Gerencia puede exceptuar RENIEC) */
             403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Estado incompatible (debe estar en NOTARY_EVALUATION) */
+            /** @description Estado incompatible (debe estar en NOTARY_EVALUATION o CONTRACTING) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -2067,6 +2704,13 @@ export interface operations {
             };
             /** @description Versión no coincide (If-Match) */
             412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description BIOMETRIC_VERIFICATION_REQUIRED (NOTARY sin biometricVerified), BIOMETRIC_SHEET_REQUIRED (NOTARY sin evidencia BIOMETRIC_SHEET), PROHIBITED_VEHICLE_NOTARY_EXEMPTION (RENIEC en Hilux/Colorado/Verna/Yaris), IDENTITY_VERIFICATION_REQUIRED (RENIEC sin reniecVerified ni excepción), RENIEC_RECORD_REQUIRED (RENIEC sin evidencia RENIEC_RECORD) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2204,6 +2848,237 @@ export interface operations {
                 content?: never;
             };
             /** @description Alquiler no encontrado en la empresa y sede */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getRentalContractDocument: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Documento PDF imprimible del contrato (Content-Disposition inline) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Token de autenticación ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No autorizado para el contexto o permiso RENTAL.READ insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Alquiler no encontrado (RENTAL_NOT_FOUND) o sin plantilla activa (NO_ACTIVE_CONTRACT_TEMPLATE) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Contrato anulado (CONTRACT_VOIDED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Plantilla activa en formato DOCX no soportado para estampado PDF (CONTRACT_TEMPLATE_FORMAT_UNSUPPORTED) */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Fallo al descargar o procesar la plantilla desde almacenamiento (CONTRACT_TEMPLATE_STORAGE_ERROR) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    printRentalContract: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrintRentalContractRequest"];
+            };
+        };
+        responses: {
+            /** @description Contrato listo para imprimir con número secuencial asignado o vista previa */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PrintRentalContractResponse"];
+                };
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin permiso RENTAL.READ */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Alquiler o contrato no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conflicto de estado */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    voidContractNumber: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoidContractRequest"];
+            };
+        };
+        responses: {
+            /** @description Número de contrato anulado exitosamente */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoidContractResponse"];
+                };
+            };
+            /** @description Motivo de anulación ausente o inválido (< 5 caracteres) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin permiso RENTAL.UPDATE */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Contrato no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description El contrato no tiene número o ya fue anulado previamente */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listBranchContractSequences: {
+        parameters: {
+            query: {
+                companyId: string;
+            };
+            header?: never;
+            path: {
+                branchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lista de correlativos y saltos detectados */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BranchContractSequenceResponse"];
+                };
+            };
+            /** @description Token ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rol sin permiso RENTAL.READ */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sede no encontrada */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -2517,7 +3392,7 @@ export interface operations {
                     "application/json": components["schemas"]["RentalResponse"];
                 };
             };
-            /** @description Monto de garantía inválido, o NO_ACTIVE_CONTRACT_TEMPLATE (la empresa no tiene plantilla vigente para la combinación) */
+            /** @description INVALID_DEPOSIT_AMOUNT, INVALID_DEPOSIT_CURRENCY, NO_ACTIVE_CONTRACT_TEMPLATE, INVALID_PAYMENT_METHOD, INVALID_PAYMENT_AMOUNT, DESTINATION_BANK_ACCOUNT_REQUIRED */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2538,21 +3413,112 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Estado incompatible (debe estar en CONTRACTING) */
+            /** @description DESTINATION_ACCOUNT_NOT_FOUND (cuenta bancaria destino no encontrada o no pertenece a la empresa) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RENTAL_STATE_CONFLICT (debe estar en CONTRACTING) */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Versión no coincide (If-Match) */
+            /** @description RENTAL_VERSION_CONFLICT (versión no coincide con If-Match) */
             412: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description DEPOSIT_NOT_APPLICABLE_WITH_COMPANY_DRIVER (se envió garantía con conductor de la empresa). RESERVATION_CREDIT_CURRENCY_MISMATCH (moneda distinta). INVALID_DEPOSIT_AMOUNT (garantia menor a la exigida; tarifa de Flota, x2 con DOUBLE_DEPOSIT). PAYMENT_PROOF_REQUIRED (hay cobro y falta payment/comprobante; en EFECTIVO basta nro de recibo o comprobante). EXTERNAL_AGENT_VERIFICATION_REQUIRED (BR-ALQ-011). GUARANTEE_VOUCHER_NOT_FOUND. RESPONSIBILITY_DOCUMENT_REQUIRED (tercera via sin documento de responsabilidad). Un monto de reserva mayor que la garantia no es posible: se rechaza al crear el alquiler desde la reserva (RESERVATION_EXCEEDS_GUARANTEE). */
+            /** @description RENT_PAYMENT_REQUIRED, INVALID_RENT_AMOUNT, INVALID_DEPOSIT_AMOUNT, PAYMENT_PROOF_REQUIRED, PAYMENT_VOUCHER_NOT_FOUND, EXTERNAL_AGENT_VERIFICATION_REQUIRED, DEPOSIT_NOT_APPLICABLE_WITH_COMPANY_DRIVER, RESPONSIBILITY_DOCUMENT_REQUIRED (también RESERVATION_CREDIT_CURRENCY_MISMATCH, RESERVATION_EXCEEDS_GUARANTEE) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Falta header If-Match */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reopenContracting: {
+        parameters: {
+            query?: never;
+            header: {
+                "If-Match": string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenContractingRequest"];
+            };
+        };
+        responses: {
+            /** @description Contratación reabierta exitosamente (estado pasa a CONTRACTING) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalResponse"];
+                };
+            };
+            /** @description REASON_REQUIRED (motivo obligatorio < 5 caracteres) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Token de autenticación ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permiso denegado (requiere permiso APPROVE_NOTARY_EXCEPTION y rol GERENCIA) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Alquiler no encontrado */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RENTAL_STATE_CONFLICT (estado incompatible; debe estar en PENDING_DELIVERY) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RENTAL_VERSION_CONFLICT (versión no coincide con If-Match) */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description RENTAL_ALREADY_ACTIVE (bloqueado si el vehículo ya fue entregado o está activo) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2834,21 +3800,21 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Estado incompatible (debe estar en PENDING_DELIVERY), o VEHICLE_NOT_AVAILABLE al re-chequear disponibilidad (solo alquiler directo) */
+            /** @description RENTAL_STATE_CONFLICT (debe estar en PENDING_DELIVERY), o VEHICLE_NOT_AVAILABLE al re-chequear disponibilidad (solo alquiler directo) */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Versión no coincide (If-Match) */
+            /** @description RENTAL_VERSION_CONFLICT (versión no coincide con If-Match) */
             412: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Falta evidencia obligatoria (mínimo 35 fotos y 3 videos), o COMPANY_DRIVER_RATE_REQUIRED (con conductor de la empresa sin tarifa diaria digitada) */
+            /** @description MISSING_REQUIRED_EVIDENCE (mínimo 35 fotos y 3 videos), ALCOHOL_TEST_REQUIRED, ALCOHOL_TEST_UNFAVORABLE, GUARANTEE_PAYMENT_REQUIRED, RIO_PENDING_RESOLUTION (observaciones RIO pendientes en el vehículo; incluye `vehicle` y `pendingItems` con `detail` en español), VEHICLE_BLOCKED_BY_PENDING_ISSUES, COMPANY_DRIVER_RATE_REQUIRED, EXPECTED_END_DATE_REQUIRED. Nota: las fotos FUEL_LEVEL y ODOMETER se exigen en el registro de formato de flota (código FUEL_AND_ODOMETER_PHOTOS_REQUIRED en POST /fleet/vehicles/{id}/operational-records) y no en complete-delivery. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -2890,6 +3856,13 @@ export interface operations {
                     "application/json": components["schemas"]["EvidenceUploadSessionResponse"];
                 };
             };
+            /** @description INVALID_STEP3_EVIDENCE_TYPE (BIOMETRIC_SHEET y RENIEC_RECORD solo admiten PHOTO con PDF o imagen, no VIDEO) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Token de autenticación ausente o inválido */
             401: {
                 headers: {
@@ -2911,15 +3884,22 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Estado incompatible (debe estar en PENDING_DELIVERY) */
+            /** @description RENTAL_STATE_CONFLICT (ALCOHOL_TEST/MTC en VALIDATION; BIOMETRIC_SHEET/RENIEC_RECORD en NOTARY_EVALUATION o CONTRACTING; resto en PENDING_DELIVERY) */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description contentLength supera el máximo permitido (12 MB foto / 200 MB video) */
+            /** @description contentLength supera el máximo permitido (12 MB foto/adjunto paso 3 / 200 MB video) */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CHECKLIST_PHOTO_LIMIT_EXCEEDED (el detail indica cuántas fotos de checklist hay registradas, el máximo 35 y que las zonas de documentos/controles no cuentan) o CHECKLIST_VIDEO_LIMIT_EXCEEDED (máximo 3 videos de checklist). Zonas excluidas del tope (no consumen cupo): `ALCOHOL_TEST`, `MTC`, `BIOMETRIC_SHEET` (exclusión pendiente de confirmación por Fiorella), `RENIEC_RECORD`, `FUEL_LEVEL` y `ODOMETER`. */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3027,12 +4007,21 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Estado incompatible (debe estar en PENDING_DELIVERY) */
+            /** @description Estado incompatible con la zona solicitada */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Regla de negocio incumplida: CHECKLIST_PHOTO_LIMIT_EXCEEDED (el detail informa la cantidad actual de fotos de checklist, el máximo 35 y que las zonas de documentos/controles no cuentan), CHECKLIST_VIDEO_LIMIT_EXCEEDED (máximo 3 videos de checklist) o EVIDENCE_VIDEO_TOO_SHORT (video del checklist con durationSeconds < 300; la zona ALCOHOL_TEST queda exenta). Zonas excluidas del tope de fotos y videos: `ALCOHOL_TEST`, `MTC`, `BIOMETRIC_SHEET` (pendiente de confirmación por Fiorella), `RENIEC_RECORD`, `FUEL_LEVEL` y `ODOMETER`. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RentalErrorResponse"];
+                };
             };
         };
     };

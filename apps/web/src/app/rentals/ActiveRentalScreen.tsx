@@ -15,6 +15,7 @@ import { getRentalAirportService, type RentalAirportServiceResponse } from './re
 import { LoadingState } from '../../design-system';
 import styles from './ActiveRentalScreen.module.css';
 import { formatLimaDateTime } from '../shared/lima-time';
+import { EntityTimeline } from '../shared/actors/EntityTimeline';
 
 function formatDate(iso: string | null): string {
   if (!iso) return '—';
@@ -286,6 +287,7 @@ export function ActiveRentalScreen() {
           }}
         />
       )}
+      {context && <EntityTimeline entityType="rental" entityId={rental.id} companyId={context.companyId} branchId={context.branchId} />}
      
     </main>
   );

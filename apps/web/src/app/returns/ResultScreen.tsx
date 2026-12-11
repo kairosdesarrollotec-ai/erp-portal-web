@@ -148,7 +148,8 @@ export function ResultScreen() {
       const idToken = await getIdToken();
       const checklist = loadReturnChecklist(id);
       const doc = checklist.responsibilityDocument;
-      if (!isResponsibilityDocumentComplete(doc)) {
+      const docIsComplete = isResponsibilityDocumentComplete(doc);
+      if (responsibilityRequired && !docIsComplete) {
         setError(describeReturnError(new ReturnCommandError(422, { code: 'MISSING_RESPONSIBILITY_DOCUMENT' }), ''));
         return;
       }
@@ -156,12 +157,16 @@ export function ResultScreen() {
         hasDamages,
         damagesDescription: hasDamages ? `Daño en: ${damagedZones.map((z) => z.label).join(', ')}` : undefined,
         notes: checklist.notes.trim() || undefined,
-        responsibilityDocument: {
-          signerName: doc.signerName.trim(),
-          signerIsHolder: doc.signerIsHolder === true,
-          signerRelationToHolder: doc.signerRelationToHolder.trim() || undefined,
-          signatureData: doc.signatureData,
-        },
+        ...(docIsComplete
+          ? {
+              responsibilityDocument: {
+                signerName: doc.signerName.trim(),
+                signerIsHolder: doc.signerIsHolder === true,
+                signerRelationToHolder: doc.signerRelationToHolder.trim() || undefined,
+                signatureData: doc.signatureData,
+              },
+            }
+          : {}),
       });
       // La firma ya quedo en el expediente: no se conserva en el navegador.
       saveReturnChecklist(id, { ...checklist, responsibilityDocument: { ...EMPTY_RESPONSIBILITY_DOCUMENT } });
@@ -181,8 +186,12 @@ export function ResultScreen() {
 
   const canInspect = can('COMPLETE_INSPECTION');
   const draftDoc = loadReturnChecklist(id).responsibilityDocument;
-  const docReady = isResponsibilityDocumentComplete(draftDoc);
+  // H-D4 (10-dic-2026): si devuelve el titular y el servidor marca responsabilidadRequerida=false, el documento es opcional.
+  const responsibilityRequired =
+    ret.responsabilidadRequerida ??
+    (ret.customerPresent === false || ret.identityVerification?.matchesHolder === false);
   const signedDoc = ret.responsibilityDocument;
+  const docReady = !responsibilityRequired || Boolean(signedDoc) || isResponsibilityDocumentComplete(draftDoc);
   const inspectionBlocked = !resolved && (!canInspect || !docReady);
 
   return (

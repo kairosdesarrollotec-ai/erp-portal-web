@@ -7,17 +7,22 @@ import {
   confirmReservation,
   confirmSaleRefundTransfer,
   describeReservationError,
+  extendReservationHold,
   flagVehicleSale,
   resolveVehicleSale,
   getReservation,
+  listReservationDocuments,
   registerDocuments,
   registerPayment,
   registerReservationReminder,
   requestReservationAirportService,
   ReservationCommandError,
+  ReservationDocumentRecord,
   ReservationSummary,
   VEHICLE_NOT_AVAILABLE_MESSAGE,
 } from './reservations-client';
+import { getCustomer } from '../customers/customers-client';
+import { resolveCustomerNationality, type CustomerNationality } from './reservation-requirements';
 import { useWorkContextForReservations } from './useWorkContextForReservations';
 import type { ReservationPaymentBody } from '../shared/payment-proof';
 
@@ -29,6 +34,10 @@ export function useReservationDetail() {
   const { context, loading: contextLoading } = useWorkContextForReservations();
   const [state, setState] = useState<ReservationDetailState>('LOADING');
   const [reservation, setReservation] = useState<ReservationSummary | null>(null);
+  const [documents, setDocuments] = useState<ReservationDocumentRecord[]>([]);
+  const [customerNationality, setCustomerNationality] = useState<CustomerNationality>('PERUANO');
+  // N15: cliente con RUC = persona jurídica (Ficha RUC, DNI y licencia del conductor, adenda).
+  const [isLegalEntity, setIsLegalEntity] = useState(false);
   const [savingRequirement, setSavingRequirement] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [vehicleUnavailable, setVehicleUnavailable] = useState<string | null>(null);
@@ -38,7 +47,6 @@ export function useReservationDetail() {
     setState('LOADING');
     setVehicleUnavailable(null);
     setActionError(null);
-    setVehicleUnavailable(null);
     try {
       const user = getFirebaseAuth().currentUser;
       if (!user) {
@@ -48,7 +56,24 @@ export function useReservationDetail() {
       const idToken = await user.getIdToken();
       const result = await getReservation(idToken, id, context.companyId, context.branchId);
       setReservation(result);
+      setDocuments(result.documents ?? []);
+      setCustomerNationality(resolveCustomerNationality(result));
       setState('READY');
+
+      // W6: documentos adjuntos y nacionalidad del cliente para evaluar el checklist BR-RES-009.
+      const [docsResult, customerResult] = await Promise.allSettled([
+        listReservationDocuments(idToken, id, context.companyId, context.branchId),
+        result.customer?.id
+          ? getCustomer(idToken, result.customer.id, context.companyId, context.branchId)
+          : Promise.resolve(null),
+      ]);
+      if (docsResult.status === 'fulfilled' && Array.isArray(docsResult.value)) {
+        setDocuments(docsResult.value);
+      }
+      if (customerResult.status === 'fulfilled' && customerResult.value) {
+        setCustomerNationality(resolveCustomerNationality(result, customerResult.value));
+        setIsLegalEntity(String(customerResult.value.documentType ?? '').toUpperCase() === 'RUC');
+      }
     } catch {
       setState('RECOVERABLE_ERROR');
     }
@@ -62,6 +87,31 @@ export function useReservationDetail() {
       queueMicrotask(() => setState('RECOVERABLE_ERROR'));
     }
   }, [context, contextLoading, reload]);
+
+  /** H-R1 (10-dic-2026): refresca reserva y documentos en sitio sin parpadear a LOADING. */
+  const refreshInPlace = useCallback(async () => {
+    if (!id || !context) return;
+    try {
+      const user = getFirebaseAuth().currentUser;
+      if (!user) return;
+      const idToken = await user.getIdToken();
+      const [resResult, docsResult] = await Promise.allSettled([
+        getReservation(idToken, id, context.companyId, context.branchId),
+        listReservationDocuments(idToken, id, context.companyId, context.branchId),
+      ]);
+      if (resResult.status === 'fulfilled') {
+        setReservation(resResult.value);
+        if (docsResult.status !== 'fulfilled' && resResult.value.documents) {
+          setDocuments(resResult.value.documents);
+        }
+      }
+      if (docsResult.status === 'fulfilled' && Array.isArray(docsResult.value)) {
+        setDocuments(docsResult.value);
+      }
+    } catch {
+      // intencional: no ocultar el resultado de una operación previa exitosa
+    }
+  }, [id, context]);
 
   async function runCommand(
     requirementKey: string,
@@ -77,10 +127,19 @@ export function useReservationDetail() {
       const idToken = await user.getIdToken();
       let updated = await action(idToken);
       if (refresh && context) {
-        // Las respuestas de comandos no traen saleResolution/startDatePassed: se refresca el detalle.
-        // Si el refresh falla se devuelve la respuesta del comando (el comando ya tuvo éxito).
+        // Las respuestas de comandos pueden omitir campos derivados (requirements/documents/saleResolution):
+        // se refrescan reserva y documentos en paralelo para reflejar el estado real sin recargar la página.
         try {
-          updated = await getReservation(idToken, reservation.id, context.companyId, context.branchId);
+          const [freshRes, freshDocs] = await Promise.allSettled([
+            getReservation(idToken, reservation.id, context.companyId, context.branchId),
+            listReservationDocuments(idToken, reservation.id, context.companyId, context.branchId),
+          ]);
+          if (freshRes.status === 'fulfilled') {
+            updated = freshRes.value;
+          }
+          if (freshDocs.status === 'fulfilled' && Array.isArray(freshDocs.value)) {
+            setDocuments(freshDocs.value);
+          }
         } catch {
           // intencional: refresh fallido no oculta el éxito del comando
         }
@@ -91,6 +150,9 @@ export function useReservationDetail() {
       if (error instanceof ReservationCommandError && error.isVersionConflict) {
         // Solo un conflicto de version (412) significa "la reserva cambio": se recarga.
         setState('SYNC_CONFLICT');
+      } else if (error instanceof ReservationCommandError && error.isVehicleHeldByDraft) {
+        // T5: 409 VEHICLE_HELD_BY_DRAFT - otro borrador retiene el vehículo; aviso de negocio con la hora (sin datos personales).
+        setVehicleUnavailable(describeReservationError(error));
       } else if (error instanceof ReservationCommandError && error.isVehicleUnavailable) {
         // 409 VEHICLE_NOT_AVAILABLE: no es un conflicto de sincronizacion, es un aviso de negocio.
         setVehicleUnavailable(error.problem?.detail?.trim() || VEHICLE_NOT_AVAILABLE_MESSAGE);
@@ -108,15 +170,21 @@ export function useReservationDetail() {
   const uploadPaymentVoucher = (payment?: ReservationPaymentBody) =>
     reservation &&
     context &&
-    runCommand('PAYMENT_VALIDATION', (idToken) =>
-      registerPayment(idToken, reservation.id, context.companyId, context.branchId, reservation.version, payment),
+    runCommand(
+      'PAYMENT_VALIDATION',
+      (idToken) =>
+        registerPayment(idToken, reservation.id, context.companyId, context.branchId, reservation.version, payment),
+      true,
     );
 
   const uploadDocuments = () =>
     reservation &&
     context &&
-    runCommand('DOCUMENTS_COMPLETE', (idToken) =>
-      registerDocuments(idToken, reservation.id, context.companyId, context.branchId, reservation.version),
+    runCommand(
+      'DOCUMENTS_COMPLETE',
+      (idToken) =>
+        registerDocuments(idToken, reservation.id, context.companyId, context.branchId, reservation.version),
+      true,
     );
 
   const confirm = () =>
@@ -162,6 +230,16 @@ export function useReservationDetail() {
           'CHANGE_VEHICLE',
           (idToken) =>
             changeReservationVehicle(idToken, reservation.id, context.companyId, context.branchId, reservation.version, vehicleId),
+          true,
+        )
+      : Promise.resolve(null);
+
+  /** T5: Front Office amplía el bloqueo del borrador presencial (hasta 60 min totales) y refresca el detalle. */
+  const extendHold = (reason: string) =>
+    reservation && context
+      ? runCommand(
+          'EXTEND_HOLD',
+          (idToken) => extendReservationHold(idToken, reservation.id, context.companyId, context.branchId, reservation.version, reason),
           true,
         )
       : Promise.resolve(null);
@@ -246,6 +324,10 @@ export function useReservationDetail() {
     registerReminder,
     requestAirportService,
     reservation,
+    documents,
+    setDocuments,
+    customerNationality,
+    isLegalEntity,
     context,
     savingRequirement,
     actionError,
@@ -254,6 +336,8 @@ export function useReservationDetail() {
     uploadDocuments,
     confirm,
     cancel,
+    extendHold,
     reload,
+    refreshInPlace,
   };
 }

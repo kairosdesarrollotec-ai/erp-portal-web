@@ -3,10 +3,12 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { useVehicleDetail } from './useVehicleDetail';
 import { NewVehicleModal } from './NewVehicleModal';
+import { useReservationDepositAmount } from './useReservationDepositAmount';
 import { VehicleDigitalFileSection } from './operational-formats/VehicleDigitalFileSection';
 import { useRolePermissions } from '../shared/useRolePermissions';
 import { usePermissions } from '../shared/usePermissions';
 import { VehicleDetailTabs, type VehicleTab } from './VehicleDetailTabs';
+import { VehicleRioTab } from './VehicleRioTab';
 import { VehicleExpensesTab } from '../expenses/VehicleExpensesTab';
 import type { VehicleStatus } from './fleet-client';
 import type { VehicleFormData } from './useFleetList';
@@ -47,6 +49,8 @@ export function VehicleDetailScreen() {
   const [tab, setTab] = useState<VehicleTab>('ficha');
   const canRegisterOperationalFormat = can('FLEET', 'REGISTER_VEHICLE_OPERATIONAL_FORMAT') || canWrite;
   const canViewOperationalFormat = can('FLEET', 'VIEW_VEHICLE_OPERATIONAL_FORMAT') || can('FLEET', 'READ');
+  // Pestaña RIO: el API exige VIEW_VEHICLE_OPERATIONAL_FORMAT exacto (sin el atajo de FLEET.READ).
+  const canViewRioTab = can('FLEET', 'VIEW_VEHICLE_OPERATIONAL_FORMAT');
   const canSubsanateOperationalObservation = can('FLEET', 'SUBSANATE_OPERATIONAL_OBSERVATION');
   const {
     state,
@@ -60,6 +64,7 @@ export function VehicleDetailScreen() {
     editVehicle,
     reload,
   } = useVehicleDetail();
+  const reservationDepositAmount = useReservationDepositAmount(context);
 
   // Atajo desde los avisos de datos faltantes de reserva/alquiler (DEC-ALQ-VEHDATA-001): abre el editor al entrar.
   const location = useLocation();
@@ -143,12 +148,27 @@ export function VehicleDetailScreen() {
       </div>
 
       <div className={styles.content}>
-        {canReadExpenses && <VehicleDetailTabs active={tab} onChange={setTab} />}
+        {(canReadExpenses || canViewRioTab) && (
+          <VehicleDetailTabs active={tab} onChange={setTab} showGastos={canReadExpenses} showRio={canViewRioTab} />
+        )}
         {canReadExpenses && tab === 'gastos' && context && (
           <VehicleExpensesTab vehicleId={vehicle.id} vehiclePlate={vehicle.plate} context={context} />
         )}
-        {(!canReadExpenses || tab === 'ficha') && (
-        <>
+        {canViewRioTab && tab === 'rio' && context && (
+          <VehicleRioTab
+            vehicleId={vehicle.id}
+            vehiclePlate={vehicle.plate}
+            companyId={context.companyId}
+            branchId={context.branchId}
+            canSubsanate={canSubsanateOperationalObservation}
+          />
+        )}
+        {tab === 'ficha' && (
+        <div
+          id="vehicle-panel-ficha"
+          style={{ display: 'contents' }}
+          {...(canReadExpenses || canViewRioTab ? { role: 'tabpanel', 'aria-labelledby': 'vehicle-tab-ficha' } : {})}
+        >
         {/* Vehicle info card */}
         <div className={styles.vehicleCard}>
           {/* Photo */}
@@ -266,6 +286,12 @@ export function VehicleDetailScreen() {
                 </span>
               </div>
               <div className={styles.vehicleMetaItem}>
+                <span className={styles.vehicleMetaLabel}>Máximo de líneas de combustible</span>
+                <span className={styles.vehicleMetaValue} data-testid="vehicle-fuel-max-lines">
+                  {vehicle.fuelMaxLines != null ? `${vehicle.fuelMaxLines} líneas` : 'Falta registrarlo (edita el vehículo)'}
+                </span>
+              </div>
+              <div className={styles.vehicleMetaItem}>
                 <span className={styles.vehicleMetaLabel}>Precio del combustible</span>
                 <span className={styles.vehicleMetaValue}>
                   {vehicle.fuelPrice != null
@@ -340,7 +366,7 @@ export function VehicleDetailScreen() {
             Disponible cuando el módulo de Telemetría esté integrado al contrato OpenAPI.
           </p>
         </div>
-        </>
+        </div>
         )}
       </div>
 
@@ -354,6 +380,7 @@ export function VehicleDetailScreen() {
         onClearError={() => {/* handled by mutation reset */}}
         vehicle={vehicle}
         canManageThirdPath={canManageThirdPath}
+        reservationDepositAmount={reservationDepositAmount}
       />
     </main>
   );

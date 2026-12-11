@@ -1,3 +1,4 @@
+import { ReservationHoldPanel } from './ReservationHoldPanel';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useReservationDetail } from './useReservationDetail';
@@ -5,13 +6,19 @@ import { RESERVATION_STATUS_LABELS } from './reservation-status';
 import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
 import {
+  describeReservationError,
   requestReservationDocumentUploadSession,
   uploadReservationFileToGcs,
   recordReservationDocument,
+  ReservationCommandError,
+  type ReservationDocumentType,
 } from './reservations-client';
+import { describeApiError } from '../shared/errors/api-error-message';
+import { buildReservationChecklist, buildReservationHistory } from './reservation-requirements';
 import { getFirebaseAuth } from '../providers/firebase';
 import styles from './ReservationDetailScreen.module.css';
-import { formatLimaDate, formatLimaDayMonth, limaToday, toLimaDateOnly } from '../shared/lima-time';
+import { formatLimaDate, formatLimaDateTime, formatLimaDayMonth, limaToday, toLimaDateOnly } from '../shared/lima-time';
+import { EntityTimeline } from '../shared/actors/EntityTimeline';
 import { toReservationPaymentBody, type PaymentProofDraft } from '../shared/payment-proof';
 import { VehicleDataWarnings } from '../shared/VehicleDataWarnings';
 import { ReservationRequirementsChecklist } from './ReservationRequirementsChecklist';
@@ -27,6 +34,10 @@ export function ReservationDetailScreen() {
   const {
     state,
     reservation,
+    documents,
+    setDocuments,
+    customerNationality,
+    isLegalEntity,
     context,
     savingRequirement,
     actionError,
@@ -35,20 +46,20 @@ export function ReservationDetailScreen() {
     uploadDocuments,
     confirm,
     cancel,
+    extendHold,
     registerReminder,
     requestAirportService,
     reload,
+    refreshInPlace,
   } = useReservationDetail();
   const navigate = useNavigate();
   const { can } = useRolePermissions();
 
-  const [uploadingVoucher, setUploadingVoucher] = useState(false);
+  const [uploadingKey, setUploadingKey] = useState<string | null>(null);
+  const [localUploadedKeys, setLocalUploadedKeys] = useState<Set<string>>(() => new Set());
   const [voucherUploadError, setVoucherUploadError] = useState<string | null>(null);
-  const [uploadingContract, setUploadingContract] = useState(false);
-  const [contractUploadError, setContractUploadError] = useState<string | null>(null);
-  const [uploadingVideo360, setUploadingVideo360] = useState(false);
+  const [documentUploadError, setDocumentUploadError] = useState<string | null>(null);
   const [video360UploadError, setVideo360UploadError] = useState<string | null>(null);
-  const [uploadingSignedAcceptance, setUploadingSignedAcceptance] = useState(false);
   const [signedAcceptanceUploadError, setSignedAcceptanceUploadError] = useState<string | null>(null);
 
   /** Decision 22-oct #8: sube el comprobante y envia metodo, nº de operacion y pagador junto con el registro del pago. */
@@ -56,7 +67,7 @@ export function ReservationDetailScreen() {
     if (!reservation || !context || !draft.file) return false;
     const file = draft.file;
     let voucherDocumentId: string | undefined;
-    setUploadingVoucher(true);
+    setUploadingKey('PAYMENT_VALIDATION');
     setVoucherUploadError(null);
     try {
       const user = getFirebaseAuth().currentUser;
@@ -81,55 +92,93 @@ export function ReservationDetailScreen() {
         session.objectUrl,
       );
       voucherDocumentId = recorded?.id;
-    } catch {
-      setVoucherUploadError('No pudimos subir el comprobante. Intenta de nuevo.');
-      setUploadingVoucher(false);
+      if (recorded) {
+        setDocuments((prev) => [...prev, recorded]);
+      }
+      const updated = await uploadPaymentVoucher(
+        toReservationPaymentBody(draft, reservation.customer.name, voucherDocumentId),
+      );
+      if (updated) {
+        await refreshInPlace();
+      }
+      return Boolean(updated);
+    } catch (err) {
+      setVoucherUploadError(describeApiError(err, 'No pudimos subir el comprobante. Intenta de nuevo.'));
       return false;
+    } finally {
+      setUploadingKey(null);
     }
-    setUploadingVoucher(false);
-    const updated = await uploadPaymentVoucher(
-      toReservationPaymentBody(draft, reservation.customer.name, voucherDocumentId),
-    );
-    return Boolean(updated);
   }
 
-  async function handleContractFile(file: File) {
+  async function handleDocumentFile(itemKey: string, docType: ReservationDocumentType, file: File) {
     if (!reservation || !context) return;
-    setUploadingContract(true);
-    setContractUploadError(null);
+    setUploadingKey(itemKey);
+    setDocumentUploadError(null);
     try {
       const user = getFirebaseAuth().currentUser;
       if (!user) throw new Error('Sesión no disponible.');
       const idToken = await user.getIdToken();
+      const contentType = file.type as 'image/jpeg' | 'image/webp' | 'image/png' | 'application/pdf';
       const session = await requestReservationDocumentUploadSession(
         idToken,
         reservation.id,
         context.companyId,
         context.branchId,
-        'OTHER',
-        file.type as 'image/jpeg' | 'image/webp' | 'image/png' | 'application/pdf',
+        docType,
+        contentType,
         file.size,
       );
       await uploadReservationFileToGcs(session.uploadUrl, file);
-      await recordReservationDocument(
+      const recorded = await recordReservationDocument(
         idToken,
         reservation.id,
         context.companyId,
         context.branchId,
-        'OTHER',
+        docType,
         session.objectUrl,
       );
-      await uploadDocuments();
-    } catch {
-      setContractUploadError('No pudimos subir el documento. Intenta de nuevo.');
+      const nextDocs = recorded ? [...documents, recorded] : documents;
+      const nextKeys = new Set(localUploadedKeys);
+      nextKeys.add(itemKey);
+      setDocuments(nextDocs);
+      setLocalUploadedKeys(nextKeys);
+
+      // W6: solo marcamos documentos completos cuando están todos los exigidos para el tipo de cliente (nunca con 1 solo archivo).
+      const nextChecklist = buildReservationChecklist({
+        reservation,
+        nationality: customerNationality,
+        isLegalEntity,
+        documents: nextDocs,
+        localUploadedKeys: nextKeys,
+        isRemote: Boolean(
+          reservation.requirements?.isRemote ||
+            reservation.channelMode === 'VIRTUAL' ||
+            reservation.customerLocation === 'FUERA_DE_AYACUCHO' ||
+            reservation.canComeToOffice === false,
+        ),
+      });
+      if (nextChecklist.customerDocumentsComplete && !reservation.requirements.documentsCompletedAt) {
+        await uploadDocuments();
+      }
+      await refreshInPlace();
+    } catch (err) {
+      if (err instanceof ReservationCommandError) {
+        setDocumentUploadError(describeApiError(err, describeReservationError(err)));
+      } else {
+        setDocumentUploadError('No pudimos subir el documento. Intenta de nuevo.');
+      }
     } finally {
-      setUploadingContract(false);
+      setUploadingKey(null);
     }
   }
 
   async function handleVideo360File(file: File) {
     if (!reservation || !context) return;
-    setUploadingVideo360(true);
+    if (!['video/mp4', 'video/webm'].includes(file.type)) {
+      setVideo360UploadError('El video 360° debe ser un archivo de video (MP4 o WebM).');
+      return;
+    }
+    setUploadingKey('VIDEO_360');
     setVideo360UploadError(null);
     try {
       const user = getFirebaseAuth().currentUser;
@@ -141,7 +190,7 @@ export function ReservationDetailScreen() {
         context.companyId,
         context.branchId,
         'VIDEO_360',
-        file.type as 'image/jpeg' | 'image/webp' | 'image/png' | 'application/pdf',
+        file.type as 'video/mp4' | 'video/webm',
         file.size,
       );
       await uploadReservationFileToGcs(session.uploadUrl, file);
@@ -153,17 +202,17 @@ export function ReservationDetailScreen() {
         'VIDEO_360',
         session.objectUrl,
       );
-      await reload();
-    } catch {
-      setVideo360UploadError('No pudimos subir el video 360°. Intenta de nuevo.');
+      await refreshInPlace();
+    } catch (err) {
+      setVideo360UploadError(describeApiError(err, 'No pudimos subir el video 360°. Intenta de nuevo.'));
     } finally {
-      setUploadingVideo360(false);
+      setUploadingKey(null);
     }
   }
 
   async function handleSignedAcceptanceFile(file: File) {
     if (!reservation || !context) return;
-    setUploadingSignedAcceptance(true);
+    setUploadingKey('SIGNED_ACCEPTANCE');
     setSignedAcceptanceUploadError(null);
     try {
       const user = getFirebaseAuth().currentUser;
@@ -187,11 +236,13 @@ export function ReservationDetailScreen() {
         'SIGNED_ACCEPTANCE',
         session.objectUrl,
       );
-      await reload();
-    } catch {
-      setSignedAcceptanceUploadError('No pudimos subir el documento de aceptación firmado. Intenta de nuevo.');
+      await refreshInPlace();
+    } catch (err) {
+      setSignedAcceptanceUploadError(
+        describeApiError(err, 'No pudimos subir el documento de aceptación firmado. Intenta de nuevo.'),
+      );
     } finally {
-      setUploadingSignedAcceptance(false);
+      setUploadingKey(null);
     }
   }
 
@@ -222,12 +273,15 @@ export function ReservationDetailScreen() {
       reservation.canComeToOffice === false,
   );
   const paymentDone = Boolean(reservation.requirements.paymentValidatedAt);
-  const documentsDone = Boolean(reservation.requirements.documentsCompletedAt);
-  const video360Done = Boolean(reservation.requirements?.video360Uploaded);
-  const signedAcceptanceDone = Boolean(reservation.requirements?.signedAcceptanceUploaded);
-  const allRequirementsMet = isRemote
-    ? paymentDone && documentsDone && video360Done && signedAcceptanceDone
-    : paymentDone && documentsDone;
+  const checklist = buildReservationChecklist({
+    reservation,
+    nationality: customerNationality,
+        isLegalEntity,
+    documents,
+    localUploadedKeys,
+    isRemote,
+  });
+  const historyEvents = buildReservationHistory(reservation, documents);
   // Decision 22-oct #3: Reserva -> Alquiler solo desde la fecha pactada (dia calendario en hora de Lima).
   const beforeAgreedDate = limaToday() < toLimaDateOnly(reservation.startAt);
 
@@ -290,6 +344,26 @@ export function ReservationDetailScreen() {
           {isRemote && !isConfirmed && reservation.status === 'DRAFT' && (
             <div className={styles.remoteNotice}>
               El vehículo permanece disponible para otros clientes hasta completar el pago y la aceptación firmada (SC-RES-004).
+            </div>
+          )}
+
+          <ReservationHoldPanel
+            reservation={reservation}
+            canExtend={can('RESERVATION', 'CREATE')}
+            busy={savingRequirement === 'EXTEND_HOLD'}
+            onExtend={extendHold}
+            onRetry={() => void reload()}
+          />
+          {reservation.status === 'DRAFT' && reservation.holdExpiredAt && (
+            <div className={styles.remoteNotice} role="status" data-testid="hold-expired-notice">
+              El bloqueo del vehículo venció el {formatLimaDateTime(reservation.holdExpiredAt)} (hora de Lima). El vehículo
+              pudo liberarse: revisa su disponibilidad antes de continuar.
+            </div>
+          )}
+          {reservation.status === 'DRAFT' && paymentDone && !reservation.holdExpiresAt && !reservation.holdExpiredAt && (
+            <div className={styles.remoteNotice} role="status" data-testid="hold-released-notice">
+              Pago de reserva registrado: el vehículo queda asegurado y ya no hay cuenta regresiva. Completa los documentos
+              y confirma la reserva.
             </div>
           )}
 
@@ -359,26 +433,21 @@ export function ReservationDetailScreen() {
             <ReservationRequirementsChecklist
               reservation={reservation}
               isRemote={isRemote}
+              items={checklist.items}
               paymentDone={paymentDone}
-              documentsDone={documentsDone}
-              video360Done={video360Done}
-              signedAcceptanceDone={signedAcceptanceDone}
-              allRequirementsMet={allRequirementsMet}
+              allRequirementsMet={checklist.allRequirementsMet}
               savingRequirement={savingRequirement}
               vehicleUnavailable={vehicleUnavailable}
-              uploadingVoucher={uploadingVoucher}
-              uploadingContract={uploadingContract}
-              uploadingVideo360={uploadingVideo360}
-              uploadingSignedAcceptance={uploadingSignedAcceptance}
+              uploadingKey={uploadingKey}
               voucherUploadError={voucherUploadError}
-              contractUploadError={contractUploadError}
+              documentUploadError={documentUploadError}
               video360UploadError={video360UploadError}
               signedAcceptanceUploadError={signedAcceptanceUploadError}
               actionError={actionError}
               can={can}
               confirm={confirm}
               onPaymentProof={handlePaymentProof}
-              onContractFile={handleContractFile}
+              onDocumentFile={handleDocumentFile}
               onVideo360File={handleVideo360File}
               onSignedAcceptanceFile={handleSignedAcceptanceFile}
             />
@@ -397,6 +466,33 @@ export function ReservationDetailScreen() {
               requestAirportService={requestAirportService}
               formatLimaDate={formatLimaDate}
               formatLimaDayMonth={formatLimaDayMonth}
+            />
+          )}
+
+          {historyEvents.length > 0 && (
+            <section aria-labelledby="reservation-history-title" data-testid="reservation-history" style={{ marginTop: '1.5rem' }}>
+              <h3 id="reservation-history-title" style={{ fontSize: '0.95rem', marginBottom: '0.5rem' }}>
+                Historial de la reserva
+              </h3>
+              <ol style={{ margin: 0, paddingLeft: '1.25rem', display: 'grid', gap: '0.35rem', fontSize: '0.875rem' }}>
+                {historyEvents.map((event) => (
+                  <li key={event.id}>
+                    <strong>{formatLimaDateTime(event.at)}</strong> — {event.label}
+                    {event.detail ? ` (${event.detail})` : ''}
+                    {event.actorName ? ` · ${event.actorName}` : ''}
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {context && (
+            <EntityTimeline
+              entityType="reservation"
+              entityId={reservation.id}
+              companyId={context.companyId}
+              branchId={context.branchId}
+              refreshKey={`${reservation.version}-${documents.length}`}
             />
           )}
         </div>

@@ -1,8 +1,13 @@
 import { useNavigate } from 'react-router-dom';
+import { RegisteredByCells, RegisteredByHeaders, type WithRegisteredBy } from '../shared/actors/RegisteredByCells';
+import { useCanViewActors } from '../shared/actors/useCanViewActors';
 import { RotateCcw } from 'lucide-react';
 import type { ReturnAlertItem } from './returns-client';
+import { ResponsibleFilter } from '../shared/actors/ResponsibleFilter';
 import { useReturnsList } from './useReturnsList';
-import { RETURN_STATUS_LABELS, returnPathForStatus, type ReturnStatus } from './return-status';
+import { RETURN_STATUS_LABELS, returnPathForStatus, isReturnFinal, type ReturnStatus } from './return-status';
+import { urgencyFor } from '../shared/urgency';
+import { UrgencyBadge } from '../shared/UrgencyBadge';
 import { ActiveRentalsPanel } from './ActiveRentalsPanel';
 import { useReturnPermissions } from './return-permissions';
 import { useReturnReminders } from './useReturnReminders';
@@ -35,7 +40,8 @@ const FILTER_OPTIONS: { value: ReturnStatus | ''; label: string }[] = [
  * Prototipo(s) aprobado(s): PROTO-DEV-01-BANDEJA.
  */
 export function ReturnsListScreen() {
-  const { state, returns, activeRentals, context, reload, statusFilter, setStatusFilter, hasMore, loadingMore, loadMore } =
+  const canViewActors = useCanViewActors();
+  const { state, returns, activeRentals, context, reload, statusFilter, setStatusFilter, createdBy, setCreatedBy, responsibleOptions, hasMore, loadingMore, loadMore } =
     useReturnsList();
   const navigate = useNavigate();
   const { can } = useReturnPermissions();
@@ -91,6 +97,7 @@ export function ReturnsListScreen() {
               </option>
             ))}
           </select>
+          <ResponsibleFilter className={styles.select} value={createdBy} options={responsibleOptions} onChange={setCreatedBy} />
         </div>
 
         {state === 'LOADING' && <LoadingState message="Cargando devoluciones…" />}
@@ -119,12 +126,15 @@ export function ReturnsListScreen() {
                     <th scope="col">Vehículo</th>
                     <th scope="col">Etapa</th>
                     <th scope="col">Fecha programada</th>
+                    <RegisteredByHeaders visible={canViewActors} />
                     <th scope="col"><span className={styles.srOnly}>Acciones</span></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {returns.map((item) => (
-                    <tr key={item.id} className={styles.row} onClick={() => openReturn(item)}>
+                  {returns.map((item) => {
+                    const urgency = urgencyFor(item.scheduledAt, !isReturnFinal(item.status));
+                    return (
+                    <tr key={item.id} className={styles.row} data-urgency={urgency ?? undefined} onClick={() => openReturn(item)}>
                       <td data-label="Cliente">{item.customerName ?? '—'}</td>
                       <td data-label="Vehículo">{item.vehiclePlate ?? '—'}</td>
                       <td data-label="Etapa">
@@ -150,7 +160,11 @@ export function ReturnsListScreen() {
                           <span className={`${styles.badge} ${styles.badge_alert}`}>Inmovilización &gt; 24 h</span>
                         )}
                       </td>
-                      <td data-label="Fecha programada">{formatLimaDateTime(item.scheduledAt)}</td>
+                      <td data-label="Fecha programada">
+                        {formatLimaDateTime(item.scheduledAt)}
+                        <UrgencyBadge level={urgency} />
+                      </td>
+                      <RegisteredByCells visible={canViewActors} item={item as typeof item & WithRegisteredBy} />
                       <td>
                         <Button
                           variant="primary"
@@ -163,7 +177,8 @@ export function ReturnsListScreen() {
                         </Button>
                       </td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -1,5 +1,7 @@
 import { Button } from '../../design-system';
 import { formatLimaDate } from '../shared/lima-time';
+import { useCanViewActors } from '../shared/actors/useCanViewActors';
+import { RegisteredByCells, RegisteredByHeaders, type WithRegisteredBy } from '../shared/actors/RegisteredByCells';
 import { formatPen } from './expense-domain';
 import { ExpenseStatusBadge } from './ExpenseStatusBadge';
 import type { Expense } from './expenses-client';
@@ -18,6 +20,7 @@ interface Props {
  * y no suma en los totales (BR-GAS-006). Compartida por GAS-01 y la pestaña Gastos del vehículo.
  */
 export function ExpensesTable({ items, label, onOpen, hideVehicle = false }: Props) {
+  const canViewActors = useCanViewActors();
   return (
     <div className={styles.tableWrapper}>
       <table className={styles.table} aria-label={label}>
@@ -29,6 +32,7 @@ export function ExpensesTable({ items, label, onOpen, hideVehicle = false }: Pro
             {!hideVehicle && <th scope="col">Vehículo</th>}
             <th scope="col" className={styles.amountCol}>Monto</th>
             <th scope="col">Estado</th>
+            <RegisteredByHeaders visible={canViewActors} />
             <th scope="col"><span className={styles.srOnly}>Acciones</span></th>
           </tr>
         </thead>
@@ -43,6 +47,7 @@ export function ExpensesTable({ items, label, onOpen, hideVehicle = false }: Pro
                 {!hideVehicle && <td data-label="Vehículo">{item.vehiclePlate ?? '—'}</td>}
                 <td data-label="Monto" className={`${styles.amountCol} ${voided ? styles.amountVoided : ''}`}>{formatPen(item.amount)}</td>
                 <td data-label="Estado"><ExpenseStatusBadge status={item.status} /></td>
+                <RegisteredByCells visible={canViewActors} item={item as typeof item & WithRegisteredBy} />
                 <td data-label="Acciones" className={styles.actions}>
                   <Button
                     type="button"

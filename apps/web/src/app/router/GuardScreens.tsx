@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Loader2, Lock, WifiOff } from 'lucide-react';
 import styles from './GuardScreens.module.css';
@@ -10,7 +11,15 @@ import styles from './GuardScreens.module.css';
  * a un usuario viendo una pantalla en blanco o, peor, colada hacia una
  * ruta protegida mientras la verificacion esta pendiente o fallo.
  */
+/** F4: tras este tiempo sin respuesta se ofrece reintentar en vez de dejar el spinner indefinido. */
+export const GUARD_LOADING_TIMEOUT_MS = 15_000;
+
 export function GuardLoadingScreen() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), GUARD_LOADING_TIMEOUT_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
   return (
     <main className={styles.wrapper}>
       <div className={styles.card}>
@@ -18,6 +27,16 @@ export function GuardLoadingScreen() {
         <div className={styles.notice} role="status" aria-live="polite">
           <Loader2 className={styles.noticeIcon} size={32} aria-hidden="true" />
           <p className={styles.noticeSubtitle}>Verificando tu sesión…</p>
+          {slow && (
+            <>
+              <p className={styles.noticeSubtitle} data-testid="guard-loading-slow">
+                Está tardando más de lo normal. Puedes volver a intentarlo.
+              </p>
+              <button type="button" className={styles.noticeAction} onClick={() => window.location.reload()}>
+                Reintentar
+              </button>
+            </>
+          )}
         </div>
       </div>
     </main>

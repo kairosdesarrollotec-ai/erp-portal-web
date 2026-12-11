@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { SignaturePad } from "./SignaturePad";
 import type { ResponsibilityTemplateResult } from "./returns-client";
 import type { ResponsibilityDocumentDraft } from "./return-session-draft";
@@ -9,6 +10,10 @@ interface ChecklistResponsibilitySectionProps {
     signerIsHolder: boolean;
     signerRelationToHolder?: string | null;
   } | null;
+  /** H-D1 (10-dic-2026): nombre del titular del alquiler para prellenar cuando «Sí, es el titular». */
+  holderName?: string | null;
+  /** H-D4 (10-dic-2026): si es false (devuelve el titular), la sección es opcional y no bloquea el checklist. */
+  required?: boolean;
   doc: ResponsibilityDocumentDraft;
   docComplete: boolean;
   updateDoc: (patch: Partial<ResponsibilityDocumentDraft>) => void;
@@ -25,15 +30,26 @@ export function formatTemplateTitle(name: string, version?: number | null): stri
 
 export function ChecklistResponsibilitySection({
   signedDoc,
+  holderName,
+  required = true,
   doc,
   docComplete,
   updateDoc,
   template,
   templateError,
 }: ChecklistResponsibilitySectionProps) {
+  // H-D1 (10-dic-2026): si «Sí, es el titular» ya está activo y el campo está vacío, prellenar con el titular.
+  useEffect(() => {
+    const trimmedHolder = holderName?.trim();
+    if (!signedDoc && doc.signerIsHolder === true && !doc.signerName.trim() && trimmedHolder) {
+      updateDoc({ signerName: trimmedHolder });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [holderName, doc.signerIsHolder, signedDoc]);
+
   return (
     <fieldset className={styles.fieldset}>
-      <legend>Documento de responsabilidad</legend>
+      <legend>{required ? "Documento de responsabilidad" : "Documento de responsabilidad (opcional)"}</legend>
       <p className={styles.summaryLine}>
         El cliente declara no haber incurrido en infracciones durante el alquiler (respaldo ante la SAT). Si el titular no está presente, firma quien devuelve el vehículo.
       </p>
@@ -47,7 +63,7 @@ export function ChecklistResponsibilitySection({
         </p>
       ) : (
         <>
-          {!docComplete && (
+          {required && !docComplete && (
             <p className={`${styles.banner} ${styles.banner_info}`} role="status">
               Falta el documento de responsabilidad firmado para completar el checklist.
             </p>
@@ -69,7 +85,13 @@ export function ChecklistResponsibilitySection({
                   type="radio"
                   name="signer-is-holder"
                   checked={doc.signerIsHolder === true}
-                  onChange={() => updateDoc({ signerIsHolder: true, signerRelationToHolder: "" })}
+                  onChange={() =>
+                    updateDoc({
+                      signerIsHolder: true,
+                      signerRelationToHolder: "",
+                      ...(holderName?.trim() ? { signerName: holderName.trim() } : {}),
+                    })
+                  }
                 />
                 Sí, es el titular
               </label>
@@ -78,7 +100,14 @@ export function ChecklistResponsibilitySection({
                   type="radio"
                   name="signer-is-holder"
                   checked={doc.signerIsHolder === false}
-                  onChange={() => updateDoc({ signerIsHolder: false })}
+                  onChange={() => {
+                    const isCurrentlyHolder =
+                      Boolean(holderName?.trim()) && doc.signerName.trim() === holderName?.trim();
+                    updateDoc({
+                      signerIsHolder: false,
+                      ...(doc.signerIsHolder === true || isCurrentlyHolder ? { signerName: "" } : {}),
+                    });
+                  }}
                 />
                 No, es otra persona
               </label>

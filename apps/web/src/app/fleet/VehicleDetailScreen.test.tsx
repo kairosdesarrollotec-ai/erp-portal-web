@@ -79,6 +79,7 @@ const sampleVehicle = {
   passengerCapacity: 5,
   fuelPrice: 4.5,
   fuelPenaltyPerLine: 35,
+  fuelMaxLines: 16,
   photoUrl: null,
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-01T00:00:00Z',

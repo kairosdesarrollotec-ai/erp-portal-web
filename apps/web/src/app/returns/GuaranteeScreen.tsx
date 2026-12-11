@@ -54,6 +54,8 @@ export function GuaranteeScreen() {
   // Multa de combustible calculada por líneas del RNC (si no hay una registrada a mano); la informa ManualFuelPenaltyPanel.
   const [autoFuelPenalty, setAutoFuelPenalty] = useState<number | null>(null);
   const [fuelPenaltyMissing, setFuelPenaltyMissing] = useState(false);
+  // F7: lectura RNC de la devolucion (lineas segun el maximo del vehiculo) para que el resumen no contradiga al nivel declarado.
+  const [returnedFuelLines, setReturnedFuelLines] = useState<number | null>(null);
   const [blocked, setBlocked] = useState(false);
   // REQ-VR-13: estado vigente de la revisión previa de garantía (la informa DepositReviewPanel).
   const [review, setReview] = useState<DepositReview | null>(null);
@@ -120,6 +122,18 @@ export function GuaranteeScreen() {
   const retained = depositAmount === null ? 0 : depositSettled ? depositAmount : !retainedValid ? 0 : Math.min(round2(retainedRaw), depositAmount);
   const refund = depositAmount === null || depositSettled ? 0 : round2(depositAmount - retained);
   const extraToCollect = depositAmount !== null && retainedValid ? Math.max(0, round2(retainedRaw - depositAmount)) : 0;
+  // Punto 3 (10-dic-2026): resolución explícita desde el API (LIBERAR | RETENER_TODO | SIN_GARANTIA),
+  // con respaldo coherente si el usuario ajustó el monto manualmente o llegó un payload legado.
+  const guaranteeResolution: 'LIBERAR' | 'RETENER_TODO' | 'SIN_GARANTIA' =
+    noDeposit || ret.resolucionGarantia === 'SIN_GARANTIA'
+      ? 'SIN_GARANTIA'
+      : retainedInput !== null
+        ? depositSettled || refund === 0
+          ? 'RETENER_TODO'
+          : 'LIBERAR'
+        : ret.resolucionGarantia ?? (depositSettled || refund === 0 ? 'RETENER_TODO' : 'LIBERAR');
+  const pendingBalanceForDialog =
+    extraToCollect > 0 ? extraToCollect : (ret.saldoPendienteCobro?.monto ?? 0);
 
   const actionable = ret.status === 'SIN_DANOS' || ret.status === 'CON_DANOS';
   const alreadyResolved = ret.status === 'CIERRE_FINANCIERO' || ret.status === 'CERRADA';
@@ -192,7 +206,9 @@ export function GuaranteeScreen() {
       continueHint={
         unresolvedIncidents.length > 0 && refund > 0
           ? 'No se puede liberar la garantía mientras existan incidencias sin resolver o derivadas a vía legal. La garantía debe permanecer en custodia.'
-          : actionable && !reviewReady
+          : actionable && reviewApplies && review === null
+            ? 'Cargando la revisión previa de la garantía…'
+            : actionable && !reviewReady
             ? 'Completa la revisión previa de la garantía (todos los puntos conformes) para poder resolverla.'
             : undefined
       }
@@ -225,7 +241,7 @@ export function GuaranteeScreen() {
       )}
 
       <ManualLateChargePanel ret={ret} context={context} getIdToken={getIdToken} setRet={setRet} reload={reload} />
-      <ManualFuelPenaltyPanel onAutoPenalty={setAutoFuelPenalty} ret={ret} context={context} getIdToken={getIdToken} setRet={setRet} reload={reload} />
+      <ManualFuelPenaltyPanel onAutoPenalty={setAutoFuelPenalty} onReturnedLines={setReturnedFuelLines} ret={ret} context={context} getIdToken={getIdToken} setRet={setRet} reload={reload} />
 
       {!retainedSufficient && (
         <p className={`${styles.banner} ${styles.banner_error}`} role="alert" data-testid="insufficient-retained-banner">
@@ -381,11 +397,18 @@ export function GuaranteeScreen() {
         </section>
       )}
 
-      {ret.fuelLevelAtReturn && (
+      {(returnedFuelLines !== null || ret.fuelLevelAtReturn) && (
         <p className={styles.summaryLine}>
-          Combustible al recibir: {FUEL_LEVEL_LABELS[ret.fuelLevelAtReturn]}
+          Combustible al recibir:{' '}
+          {returnedFuelLines !== null
+            ? `${returnedFuelLines}${ret.fuelMaxLines != null ? `/${ret.fuelMaxLines}` : ''} líneas según el RNC`
+            : ret.fuelLevelAtReturn
+              ? FUEL_LEVEL_LABELS[ret.fuelLevelAtReturn]
+              : ''}
           {fuelPenaltyAmount > 0
-            ? ' (la multa por líneas faltantes del RNC ya está incluida en el monto retenido).'
+            ? noDeposit
+              ? ` (Sin garantía: la multa de ${money(fuelPenaltyAmount)} se cobra aparte.)`
+              : ' (la multa por líneas faltantes del RNC ya está incluida en el monto retenido).'
             : ret.vehicleFuelPenaltyPerLine
               ? autoFuelPenalty === null
                 ? ' (la multa por líneas no se pudo calcular: falta la lectura del RNC de la entrega o de la devolución).'
@@ -435,24 +458,39 @@ export function GuaranteeScreen() {
         <div className={styles.modalOverlay} role="dialog" aria-modal="true" aria-labelledby="guarantee-confirm-title">
           <div className={styles.modalCard}>
             <p id="guarantee-confirm-title" className={styles.modalTitle}>
-              Confirmar liberación de garantía
+              {guaranteeResolution === 'SIN_GARANTIA'
+                ? 'Continuar al cierre'
+                : guaranteeResolution === 'RETENER_TODO'
+                  ? 'Confirmar retención de garantía'
+                  : 'Confirmar liberación de garantía'}
             </p>
-            {noDeposit ? (
+            {guaranteeResolution === 'SIN_GARANTIA' ? (
               <p className={styles.summaryLine}>Sin garantía (conductor de la empresa): se continúa al cierre sin montos de garantía.</p>
             ) : depositSettled ? (
               <p className={styles.summaryLine}>La garantía ya estaba liquidada: se continúa al cierre sin devolver dinero al cliente.</p>
+            ) : guaranteeResolution === 'RETENER_TODO' ? (
+              <p className={styles.summaryLine}>
+                Se retendrán <strong>{money(retained)}</strong> y se devolverán <strong>{money(0)}</strong>.
+                {pendingBalanceForDialog > 0
+                  ? ` El cliente queda con un saldo pendiente de ${money(pendingBalanceForDialog)}.`
+                  : ''}
+              </p>
             ) : (
-            <p className={styles.summaryLine}>
-              Se devolverán <strong>{money(refund)}</strong> al cliente
-              {retained > 0 ? ` y se retendrán ${money(retained)}` : ''}. Esta acción es irreversible.
-            </p>
+              <p className={styles.summaryLine}>
+                Se devolverán <strong>{money(refund)}</strong> al cliente
+                {retained > 0 ? ` y se retendrán ${money(retained)}` : ''}. Esta acción es irreversible.
+              </p>
             )}
             <div className={styles.modalActions}>
               <Button type="button" variant="secondary" onClick={() => setConfirmOpen(false)}>
                 Cancelar
               </Button>
               <Button type="button" variant="destructive" onClick={handleConfirm} loading={busy} disabled={busy}>
-                {noDeposit || depositSettled ? 'Continuar' : `Confirmar ${money(refund)}`}
+                {guaranteeResolution === 'SIN_GARANTIA' || depositSettled
+                  ? 'Continuar'
+                  : guaranteeResolution === 'RETENER_TODO'
+                    ? 'Confirmar retención'
+                    : `Confirmar ${money(refund)}`}
               </Button>
             </div>
           </div>

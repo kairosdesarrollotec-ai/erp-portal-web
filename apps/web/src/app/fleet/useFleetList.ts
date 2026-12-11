@@ -20,7 +20,7 @@ import { useWorkContextForFleet } from './useWorkContextForFleet';
 export type FleetListState = 'LOADING' | 'READY' | 'EMPTY' | 'RECOVERABLE_ERROR' | 'FORBIDDEN';
 
 const FILTER_DEBOUNCE_MS = 400;
-const FLEET_LIST_KEY = ['fleet', 'list'] as const;
+export const FLEET_LIST_KEY = ['fleet', 'list'] as const;
 
 export interface VehicleFormData {
   plate: string;
@@ -42,6 +42,8 @@ export interface VehicleFormData {
   ratePlus?: number;
   rateLibre?: number;
   fuelPenaltyPerLine: number;
+  /** Máximo de líneas del medidor de combustible del vehículo (1..64). */
+  fuelMaxLines: number;
   photoUrl?: string;
   photoFile?: File;
 }
@@ -63,6 +65,8 @@ export interface VehicleEditFormData {
   ratePlus?: number;
   rateLibre?: number;
   fuelPenaltyPerLine: number;
+  /** Máximo de líneas del medidor de combustible del vehículo (1..64). */
+  fuelMaxLines: number;
   photoUrl?: string;
   photoFile?: File;
 }
@@ -187,6 +191,10 @@ export function useFleetList() {
       if (fuelPenaltyPerLine === undefined || !(fuelPenaltyPerLine > 0)) {
         throw new Error('La multa de combustible por línea faltante es obligatoria.');
       }
+      const fuelMaxLines = formData.fuelMaxLines;
+      if (!Number.isInteger(fuelMaxLines) || fuelMaxLines < 1 || fuelMaxLines > 64) {
+        throw new Error('El máximo de líneas del medidor de combustible es obligatorio (entero entre 1 y 64).');
+      }
       const photoUrl = await resolvePhotoUrl(idToken, context, formData.photoFile, formData.photoUrl);
       await createVehicle(
         idToken,
@@ -209,6 +217,7 @@ export function useFleetList() {
           ratePlus: formData.ratePlus,
           rateLibre: formData.rateLibre,
           fuelPenaltyPerLine,
+          fuelMaxLines,
           photoUrl,
         },
         idempotencyKey,
@@ -258,7 +267,7 @@ export function useFleetList() {
       if (!user) throw new Error('No hay sesión activa.');
       const idToken = await user.getIdToken();
       const photoUrl = await resolvePhotoUrl(idToken, context, formData.photoFile, formData.photoUrl);
-      await updateVehicle(idToken, vehicleId, {
+      return updateVehicle(idToken, vehicleId, {
         companyId: context.companyId,
         branchId: context.branchId,
         brand: formData.brand.trim(),
@@ -275,13 +284,36 @@ export function useFleetList() {
         ratePlus: formData.ratePlus,
         rateLibre: formData.rateLibre,
         fuelPenaltyPerLine: formData.fuelPenaltyPerLine,
+        fuelMaxLines: formData.fuelMaxLines,
         ...(formData.thirdPathEligible !== undefined ? { thirdPathEligible: formData.thirdPathEligible } : {}),
         photoUrl,
       });
     },
-    onSuccess: () => {
+    onSuccess: async (updated, { vehicleId }) => {
       setEditError(null);
-      void invalidateList();
+      // W7: actualiza de inmediato la caché de la lista (p. ej. al guardar fuelMaxLines en «Completar»)
+      // y espera la invalidación para que la etiqueta desaparezca sin recargar la página.
+      if (updated) {
+        queryClient.setQueriesData<{ items: FleetVehicle[]; total: number }>(
+          { queryKey: FLEET_LIST_KEY },
+          (prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              items: prev.items.map((item) =>
+                item.id === vehicleId
+                  ? {
+                      ...item,
+                      ...updated,
+                      fuelMaxLinesMissing: updated.fuelMaxLines == null,
+                    }
+                  : item,
+              ),
+            };
+          },
+        );
+      }
+      await invalidateList();
     },
     onError: (error) => {
       if (error instanceof FleetCommandError || error instanceof GcsUploadError) {

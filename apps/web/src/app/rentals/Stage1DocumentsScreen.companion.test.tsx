@@ -72,9 +72,9 @@ function renderScreen() {
 }
 
 async function uploadRequiredDocs(container: HTMLElement) {
-  // BR-CON-004 (22-oct): peruano = licencia + DNI + comprobante de domicilio, los tres obligatorios.
+  // BR-CON-004 + pedido 2.2: peruano = licencia (2 lados) + DNI (2 lados) + comprobante = 5 archivos.
   const file = new File(['c'], 'doc.pdf', { type: 'application/pdf' });
-  for (let n = 1; n <= 3; n += 1) {
+  for (let n = 1; n <= 5; n += 1) {
     fireEvent.click(screen.getAllByRole('button', { name: 'Subir' })[0]);
     fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
     await waitFor(() => expect(recordRentalDocumentMock).toHaveBeenCalledTimes(n));

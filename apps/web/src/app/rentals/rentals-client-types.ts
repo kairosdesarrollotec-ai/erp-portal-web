@@ -1,5 +1,7 @@
 import type { components } from '../../api/rentals.generated';
 import type { RentalStatus, NotaryResult, AlcoholTestResult } from './rental-status';
+import type { RentalChargeBreakdownPayload } from './rental-charge-breakdown';
+import type { IdentityMode, ReniecResult } from './stage3-reniec';
 
 export type CreateRentalBody = components['schemas']['CreateRentalRequest'];
 export type CreateRentalFromReservationBody = components['schemas']['CreateRentalFromReservationRequest'];
@@ -33,6 +35,16 @@ export interface NotaryEvaluationResponse {
   /** DEC-ALQ-THIRDPATH-001: casilla de verificacion biometrica favorable registrada por el personal. */
   biometricVerified?: boolean;
   biometricVerifiedBy?: string | null;
+  /** rentals.yaml 1.18.0: modalidad de identidad del paso 3 y registro de la verificación RENIEC sin notaría. */
+  identityMode?: IdentityMode | null;
+  reniecVerified?: boolean | null;
+  reniecVerifiedBy?: string | null;
+  reniecVerifiedAt?: string | null;
+  reniecExceptionReason?: string | null;
+  reniecExceptionApprovedBy?: string | null;
+  reniecVerifierName?: string | null;
+  reniecResult?: ReniecResult | null;
+  backgroundCheckReviewed?: boolean | null;
   /** Alquileres previos CERRADOS del cliente usados en la decision (cliente antiguo = mas de 2). */
   previousRentalsCount?: number | null;
   /** true = falta aprobacion de Gerencia (THIRD_PATH_ELIGIBLE / MANUAL_REVIEW sin approvedBy). */
@@ -49,6 +61,10 @@ export interface RentalRequiredDocument {
   label: string;
   /** DOCUMENT = el personal lo valida (archivo); DATA = dato del cliente (p. ej. fecha de ingreso al pais). */
   kind: 'DOCUMENT' | 'DATA';
+  /** H-X1 (10-dic-2026): clasificación explícita (`archivo` | `dato`). */
+  tipo?: 'archivo' | 'dato';
+  /** H-X1 (10-dic-2026): false para documentos opcionales (p. ej. Carné de extranjería). */
+  requerido?: boolean;
   /** Campo de validate-documents con el que se confirma (null para DATA). */
   field: string | null;
 }
@@ -88,6 +104,12 @@ export interface RentalContractResponse {
   signedAt: string | null;
   contractVariant?: string | null;
   fingerprintTaken?: boolean;
+  contractNumber?: string | null;
+  contractStatus?: 'DRAFT' | 'ISSUED' | 'VOIDED' | null;
+  contractPrintCount?: number | null;
+  contractLastPrintedAt?: string | null;
+  contractVoidedAt?: string | null;
+  contractVoidReason?: string | null;
   createdAt: string;
 }
 
@@ -102,11 +124,15 @@ export interface ContractTemplateSelectionResponse {
 }
 
 export interface ReservationCreditResponse {
-  reservationId: string;
-  applied: boolean;
+  reservationId: string | null;
+  /** Contrato OpenAPI (rentals.yaml): `applicable`. Se acepta `applied` por compatibilidad. */
+  applicable?: boolean;
+  applied?: boolean;
   reason: 'APPLIED' | 'NO_RESERVATION' | 'RESERVATION_NOT_ACTIVE' | 'PAYMENT_NOT_VALIDATED' | string;
-  creditAmount: string;
-  currency: string;
+  /** Contrato OpenAPI (rentals.yaml): `amount`. Se acepta `creditAmount` por compatibilidad. */
+  amount?: string;
+  creditAmount?: string;
+  currency: string | null;
   [k: string]: unknown;
 }
 
@@ -185,6 +211,8 @@ export interface RentalResponse {
   vehiclePassengerCapacity?: number | null;
   /** rentals.yaml 1.12.0: precio del combustible del vehículo (PEN); null = no registrado en Flota. */
   vehicleFuelPrice?: number | null;
+  /** Máximo de líneas del medidor de combustible del vehículo (1..64; null si falta completarlo en Flota). */
+  fuelMaxLines?: number | null;
   /** rentals.yaml 1.12.0: un aviso por cada dato faltante del vehículo (capacidad, garantía, combustible). Opcional por compatibilidad con respuestas cacheadas. */
   vehicleWarnings?: VehicleDataWarning[];
   /** rentals.yaml 1.11.0: acompanantes registrados (parties RESPONSIBLE). */
@@ -196,6 +224,8 @@ export interface RentalResponse {
   alcoholTestResult: AlcoholTestResult | null;
   createdAt: string;
   createdBy: string;
+  /** Quién registró; null si no consta. Solo se muestra con AUDIT.VIEW_ACTORS. */
+  createdByName?: string | null;
   updatedAt: string;
   updatedBy: string;
   version: number;
@@ -210,6 +240,9 @@ export interface RentalResponse {
   reservationCredit?: ReservationCreditResponse | null;
   /** Solo con conductor de la empresa (GET detalle y tras set-company-driver-daily-rate); null/ausente en otro caso. */
   companyDriverCharge?: CompanyDriverChargeResponse | null;
+  /** C1 / H-P1b (10-dic-2026): desglose unificado del cobro (ALQUILER + SERVICIO_CONDUCTOR − RESERVA_APLICADA). */
+  chargeBreakdown?: RentalChargeBreakdownPayload | null;
+  chargeBreakdownSummary?: string | null;
   extensions?: RentalExtensionResponse[];
   hasExtensionBreach?: boolean;
 }

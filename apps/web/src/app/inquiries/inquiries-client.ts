@@ -1,3 +1,5 @@
+import { formatLimaTime } from '../shared/lima-time';
+import { heldByDraftMessage } from '../reservations/hold-countdown';
 import type { InquiryStatus } from './inquiry-status';
 import { inquiriesApiClient } from '../../api/inquiries-api-client';
 import type { components } from '../../api/inquiries.generated';
@@ -26,6 +28,9 @@ export interface InquirySummary {
   customerId: string | null;
   touristUse: boolean;
   createdAt: string;
+  /** Quién registró; null si no consta. Solo se muestra con AUDIT.VIEW_ACTORS. */
+  createdBy?: string | null;
+  createdByName?: string | null;
   /** BR-CON-004: documentos exigidos segun la nacionalidad del cliente (los devuelve el backend). */
   requiredDocuments?: Array<{ code: string; label: string } | string>;
   /**
@@ -73,6 +78,24 @@ export interface InquiryDetail extends InquirySummary {
   quotations: InquiryQuotation[];
 }
 
+/**
+ * W4: devuelve la cotización vigente de una consulta. Prioriza `latestQuotationId`; si no viene o no
+ * coincide, toma la más reciente por `createdAt` (nunca `[0]` ciegamente, porque el historial puede venir ascendente).
+ */
+export function selectLatestQuotation(
+  inquiry: Pick<InquiryDetail, 'latestQuotationId' | 'quotations'> | null | undefined,
+): InquiryQuotation | null {
+  const list = inquiry?.quotations ?? [];
+  if (list.length === 0) return null;
+  if (inquiry?.latestQuotationId) {
+    const byId = list.find((q) => q.id === inquiry.latestQuotationId);
+    if (byId) return byId;
+  }
+  return list.reduce((latest, current) =>
+    new Date(current.createdAt).getTime() >= new Date(latest.createdAt).getTime() ? current : latest,
+  );
+}
+
 /** Igual patron que ReservationApiError (reservations-client.ts) - permite
  * distinguir un fallo tecnico (401/403/404/5xx) de datos validos en
  * listInquiries/getInquiry, en vez de la comprobacion fragil por texto
@@ -106,6 +129,8 @@ export async function listInquiries(
     customerId?: string;
     channel?: string;
     status?: InquiryStatus;
+    /** Responsable (usuario que registró); exige AUDIT.VIEW_ACTORS. */
+    createdBy?: string;
     createdFrom?: string;
     createdTo?: string;
     limit?: number;
@@ -123,6 +148,7 @@ export async function listInquiries(
         ...(filters?.customerId ? { customerId: filters.customerId } : {}),
         ...(filters?.channel ? { channel: filters.channel as components['schemas']['InquiryChannel'] } : {}),
         ...(filters?.status ? { status: filters.status as components['schemas']['InquiryStatus'] } : {}),
+        ...(filters?.createdBy ? { createdBy: filters.createdBy } : {}),
         ...(filters?.createdFrom ? { createdFrom: filters.createdFrom } : {}),
         ...(filters?.createdTo ? { createdTo: filters.createdTo } : {}),
         ...(filters?.limit ? { limit: filters.limit } : {}),
@@ -175,7 +201,7 @@ function inquiryProblemText(problem: { detail?: string; message?: string | strin
 export class InquiryCommandError extends Error {
   constructor(
     public readonly status: number,
-    public readonly problem: { code?: string; detail?: string; message?: string | string[] } | null,
+    public readonly problem: { code?: string; detail?: string; message?: string | string[]; heldUntil?: string } | null,
   ) {
     super(inquiryProblemText(problem, status));
   }
@@ -192,6 +218,10 @@ const INQUIRY_ERROR_MESSAGES: Record<string, string> = {
 /** Mensaje en español para un error de comando de Consulta (usa el código del backend si lo conocemos). */
 export function inquiryCommandErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof InquiryCommandError) {
+    if (error.problem?.code === 'VEHICLE_HELD_BY_DRAFT') return heldByDraftMessage(error.problem.heldUntil, formatLimaTime);
+    if (error.problem?.code === 'VEHICLE_NOT_AVAILABLE' && error.status === 409) {
+      return 'El vehículo ya tiene una reserva o alquiler en esas fechas';
+    }
     const mapped = error.problem?.code ? INQUIRY_ERROR_MESSAGES[error.problem.code] : undefined;
     return mapped ?? error.message;
   }

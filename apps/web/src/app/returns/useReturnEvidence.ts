@@ -1,3 +1,4 @@
+import { isNetworkFailure, NETWORK_ERROR_MESSAGE } from '../shared/errors/api-error-message';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   listReturnEvidence,
@@ -9,6 +10,7 @@ import {
   ReturnEvidenceResponse,
   ReturnEvidenceType,
 } from './returns-client';
+import { measureChecklistVideoDuration } from '../shared/video-duration';
 import { describeReturnError } from './return-errors';
 import { MAX_PHOTO_BYTES, MAX_VIDEO_BYTES, PHOTO_TYPES, VIDEO_TYPES } from './return-evidence';
 import type { ReturnsWorkContext } from './useWorkContextForReturns';
@@ -73,6 +75,16 @@ export function useReturnEvidence(
             setError(`El archivo supera el tamaño máximo de ${Math.round(maxBytes / (1024 * 1024))} MB.`);
             continue;
           }
+          // Decision 1-dic / W7: los videos del checklist duran 5 min como minimo y envian durationSeconds al registrar.
+          let durationSeconds: number | undefined;
+          if (type === 'VIDEO') {
+            const measured = await measureChecklistVideoDuration(file);
+            if (measured.error) {
+              setError(measured.error);
+              continue;
+            }
+            durationSeconds = measured.durationSeconds;
+          }
           try {
             const idToken = await getIdToken();
             const fileKey = `${id}|${type}|${zone}|${file.name}|${file.size}|${file.lastModified}`;
@@ -93,22 +105,37 @@ export function useReturnEvidence(
               uploadedRef.current.set(fileKey, objectUrl);
             }
             const idempotencyKey = `ev-${sessionNonce}-${fileKey}`.replace(/[^A-Za-z0-9._-]/g, '_');
-            const recorded = await recordReturnEvidence(
-              idToken,
-              id,
-              context.companyId,
-              context.branchId,
-              type,
-              zone,
-              objectUrl,
-              idempotencyKey,
-            );
+            const recorded =
+              durationSeconds !== undefined
+                ? await recordReturnEvidence(
+                    idToken,
+                    id,
+                    context.companyId,
+                    context.branchId,
+                    type,
+                    zone,
+                    objectUrl,
+                    idempotencyKey,
+                    durationSeconds,
+                  )
+                : await recordReturnEvidence(
+                    idToken,
+                    id,
+                    context.companyId,
+                    context.branchId,
+                    type,
+                    zone,
+                    objectUrl,
+                    idempotencyKey,
+                  );
             uploadedRef.current.delete(fileKey);
             // El contador sale de lo que confirmo el servidor: se agrega lo registrado (sin duplicar por id) sin esperar al final del lote.
             if (recorded?.id) setEvidence((prev) => (prev.some((e) => e.id === recorded.id) ? prev : [...prev, recorded]));
           } catch (err) {
             setError(
-              describeReturnError(err, 'No pudimos subir el archivo. Verifica tu conexión e intenta de nuevo.'),
+              isNetworkFailure(err)
+                ? `No pudimos subir el archivo: ${NETWORK_ERROR_MESSAGE}`
+                : describeReturnError(err, 'No pudimos subir el archivo. Intenta de nuevo; si persiste, avisa a soporte.'),
             );
             break;
           }

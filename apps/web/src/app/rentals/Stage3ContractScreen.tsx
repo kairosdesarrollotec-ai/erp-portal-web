@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRentalWizard } from './useRentalWizard';
 import { RentalWizardShell } from './RentalWizardShell';
+import { useWizardBack } from './useWizardBack';
 import { CancelRentalControl } from './CancelRentalControl';
 import {
   evaluateNotary,
@@ -9,17 +10,13 @@ import {
   formalizeContract,
   getContractTemplate,
   setCompanyDriverDailyRate,
-  requestRentalDocumentUploadSession,
-  uploadFileToGcs,
-  recordRentalDocument,
   RentalCommandError,
   NotaryEvaluationResponse,
   ContractHolderType,
   ContractTemplateSelectionResponse,
 } from './rentals-client';
 import { usePermissions } from '../shared/usePermissions';
-import { SignaturePad } from '../shared/SignaturePad';
-import { computeGuaranteeBreakdown } from './guarantee-breakdown';
+import { computeGuaranteeBreakdown, getReservationCreditAmount } from './guarantee-breakdown';
 import { describeRentalError } from './rental-errors';
 import { MfaStepUpCancelledError, useMfaStepUp } from '../auth/useMfaStepUp';
 import { MfaChallengeModal } from '../auth/MfaChallengeModal';
@@ -28,16 +25,25 @@ import {
   emptyPaymentDraft,
   hasPaymentErrors,
   toGuaranteePaymentBody,
+  toRentPaymentBody,
   validatePaymentDraft,
+  type GuaranteePaymentBody,
   type PaymentProofDraft,
+  type RentPaymentBody,
 } from '../shared/payment-proof';
 import { Button } from '../../design-system';
 import { Stage3CompanyDriverSection } from './Stage3CompanyDriverSection';
 import { Stage3ConfirmModal } from './Stage3ConfirmModal';
 import { Stage3NotarySection } from './Stage3NotarySection';
+import { EMPTY_IDENTITY, IDENTITY_ATTACHMENT_ZONE, identityPayload, isIdentityDataReady, isReniecProhibitedVehicle, type IdentityDraft } from './stage3-reniec';
+import { useStage3Attachments } from './useStage3Attachments';
 import { Stage3GuaranteeSection } from './Stage3GuaranteeSection';
+import { Stage3RentPaymentSection } from './Stage3RentPaymentSection';
+import { uploadPaymentVoucher } from './stage3-voucher';
+import { useStage3Collections } from './useStage3Collections';
 import { Stage3TemplateSelectionSection } from './Stage3TemplateSelectionSection';
 import { isLegalEntityDocumentType } from './stage1-documents';
+import { computeRentalDaysFromWindow, formatRentalChargeBreakdown } from './rental-charge-breakdown';
 import styles from './RentalStageForms.module.css';
 
 /** DEC-ALQ-DRIVERRATE-001: monto > 0, maximo 2 decimales y hasta 8 enteros (DECIMAL(10,2)); mismo patron que el backend. */
@@ -52,6 +58,7 @@ const DAILY_RATE_PATTERN = /^(?!0+(\.0{1,2})?$)\d{1,8}(\.\d{1,2})?$/;
 export function Stage3ContractScreen() {
   const { id, state, rental, context, getIdToken, setRental } = useRentalWizard();
   const navigate = useNavigate();
+  const { onBack, onStepSelect } = useWizardBack(id, 3, context);
   // Aprobar la excepcion notarial es un permiso explicito (RENTAL.APPROVE_NOTARY_EXCEPTION), no un rol.
   const { can } = usePermissions();
   const canApproveNotaryException = can('RENTAL', 'APPROVE_NOTARY_EXCEPTION');
@@ -68,11 +75,24 @@ export function Stage3ContractScreen() {
   const [paymentAmountInput, setPaymentAmountInput] = useState<string | null>(initialDraft?.paymentAmountInput ?? null);
   // Decisión 8: comprobante del cobro (método, nº de operación, pagador, voucher adjunto).
   const [paymentDraft, setPaymentDraft] = useState<PaymentProofDraft>(() => ({ ...emptyPaymentDraft(), ...(initialDraft?.payment ?? {}) }));
-  // DEC-ALQ-THIRDPATH-001: casilla de verificación biométrica favorable registrada por el personal.
-  const [biometricVerified, setBiometricVerified] = useState(false);
+  // Ola 2 (30-nov): el alquiler se cobra en este mismo paso, con su propio comprobante y cuenta destino.
+  const [rentDraftState, setRentDraft] = useState<PaymentProofDraft>(() => ({
+    ...emptyPaymentDraft(),
+    ...(initialDraft?.rentPayment ?? {}),
+  }));
+  // El monto sugerido se muestra mientras el personal no lo toque; al editarlo (o borrarlo) manda lo digitado.
+  const [rentAmountTouched, setRentAmountTouched] = useState(false);
+  // Un voucher ya subido no se vuelve a subir si el envio falla despues (evita documentos duplicados al reintentar).
+  const uploadedVouchers = useRef(new WeakMap<File, string | undefined>());
+  // Modalidad de identidad (con notaría / RENIEC), casilla biométrica o verificación RENIEC (o excepción de Gerencia) y sus opcionales.
+  const [identityDraft, setIdentity] = useState<IdentityDraft>(EMPTY_IDENTITY);
+  // Con Hilux, Colorado, Verna o Yaris la modalidad RENIEC no existe: manda siempre NOTARY.
+  const reniecBlocked = isReniecProhibitedVehicle(rental?.vehicleModel);
+  const identity: IdentityDraft = reniecBlocked ? { ...identityDraft, mode: 'NOTARY' } : identityDraft;
+  // Adjuntos obligatorios del paso 3 (hoja del biométrico / constancia RENIEC).
+  const attachments = useStage3Attachments({ rentalId: id, companyId: context?.companyId, branchId: context?.branchId, getIdToken });
   const [fingerprintTaken, setFingerprintTaken] = useState(false);
 
-  const [signatureData, setSignatureData] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,21 +128,38 @@ export function Stage3ContractScreen() {
         payerName: paymentDraft.payerName,
         payerDocumentNumber: paymentDraft.payerDocumentNumber,
       },
+      rentPayment: {
+        method: rentDraftState.method,
+        operationNumber: rentDraftState.operationNumber,
+        payerType: rentDraftState.payerType,
+        payerName: rentDraftState.payerName,
+        payerDocumentNumber: rentDraftState.payerDocumentNumber,
+        amount: rentDraftState.amount,
+      },
     });
-  }, [id, rental, holderType, withCompanyDriver, justification, paymentAmountInput, paymentDraft]);
+  }, [id, rental, holderType, withCompanyDriver, justification, paymentAmountInput, paymentDraft, rentDraftState]);
+
+  const { suggestedRent, rentalDays, apiBreakdownLines, apiBreakdownSummary, contractRevalidation } = useStage3Collections({
+    rentalId: id,
+    companyId: context?.companyId,
+    branchId: context?.branchId,
+    getIdToken,
+  });
+
 
   /**
-   * La evaluación ya no es automática: la casilla de verificación biométrica debe registrarse ANTES de evaluar
+   * La evaluación ya no es automática: la verificación de identidad (y su adjunto obligatorio) debe registrarse ANTES de evaluar
    * (con resultado determinista el alquiler avanza y no se puede reevaluar). Si queda pendiente de Gerencia
    * (MANUAL_REVIEW / THIRD_PATH_ELIGIBLE) se puede evaluar de nuevo mientras siga en evaluación notarial.
    */
   async function handleEvaluate() {
-    if (!rental || !context) return;
+    if (!rental || !context || !isIdentityDataReady(identity, canApproveNotaryException)) return;
+    if (attachments.isMissing(IDENTITY_ATTACHMENT_ZONE[identity.mode])) return;
     setEvaluating(true);
     setError(null);
     try {
       const idToken = await getIdToken();
-      const result = await evaluateNotary(idToken, id, context.companyId, context.branchId, rental.version, biometricVerified);
+      const result = await evaluateNotary(idToken, id, context.companyId, context.branchId, rental.version, identityPayload(identity));
       setRental(result.rental);
       setEvaluation(result.evaluation);
     } catch (err) {
@@ -191,13 +228,14 @@ export function Stage3ContractScreen() {
   const paymentAmount = paymentAmountInput ?? defaultAmountStr;
   const paymentAmountNum = paymentAmount ? parseFloat(paymentAmount) : null;
   const depositBelowMinimum = requiredAmountNum != null && paymentAmountNum != null && paymentAmountNum < requiredAmountNum;
-  const breakdown = computeGuaranteeBreakdown(paymentAmountNum, rental?.reservationCredit ?? null);
+  const breakdown = computeGuaranteeBreakdown(paymentAmountNum, rental?.reservationCredit ?? null, rental?.deposit ?? null);
   const hasTemplate = templateState === 'READY' && !!templateSel?.template;
-  // Con conductor de la empresa NO hay garantia (DEC-ALQ-COMPANY-DRIVER-004): se omite el cobro.
-  const noDeposit = withCompanyDriver;
+  // Con conductor de la empresa NO hay garantia (DEC-ALQ-COMPANY-DRIVER-004): se omite el cobro y la reserva se descuenta del alquiler.
+  const contractIsCompanyDriver = !!rental?.contract?.contractVariant?.endsWith('_WITH_DRIVER');
+  const noDeposit = withCompanyDriver || rental?.depositRequired === false || contractIsCompanyDriver;
+  const rentReservationDiscount = noDeposit ? getReservationCreditAmount(rental?.reservationCredit) : 0;
   // DEC-ALQ-DRIVERRATE-001 (F-02): tarifa diaria del conductor de la empresa. La variante solo se conoce en el contrato
   // formalizado; antes de formalizar vale lo marcado en el checkbox y la tarifa digitada se guarda justo despues.
-  const contractIsCompanyDriver = !!rental?.contract?.contractVariant?.endsWith('_WITH_DRIVER');
   const showDriverRate = withCompanyDriver || contractIsCompanyDriver;
   const driverRateTrim = driverRate.trim();
   const driverRateValid = driverRateTrim === '' || DAILY_RATE_PATTERN.test(driverRateTrim);
@@ -206,20 +244,79 @@ export function Stage3ContractScreen() {
   // y solo se puede editar mientras el alquiler esté en PENDING_DELIVERY (o antes de formalizar); después, 409 COMPANY_DRIVER_RATE_CLOSED.
   const rateClosed =
     !!rental && ['ACTIVE', 'EXTENSION_PENDING', 'RETURN_IN_PROGRESS', 'CLOSED', 'CANCELLED'].includes(rental.status);
+  // F3: una vez formalizado el contrato (PENDING_DELIVERY en adelante) el API ya no admite pagos, notaria ni huella: solo lectura.
+  const formalized =
+    !!rental &&
+    ['PENDING_DELIVERY', 'ACTIVE', 'EXTENSION_PENDING', 'RETURN_IN_PROGRESS', 'CLOSED', 'CANCELLED'].includes(rental.status);
+  // Contrato ya formalizado y entrega pendiente: el paso es de solo lectura, pero se puede seguir a la etapa 4.
+  // Con conductor de la empresa el botón «Continuar a la entrega» ya vive en su sección (bloqueado hasta definir la tarifa).
+  const canContinueToDelivery = !!rental && rental.status === 'PENDING_DELIVERY' && !contractIsCompanyDriver;
   const rateDefined = driverCharge?.source === 'MANUAL';
   const paymentErrors = validatePaymentDraft(paymentDraft, { externalAgentFields: true });
   // El comprobante solo se exige si queda diferencia por cobrar (si la reserva cubre toda la garantía no hay cobro).
   const needsPaymentProof = !noDeposit && breakdown.toCollect > 0;
   const paymentReady = !needsPaymentProof || !hasPaymentErrors(paymentErrors);
+  // Punto 12 / H-P1b (10-dic-2026): con conductor de la empresa, la tarifa diaria × días se suma al total del alquiler.
+  const effectiveDays =
+    rentalDays ??
+    driverCharge?.days ??
+    computeRentalDaysFromWindow(rental?.startAt, rental?.expectedEndAt) ??
+    1;
+  const driverDailyRateNum =
+    showDriverRate && driverRateTrim && driverRateValid
+      ? Number(driverRateTrim)
+      : showDriverRate && driverCharge?.configured && driverCharge.dailyRate
+        ? Number(driverCharge.dailyRate)
+        : null;
+  const driverServiceSubtotal =
+    showDriverRate && driverDailyRateNum != null && Number.isFinite(driverDailyRateNum) && driverDailyRateNum > 0
+      ? Math.round(driverDailyRateNum * effectiveDays * 100) / 100
+      : 0;
+  const grossSuggestedRent =
+    suggestedRent != null
+      ? Math.round((suggestedRent + driverServiceSubtotal) * 100) / 100
+      : driverServiceSubtotal > 0
+        ? driverServiceSubtotal
+        : null;
+  const effectiveSuggestedRent =
+    grossSuggestedRent != null && rentReservationDiscount > 0
+      ? Math.max(0, Math.round((grossSuggestedRent - rentReservationDiscount) * 100) / 100)
+      : grossSuggestedRent;
+  const chargeBreakdownSummary = formatRentalChargeBreakdown({
+    apiSummaryText: showDriverRate && driverRateTrim ? null : apiBreakdownSummary,
+    apiLines: showDriverRate && driverRateTrim ? null : apiBreakdownLines,
+    rentalSubtotal: suggestedRent,
+    driverDailyRate: showDriverRate ? driverDailyRateNum : null,
+    driverDays: showDriverRate ? effectiveDays : null,
+    driverSubtotal: showDriverRate ? driverServiceSubtotal : null,
+    reservationDiscount: rentReservationDiscount,
+    totalLabel: 'Total',
+  });
+  const rentDraft = !rentAmountTouched && effectiveSuggestedRent != null
+    ? { ...rentDraftState, amount: effectiveSuggestedRent.toFixed(2) }
+    : rentDraftState;
+  const handleRentChange = (next: PaymentProofDraft) => {
+    if (next.amount !== rentDraft.amount) setRentAmountTouched(true);
+    setRentDraft(next);
+  };
+  const rentErrors = validatePaymentDraft(rentDraft, { requireAmount: true });
+  const rentReady = !hasPaymentErrors(rentErrors);
+  const rentAmountNum = Number(rentDraft.amount) > 0 ? Number(rentDraft.amount) : null;
+  const notaryEvaluated = Boolean(evaluation);
   const canFormalize =
+    notaryEvaluated &&
     fingerprintTaken &&
     (!withCompanyDriver || (driverRateTrim !== '' && driverRateValid)) &&
     exceptionResolved &&
-    !!signatureData &&
     (noDeposit || (!!paymentAmount && !depositBelowMinimum)) &&
     paymentReady &&
+    rentReady &&
     !rental?.contract &&
     hasTemplate;
+  const formalizeContinueHint =
+    !formalized && !canContinueToDelivery && !notaryEvaluated
+      ? 'Antes de formalizar marca la verificación biométrica y pulsa “Evaluar notaría”.'
+      : null;
 
   async function handleApproveException() {
     if (!rental || !context || justification.trim().length < 10) return;
@@ -247,7 +344,7 @@ export function Stage3ContractScreen() {
 
   async function handleFormalize(freshToken?: string) {
     if (!rental || !context) return;
-    if (needsPaymentProof && hasPaymentErrors(paymentErrors)) {
+    if ((needsPaymentProof && hasPaymentErrors(paymentErrors)) || !rentReady) {
       setConfirmOpen(false);
       return;
     }
@@ -255,25 +352,31 @@ export function Stage3ContractScreen() {
     setError(null);
     try {
       const idToken = freshToken ?? (await getIdToken());
-      // Decisión 8: el voucher se sube con el mecanismo de documentos del alquiler (PAYMENT_VOUCHER) y se envía su id.
-      let payment: ReturnType<typeof toGuaranteePaymentBody> | undefined;
-      if (needsPaymentProof && paymentDraft.file) {
-        const file = paymentDraft.file;
-        try {
-          const session = await requestRentalDocumentUploadSession(
-            idToken, id, context.companyId, context.branchId, 'PAYMENT_VOUCHER',
-            file.type as 'image/jpeg' | 'image/webp' | 'image/png' | 'application/pdf', file.size,
-          );
-          await uploadFileToGcs(session.uploadUrl, file);
-          const recorded = await recordRentalDocument(
-            idToken, id, context.companyId, context.branchId, 'PAYMENT_VOUCHER', session.objectUrl,
-          );
-          payment = toGuaranteePaymentBody(paymentDraft, rental.customerName, recorded?.id);
-        } catch {
-          setError('No pudimos subir el comprobante de pago. Intenta de nuevo.');
-          setConfirmOpen(false);
-          return;
+      // Decisión 8 + Ola 2: cada cobro (garantía y alquiler) sube su propio voucher como documento PAYMENT_VOUCHER y
+      // envía su id. Un voucher ya subido se reutiliza si el envío falla más adelante.
+      let payment: GuaranteePaymentBody | undefined;
+      let rentPayment: RentPaymentBody | undefined;
+      const ensureVoucher = async (file: File): Promise<string | undefined> => {
+        if (uploadedVouchers.current.has(file)) return uploadedVouchers.current.get(file);
+        const voucherId = await uploadPaymentVoucher({
+          idToken, rentalId: id, companyId: context.companyId, branchId: context.branchId, file,
+        });
+        uploadedVouchers.current.set(file, voucherId);
+        return voucherId;
+      };
+      try {
+        if (needsPaymentProof && paymentDraft.file) {
+          const voucherId = await ensureVoucher(paymentDraft.file);
+          payment = toGuaranteePaymentBody(paymentDraft, rental.customerName, voucherId);
         }
+        if (rentDraft.file) {
+          const rentVoucherId = await ensureVoucher(rentDraft.file);
+          rentPayment = toRentPaymentBody(rentDraft, rental.customerName, rentVoucherId);
+        }
+      } catch (uploadErr) {
+        setError(describeRentalError(uploadErr, 'No pudimos subir el comprobante de pago. Intenta de nuevo.'));
+        setConfirmOpen(false);
+        return;
       }
       // templateVersionId se omite: el backend resuelve la plantilla ACTIVE
       // vigente de la empresa (BR-DOC-002).
@@ -287,13 +390,18 @@ export function Stage3ContractScreen() {
         noDeposit ? null : paymentAmount,
         noDeposit ? null : 'PEN',
         undefined,
-        signatureData ?? undefined,
         { holderType, withCompanyDriver },
         payment,
         fingerprintTaken,
+        rentPayment,
+        withCompanyDriver && driverRateTrim && driverRateValid ? driverRateTrim : undefined,
       );
-      // La tarifa digitada se guarda tras formalizar (antes no existe contrato con la variante del conductor).
-      if (withCompanyDriver && driverRateTrim && canSetDriverRate) {
+      // C1 Ronda 4: solo llama a setCompanyDriverDailyRate si formalizeContract no dejó ya guardada esa misma tarifa.
+      const savedRate = updated.companyDriverCharge?.dailyRate ?? null;
+      const alreadySavedSameRate =
+        savedRate != null &&
+        Math.abs(Number(savedRate) - Number(driverRateTrim)) < 0.005;
+      if (withCompanyDriver && driverRateTrim && canSetDriverRate && !alreadySavedSameRate) {
         try {
           const withRate = await setCompanyDriverDailyRate(
             idToken,
@@ -376,11 +484,14 @@ export function Stage3ContractScreen() {
   return (
     <RentalWizardShell
       stage={3}
+      onBack={onBack}
+      onStepSelect={onStepSelect}
       cancelControl={<CancelRentalControl rental={rental} context={context} getIdToken={getIdToken} />}
       title="Garantía y contrato"
-      onContinue={() => setConfirmOpen(true)}
-      continueLabel="Formalizar y continuar"
-      continueDisabled={!canFormalize}
+      onContinue={() => (canContinueToDelivery ? navigate(`/alquileres/${id}/entrega-04`, { state: context }) : setConfirmOpen(true))}
+      continueLabel={canContinueToDelivery ? 'Continuar a la entrega' : 'Formalizar y continuar'}
+      continueDisabled={canContinueToDelivery ? false : !canFormalize}
+      continueHint={formalizeContinueHint}
       continueBusy={busy}
       errorMessage={error}
     >
@@ -392,16 +503,27 @@ export function Stage3ContractScreen() {
         </div>
       )}
       <MfaChallengeModal {...mfaChallenge} />
+      {formalized && (
+        <p className={styles.statusText} role="status" data-testid="stage3-readonly-notice">
+          Este paso ya no se puede modificar: el contrato está formalizado y los pagos quedaron registrados. Para revisar el
+          detalle abre el expediente.
+        </p>
+      )}
+
+      {!formalized && (
+        <>
       <Stage3NotarySection
         rental={rental}
+        noDeposit={noDeposit}
         evaluating={evaluating}
         evaluation={evaluation}
         needsException={needsException}
-        biometricVerified={biometricVerified}
+        identity={identity}
+        onIdentityChange={setIdentity}
+        attachments={attachments}
         canApproveNotaryException={canApproveNotaryException}
         justification={justification}
         busy={busy}
-        onBiometricChange={setBiometricVerified}
         onEvaluate={() => void handleEvaluate()}
         onJustificationChange={setJustification}
         onApproveException={handleApproveException}
@@ -416,12 +538,16 @@ export function Stage3ContractScreen() {
         templateSel={templateSel}
       />
 
+      {contractRevalidation && (
+        <p className={styles.statusText} role="status" data-testid="contract-reopened-notice">
+          Gerencia reabrió esta contratación: el número de contrato anterior quedó anulado. El cliente debe dar su huella
+          de nuevo antes de formalizar.
+        </p>
+      )}
+
       <fieldset className={styles.fieldset}>
-        <legend>Firma y huella dactilar</legend>
-        <SignaturePad onChange={setSignatureData} />
-        {!signatureData && (
-          <p className={styles.fieldHint}>La firma del cliente es obligatoria para continuar.</p>
-        )}
+        <legend>Huella dactilar</legend>
+        <p className={styles.fieldHint}>El contrato se firma en papel; aquí solo se registra la toma de huella.</p>
         <label className={styles.checkboxRow} style={{ marginTop: '0.75rem' }}>
           <input
             type="checkbox"
@@ -435,6 +561,9 @@ export function Stage3ContractScreen() {
           <p className={styles.fieldHint}>La toma de huella dactilar física es obligatoria para formalizar.</p>
         )}
       </fieldset>
+
+        </>
+      )}
 
       <Stage3CompanyDriverSection
         id={id}
@@ -456,6 +585,18 @@ export function Stage3ContractScreen() {
         onSaveRate={handleSaveDriverRate}
       />
 
+      {!formalized && (
+        <>
+      <Stage3RentPaymentSection
+        draft={rentDraft}
+        onChange={handleRentChange}
+        errors={rentErrors}
+        suggestedAmount={suggestedRent}
+        totalSuggestedAmount={effectiveSuggestedRent}
+        breakdownSummary={chargeBreakdownSummary}
+        reservationDiscountAmount={rentReservationDiscount}
+      />
+
       <Stage3GuaranteeSection
         noDeposit={noDeposit}
         requiredGuarantee={requiredGuarantee}
@@ -473,12 +614,18 @@ export function Stage3ContractScreen() {
         paymentErrors={paymentErrors}
       />
 
+        </>
+      )}
+
       <Stage3ConfirmModal
         confirmOpen={confirmOpen}
         noDeposit={noDeposit}
         driverRateTrim={driverRateTrim}
         canSetDriverRate={canSetDriverRate}
         breakdown={breakdown}
+        rentAmount={rentAmountNum}
+        rentReservationDiscount={rentReservationDiscount}
+        chargeBreakdownSummary={chargeBreakdownSummary}
         busy={busy}
         onClose={() => setConfirmOpen(false)}
         onFormalize={() => void handleFormalize()}

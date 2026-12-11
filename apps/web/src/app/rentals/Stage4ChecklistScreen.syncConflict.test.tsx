@@ -32,8 +32,13 @@ vi.mock('../../offline/synchronization/use-sync-manager', () => ({
 
 const ctx = { companyId: 'c1', companyName: 'VeloxRent', branchId: 'b1', branchName: 'Sede' };
 const conflict = makeConflict();
-const ev = (type: 'PHOTO' | 'VIDEO', i: number) => ({ id: `${type}${i}`, rentalId: 'rent-1', type, zone: 'FRONTAL', objectUrl: 'u', uploadedBy: 'x', uploadedAt: '2026-10-19T10:00:00Z' });
-const full = () => [...Array.from({ length: 35 }, (_, i) => ev('PHOTO', i)), ...Array.from({ length: 3 }, (_, i) => ev('VIDEO', i))];
+const ev = (type: 'PHOTO' | 'VIDEO', i: number, zone = 'FRONTAL') => ({ id: `${type}${i}`, rentalId: 'rent-1', type, zone, objectUrl: 'u', uploadedBy: 'x', uploadedAt: '2026-10-19T10:00:00Z' });
+const full = () => [
+  ...Array.from({ length: 35 }, (_, i) => ev('PHOTO', i, 'FRONTAL')),
+  ...Array.from({ length: 3 }, (_, i) => ev('VIDEO', i, 'FRONTAL')),
+  ev('PHOTO', 100, 'FUEL_LEVEL'),
+  ev('PHOTO', 101, 'ODOMETER'),
+];
 
 function renderScreen() {
   return render(
@@ -57,7 +62,7 @@ beforeEach(() => {
   setPermissions(['RENTAL.READ', 'RENTAL.UPLOAD_EVIDENCE', 'SYNC.SUPERVISE_CONFLICTS']);
   wizard.mockReturnValue({
     id: 'rent-1', state: 'READY', context: ctx, getIdToken: vi.fn().mockResolvedValue('tok'), setRental: vi.fn(), reload: vi.fn(),
-    rental: { id: 'rent-1', status: 'PENDING_DELIVERY', customerName: 'Ana', customerDocNumber: '1', vehicleBrand: 'T', vehicleModel: 'Y', vehiclePlate: 'B2C-456', alcoholTestResult: 'FAVORABLE', version: 4, notaryEvaluation: null, contract: null, deposit: null },
+    rental: { id: 'rent-1', fuelMaxLines: 16, status: 'PENDING_DELIVERY', customerName: 'Ana', customerDocNumber: '1', vehicleBrand: 'T', vehicleModel: 'Y', vehiclePlate: 'B2C-456', alcoholTestResult: 'FAVORABLE', version: 4, notaryEvaluation: null, contract: null, deposit: null },
   });
   listEvidence.mockResolvedValue(full());
   sessionStorage.setItem('kairos.alquiler.rent-1.checklist', JSON.stringify({ rnc_kilometraje: 50000, rnc_nivel_combustible_lineas: 8, technicalMinutes: 40, documentaryMinutes: 20, notes: '', exceptionReason: '' }));

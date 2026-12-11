@@ -222,7 +222,7 @@ export async function recordVehicleOperationalFormat(
   payload: RecordVehicleOperationalFormatInput,
   idempotencyKey?: string,
 ): Promise<Record<string, unknown>> {
-  const { data, error } = await fleetApiClient.POST('/fleet/vehicles/{id}/operational-records', {
+  const { data, error, response } = await fleetApiClient.POST('/fleet/vehicles/{id}/operational-records', {
     params: {
       path: { id: vehicleId },
       header: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
@@ -232,7 +232,7 @@ export async function recordVehicleOperationalFormat(
   });
   if (error || !data) {
     throw new FleetCommandError(
-      500,
+      response?.status ?? 500,
       (error as unknown as KairosErrorResponse | null) ?? null,
     );
   }
@@ -270,6 +270,7 @@ export async function listVehicleOperationalReminders(
       query: params,
     },
     headers: { Authorization: `Bearer ${idToken}` },
+    cache: 'no-store',
   });
   if (error || !data) {
     const status = 500;

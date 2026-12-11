@@ -52,11 +52,13 @@ vi.mock('../shared/usePermissions', () => ({
 }));
 
 const mockGetRentalFile = vi.fn();
+const mockListRentalEvidence = vi.fn();
 vi.mock('./rentals-client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./rentals-client')>();
   return {
     ...actual,
     getRentalFile: (...args: unknown[]) => mockGetRentalFile(...args),
+    listRentalEvidence: (...args: unknown[]) => mockListRentalEvidence(...args),
   };
 });
 
@@ -254,6 +256,7 @@ function renderScreen(rentalId = 'alq-100') {
 describe('RentalFileScreen (EXP-01)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockListRentalEvidence.mockResolvedValue([]);
     mockCan.mockImplementation((module: string, action: string) => {
       return module === 'RENTAL' && action === 'VIEW_FILE';
     });
@@ -457,6 +460,163 @@ describe('RentalFileScreen (EXP-01)', () => {
     await waitFor(() => {
       expect(screen.getByText(/Algunos enlaces no están firmados; vuelve a abrir el expediente/i)).toBeInTheDocument();
     });
+  });
+
+  it('contrato sin firma digital (flujo en papel): oculta las filas de firma y conserva la huella', async () => {
+    const base = makeRentalFile();
+    mockGetRentalFile.mockResolvedValue({
+      ...base,
+      contract: { ...base.contract!, signedAt: null, signedBy: null, signatureConfirmed: false },
+    });
+
+    renderScreen();
+
+    await screen.findByText('Huella dactilar tomada');
+    expect(screen.queryByText('Fecha y hora de firma')).not.toBeInTheDocument();
+    expect(screen.queryByText('Firmado por')).not.toBeInTheDocument();
+    expect(screen.queryByText('Firma confirmada')).not.toBeInTheDocument();
+  });
+
+  it('expediente antiguo con firma capturada la sigue mostrando', async () => {
+    // clearAllMocks no restaura la implementación: se fija el expediente con firma (el test anterior dejó uno sin firma).
+    mockGetRentalFile.mockResolvedValue(makeRentalFile());
+    renderScreen();
+
+    expect(await screen.findByText('Firma confirmada')).toBeInTheDocument();
+    expect(screen.getByText('Firmado por')).toBeInTheDocument();
+  });
+
+  // ── Paso 3 (rentals.yaml 1.18.0): verificación RENIEC sin notaría y adjuntos ──
+  it('muestra la verificación RENIEC sin notaría (modalidad, verificador, resultado) y los adjuntos del paso 3', async () => {
+    const base = makeRentalFile();
+    mockGetRentalFile.mockResolvedValue({
+      ...base,
+      verifications: {
+        ...base.verifications,
+        reniec: {
+          status: 'VERIFIED',
+          verifiedAt: '2026-11-01T08:40:00-05:00',
+          verifiedBy: 'uid-1',
+          identityMode: 'RENIEC',
+          verifierName: 'José Pariona',
+          result: 'APP_FALLO_CON_ANTECEDENTES',
+          backgroundCheckReviewed: true,
+        },
+      },
+    });
+    mockListRentalEvidence.mockResolvedValue([
+      { id: 'e1', rentalId: 'alq-100', type: 'PHOTO', zone: 'FRONTAL', objectUrl: 'gs://x', uploadedBy: 'u', uploadedAt: '2026-11-01T08:00:00Z' },
+      { id: 'e2', rentalId: 'alq-100', type: 'PHOTO', zone: 'RENIEC_RECORD', objectUrl: 'gs://y', uploadedBy: 'u', uploadedAt: '2026-11-01T08:20:00-05:00' },
+    ]);
+
+    renderScreen();
+
+    expect(await screen.findByTestId('file-identity-mode')).toHaveTextContent('Sin notaría');
+    expect(screen.getByTestId('file-reniec-verifier')).toHaveTextContent('José Pariona');
+    expect(screen.getByText('La app falló (se revisaron antecedentes)')).toBeInTheDocument();
+    const attachments = await screen.findByTestId('file-step3-attachments');
+    expect(attachments).toHaveTextContent('Constancia RENIEC');
+    expect(attachments).not.toHaveTextContent('Frontal');
+  });
+
+  it('W4: el expediente muestra 35 fotos · 3 videos y aparte 4 otras evidencias (con cálculo por zona y campos del API)', async () => {
+    const base = makeRentalFile();
+    mockGetRentalFile.mockResolvedValue({
+      ...base,
+      deliveryInspection: {
+        ...base.deliveryInspection,
+        photoCount: 38,
+        videoCount: 4,
+        checklistPhotoCount: 35,
+        checklistVideoCount: 3,
+        otherEvidenceCount: 4,
+      },
+    });
+    mockListRentalEvidence.mockResolvedValue([
+      ...Array.from({ length: 35 }, (_, i) => ({ id: `p${i}`, rentalId: 'alq-100', type: 'PHOTO', zone: 'FRONTAL', objectUrl: 'https://gcs/p', uploadedBy: 'u', uploadedAt: '2026-11-01T08:00:00Z' })),
+      ...Array.from({ length: 3 }, (_, i) => ({ id: `v${i}`, rentalId: 'alq-100', type: 'VIDEO', zone: 'INTERIOR', objectUrl: 'https://gcs/v', uploadedBy: 'u', uploadedAt: '2026-11-01T08:00:00Z' })),
+      { id: 'alc', rentalId: 'alq-100', type: 'VIDEO', zone: 'ALCOHOL_TEST', objectUrl: 'https://gcs/a', uploadedBy: 'u', uploadedAt: '2026-11-01T08:00:00Z' },
+      { id: 'mtc', rentalId: 'alq-100', type: 'PHOTO', zone: 'MTC', objectUrl: 'https://gcs/m', uploadedBy: 'u', uploadedAt: '2026-11-01T08:00:00Z' },
+      { id: 'fuel', rentalId: 'alq-100', type: 'PHOTO', zone: 'FUEL_LEVEL', objectUrl: 'https://gcs/f', uploadedBy: 'u', uploadedAt: '2026-11-01T08:00:00Z' },
+      { id: 'odo', rentalId: 'alq-100', type: 'PHOTO', zone: 'ODOMETER', objectUrl: 'https://gcs/o', uploadedBy: 'u', uploadedAt: '2026-11-01T08:00:00Z' },
+    ]);
+
+    renderScreen();
+
+    const checklistRow = await screen.findByTestId('delivery-checklist-evidence');
+    expect(checklistRow).toHaveTextContent('35 fotos · 3 videos (de 35 y 3)');
+    expect(screen.getByTestId('delivery-complete-badge')).toHaveTextContent('Recepción completa');
+
+    const otherRow = screen.getByTestId('delivery-other-evidence');
+    expect(otherRow).toHaveTextContent('4 evidencias');
+    expect(otherRow).toHaveTextContent('Prueba de alcoholemia (1), Consulta MTC (1), Nivel de combustible (1), Odómetro (1)');
+  });
+
+  it('W6: muestra contractNumber, pago del alquiler, biometría «No aplica» en RENIEC, evaluador de alcohol y nunca expone UIDs crudos', async () => {
+    const base = makeRentalFile();
+    mockGetRentalFile.mockResolvedValue({
+      ...base,
+      code: 'ALQ-B9FA63A2',
+      fileCode: 'ALQ-B9FA63A2',
+      contractNumber: 'CASA-000001',
+      verifiedByName: 'María Quispe',
+      verifiedAt: '2026-11-01T08:50:00-05:00',
+      contract: {
+        ...base.contract,
+        contractNumber: 'CASA-000001',
+      },
+      verifications: {
+        ...base.verifications,
+        reniec: {
+          status: 'VERIFIED',
+          verifiedAt: '2026-11-01T08:40:00-05:00',
+          verifiedBy: 'aB3dEfGhIjKlMnOpQrStUvWxYz12',
+          identityMode: 'RENIEC',
+          verifierName: 'José Pariona',
+          result: 'CONFORME',
+        },
+        notaryBiometric: {
+          verified: false,
+          verifiedAt: null,
+          verifiedBy: null,
+          transactionId: null,
+        },
+        alcoholTest: {
+          performed: true,
+          result: 'FAVORABLE',
+          testedAt: '2026-11-01T08:15:00-05:00',
+          testedBy: 'aB3dEfGhIjKlMnOpQrStUvWxYz12',
+          testedByName: 'Carlos Inspector',
+          photoUrl: null,
+          notes: null,
+        },
+      },
+      payments: {
+        ...base.payments,
+        rental: {
+          amount: 450,
+          paymentMethod: 'CASH',
+          paidAt: '2026-11-01T08:30:00-05:00',
+          operationNumber: 'OP-9001',
+          voucherUrl: 'https://storage.googleapis.com/bucket/voucher-rent.jpg',
+        },
+      },
+    });
+
+    renderScreen();
+
+    expect(await screen.findByTestId('file-contract-number')).toHaveTextContent('CASA-000001');
+    expect(screen.getByTestId('file-notary-biometric')).toHaveTextContent('No aplica');
+    expect(screen.getByTestId('file-notary-biometric')).not.toHaveTextContent('No conforme');
+    expect(screen.getByTestId('file-reniec-registered-by')).toHaveTextContent('Usuario no identificado');
+    expect(screen.getByTestId('file-reniec-registered-by')).not.toHaveTextContent('aB3dEfGhIjKlMnOpQrStUvWxYz12');
+    expect(screen.getByTestId('file-alcohol-tested-by')).toHaveTextContent('Carlos Inspector');
+    expect(screen.getByTestId('file-alcohol-tested-at')).not.toHaveTextContent('No registrado');
+    expect(screen.getByTestId('file-verified-by')).toHaveTextContent('María Quispe');
+    const rentPaymentBlock = screen.getByTestId('file-rent-payment');
+    expect(rentPaymentBlock).toHaveTextContent('S/ 450.00');
+    expect(rentPaymentBlock).toHaveTextContent('Efectivo');
+    expect(rentPaymentBlock).toHaveTextContent('Ver comprobante');
   });
 
   // ── Accesibilidad WCAG 2.1 AA (axe) ─────────────────────────────────────

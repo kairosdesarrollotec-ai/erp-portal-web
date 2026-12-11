@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, Circle } from 'lucide-react';
 import { useRentalWizard } from './useRentalWizard';
 import { RentalWizardShell } from './RentalWizardShell';
 import { CancelRentalControl } from './CancelRentalControl';
+import { Stage1DocumentsSection } from './Stage1DocumentsSection';
 import {
   validateDocuments,
   RentalCommandError,
@@ -20,8 +20,10 @@ import {
   buildValidatePayload,
   isLegalEntityDocumentType,
   stage1RequiredDocuments,
+  slotKey,
   uploadTypeFor,
   restoreUploadedCodesFromDocuments,
+  type DocumentSide,
 } from './stage1-documents';
 import { describeRentalError } from './rental-errors';
 import { useInquiryCustomerSearch } from '../inquiries/useInquiryCustomerSearch';
@@ -61,11 +63,10 @@ export function Stage1DocumentsScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Codigos de documento requerido (BR-CON-004) subidos con exito en esta sesion.
+  // Casilleros de documento requerido (BR-CON-004; uno por lado en DNI y licencia) subidos con exito.
   const [uploadedCodes, setUploadedCodes] = useState<Set<string>>(new Set());
-  // Codigo que se esta subiendo ahora y codigo elegido para el selector de archivo compartido.
-  const [uploadingCode, setUploadingCode] = useState<string | null>(null);
-  const pendingCodeRef = useRef<string | null>(null);
+  // Casillero que se esta subiendo ahora.
+  const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
 
   // Conductor propio de persona juridica (DEC-ALQ-OWN-DRIVER-005): cliente-conductor + adenda.
@@ -82,8 +83,6 @@ export function Stage1DocumentsScreen() {
   const [realDriverLicenseOk, setRealDriverLicenseOk] = useState(false);
   const companionSearch = useInquiryCustomerSearch(context, (c) => setCompanionCustomer(c));
   const realDriverSearch = useInquiryCustomerSearch(context, (c) => setRealDriverCustomer(c));
-
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const requiredDocs = rental ? stage1RequiredDocuments(rental) : [];
   const documentsReady = allDocumentsUploaded(requiredDocs, uploadedCodes);
@@ -125,11 +124,12 @@ export function Stage1DocumentsScreen() {
     };
   }, [id, rental?.id, context?.companyId, context?.branchId]);
 
-  async function handleFileUpload(file: File, code: string) {
+  async function handleFileUpload(file: File, code: string, side?: DocumentSide) {
     if (!rental || !context) return;
     const docType = uploadTypeFor(code);
     const contentType = file.type as 'image/jpeg' | 'image/webp' | 'image/png' | 'application/pdf';
-    setUploadingCode(code);
+    const slot = slotKey(code, side);
+    setUploadingSlot(slot);
     setUploadError(null);
     try {
       const idToken = await getIdToken();
@@ -139,11 +139,11 @@ export function Stage1DocumentsScreen() {
       );
       await uploadFileToGcs(session.uploadUrl, file);
       await recordRentalDocument(idToken, id, context.companyId, context.branchId, docType, session.objectUrl);
-      setUploadedCodes((prev) => new Set([...prev, code]));
-    } catch {
-      setUploadError('No pudimos subir el documento. Intenta de nuevo.');
+      setUploadedCodes((prev) => new Set([...prev, slot]));
+    } catch (err) {
+      setUploadError(describeRentalError(err, 'No pudimos subir el documento. Intenta de nuevo.'));
     } finally {
-      setUploadingCode(null);
+      setUploadingSlot(null);
     }
   }
 
@@ -403,83 +403,28 @@ export function Stage1DocumentsScreen() {
         )}
       </fieldset>
 
-      <fieldset className={styles.fieldset}>
-        <legend>Documentos requeridos</legend>
+      <Stage1DocumentsSection
+        docs={requiredDocs}
+        uploaded={uploadedCodes}
+        uploadingSlot={uploadingSlot}
+        uploadError={uploadError}
+        customerId={rental.customerId}
+        context={context}
+        onFile={(file, code, side) => void handleFileUpload(file, code, side)}
+      />
 
-        {uploadError && <p className={styles.evidenceError}>{uploadError}</p>}
-
-        {requiredDocs.map((doc) =>
-          doc.kind === 'DATA' ? (
-            <p key={doc.code} className={styles.fieldHint} data-testid={`doc-data-${doc.code}`}>
-              <strong>{doc.label}:</strong> se toma de la ficha del cliente; debe estar registrada antes de validar. Si falta,
-              completa el dato en Clientes.
-            </p>
-          ) : (
-            <DocumentUploadItem
-              key={doc.code}
-              label={doc.label}
-              done={uploadedCodes.has(doc.code)}
-              saving={uploadingCode === doc.code}
-              onUpload={() => {
-                pendingCodeRef.current = doc.code;
-                fileInputRef.current?.click();
-              }}
-            />
-          ),
-        )}
-        <p className={styles.fieldHint}>Todos los documentos son obligatorios (según la nacionalidad del cliente).</p>
-        <input
-          ref={fileInputRef}
-          type="file"
-          data-testid="document-file-input"
-          accept="image/jpeg,image/webp,image/png,application/pdf"
-          style={{ display: 'none' }}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            const code = pendingCodeRef.current;
-            if (file && code) void handleFileUpload(file, code);
-            e.target.value = '';
-          }}
-        />
-      </fieldset>
+      {error && /fecha de ingreso/i.test(error) && rental.customerId && (
+        <p className={styles.fieldHint} role="status" data-testid="missing-entry-date-link">
+          <Link to={`/clientes/${rental.customerId}`} state={context ?? undefined}>
+            Completar en la ficha del cliente
+          </Link>
+        </p>
+      )}
 
       <label className={styles.fieldLabel}>
         Notas
         <textarea className={styles.textarea} value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
       </label>
     </RentalWizardShell>
-  );
-}
-
-function DocumentUploadItem({
-  label,
-  done,
-  saving,
-  onUpload,
-}: {
-  label: string;
-  done: boolean;
-  saving: boolean;
-  onUpload: () => void;
-}) {
-  return (
-    <div className={styles.documentItem}>
-      {done ? (
-        <CheckCircle2 size={18} className={styles.checkDone} />
-      ) : (
-        <Circle size={18} className={styles.checkPending} />
-      )}
-      <span className={styles.documentLabel}>{label}</span>
-      {!done && (
-        <button
-          type="button"
-          className={styles.retryButton}
-          disabled={saving}
-          onClick={onUpload}
-        >
-          {saving ? 'Subiendo…' : 'Subir'}
-        </button>
-      )}
-    </div>
   );
 }

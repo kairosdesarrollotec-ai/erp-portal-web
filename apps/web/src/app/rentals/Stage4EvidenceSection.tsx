@@ -3,6 +3,7 @@ import { Button } from "../../design-system";
 import { RequestEvidenceDeletionButton } from "../evidence/RequestEvidenceDeletionButton";
 import type { useOpenEvidenceDeletions } from "../evidence/useOpenEvidenceDeletions";
 import { ZONE_PHOTO_GUIDES } from "../shared/zone-photo-guides";
+import { formatEvidenceActionLabel, formatEvidenceListLabel } from "../shared/evidence-labels";
 import { formatLimaTime } from "../shared/lima-time";
 import type { RentalEvidenceResponse, RentalEvidenceZone, RentalEvidenceType } from "./rentals-client";
 import styles from "./RentalStageForms.module.css";
@@ -24,9 +25,12 @@ interface Stage4EvidenceSectionProps {
   videosCount: number;
   requiredVideos: number;
   uploadingPhoto: boolean;
+  /** F5: avance del lote en curso (archivos terminados de total). */
+  uploadProgress?: { done: number; total: number; type: "PHOTO" | "VIDEO" } | null;
   uploadingVideo: boolean;
-  onFileSelected: (type: RentalEvidenceType, file: File) => void;
+  onFilesSelected: (type: RentalEvidenceType, files: File[]) => void;
   uploadError: string | null;
+  uploadNotice?: string | null;
   evidence: RentalEvidenceResponse[];
   context?: { companyId: string; branchId: string } | null;
   id?: string;
@@ -43,9 +47,11 @@ export function Stage4EvidenceSection({
   videosCount,
   requiredVideos,
   uploadingPhoto,
+  uploadProgress,
   uploadingVideo,
-  onFileSelected,
+  onFilesSelected,
   uploadError,
+  uploadNotice,
   evidence,
   context,
   id,
@@ -56,20 +62,15 @@ export function Stage4EvidenceSection({
   const videoInputRef = useRef<HTMLInputElement>(null);
 
   function onPhotoInputChange(e: ChangeEvent<HTMLInputElement>) {
-    const files = e.target.files;
-    if (files && files.length > 0) {
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        if (file) void onFileSelected("PHOTO", file);
-      }
-    }
+    const files = Array.from(e.target.files ?? []);
     e.target.value = "";
+    if (files.length > 0) void onFilesSelected("PHOTO", files);
   }
 
   function onVideoInputChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files ?? []);
     e.target.value = "";
-    if (file) void onFileSelected("VIDEO", file);
+    if (files.length > 0) void onFilesSelected("VIDEO", files);
   }
 
   return (
@@ -103,10 +104,10 @@ export function Stage4EvidenceSection({
         <div className={styles.evidenceToolbar}>
           <Button
             variant="secondary"
-            disabled={uploadingPhoto}
+            disabled={uploadingPhoto || photosCount >= requiredPhotos}
             onClick={() => photoInputRef.current?.click()}
           >
-            {uploadingPhoto ? "Subiendo…" : "Agregar fotos"}
+            {uploadingPhoto ? (uploadProgress?.type === "PHOTO" ? `Subiendo ${uploadProgress.done} de ${uploadProgress.total}…` : "Subiendo…") : "Agregar fotos"}
           </Button>
           <input
             ref={photoInputRef}
@@ -114,6 +115,7 @@ export function Stage4EvidenceSection({
             accept="image/jpeg,image/webp"
             multiple
             capture="environment"
+            aria-label="Seleccionar fotos"
             style={{ display: "none" }}
             onChange={onPhotoInputChange}
           />
@@ -147,46 +149,50 @@ export function Stage4EvidenceSection({
             disabled={uploadingVideo || videosCount >= requiredVideos}
             onClick={() => videoInputRef.current?.click()}
           >
-            {uploadingVideo ? "Subiendo…" : videosCount >= requiredVideos ? "Tope alcanzado (3 videos)" : "Agregar video"}
+            {uploadingVideo ? (uploadProgress?.type === "VIDEO" ? `Subiendo ${uploadProgress.done} de ${uploadProgress.total}…` : "Subiendo…") : videosCount >= requiredVideos ? "Tope alcanzado (3 videos)" : "Agregar video"}
           </Button>
           <input
             ref={videoInputRef}
             type="file"
             accept="video/mp4,video/webm"
+            aria-label="Seleccionar video"
             style={{ display: "none" }}
             onChange={onVideoInputChange}
           />
         </div>
       </fieldset>
 
-      {uploadError && <p className={styles.evidenceError}>{uploadError}</p>}
+      {uploadNotice && (
+        <p className={styles.summaryLine} role="status" data-testid="upload-cap-notice">
+          {uploadNotice}
+        </p>
+      )}
+      {uploadError && <p className={styles.evidenceError} role="alert">{uploadError}</p>}
 
       {evidence.length > 0 && (
         <ul className={styles.evidenceList}>
-          {evidence.map((item) => (
-            <li key={item.id} className={styles.evidenceListItem}>
-              <span>
-                {item.type === "PHOTO" ? "Foto" : "Video"} ·{" "}
-                {ZONES.find((z) => z.value === item.zone)?.label ?? item.zone}
-              </span>
-              <span>{formatLimaTime(item.uploadedAt)}</span>
-              {context && id && (
-                <RequestEvidenceDeletionButton
-                  companyId={context.companyId}
-                  branchId={context.branchId}
-                  targetKind="RENTAL"
-                  targetId={id}
-                  evidenceId={item.id}
-                  label={`${item.type === "PHOTO" ? "foto" : "video"} ${
-                    ZONES.find((z) => z.value === item.zone)?.label ?? item.zone
-                  }`}
-                  openRequest={openDeletions.byEvidence[item.id] as never}
-                  disabled={!isOnline}
-                  onRequested={openDeletions.track}
-                />
-              )}
-            </li>
-          ))}
+          {evidence.map((item) => {
+            const etiqueta = (item as RentalEvidenceResponse & { etiqueta?: string | null }).etiqueta;
+            return (
+              <li key={item.id} className={styles.evidenceListItem}>
+                <span>{formatEvidenceListLabel({ type: item.type, zone: item.zone, etiqueta })}</span>
+                <span>{formatLimaTime(item.uploadedAt)}</span>
+                {context && id && (
+                  <RequestEvidenceDeletionButton
+                    companyId={context.companyId}
+                    branchId={context.branchId}
+                    targetKind="RENTAL"
+                    targetId={id}
+                    evidenceId={item.id}
+                    label={formatEvidenceActionLabel({ type: item.type, zone: item.zone, etiqueta })}
+                    openRequest={openDeletions.byEvidence[item.id] as never}
+                    disabled={!isOnline}
+                    onRequested={openDeletions.track}
+                  />
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </>

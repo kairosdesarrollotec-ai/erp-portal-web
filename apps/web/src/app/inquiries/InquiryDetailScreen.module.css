@@ -34,6 +34,27 @@
   padding: 2rem;
 }
 
+.vehicleSkeleton {
+  display: inline-block;
+  width: 140px;
+  height: 14px;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-border) 25%,
+    var(--color-surface) 50%,
+    var(--color-surface-border) 75%
+  );
+  background-size: 200% 100%;
+  animation: vehicleSkeletonPulse 1.4s ease-in-out infinite;
+  vertical-align: middle;
+}
+
+@keyframes vehicleSkeletonPulse {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
 .conflictBanner {
   background: var(--color-warning-bg);
   color: var(--color-warning);
