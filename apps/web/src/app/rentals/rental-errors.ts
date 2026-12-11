@@ -91,6 +91,10 @@ const DOMAIN_MESSAGES: Record<string, string> = {
     'La tarifa diaria solo se digita en un alquiler con conductor de la empresa y con el contrato ya formalizado.',
   REASON_REQUIRED: 'Escribe el motivo (al menos 5 caracteres).',
   CONTRACT_NOT_FOUND: 'El alquiler aún no tiene un contrato formalizado para imprimir. Puedes ver el borrador o formalizar el contrato primero.',
+  CONTRACT_PRINT_TRANSIENT_ERROR:
+    'No pudimos asignar el número de contrato por una demora temporal del servidor. Intenta de nuevo en unos segundos.',
+  IDEMPOTENCY_KEY_IN_PROGRESS:
+    'La solicitud anterior todavía se está procesando. Espera unos segundos e intenta de nuevo.',
   VOID_REASON_REQUIRED: 'Escribe el motivo de la anulación del número de contrato (al menos 5 caracteres).',
   CONTRACT_NUMBER_NOT_ASSIGNED: 'El contrato todavía no tiene número asignado: se asigna en la primera impresión definitiva.',
   CONTRACT_ALREADY_VOIDED: 'El número de este contrato ya fue anulado anteriormente.',

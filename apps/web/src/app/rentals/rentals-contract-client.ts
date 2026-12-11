@@ -69,11 +69,17 @@ type RawPost = (
   init: unknown,
 ) => Promise<{ data?: unknown; error?: unknown; response: Response }>;
 
-async function postContract<T>(path: string, id: string, idToken: string, body: unknown): Promise<T> {
+async function postContract<T>(
+  path: string,
+  id: string,
+  idToken: string,
+  body: unknown,
+  idempotencyKey?: string,
+): Promise<T> {
   const post = (rentalsApiClient as unknown as { POST: RawPost }).POST;
   const { data, error, response } = await post.call(rentalsApiClient, path, {
     params: { path: { id } },
-    headers: { Authorization: `Bearer ${idToken}`, 'Idempotency-Key': crypto.randomUUID() },
+    headers: { Authorization: `Bearer ${idToken}`, 'Idempotency-Key': idempotencyKey ?? crypto.randomUUID() },
     body,
   });
   if (error || !data) {
@@ -93,8 +99,15 @@ export function printRentalContract(
   companyId: string,
   branchId: string,
   preview: boolean,
+  idempotencyKey?: string,
 ): Promise<PrintContractResult> {
-  return postContract<PrintContractResult>('/rentals/{id}/contract/print', id, idToken, { companyId, branchId, preview });
+  return postContract<PrintContractResult>(
+    '/rentals/{id}/contract/print',
+    id,
+    idToken,
+    { companyId, branchId, preview },
+    idempotencyKey,
+  );
 }
 
 /** POST /rentals/{id}/contract/void. Requiere RENTAL.FORMALIZE_CONTRACT; motivo minimo 5 caracteres. */

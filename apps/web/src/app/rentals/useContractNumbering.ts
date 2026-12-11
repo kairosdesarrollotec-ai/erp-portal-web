@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RentalCommandError } from './rentals-client';
 import { describeRentalError } from './rental-errors';
 import {
@@ -38,9 +38,15 @@ export function useContractNumbering({ rentalId, context, getIdToken, enabled = 
   /** F6: enlace de respaldo al ultimo PDF generado, por si el navegador bloqueo la pestana nueva. */
   const [documentUrl, setDocumentUrl] = useState<string | null>(null);
   const [reloadSeq, setReloadSeq] = useState(0);
+  // C2 Ronda 4: reutiliza la misma Idempotency-Key en reintentos de impresión definitiva tras un fallo transitorio.
+  const pendingPrintKeyRef = useRef<string | null>(null);
 
   const companyId = context?.companyId;
   const branchId = context?.branchId;
+
+  useEffect(() => {
+    pendingPrintKeyRef.current = null;
+  }, [rentalId]);
 
   useEffect(() => {
     if (!enabled || !companyId || !branchId) return;
@@ -73,12 +79,30 @@ export function useContractNumbering({ rentalId, context, getIdToken, enabled = 
       setError(null);
       try {
         const idToken = await getIdToken();
-        const res = await printRentalContract(idToken, rentalId, companyId, branchId, preview);
+        const res = preview
+          ? await printRentalContract(idToken, rentalId, companyId, branchId, true)
+          : await printRentalContract(
+              idToken,
+              rentalId,
+              companyId,
+              branchId,
+              false,
+              pendingPrintKeyRef.current ?? (pendingPrintKeyRef.current = crypto.randomUUID()),
+            );
+        if (!preview) {
+          pendingPrintKeyRef.current = null;
+        }
         setLastPrint(res);
         if (!preview) reload();
         return res;
       } catch (err) {
-        setError(describeRentalError(err, 'No pudimos imprimir el contrato. Intenta de nuevo.'));
+        if (err instanceof TypeError || (err instanceof Error && /failed to fetch|network|timeout/i.test(err.message))) {
+          setError('No pudimos conectar con el servidor al imprimir el contrato. Verifica tu conexión e intenta de nuevo.');
+        } else if (err instanceof RentalCommandError && err.status >= 500 && !err.problem?.detail && !err.problem?.code) {
+          setError(`El servidor tardó en responder al asignar el número de contrato (HTTP ${err.status}). Intenta de nuevo.`);
+        } else {
+          setError(describeRentalError(err, 'No pudimos imprimir el contrato. Intenta de nuevo.'));
+        }
         return null;
       } finally {
         setBusy(false);
