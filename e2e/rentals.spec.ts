@@ -513,4 +513,106 @@ test.describe('Flujo completo asistente de entrega', () => {
     // Vuelta a la bandeja
     await expect(page).toHaveURL(/\/alquileres$/);
   });
+
+  test('C1 Ronda 4: flujo Paso 3 -> Paso 5 con conductor de empresa muestra «Servicio de conductor S/ 160.00» y «Total cobrado S/ 460.00»', async ({ page }) => {
+    const startAt = '2026-12-11T10:00:00Z';
+    const expectedEndAt = '2026-12-13T10:00:00Z';
+    let rentalState: Record<string, unknown> = {
+      ...RENTAL_FIXTURE,
+      status: 'CONTRACTING',
+      startAt,
+      expectedEndAt,
+      alcoholTestResult: 'FAVORABLE',
+      notaryEvaluation: { result: 'STANDARD', reason: 'Sin observaciones.', biometricVerified: true },
+      companyDriverDailyRate: null,
+      depositRequired: true,
+      deposit: null,
+      contract: null,
+      chargeBreakdown: {
+        currency: 'PEN',
+        rentalSubtotal: 300,
+        companyDriverSubtotal: 0,
+        reservationCreditApplied: 0,
+        totalExpected: 300,
+        lines: [{ concepto: 'ALQUILER', label: 'Alquiler (S/ 150.00 × 2 días)', dailyRate: 150, days: 2, subtotal: 300, currency: 'PEN' }],
+        summaryText: 'Alquiler S/ 300.00 · Total cobrado S/ 300.00',
+      },
+    };
+
+    await setupTest(page, {
+      detail: rentalState,
+      evidence: makeEvidenceFixture(35, 3),
+    });
+
+    // Override GET /rentals/:id y POST formalize-contract para reflejar el estado real post-formalización con conductor (300 + 160 = 460)
+    await page.route(new RegExp(`/rentals/${RENTAL_FIXTURE.id}(\\?|$)`), (route) => {
+      if (route.request().method() === 'GET') {
+        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rentalState) });
+      }
+      return route.continue();
+    });
+    await page.route(new RegExp(`/rentals/${RENTAL_FIXTURE.id}/commands/formalize-contract`), (route) => {
+      rentalState = {
+        ...rentalState,
+        status: 'PENDING_DELIVERY',
+        version: 4,
+        depositRequired: false,
+        deposit: null,
+        companyDriverDailyRate: '80.00',
+        companyDriverCharge: { configured: true, source: 'MANUAL', dailyRate: '80.00', days: 2, total: '160.00', currency: 'PEN' },
+        contract: {
+          id: 'ct-r4',
+          templateVersionId: 'tv-1',
+          documentRef: 'CONTRATO-r4',
+          contractVariant: 'NATURAL_WITH_DRIVER',
+          depositRequired: false,
+          status: 'SIGNED',
+          contractNumber: 'CASA-000012',
+          contractStatus: 'ISSUED',
+          contractPrintCount: 1,
+          signedAt: '2026-12-11T10:15:00Z',
+          createdAt: '2026-12-11T10:15:00Z',
+        },
+        chargeBreakdown: {
+          currency: 'PEN',
+          rentalSubtotal: 300,
+          companyDriverSubtotal: 160,
+          reservationCreditApplied: 0,
+          totalExpected: 460,
+          lines: [
+            { concepto: 'ALQUILER', label: 'Alquiler (S/ 150.00 × 2 días)', dailyRate: 150, days: 2, subtotal: 300, currency: 'PEN' },
+            { concepto: 'SERVICIO_CONDUCTOR', label: 'Servicio de conductor (S/ 80.00 × 2 días)', dailyRate: 80, days: 2, subtotal: 160, currency: 'PEN' },
+          ],
+          summaryText: 'Alquiler S/ 300.00 · Servicio de conductor S/ 160.00 (S/ 80.00 × 2 días) · Total cobrado S/ 460.00',
+        },
+      };
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rentalState) });
+    });
+
+    await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-03`);
+    await page.getByLabel(/Con conductor de la empresa/i).check();
+    await page.getByLabel(/Tarifa diaria del conductor/i).fill('80');
+
+    const rentSection = page.getByTestId('rent-payment-proof-form');
+    await rentSection.getByLabel(/Monto pagado/i).fill('460');
+    await rentSection.getByLabel(/Nº de operación/i).fill('OP-R4-460');
+    await rentSection.getByLabel('Comprobante de pago').setInputFiles({
+      name: 'voucher-460.jpg',
+      mimeType: 'image/jpeg',
+      buffer: Buffer.from('fake-voucher'),
+    });
+    await page.getByTestId('fingerprint-taken-checkbox').check();
+
+    await page.getByRole('button', { name: /Formalizar y continuar/i }).click();
+    await page.getByRole('dialog').getByRole('button', { name: /Formalizar/i }).click();
+
+    await expect(page).toHaveURL(/entrega-04/);
+
+    // Avanzar al Paso 5 y verificar el desglose completo con conductor (S/ 300 + S/ 160 = S/ 460)
+    await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-05`);
+    const breakdown = page.getByTestId('stage5-charge-breakdown');
+    await expect(breakdown).toContainText('Alquiler S/ 300.00');
+    await expect(breakdown).toContainText('Servicio de conductor S/ 160.00 (S/ 80.00 × 2 días)');
+    await expect(breakdown).toContainText('Total cobrado S/ 460.00');
+  });
 });

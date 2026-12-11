@@ -396,8 +396,12 @@ export function Stage3ContractScreen() {
         rentPayment,
         withCompanyDriver && driverRateTrim && driverRateValid ? driverRateTrim : undefined,
       );
-      // La tarifa digitada se guarda tras formalizar (antes no existe contrato con la variante del conductor).
-      if (withCompanyDriver && driverRateTrim && canSetDriverRate) {
+      // C1 Ronda 4: solo llama a setCompanyDriverDailyRate si formalizeContract no dejó ya guardada esa misma tarifa.
+      const savedRate = updated.companyDriverCharge?.dailyRate ?? null;
+      const alreadySavedSameRate =
+        savedRate != null &&
+        Math.abs(Number(savedRate) - Number(driverRateTrim)) < 0.005;
+      if (withCompanyDriver && driverRateTrim && canSetDriverRate && !alreadySavedSameRate) {
         try {
           const withRate = await setCompanyDriverDailyRate(
             idToken,

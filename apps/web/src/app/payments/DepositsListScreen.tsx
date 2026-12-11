@@ -14,6 +14,7 @@ import {
 import { getDepositsSummary, listDeposits, type DepositsSummary, type DepositSummary } from './payments-client';
 import { DepositStatusBadge } from './DepositBadges';
 import { PaymentMovementsTab } from './PaymentMovementsTab';
+import { PendingChargesTab } from './PendingChargesTab';
 import { LoadingState, Button } from '../../design-system';
 import styles from './DepositsListScreen.module.css';
 import { formatLimaDate } from '../shared/lima-time';
@@ -27,7 +28,7 @@ import { formatLimaDate } from '../shared/lima-time';
  */
 
 type ListState = 'LOADING' | 'READY' | 'EMPTY' | 'RECOVERABLE_ERROR';
-type PaymentsViewTab = 'deposits' | 'movements';
+type PaymentsViewTab = 'deposits' | 'movements' | 'pending-charges';
 
 const PAGE_SIZE = 20;
 const FILTER_KEY = 'kairos.pagos.garantias.filtros';
@@ -170,11 +171,26 @@ export function DepositsListScreen() {
           >
             Pagos recibidos
           </button>
+          <button
+            type="button"
+            role="tab"
+            id="tab-pending-charges"
+            aria-selected={activeTab === 'pending-charges'}
+            aria-controls="panel-pending-charges"
+            className={`${styles.tabButton} ${activeTab === 'pending-charges' ? styles.tabButtonActive : ''}`}
+            onClick={() => setActiveTab('pending-charges')}
+          >
+            Cargos pendientes
+          </button>
         </div>
 
         {activeTab === 'movements' ? (
           <div id="panel-movements" role="tabpanel" aria-labelledby="tab-movements">
             <PaymentMovementsTab context={context} contextLoading={contextLoading} />
+          </div>
+        ) : activeTab === 'pending-charges' ? (
+          <div id="panel-pending-charges" role="tabpanel" aria-labelledby="tab-pending-charges">
+            <PendingChargesTab context={context} contextLoading={contextLoading} />
           </div>
         ) : (
         <div id="panel-deposits" role="tabpanel" aria-labelledby="tab-deposits">

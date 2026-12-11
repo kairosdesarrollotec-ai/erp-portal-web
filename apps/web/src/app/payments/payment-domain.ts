@@ -7,7 +7,8 @@ import { PAYMENT_METHOD_LABELS, type PaymentMethod } from '../shared/payment-pro
 
 export type DepositStatus = 'HELD' | 'RETURNED' | 'RETAINED' | 'PARTIALLY_RETAINED';
 export type AdjustmentType = 'DISCOUNT' | 'FULL_RETENTION' | 'RELEASE' | 'IMMOBILIZATION_CHARGE';
-export type PaymentMovementSource = 'RESERVATION' | 'GUARANTEE' | 'RENT';
+export type PaymentMovementSource = 'RESERVATION' | 'GUARANTEE' | 'RENT' | 'PENDING_CHARGE';
+export type PendingChargeStatus = 'PENDING' | 'PAID' | 'WAIVED';
 
 export const DEPOSIT_STATUSES: readonly DepositStatus[] = [
   'HELD',
@@ -41,13 +42,36 @@ export const PAYMENT_MOVEMENT_SOURCES: readonly PaymentMovementSource[] = [
   'RESERVATION',
   'GUARANTEE',
   'RENT',
+  'PENDING_CHARGE',
 ];
 
 export const PAYMENT_MOVEMENT_SOURCE_LABELS: Record<PaymentMovementSource, string> = {
   RESERVATION: 'Reserva',
   GUARANTEE: 'Garantía',
   RENT: 'Alquiler',
+  PENDING_CHARGE: 'Cargo pendiente',
 };
+
+export const PENDING_CHARGE_STATUS_LABELS: Record<PendingChargeStatus, string> = {
+  PENDING: 'Pendiente',
+  PAID: 'Cobrado',
+  WAIVED: 'Exonerado',
+};
+
+const PENDING_CHARGE_CONCEPT_LABELS: Record<string, string> = {
+  MULTA_COMBUSTIBLE: 'Multa de combustible',
+  DANOS: 'Daños',
+  DAÑOS: 'Daños',
+  RETRASO: 'Retraso',
+  PARALIZACION: 'Paralización',
+  EXCEDENTE_GARANTIA: 'Saldo tras retención de garantía',
+};
+
+export function formatPendingChargeConceptLabel(concept: string | null | undefined, apiLabel?: string | null): string {
+  if (apiLabel && apiLabel.trim().length > 0) return apiLabel.trim();
+  if (!concept) return 'Cargo adicional';
+  return PENDING_CHARGE_CONCEPT_LABELS[concept.trim().toUpperCase()] ?? 'Cargo adicional';
+}
 
 /** Estados terminales: no admiten más ajustes ni comandos. BR-PAG fuente: payments.yaml v0.1.0. */
 export function isTerminalStatus(status: DepositStatus): boolean {

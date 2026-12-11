@@ -97,18 +97,24 @@ test.describe('Módulo de Flota (FLO-01 / FLO-02)', () => {
     await expect(page.getByRole('button', { name: /Nuevo Vehículo/i })).toBeVisible();
   });
 
-  test('FLO-01/02: el formulario de Flota no tiene campo «Monto de reserva» por unidad y avisa si garantía < parámetro del sistema', async ({ page }) => {
+  test('FLO-01/02 + C4: el formulario de Flota no tiene campo «Monto de reserva» por unidad y avisa usando GET /fleet/reservation-deposit-policy sin requerir MANAGE_PARAMETERS', async ({ page }) => {
     await interceptFleet(page);
-    // Parámetro global del sistema RESERVA_MONTO = S/ 350.00 (no por vehículo)
-    await page.route(/\/admin\/parameters\/reservation-deposit-policy/, (route) =>
+    // C4 Ronda 4: endpoint propio de Flota (permiso FLEET.READ) devuelve parámetro global S/ 350.00;
+    // el endpoint de admin devuelve 403 simulando usuario sin MANAGE_PARAMETERS.
+    await page.route(/\/fleet\/reservation-deposit-policy/, (route) =>
       route.fulfill({
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          current: { version: 2, amount: '350.00', currency: 'PEN', effectiveFrom: '2026-12-01T00:00:00.000Z' },
-          history: [],
+          amount: 350,
+          currency: 'PEN',
+          version: 2,
+          effectiveFrom: '2026-12-01T00:00:00.000Z',
         }),
       }),
+    );
+    await page.route(/\/admin\/parameters\/reservation-deposit-policy/, (route) =>
+      route.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ code: 'ROLE_NOT_ALLOWED' }) }),
     );
 
     await loginViaUI(page, { role: 'GERENCIA' });

@@ -224,14 +224,15 @@ export function Stage5ConfirmationScreen() {
         })()}
         {(() => {
           const driverCharge = rental.companyDriverCharge;
-          // C1 (10-dic-2026): lee chargeBreakdown (objeto { lines, summaryText } o arreglo) devuelto por GET /rentals/:id.
+          // C1 Ronda 4 (11-dic-2026): usa chargeBreakdown (lines, rentalSubtotal, companyDriverSubtotal, totalExpected)
+          // devuelto por GET /rentals/:id sin recalcular ni omitir la línea del conductor.
           const summary = formatRentalChargeBreakdown({
             apiSummaryText: rental.chargeBreakdownSummary,
             apiBreakdown: rental.chargeBreakdown,
             driverDailyRate: driverCharge?.dailyRate ? Number(driverCharge.dailyRate) : null,
             driverDays: driverCharge?.days ?? null,
             driverSubtotal: driverCharge?.total ? Number(driverCharge.total) : null,
-            totalLabel: 'Total',
+            totalLabel: 'Total cobrado',
           });
           return summary ? (
             <p className={styles.summaryLine} data-testid="stage5-charge-breakdown">
