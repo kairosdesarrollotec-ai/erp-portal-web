@@ -171,7 +171,12 @@ export function ReservationsListScreen() {
                   </td>
                   {canViewActors && (
                     <td data-label="Registrado por">
-                      <ActorStamp name={reservation.createdByName} at={reservation.createdAt} />
+                      <ActorStamp
+                        actor={reservation.registradoPor}
+                        email={reservation.createdByEmail}
+                        name={reservation.createdByName}
+                        at={reservation.registradoEn ?? reservation.createdAt}
+                      />
                     </td>
                   )}
                 </tr>

@@ -69,7 +69,8 @@ describe('FieldTripAuthorizationScreen (ADP-07)', () => {
     expect(screen.getByRole('heading', { name: 'Nivel 2 de 3' })).toBeInTheDocument();
     fireEvent.click(approve);
     await waitFor(() => expect(authorizeMock).toHaveBeenCalledWith('tok', 'trip-1', 2));
-    expect(await screen.findByText(/Salida autorizada en el nivel 2 de 3 por Autorizador de prueba/)).toBeInTheDocument();
+    const statuses = await screen.findAllByRole('status');
+    expect(statuses.some((el) => /Salida autorizada en el nivel 2 de 3 por Autorizador de prueba/.test(el.textContent ?? ''))).toBe(true);
     expect(screen.queryByRole('button', { name: 'Aprobar' })).not.toBeInTheDocument();
   });
 

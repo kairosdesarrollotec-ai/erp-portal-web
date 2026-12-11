@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '../../../design-system';
 import { getFirebaseAuth } from '../../providers/firebase';
 import { formatLimaDateTime } from '../lima-time';
+import { ActorLabel } from './ActorLabel';
 import { getEntityTimeline, TimelineApiError, type AuditEntityType, type EntityTimeline as Timeline } from './audit-timeline-client';
 import { useCanViewActors } from './useCanViewActors';
 import styles from './EntityTimeline.module.css';
@@ -103,7 +104,9 @@ export function EntityTimeline({ entityType, entityId, companyId, branchId, refr
                   <li key={item.id} className={styles.item}>
                     <span className={styles.time}>{formatLimaDateTime(item.occurredAt)}</span>
                     <span className={styles.action}>{item.action}</span>
-                    <span className={item.actorName ? styles.actor : styles.missing}>{item.actorName ?? 'Sin registro'}</span>
+                    <span className={styles.actor}>
+                      <ActorLabel email={item.actorEmail} name={item.actorName} strong emptyLabel="Sin registro" />
+                    </span>
                   </li>
                 ))}
               </ol>

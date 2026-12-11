@@ -12,6 +12,8 @@ import { VehicleOperationalModal } from './VehicleOperationalModal';
 import { SubsanateObservationModal } from './SubsanateObservationModal';
 import { OperationalRecordDetailModal } from './OperationalRecordDetailModal';
 import { formatLimaDate, formatLimaDateTime } from '../../shared/lima-time';
+import { ActorLabel } from '../../shared/actors/ActorLabel';
+import { formatActorInline } from '../../shared/actors/actor-display';
 import styles from './OperationalFormats.module.css';
 
 interface VehicleDigitalFileSectionProps {
@@ -270,7 +272,14 @@ export function VehicleDigitalFileSection({
                       {OPERATIONAL_FORMAT_LABELS[r.formatType] ?? r.formatType}
                     </span>
                   </td>
-                  <td>{r.performedBy || '-'}</td>
+                  <td>
+                    <ActorLabel
+                      email={r.performedByEmail}
+                      name={r.performedByName}
+                      fallback={r.performedBy}
+                      emptyLabel="-"
+                    />
+                  </td>
                   <td>{r.odometerKm != null ? `${r.odometerKm} km` : '-'}</td>
                   <td>{r.fuelLevelLines != null ? `${r.fuelLevelLines}/16 líneas` : '-'}</td>
                   <td>
@@ -318,14 +327,26 @@ export function VehicleDigitalFileSection({
                           {r.subsanacionAction && (
                             <span
                               style={{ fontSize: '11px', color: '#4b5563' }}
-                              title={`Acción: ${r.subsanacionAction}${(r.subsanatedByName || r.subsanatedBy) ? ` | Subsanado por: ${r.subsanatedByName || r.subsanatedBy}` : ''}`}
+                              title={`Acción: ${r.subsanacionAction}${
+                                r.subsanatedByEmail || r.subsanatedByName || r.subsanatedBy
+                                  ? ` | Subsanado por: ${formatActorInline(
+                                      { email: r.subsanatedByEmail, name: r.subsanatedByName },
+                                      'Usuario no identificado',
+                                    )}`
+                                  : ''
+                              }`}
                             >
                               {r.subsanacionAction.length > 25 ? `${r.subsanacionAction.slice(0, 25)}…` : r.subsanacionAction}
                             </span>
                           )}
-                          {(r.subsanatedByName || r.subsanatedBy) && (
+                          {(r.subsanatedByEmail || r.subsanatedByName || r.subsanatedBy) && (
                             <span style={{ fontSize: '10px', color: '#6b7280' }} data-testid={`subsanated-by-${r.id}`}>
-                              Por: {r.subsanatedByName || r.subsanatedBy}
+                              Por:{' '}
+                              <ActorLabel
+                                email={r.subsanatedByEmail}
+                                name={r.subsanatedByName}
+                                emptyLabel="Usuario no identificado"
+                              />
                               {r.subsanatedAt ? ` · ${formatLimaDateTime(r.subsanatedAt)}` : ''}
                             </span>
                           )}

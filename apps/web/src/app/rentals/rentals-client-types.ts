@@ -31,17 +31,25 @@ export interface NotaryEvaluationResponse {
   reason: string;
   evaluatedAt: string;
   approvedBy: string | null;
+  approvedByEmail?: string | null;
+  approvedByName?: string | null;
   justification: string | null;
   /** DEC-ALQ-THIRDPATH-001: casilla de verificacion biometrica favorable registrada por el personal. */
   biometricVerified?: boolean;
   biometricVerifiedBy?: string | null;
+  biometricVerifiedByEmail?: string | null;
+  biometricVerifiedByName?: string | null;
   /** rentals.yaml 1.18.0: modalidad de identidad del paso 3 y registro de la verificación RENIEC sin notaría. */
   identityMode?: IdentityMode | null;
   reniecVerified?: boolean | null;
   reniecVerifiedBy?: string | null;
+  reniecVerifiedByEmail?: string | null;
+  reniecVerifiedByName?: string | null;
   reniecVerifiedAt?: string | null;
   reniecExceptionReason?: string | null;
   reniecExceptionApprovedBy?: string | null;
+  reniecExceptionApprovedByEmail?: string | null;
+  reniecExceptionApprovedByName?: string | null;
   reniecVerifierName?: string | null;
   reniecResult?: ReniecResult | null;
   backgroundCheckReviewed?: boolean | null;
@@ -81,6 +89,8 @@ export interface RentalCancellation {
   note: string | null;
   cancelledAt: string;
   cancelledBy: string;
+  cancelledByEmail?: string | null;
+  cancelledByName?: string | null;
 }
 
 /** Comprobante del cobro de la garantia (decision 8, BR-ALQ-011). */
@@ -94,6 +104,8 @@ export interface RentalGuaranteePayment {
   externalAgentVerifiedBy: string | null;
   voucherDocumentId: string | null;
   registeredBy: string | null;
+  registeredByEmail?: string | null;
+  registeredByName?: string | null;
 }
 
 export interface RentalContractResponse {
@@ -225,9 +237,14 @@ export interface RentalResponse {
   createdAt: string;
   createdBy: string;
   /** Quién registró; null si no consta. Solo se muestra con AUDIT.VIEW_ACTORS. */
+  createdByEmail?: string | null;
   createdByName?: string | null;
+  registradoPor?: { id: string; correo?: string | null; nombre: string } | null;
+  registradoEn?: string | null;
   updatedAt: string;
   updatedBy: string;
+  updatedByEmail?: string | null;
+  updatedByName?: string | null;
   version: number;
   etag: string;
   parties?: RentalPartyResponse[];

@@ -20,7 +20,9 @@ export type PaymentMovement = Omit<components['schemas']['PaymentMovement'], 'so
   source: PaymentMovementSource;
   lines?: RentalChargeBreakdownLine[] | null;
   breakdownSummary?: string | null;
-  registradoPor?: { id: string; nombre: string } | null;
+  createdByEmail?: string | null;
+  createdByName?: string | null;
+  registradoPor?: { id: string; correo?: string | null; nombre: string } | null;
   registradoEn?: string | null;
 };
 
@@ -46,9 +48,13 @@ export interface PendingChargeItem {
   payerDocumentNumber?: string | null;
   voucherUrl?: string | null;
   paidAt?: string | null;
-  registradoPor?: { id: string; nombre: string } | null;
+  paidByEmail?: string | null;
+  paidByName?: string | null;
+  createdByEmail?: string | null;
+  createdByName?: string | null;
+  registradoPor?: { id: string; correo?: string | null; nombre: string } | null;
   registradoEn?: string | null;
-  cobradoPor?: { id: string; nombre: string } | null;
+  cobradoPor?: { id: string; correo?: string | null; nombre: string } | null;
   cobradoEn?: string | null;
 }
 

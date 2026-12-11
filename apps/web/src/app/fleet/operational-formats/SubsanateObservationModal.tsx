@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, CheckCircle, AlertTriangle } from 'lucide-react';
 import { getFirebaseAuth } from '../../providers/firebase';
+import { ActorLabel } from '../../shared/actors/ActorLabel';
 import { subsanateOperationalObservation } from '../fleet-client';
 import type { OperationalRecordItem } from './operational-format-types';
 import styles from './OperationalFormats.module.css';
@@ -33,7 +34,6 @@ export function SubsanateObservationModal({
   if (!isOpen || !record) return null;
 
   const currentUser = getFirebaseAuth().currentUser;
-  const actorName = currentUser?.displayName || currentUser?.email || 'Usuario actual';
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -55,7 +55,6 @@ export function SubsanateObservationModal({
         companyId,
         branchId,
         subsanacionAction: subsanacionAction.trim(),
-        actorName,
       });
 
       setSubsanacionAction('');
@@ -110,7 +109,14 @@ export function SubsanateObservationModal({
               <strong>Observación reportada:</strong> {record.observations || '-'}
             </div>
             <div style={{ fontSize: '12px', color: '#6b7280', marginTop: '6px' }}>
-              Subsanado por: <strong>{actorName}</strong> (Gerencia / Plataforma)
+              Subsanado por:{' '}
+              <ActorLabel
+                email={currentUser?.email}
+                name={currentUser?.displayName}
+                emptyLabel="Usuario actual"
+                strong
+              />{' '}
+              (Gerencia / Plataforma)
             </div>
           </div>
 
