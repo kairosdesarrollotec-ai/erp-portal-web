@@ -112,4 +112,32 @@ describe('EditInquiryModal (T11)', () => {
     ).toEqual({ contactPhone: null, inquiryDetails: null, travelStartDate: null, partySize: null });
     expect(buildInquiryChanges(inquiry, { ...form, contactName: '' })).toEqual({ contactName: null });
   });
+
+  it('ofrece los canales nuevos (Oficina, TikTok, Instagram, Facebook), oculta REDES en consultas nuevas y lo conserva si es legado', async () => {
+    updateInquiryMock.mockResolvedValue({ ...inquiry, channel: 'TIKTOK', version: 8 });
+    const { unmount } = renderModal();
+
+    const select = screen.getByLabelText('Canal de contacto') as HTMLSelectElement;
+    const values = Array.from(select.options).map((o) => o.value);
+    expect(values).toEqual(expect.arrayContaining(['WHATSAPP', 'LLAMADA', 'OFICINA', 'TIKTOK', 'INSTAGRAM', 'FACEBOOK', 'PRESENCIAL', 'WEB']));
+    expect(values).not.toContain('REDES');
+
+    fireEvent.change(select, { target: { value: 'TIKTOK' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(updateInquiryMock).toHaveBeenCalledWith('tok', 'con-1', 7, 'c1', 'b1', { channel: 'TIKTOK' }));
+
+    unmount();
+    render(
+      <EditInquiryModal
+        inquiry={{ ...inquiry, channel: 'REDES' }}
+        companyId="c1"
+        branchId="b1"
+        onClose={onClose}
+        onSuccess={onSuccess}
+      />,
+    );
+    const legacySelect = screen.getByLabelText('Canal de contacto') as HTMLSelectElement;
+    expect(legacySelect.value).toBe('REDES');
+    expect(Array.from(legacySelect.options).map((o) => o.value)).toContain('REDES');
+  });
 });

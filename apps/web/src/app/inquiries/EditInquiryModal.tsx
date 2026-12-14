@@ -126,9 +126,11 @@ export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSucc
               <label htmlFor="edit-inq-channel" className={styles.label}>Canal de contacto</label>
               <select id="edit-inq-channel" className={styles.select} value={channel} onChange={(e) => setChannel(e.target.value)} disabled={saving}>
                 {!channel && <option value="">Sin canal</option>}
-                {Object.entries(INQUIRY_CHANNEL_LABELS).map(([value, label]) => (
-                  <option key={value} value={value}>{label}</option>
-                ))}
+                {Object.entries(INQUIRY_CHANNEL_LABELS)
+                  .filter(([value]) => value !== 'REDES' || inquiry.channel === 'REDES' || channel === 'REDES')
+                  .map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
               </select>
             </div>
             <div className={styles.field}>

@@ -1,6 +1,13 @@
 import { useNavigate } from 'react-router-dom';
 import { useNewInquiry } from './useNewInquiry';
-import { INQUIRY_CHANNEL_LABELS, fallbackRequiredDocuments, requiredDocumentLabel, isLegalEntityDocumentType } from './inquiry-status';
+import {
+  INQUIRY_CHANNEL_LABELS,
+  VIRTUAL_INQUIRY_CHANNELS,
+  isVirtualInquiryChannel,
+  fallbackRequiredDocuments,
+  requiredDocumentLabel,
+  isLegalEntityDocumentType,
+} from './inquiry-status';
 import { AppHeader } from '../shared/AppHeader';
 import { NewCustomerModal } from '../customers/NewCustomerModal';
 import { Button, Spinner } from '../../design-system';
@@ -98,14 +105,12 @@ export function NewInquiryScreen() {
               <span>Canal de contacto</span>
               <select
                 className={styles.input}
-                value={form.channel}
+                value={isVirtualInquiryChannel(form.channel) ? form.channel : 'WHATSAPP'}
                 onChange={(event) => updateForm({ channel: event.target.value as typeof form.channel })}
               >
-                {Object.entries(INQUIRY_CHANNEL_LABELS)
-                  .filter(([value]) => value !== 'PRESENCIAL')
-                  .map(([value, label]) => (
+                {VIRTUAL_INQUIRY_CHANNELS.map((value) => (
                   <option key={value} value={value}>
-                    {label}
+                    {INQUIRY_CHANNEL_LABELS[value]}
                   </option>
                 ))}
               </select>
