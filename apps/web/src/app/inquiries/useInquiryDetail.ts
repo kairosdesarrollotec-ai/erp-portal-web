@@ -26,7 +26,7 @@ function isInquiryVersionConflict(error: unknown): boolean {
 export function useInquiryDetail() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
-  const navState = (location.state as InquiryNavState | null) ?? null;
+  const navState = (location.state as Partial<InquiryNavState> | null) ?? null;
   const { context, loading: contextLoading } = useWorkContextForInquiries();
   const [state, setState] = useState<InquiryDetailScreenState>('LOADING');
   const [inquiry, setInquiry] = useState<InquiryDetail | null>(null);

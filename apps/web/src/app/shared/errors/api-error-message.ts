@@ -46,15 +46,179 @@ const ZONE_LABELS: Record<string, string> = {
   ODOMETER: 'odómetro',
 };
 
-function cleanText(raw: unknown): string | undefined {
-  if (Array.isArray(raw)) {
-    const joined = raw.filter((v): v is string => typeof v === 'string' && v.trim().length > 0).join('. ').trim();
-    return joined.length > 0 && !GENERIC_HTTP_MESSAGES.has(joined) ? joined : undefined;
+interface ValidationFieldSpec {
+  label: string;
+  plural?: boolean;
+  feminine?: boolean;
+}
+
+const VALIDATION_FIELD_LABELS: Record<string, ValidationFieldSpec> = {
+  destination: { label: 'El destino' },
+  estimatedDays: { label: 'Los días estimados', plural: true },
+  travelDays: { label: 'Los días de viaje', plural: true },
+  travelStartDate: { label: 'La fecha de viaje', feminine: true },
+  startAt: { label: 'La fecha de inicio', feminine: true },
+  endAt: { label: 'La fecha de fin', feminine: true },
+  partySize: { label: 'El número de personas' },
+  vehicleId: { label: 'El vehículo' },
+  customerId: { label: 'El cliente' },
+  companyId: { label: 'La empresa', feminine: true },
+  branchId: { label: 'La sede', feminine: true },
+  plan: { label: 'El plan' },
+  planCode: { label: 'El plan' },
+  channel: { label: 'El canal' },
+  channelMode: { label: 'La modalidad', feminine: true },
+  touristUse: { label: 'El uso turístico' },
+  isDirtRoad: { label: 'La indicación de trocha', feminine: true },
+  reason: { label: 'El motivo' },
+  note: { label: 'La nota', feminine: true },
+  notes: { label: 'Las notas', plural: true, feminine: true },
+  contactPhone: { label: 'El teléfono de contacto' },
+  contactName: { label: 'El nombre de contacto' },
+  inquiryDetails: { label: 'El detalle de la consulta' },
+  amount: { label: 'El monto' },
+  method: { label: 'El medio de pago' },
+  operationNumber: { label: 'El número de operación' },
+};
+
+const RAW_ENGLISH_VALIDATION_RE =
+  /\b(should not be empty|must be a string|must be a uuid|must be an integer|must be a number|must be a positive|must be positive|must not be less than|must not be greater than|must be a valid iso 8601|must be a boolean|must be one of the following values|should not exist)\b/i;
+
+function fieldLabelFor(field: string): ValidationFieldSpec {
+  const known = VALIDATION_FIELD_LABELS[field];
+  if (known) return known;
+  return { label: `El campo «${field}»` };
+}
+
+function translateSingleValidationMessage(raw: string): { text: string; field?: string; kind?: 'required' | 'type' | 'other' } | null {
+  const msg = raw.trim();
+  if (!msg) return null;
+
+  const notEmpty = msg.match(/^([a-zA-Z0-9_.]+)\s+should not be empty$/i);
+  if (notEmpty) {
+    const spec = fieldLabelFor(notEmpty[1]);
+    const adj = spec.plural
+      ? (spec.feminine ? 'son obligatorias' : 'son obligatorios')
+      : (spec.feminine ? 'es obligatoria' : 'es obligatorio');
+    return { text: `${spec.label} ${adj}`, field: notEmpty[1], kind: 'required' };
   }
-  if (typeof raw !== 'string') return undefined;
-  const trimmed = raw.trim();
-  if (!trimmed || GENERIC_HTTP_MESSAGES.has(trimmed)) return undefined;
-  return trimmed;
+
+  const mustBeString = msg.match(/^([a-zA-Z0-9_.]+)\s+must be a string$/i);
+  if (mustBeString) {
+    const spec = fieldLabelFor(mustBeString[1]);
+    const verb = spec.plural ? 'deben ser un texto válido' : 'debe ser un texto válido';
+    return { text: `${spec.label} ${verb}`, field: mustBeString[1], kind: 'type' };
+  }
+
+  const mustBeUuid = msg.match(/^([a-zA-Z0-9_.]+)\s+must be a UUID$/i);
+  if (mustBeUuid) {
+    const spec = fieldLabelFor(mustBeUuid[1]);
+    const adj = spec.plural
+      ? (spec.feminine ? 'no son válidas' : 'no son válidos')
+      : (spec.feminine ? 'no es válida' : 'no es válido');
+    return { text: `${spec.label} ${adj}`, field: mustBeUuid[1], kind: 'type' };
+  }
+
+  const mustBePositive = msg.match(/^([a-zA-Z0-9_.]+)\s+must be (?:a )?positive(?:\s+number)?$/i);
+  if (mustBePositive) {
+    const spec = fieldLabelFor(mustBePositive[1]);
+    const phrase = spec.plural ? 'deben ser mayores a cero' : 'debe ser mayor a cero';
+    return { text: `${spec.label} ${phrase}`, field: mustBePositive[1], kind: 'other' };
+  }
+
+  const minVal = msg.match(/^([a-zA-Z0-9_.]+)\s+must not be less than\s+(\d+(?:\.\d+)?)$/i);
+  if (minVal) {
+    const spec = fieldLabelFor(minVal[1]);
+    const verb = spec.plural ? 'deben ser al menos' : 'debe ser al menos';
+    return { text: `${spec.label} ${verb} ${minVal[2]}`, field: minVal[1], kind: 'other' };
+  }
+
+  const maxVal = msg.match(/^([a-zA-Z0-9_.]+)\s+must not be greater than\s+(\d+(?:\.\d+)?)$/i);
+  if (maxVal) {
+    const spec = fieldLabelFor(maxVal[1]);
+    const verb = spec.plural ? 'no pueden superar' : 'no puede superar';
+    return { text: `${spec.label} ${verb} ${maxVal[2]}`, field: maxVal[1], kind: 'other' };
+  }
+
+  const mustBeIntOrNum = msg.match(/^([a-zA-Z0-9_.]+)\s+must be (?:an integer number|a number\b.*)$/i);
+  if (mustBeIntOrNum) {
+    const spec = fieldLabelFor(mustBeIntOrNum[1]);
+    const phrase = spec.plural ? 'deben ser un número válido' : 'debe ser un número válido';
+    return { text: `${spec.label} ${phrase}`, field: mustBeIntOrNum[1], kind: 'type' };
+  }
+
+  const mustBeDate = msg.match(/^([a-zA-Z0-9_.]+)\s+must be a valid ISO 8601 date string$/i);
+  if (mustBeDate) {
+    const spec = fieldLabelFor(mustBeDate[1]);
+    const phrase = spec.plural ? 'deben tener una fecha válida' : 'debe tener una fecha válida';
+    return { text: `${spec.label} ${phrase}`, field: mustBeDate[1], kind: 'type' };
+  }
+
+  const mustBeBool = msg.match(/^([a-zA-Z0-9_.]+)\s+must be a boolean value$/i);
+  if (mustBeBool) {
+    const spec = fieldLabelFor(mustBeBool[1]);
+    const phrase = spec.plural ? 'deben ser verdadero o falso' : 'debe ser verdadero o falso';
+    return { text: `${spec.label} ${phrase}`, field: mustBeBool[1], kind: 'type' };
+  }
+
+  const mustBeEnum = msg.match(/^([a-zA-Z0-9_.]+)\s+must be one of the following values:/i);
+  if (mustBeEnum) {
+    const spec = fieldLabelFor(mustBeEnum[1]);
+    const phrase = spec.plural ? 'tienen un valor no permitido' : 'tiene un valor no permitido';
+    return { text: `${spec.label} ${phrase}`, field: mustBeEnum[1], kind: 'other' };
+  }
+
+  const forbiddenProp = msg.match(/^property\s+([a-zA-Z0-9_.]+)\s+should not exist$/i);
+  if (forbiddenProp) {
+    return { text: `El campo «${forbiddenProp[1]}» no está permitido`, field: forbiddenProp[1], kind: 'other' };
+  }
+
+  if (RAW_ENGLISH_VALIDATION_RE.test(msg)) {
+    return { text: 'Revisa los datos ingresados: falta información obligatoria o tiene un formato inválido.', kind: 'other' };
+  }
+
+  return { text: msg };
+}
+
+/**
+ * Traduce mensajes de validación técnicos de NestJS / class-validator en inglés
+ * (p. ej. `destination should not be empty`, `destination must be a string`) a español claro.
+ * Deduplica errores de tipo cuando para el mismo campo ya se reportó que es obligatorio.
+ * Los mensajes que ya vienen en español se conservan tal cual.
+ */
+export function translateValidationMessages(raw: unknown): string | undefined {
+  const parts: string[] = Array.isArray(raw)
+    ? raw.filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+    : typeof raw === 'string' && raw.trim().length > 0
+      ? RAW_ENGLISH_VALIDATION_RE.test(raw)
+        ? raw.split(/[.;]\s+/).map((s) => s.trim()).filter(Boolean)
+        : [raw.trim()]
+      : [];
+
+  if (parts.length === 0) return undefined;
+
+  const parsed = parts
+    .map((part) => translateSingleValidationMessage(part))
+    .filter((item): item is NonNullable<typeof item> => item !== null);
+
+  if (parsed.length === 0) return undefined;
+
+  const requiredFields = new Set(
+    parsed.filter((item) => item.kind === 'required' && item.field).map((item) => item.field!),
+  );
+
+  const uniqueTexts: string[] = [];
+  for (const item of parsed) {
+    if (item.kind === 'type' && item.field && requiredFields.has(item.field)) continue;
+    if (!uniqueTexts.includes(item.text)) uniqueTexts.push(item.text);
+  }
+
+  const joined = uniqueTexts.join('. ').trim();
+  return joined.length > 0 && !GENERIC_HTTP_MESSAGES.has(joined) ? joined : undefined;
+}
+
+function cleanText(raw: unknown): string | undefined {
+  return translateValidationMessages(raw);
 }
 
 export function extractApiErrorInfo(error: unknown): ExtractedApiError {
