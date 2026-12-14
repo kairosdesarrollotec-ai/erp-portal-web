@@ -5,10 +5,10 @@
 import { useEffect, useState } from 'react';
 import { getFirebaseAuth } from '../providers/firebase';
 import { formatLimaDateTime } from '../shared/lima-time';
+import { ActorLabel } from '../shared/actors/ActorLabel';
 import { listRentalEvidence, type RentalFileReniecExtras, type RentalFileResponse } from './rentals-client';
 import { STEP3_ZONE_LABELS, step3Evidence, type Step3Zone } from './stage3-attachments';
 import { IDENTITY_MODE_LABELS, RENIEC_RESULT_LABELS } from './stage3-reniec';
-import { formatActorDisplay } from './rental-file-formatters';
 import styles from './RentalFileScreen.module.css';
 
 type ReniecVerification = NonNullable<RentalFileResponse['verifications']['reniec']>;
@@ -64,7 +64,12 @@ export function RentalFileReniecRows({ reniec }: { reniec: ReniecVerification | 
       <div className={styles.dlItem}>
         <dt className={styles.dt}>Registrado por (RENIEC)</dt>
         <dd className={styles.dd} data-testid="file-reniec-registered-by">
-          {formatActorDisplay(x.verifiedByName, x.verifiedBy)}
+          <ActorLabel
+            email={x.verifiedByEmail}
+            name={x.verifiedByName}
+            fallback={x.verifiedBy}
+            emptyLabel={x.verifiedBy ? 'Usuario no identificado' : 'No registrado'}
+          />
         </dd>
       </div>
       <div className={styles.dlItem}>

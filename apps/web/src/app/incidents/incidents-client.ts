@@ -4,9 +4,27 @@ import type { IncidentSeverity, IncidentStatus, IncidentType } from './incident-
 
 // Los tipos generados marcan como requeridos algunos campos con default o
 // nullable; se acotan aqui a lo que el portal realmente consume.
-export type IncidentResponse = components['schemas']['IncidentResponse'];
-export type IncidentDetail = components['schemas']['IncidentDetailResponse'];
-export type IncidentActionEntry = components['schemas']['IncidentActionEntry'];
+export type IncidentActionEntry = components['schemas']['IncidentActionEntry'] & {
+  authorEmail?: string | null;
+  authorName?: string | null;
+};
+export type IncidentResponse = components['schemas']['IncidentResponse'] & {
+  responsibleUserEmail?: string | null;
+  responsibleUserName?: string | null;
+  createdByEmail?: string | null;
+  createdByName?: string | null;
+  registradoPor?: { id: string; correo?: string | null; nombre: string } | null;
+  registradoEn?: string | null;
+};
+export type IncidentDetail = Omit<components['schemas']['IncidentDetailResponse'], 'actions'> & {
+  actions: IncidentActionEntry[];
+  responsibleUserEmail?: string | null;
+  responsibleUserName?: string | null;
+  createdByEmail?: string | null;
+  createdByName?: string | null;
+  registradoPor?: { id: string; correo?: string | null; nombre: string } | null;
+  registradoEn?: string | null;
+};
 
 type CreateBody = components['schemas']['CreateIncidentRequest'];
 type AddActionBody = components['schemas']['AddIncidentActionRequest'];

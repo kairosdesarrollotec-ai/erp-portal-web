@@ -7,7 +7,7 @@ import { useWorkContextForInquiries } from './useWorkContextForInquiries';
 import { validateNewInquiryForm, hasInquiryFormErrors, type InquiryFormErrors } from './inquiries-validation';
 import type { Customer } from '../customers/customers-client';
 import { useInquiryCustomerSearch } from './useInquiryCustomerSearch';
-import type { DisplayMode, InquiryChannel } from './inquiry-status';
+import { isVirtualInquiryChannel, type DisplayMode, type InquiryChannel } from './inquiry-status';
 
 export type NewInquiryScreenState = 'READY' | 'SAVING' | 'RECOVERABLE_ERROR';
 export type AutosaveStatus = 'idle' | 'saving' | 'saved';
@@ -115,7 +115,7 @@ function clearStoredDraft() {
  */
 export function effectiveInquiryChannel(form: Pick<NewInquiryFormData, 'displayMode' | 'channel'>): InquiryChannel {
   if (form.displayMode === 'PRESENCIAL') return 'PRESENCIAL';
-  return form.channel === 'PRESENCIAL' ? 'WHATSAPP' : form.channel;
+  return isVirtualInquiryChannel(form.channel) ? form.channel : 'WHATSAPP';
 }
 
 export function useNewInquiry() {

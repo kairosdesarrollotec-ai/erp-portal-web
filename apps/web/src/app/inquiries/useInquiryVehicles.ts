@@ -1,11 +1,23 @@
-import { describeErrorMessageSafe, isNetworkFailure, NETWORK_ERROR_MESSAGE } from '../shared/errors/api-error-message';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  describeErrorMessageSafe,
+  isNetworkFailure,
+  NETWORK_ERROR_MESSAGE,
+} from '../shared/errors/api-error-message';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getFirebaseAuth } from '../providers/firebase';
-import { getInquiry, quoteInquiry, InquiryApiError, InquiryCommandError } from './inquiries-client';
+import {
+  getInquiry,
+  quoteInquiry,
+  selectLatestQuotation,
+  InquiryApiError,
+  InquiryCommandError,
+  inquiryCommandErrorMessage,
+  type InquiryDetail,
+} from './inquiries-client';
 import { useWorkContextForInquiries } from './useWorkContextForInquiries';
 import { listVehicles, FleetApiError, type FleetVehicle } from '../fleet/fleet-client';
-import type { InquiryNavState } from './inquiries-nav-state';
+import type { InquiriesWorkContext, InquiryNavState } from './inquiries-nav-state';
 import { addDaysToDateOnly, limaDateToInstant } from '../shared/lima-time';
 
 /** CON-03 - estados READY/LOADING/EMPTY/STALE_VERSION/RECOVERABLE_ERROR (contrato punto 9). */
@@ -135,14 +147,60 @@ export function vehicleFitsParty(vehicle: Pick<InquiryVehicle, 'passengerCapacit
   return vehicle.passengerCapacity >= partySize;
 }
 
+function buildNavStateFromInquiry(
+  baseContext: InquiriesWorkContext,
+  inquiry: InquiryDetail,
+  inherited?: Partial<InquiryNavState> | null,
+): InquiryNavState {
+  const latestQuotation = selectLatestQuotation(inquiry);
+  const rawPlan = inherited?.plan ?? latestQuotation?.plan;
+  const plan: 'NORMAL' | 'PLUS' | 'LIBRE' =
+    rawPlan === 'PLUS' || rawPlan === 'LIBRE' ? rawPlan : 'NORMAL';
+  return {
+    ...baseContext,
+    customerName: inherited?.customerName ?? inquiry.contactName ?? '',
+    destination: inquiry.destination ?? '',
+    travelDate: (inquiry.travelStartDate ?? '').slice(0, 10),
+    travelers: inquiry.partySize ?? 1,
+    travelDays: inquiry.estimatedDays ?? 1,
+    displayMode: inherited?.displayMode ?? 'PRESENCIAL',
+    channel: (inquiry.channel as InquiryNavState['channel']) ?? inherited?.channel ?? 'PRESENCIAL',
+    touristUse: inquiry.touristUse,
+    version: inquiry.version,
+    isDirtRoad: inquiry.isDirtRoad ?? false,
+    plan,
+  };
+}
+
 export function useInquiryVehicles() {
   const { id } = useParams<{ id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
-  const rawNavState = location.state as InquiryNavState | null;
+  const rawNavState = (location.state as Partial<InquiryNavState> | null) ?? null;
   const { context: resolvedContext, loading: contextLoading } = useWorkContextForInquiries();
 
-  const [navState, setNavState] = useState<InquiryNavState | null>(rawNavState);
+  const initialNavState: InquiryNavState | null =
+    rawNavState?.companyId && rawNavState?.branchId
+      ? {
+          companyId: rawNavState.companyId,
+          companyName: rawNavState.companyName ?? '',
+          branchId: rawNavState.branchId,
+          branchName: rawNavState.branchName ?? '',
+          customerName: rawNavState.customerName ?? '',
+          destination: rawNavState.destination ?? '',
+          travelDate: rawNavState.travelDate ?? '',
+          travelers: rawNavState.travelers ?? 1,
+          travelDays: rawNavState.travelDays ?? 1,
+          displayMode: rawNavState.displayMode ?? 'PRESENCIAL',
+          channel: rawNavState.channel ?? 'PRESENCIAL',
+          touristUse: rawNavState.touristUse ?? true,
+          version: rawNavState.version ?? 0,
+          isDirtRoad: rawNavState.isDirtRoad ?? false,
+          plan: rawNavState.plan ?? 'NORMAL',
+        }
+      : null;
+
+  const [navState, setNavState] = useState<InquiryNavState | null>(initialNavState);
   const [state, setState] = useState<InquiryVehiclesState>('LOADING');
   const [vehicles, setVehicles] = useState<InquiryVehicle[]>([]);
   const [quotingVehicleId, setQuotingVehicleId] = useState<string | null>(null);
@@ -150,7 +208,39 @@ export function useInquiryVehicles() {
   const loadedAtRef = useRef(0);
   const requestIdRef = useRef(0);
 
-  const hasUsableNavState = Boolean(rawNavState?.companyId && rawNavState?.branchId && rawNavState?.version);
+  const navCompanyId = rawNavState?.companyId;
+  const navCompanyName = rawNavState?.companyName;
+  const navBranchId = rawNavState?.branchId;
+  const navBranchName = rawNavState?.branchName;
+  const navCustomerName = rawNavState?.customerName;
+  const navDisplayMode = rawNavState?.displayMode;
+  const navChannel = rawNavState?.channel;
+  const navPlan = rawNavState?.plan;
+
+  const effectiveContext = useMemo<InquiriesWorkContext | null>(() => {
+    if (navCompanyId && navBranchId) {
+      return {
+        companyId: navCompanyId,
+        companyName: navCompanyName ?? resolvedContext?.companyName ?? '',
+        branchId: navBranchId,
+        branchName: navBranchName ?? resolvedContext?.branchName ?? '',
+      };
+    }
+    return resolvedContext;
+  }, [navCompanyId, navCompanyName, navBranchId, navBranchName, resolvedContext]);
+
+  const inheritedUiState = useMemo<Partial<InquiryNavState> | null>(
+    () =>
+      navCustomerName !== undefined || navDisplayMode !== undefined || navChannel !== undefined || navPlan !== undefined
+        ? {
+            customerName: navCustomerName,
+            displayMode: navDisplayMode,
+            channel: navChannel,
+            plan: navPlan,
+          }
+        : null,
+    [navCustomerName, navDisplayMode, navChannel, navPlan],
+  );
 
   const loadVehicles = useCallback(
     async (
@@ -209,57 +299,19 @@ export function useInquiryVehicles() {
     [],
   );
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function resolveDeepLink() {
-      if (hasUsableNavState && rawNavState) {
-        setNavState(rawNavState);
-        await loadVehicles(
-          rawNavState.companyId,
-          rawNavState.branchId,
-          rawNavState.travelDate,
-          rawNavState.travelDays,
-          rawNavState.isDirtRoad,
-          rawNavState.plan,
-        );
-        return;
-      }
-      if (contextLoading) return;
-      if (!id || !resolvedContext) {
-        if (!cancelled) setState('RECOVERABLE_ERROR');
+  const loadAuthoritativeInquiryAndVehicles = useCallback(
+    async (baseContext: InquiriesWorkContext, isCancelled?: () => boolean) => {
+      if (!id) {
+        if (!isCancelled?.()) setState('RECOVERABLE_ERROR');
         return;
       }
       try {
         const user = getFirebaseAuth().currentUser;
         if (!user) throw new Error('Sesión no disponible.');
         const idToken = await user.getIdToken();
-        const inquiry = await getInquiry(idToken, id, resolvedContext.companyId, resolvedContext.branchId);
-        if (cancelled) return;
-        const nextNavState: InquiryNavState = {
-          ...resolvedContext,
-          // Deep link directo (sin navState previo): el nombre del cliente
-          // no esta disponible sin una llamada extra a GET /customers/{id} que
-          // este flujo de recuperacion no hace; queda vacio a proposito.
-          customerName: '',
-          // Bug fix: destination/travelDays SI vienen en la respuesta de
-          // GET /inquiries/{id} (InquirySummaryResponse) - antes se
-          // pisaban con '' / 1 sin usarlos, lo que hacia que "Cotizar este
-          // vehiculo" fallara con 400 (destination vacio no pasa
-          // @IsNotEmpty() en QuoteDto) cada vez que se entraba a esta
-          // pantalla por link directo o recarga, en vez de navegando desde
-          // CON-02 con el formulario recien lleno.
-          destination: inquiry.destination ?? '',
-          travelDate: inquiry.travelStartDate ?? '',
-          travelers: inquiry.partySize ?? 1,
-          travelDays: inquiry.estimatedDays ?? 1,
-          displayMode: 'PRESENCIAL',
-          channel: inquiry.channel as InquiryNavState['channel'],
-          touristUse: inquiry.touristUse,
-          version: inquiry.version,
-          isDirtRoad: inquiry.isDirtRoad ?? false,
-          plan: 'NORMAL',
-        };
+        const inquiry = await getInquiry(idToken, id, baseContext.companyId, baseContext.branchId);
+        if (isCancelled?.()) return;
+        const nextNavState = buildNavStateFromInquiry(baseContext, inquiry, inheritedUiState);
         setNavState(nextNavState);
         await loadVehicles(
           nextNavState.companyId,
@@ -270,17 +322,33 @@ export function useInquiryVehicles() {
           nextNavState.plan,
         );
       } catch {
-        if (!cancelled) setState('RECOVERABLE_ERROR');
+        if (!isCancelled?.()) setState('RECOVERABLE_ERROR');
       }
+    },
+    [id, inheritedUiState, loadVehicles],
+  );
+
+  useEffect(() => {
+    let cancelled = false;
+    const isCancelled = () => cancelled;
+
+    async function run() {
+      if (!effectiveContext) {
+        if (!contextLoading && !cancelled) {
+          setState('RECOVERABLE_ERROR');
+        }
+        return;
+      }
+      // 2026-12-14: la fuente de verdad es siempre la consulta (`getInquiry`), nunca un
+      // `location.state` parcial o desactualizado tras editar la consulta.
+      await loadAuthoritativeInquiryAndVehicles(effectiveContext, isCancelled);
     }
 
-    void resolveDeepLink();
+    void run();
     return () => {
       cancelled = true;
     };
-    // hasUsableNavState/rawNavState derivan de location.state; resolvedContext/contextLoading ya cubren el resto.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id, hasUsableNavState, resolvedContext, contextLoading, loadVehicles]);
+  }, [effectiveContext, contextLoading, loadAuthoritativeInquiryAndVehicles]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -292,31 +360,28 @@ export function useInquiryVehicles() {
   }, []);
 
   const refreshAvailability = useCallback(() => {
-    if (!navState) return;
-    void loadVehicles(
-      navState.companyId,
-      navState.branchId,
-      navState.travelDate,
-      navState.travelDays,
-      navState.isDirtRoad,
-      navState.plan,
-    );
-  }, [navState, loadVehicles]);
+    const ctx =
+      navState?.companyId && navState?.branchId
+        ? {
+            companyId: navState.companyId,
+            companyName: navState.companyName,
+            branchId: navState.branchId,
+            branchName: navState.branchName,
+          }
+        : effectiveContext;
+    if (!ctx) return;
+    setError(null);
+    void loadAuthoritativeInquiryAndVehicles(ctx);
+  }, [navState, effectiveContext, loadAuthoritativeInquiryAndVehicles]);
 
-  /**
-   * Hallazgo de revision PR#11 (Critico #4, lado CON-03): antes esta
-   * funcion se llamaba "reservar" y, tras cotizar, navegaba directo a
-   * `/reservas` (la bandeja generica) como si la reserva ya existiera -
-   * la bandeja ignora por completo el estado de navegacion, asi que no
-   * pasaba nada util y el usuario quedaba con la impresion de haber
-   * reservado. Ahora solo cotiza (transicion real y legitima
-   * REGISTRADA/COTIZADA -> COTIZADA) y navega a CON-04 (detalle de la
-   * propia consulta), donde el estado real - cotizada, sin reserva creada
-   * todavia - se refleja honestamente (ver useInquiryDetail.ts).
-   */
   async function quoteVehicle(vehicleId: string) {
     if (!id || !navState || state === 'STALE_VERSION' || state === 'RECOVERABLE_ERROR') return;
     if (vehicles.find((v) => v.id === vehicleId)?.available === false) return;
+    const trimmedDestination = (navState.destination ?? '').trim();
+    if (!trimmedDestination) {
+      setError('Completa el destino de la consulta antes de cotizar');
+      return;
+    }
     setQuotingVehicleId(vehicleId);
     setError(null);
     try {
@@ -330,14 +395,16 @@ export function useInquiryVehicles() {
         navState.companyId,
         navState.branchId,
         vehicleId,
-        navState.destination,
-        navState.travelDays || 1,
+        trimmedDestination,
+        navState.travelDays > 0 ? navState.travelDays : 1,
         navState.plan ?? 'NORMAL',
       );
       navigate(`/consultas/${id}`, { state: navState });
     } catch (err) {
       if (err instanceof InquiryCommandError && (err.status === 409 || err.status === 412)) {
         setState('STALE_VERSION');
+      } else if (err instanceof InquiryCommandError) {
+        setError(inquiryCommandErrorMessage(err, 'No se pudo cotizar el vehículo. Intenta de nuevo.'));
       } else if (err instanceof InquiryApiError || err instanceof FleetApiError) {
         setError(isNetworkFailure(err) ? NETWORK_ERROR_MESSAGE : err.message);
       } else {

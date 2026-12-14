@@ -4,6 +4,7 @@ import { LoadingState, Button } from '../../design-system';
 import { AppHeader } from '../shared/AppHeader';
 import { getFirebaseAuth } from '../providers/firebase';
 import { formatLimaDateTime } from '../shared/lima-time';
+import { ActorLabel } from '../shared/actors/ActorLabel';
 import { EvidenceDialog } from './EvidenceDialog';
 import dialogStyles from './EvidenceDialog.module.css';
 import {
@@ -219,8 +220,16 @@ export function EvidenceDeletionRequestsScreen() {
                     </td>
                     <td>
                       {formatLimaDateTime(request.requestedAt)}
-                      <span className={styles.subtle}>
-                        {myUid !== null && request.requestedBy === myUid ? 'Por ti' : `Por ${request.requestedBy.slice(0, SHORT_ID)}`}
+                      <span className={styles.subtle} data-testid="evidence-requested-by">
+                        {myUid !== null && request.requestedBy === myUid ? (
+                          'Por ti'
+                        ) : (
+                          <ActorLabel
+                            email={request.requestedByEmail}
+                            name={request.requestedByName}
+                            emptyLabel="Usuario no identificado"
+                          />
+                        )}
                       </span>
                     </td>
                     <td>
@@ -228,6 +237,36 @@ export function EvidenceDeletionRequestsScreen() {
                         {STATUS_LABELS[request.status]}
                       </span>
                       <span className={styles.subtle}>{approvalProgress(request)}</span>
+                      {(request.firstApprovedByEmail || request.firstApprovedByName) && (
+                        <span className={styles.subtle}>
+                          1.ª aprobación:{' '}
+                          <ActorLabel
+                            email={request.firstApprovedByEmail}
+                            name={request.firstApprovedByName}
+                            emptyLabel="—"
+                          />
+                        </span>
+                      )}
+                      {(request.secondApprovedByEmail || request.secondApprovedByName) && (
+                        <span className={styles.subtle}>
+                          2.ª aprobación:{' '}
+                          <ActorLabel
+                            email={request.secondApprovedByEmail}
+                            name={request.secondApprovedByName}
+                            emptyLabel="—"
+                          />
+                        </span>
+                      )}
+                      {(request.rejectedByEmail || request.rejectedByName) && (
+                        <span className={styles.subtle}>
+                          Rechazada por:{' '}
+                          <ActorLabel
+                            email={request.rejectedByEmail}
+                            name={request.rejectedByName}
+                            emptyLabel="—"
+                          />
+                        </span>
+                      )}
                       {(request.status === 'PENDING' || request.status === 'APPROVED_1') && (
                         <span className={styles.subtle}>Vence {formatLimaDateTime(request.expiresAt)}</span>
                       )}

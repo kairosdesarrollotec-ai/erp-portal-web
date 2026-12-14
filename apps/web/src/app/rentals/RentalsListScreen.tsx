@@ -130,9 +130,10 @@ export function RentalsListScreen() {
                       {canViewActors && (
                         <td data-label="Registrado por">
                           <ActorStamp
-                            actor={(rental as typeof rental & { registradoPor?: { id: string; nombre: string } | null }).registradoPor}
+                            actor={rental.registradoPor}
+                            email={rental.createdByEmail}
                             name={rental.createdByName}
-                            at={(rental as typeof rental & { registradoEn?: string | null }).registradoEn ?? rental.createdAt}
+                            at={rental.registradoEn ?? rental.createdAt}
                           />
                         </td>
                       )}

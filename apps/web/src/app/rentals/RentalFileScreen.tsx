@@ -21,8 +21,8 @@ import { useContractNumbering } from './useContractNumbering';
 import { resolveRentalLiquidation } from './rental-liquidation';
 import { RentalFileReniecRows, RentalFileStep3Attachments } from './RentalFileIdentity';
 import { RentalFileInspectionEvidence } from './RentalFileInspectionEvidence';
+import { ActorLabel } from '../shared/actors/ActorLabel';
 import {
-  formatActorDisplay,
   formatPaymentMethod,
   isNotaryBiometricNotApplicable,
   isSafeHttpUrl,
@@ -49,16 +49,6 @@ function displayBoolean(val: boolean | null | undefined, trueLabel = 'Sí', fals
   if (val === true) return trueLabel;
   if (val === false) return falseLabel;
   return fallback;
-}
-
-/** F8 · «Cerrado por»: nombre del usuario (`closedByName`); nunca el uid crudo de Firebase. */
-function closedByDisplay(closure: { closedBy?: string | null }): string {
-  const name = (closure as { closedByName?: string | null }).closedByName;
-  if (name && name.trim()) return name;
-  const raw = closure.closedBy?.trim();
-  if (!raw) return '—';
-  const looksLikeUid = /^[A-Za-z0-9_-]{20,}$/.test(raw);
-  return looksLikeUid ? '—' : raw;
 }
 
 export function RentalFileScreen() {
@@ -244,11 +234,10 @@ export function RentalFileScreen() {
     reniecStatus: file.verifications.reniec?.status,
   });
   const alcoholTestedAt = file.verifications.alcoholTest?.testedAt ?? file.alcoholTestedAt;
-  const alcoholTestedBy = formatActorDisplay(
-    file.verifications.alcoholTest?.testedByName ?? file.alcoholTestedByName,
-    file.verifications.alcoholTest?.testedBy ?? file.alcoholTestedById,
-  );
-  const rentalVerifiedBy = formatActorDisplay(file.verifiedByName, file.verifiedBy ?? file.verifiedById);
+  const alcoholTestedByEmail = file.verifications.alcoholTest?.testedByEmail ?? file.alcoholTestedByEmail;
+  const alcoholTestedByName = file.verifications.alcoholTest?.testedByName ?? file.alcoholTestedByName;
+  const alcoholTestedByFallback = file.verifications.alcoholTest?.testedBy ?? file.alcoholTestedById;
+  const rentalVerifiedByFallback = file.verifiedBy ?? file.verifiedById;
   const liquidation = resolveRentalLiquidation(file);
   const percentageDisplay =
     file.completeness.percentage <= 1
@@ -484,7 +473,14 @@ export function RentalFileScreen() {
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Alquiler verificado por</dt>
-                <dd className={styles.dd} data-testid="file-verified-by">{rentalVerifiedBy}</dd>
+                <dd className={styles.dd} data-testid="file-verified-by">
+                  <ActorLabel
+                    email={file.verifiedByEmail}
+                    name={file.verifiedByName}
+                    fallback={rentalVerifiedByFallback}
+                    emptyLabel={rentalVerifiedByFallback ? 'Usuario no identificado' : 'No registrado'}
+                  />
+                </dd>
               </div>
               {file.verifiedAt && (
                 <div className={styles.dlItem}>
@@ -577,7 +573,14 @@ export function RentalFileScreen() {
                           )}
                         </td>
                         <td>{displayDateTime(req.verifiedAt)}</td>
-                        <td>{formatActorDisplay(req.verifiedBy)}</td>
+                        <td>
+                          <ActorLabel
+                            email={req.verifiedByEmail}
+                            name={req.verifiedByName}
+                            fallback={req.verifiedBy}
+                            emptyLabel={req.verifiedBy ? 'Usuario no identificado' : 'No registrado'}
+                          />
+                        </td>
                       </tr>
                     );
                   })}
@@ -622,10 +625,12 @@ export function RentalFileScreen() {
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Verificador notarial</dt>
                 <dd className={styles.dd}>
-                  {formatActorDisplay(
-                    file.verifications.notaryBiometric?.verifiedByName,
-                    file.verifications.notaryBiometric?.verifiedBy,
-                  )}
+                  <ActorLabel
+                    email={file.verifications.notaryBiometric?.verifiedByEmail}
+                    name={file.verifications.notaryBiometric?.verifiedByName}
+                    fallback={file.verifications.notaryBiometric?.verifiedBy}
+                    emptyLabel={file.verifications.notaryBiometric?.verifiedBy ? 'Usuario no identificado' : 'No registrado'}
+                  />
                 </dd>
               </div>
               <div className={styles.dlItem}>
@@ -656,7 +661,12 @@ export function RentalFileScreen() {
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Evaluador alcoholemia</dt>
                 <dd className={styles.dd} data-testid="file-alcohol-tested-by">
-                  {alcoholTestedBy}
+                  <ActorLabel
+                    email={alcoholTestedByEmail}
+                    name={alcoholTestedByName}
+                    fallback={alcoholTestedByFallback}
+                    emptyLabel={alcoholTestedByFallback ? 'Usuario no identificado' : 'No registrado'}
+                  />
                 </dd>
               </div>
               <div className={styles.dlItem}>
@@ -851,6 +861,27 @@ export function RentalFileScreen() {
                 </dd>
               </div>
               {(() => {
+                const rentActor = rentPayment as
+                  | (typeof rentPayment & {
+                      paidByEmail?: string | null;
+                      paidByName?: string | null;
+                      registeredByEmail?: string | null;
+                      registeredByName?: string | null;
+                    })
+                  | null;
+                const email = rentActor?.paidByEmail ?? rentActor?.registeredByEmail;
+                const name = rentActor?.paidByName ?? rentActor?.registeredByName;
+                if (!email && !name) return null;
+                return (
+                  <div className={styles.dlItem}>
+                    <dt className={styles.dt}>Cobrado por</dt>
+                    <dd className={styles.dd}>
+                      <ActorLabel email={email} name={name} emptyLabel="No registrado" />
+                    </dd>
+                  </div>
+                );
+              })()}
+              {(() => {
                 const rentExt = rentPayment as
                   | (typeof rentPayment & { lines?: RentalChargeBreakdownLine[]; summaryText?: string | null })
                   | undefined;
@@ -881,7 +912,15 @@ export function RentalFileScreen() {
               })()}
             </dl>
             {(() => {
-              type PendingCharge = { id: string; descripcion: string; monto: number; estado: string };
+              type PendingCharge = {
+                id: string;
+                descripcion: string;
+                monto: number;
+                estado: string;
+                paidByEmail?: string | null;
+                paidByName?: string | null;
+                cobradoPor?: { id: string; correo?: string | null; nombre: string } | null;
+              };
               const paymentsExt = file.payments as typeof file.payments & {
                 pendingCharges?: PendingCharge[];
               };
@@ -902,7 +941,19 @@ export function RentalFileScreen() {
                       <div key={charge.id} className={styles.dlItem}>
                         <dt className={styles.dt}>{charge.descripcion}</dt>
                         <dd className={styles.dd}>
-                          {displayPen(charge.monto)} ({charge.estado === 'PENDING' ? 'Pendiente' : charge.estado})
+                          <span>
+                            {displayPen(charge.monto)} ({charge.estado === 'PENDING' ? 'Pendiente' : charge.estado})
+                          </span>
+                          {(charge.cobradoPor || charge.paidByEmail || charge.paidByName) && (
+                            <div>
+                              <ActorLabel
+                                actor={charge.cobradoPor}
+                                email={charge.paidByEmail}
+                                name={charge.paidByName}
+                                emptyLabel="—"
+                              />
+                            </div>
+                          )}
                         </dd>
                       </div>
                     ))}
@@ -997,7 +1048,14 @@ export function RentalFileScreen() {
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Inspector</dt>
-                <dd className={styles.dd}>{displayValue(file.deliveryInspection.inspectedBy)}</dd>
+                <dd className={styles.dd} data-testid="file-delivery-inspected-by">
+                  <ActorLabel
+                    email={file.deliveryInspection.inspectedByEmail}
+                    name={file.deliveryInspection.inspectedByName}
+                    fallback={file.deliveryInspection.inspectedBy}
+                    emptyLabel={file.deliveryInspection.inspectedBy ? 'Usuario no identificado' : 'No registrado'}
+                  />
+                </dd>
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Odómetro inicial</dt>
@@ -1043,7 +1101,14 @@ export function RentalFileScreen() {
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Inspector</dt>
-                <dd className={styles.dd}>{displayValue(file.returnInspection.inspectedBy)}</dd>
+                <dd className={styles.dd} data-testid="file-return-inspected-by">
+                  <ActorLabel
+                    email={file.returnInspection.inspectedByEmail}
+                    name={file.returnInspection.inspectedByName}
+                    fallback={file.returnInspection.inspectedBy}
+                    emptyLabel={file.returnInspection.inspectedBy ? 'Usuario no identificado' : 'No registrado'}
+                  />
+                </dd>
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Odómetro final</dt>
@@ -1121,7 +1186,14 @@ export function RentalFileScreen() {
                 </div>
                 <div className={styles.dlItem}>
                   <dt className={styles.dt}>Cerrado por</dt>
-                  <dd className={styles.dd}>{closedByDisplay(file.returnClosure)}</dd>
+                  <dd className={styles.dd} data-testid="file-closed-by">
+                    <ActorLabel
+                      email={file.returnClosure.closedByEmail}
+                      name={file.returnClosure.closedByName}
+                      fallback={file.returnClosure.closedBy}
+                      emptyLabel="—"
+                    />
+                  </dd>
                 </div>
                 <div className={styles.dlItem}>
                   <dt className={styles.dt}>Total de daños</dt>

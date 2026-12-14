@@ -2,15 +2,8 @@
   display: inline-flex;
   flex-direction: column;
   gap: 0.125rem;
-}
-
-.name {
-  font-weight: 600;
-}
-
-.missing {
-  color: var(--color-ink-muted);
-  font-style: italic;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .time {

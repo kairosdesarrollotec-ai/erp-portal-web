@@ -159,9 +159,12 @@ describe('inquiries-client', () => {
 });
 
 describe('V-26: error 400 de validación al cotizar', () => {
-  it('InquiryCommandError muestra el detalle de validación del backend en vez de solo el código', () => {
+  it('InquiryCommandError traduce el detalle de validación del backend a español claro', () => {
     expect(new InquiryCommandError(400, { message: ['destination should not be empty', 'estimatedDays must be positive'] }).message).toBe(
-      'destination should not be empty; estimatedDays must be positive',
+      'El destino es obligatorio. Los días estimados deben ser mayores a cero',
+    );
+    expect(new InquiryCommandError(400, { message: ['destination should not be empty', 'destination must be a string'] }).message).toBe(
+      'El destino es obligatorio',
     );
   });
 

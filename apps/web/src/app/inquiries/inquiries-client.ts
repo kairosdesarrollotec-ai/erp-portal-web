@@ -1,6 +1,7 @@
 import { formatLimaTime } from '../shared/lima-time';
+import { translateValidationMessages } from '../shared/errors/api-error-message';
 import { heldByDraftMessage } from '../reservations/hold-countdown';
-import type { InquiryStatus } from './inquiry-status';
+import type { InquiryStatus, QuickInquiryChannel } from './inquiry-status';
 import { inquiriesApiClient } from '../../api/inquiries-api-client';
 import type { components } from '../../api/inquiries.generated';
 
@@ -30,7 +31,10 @@ export interface InquirySummary {
   createdAt: string;
   /** Quién registró; null si no consta. Solo se muestra con AUDIT.VIEW_ACTORS. */
   createdBy?: string | null;
+  createdByEmail?: string | null;
   createdByName?: string | null;
+  registradoPor?: { id: string; correo?: string | null; nombre: string } | null;
+  registradoEn?: string | null;
   /** BR-CON-004: documentos exigidos segun la nacionalidad del cliente (los devuelve el backend). */
   requiredDocuments?: Array<{ code: string; label: string } | string>;
   /**
@@ -188,8 +192,9 @@ export async function getInquiry(
  * solo «(400)». Se muestra el detalle de validación o, si no hay, un texto que explica qué revisar.
  */
 function inquiryProblemText(problem: { detail?: string; message?: string | string[] } | null, status: number): string {
-  if (problem?.detail) return problem.detail;
-  const message = Array.isArray(problem?.message) ? problem?.message.join('; ') : problem?.message;
+  const detail = translateValidationMessages(problem?.detail);
+  if (detail) return detail;
+  const message = translateValidationMessages(problem?.message);
   if (message) return message;
   if (status === 400) {
     return 'Los datos de la consulta están incompletos o no son válidos (destino, días estimados o vehículo). Revisa la consulta y vuelve a cotizar.';
@@ -437,7 +442,7 @@ export async function createQuickInquiry(
   body: {
     companyId: string;
     branchId: string;
-    channel: 'WHATSAPP' | 'LLAMADA';
+    channel: QuickInquiryChannel;
     contactPhone: string;
     inquiryDetails: string;
     contactName?: string;

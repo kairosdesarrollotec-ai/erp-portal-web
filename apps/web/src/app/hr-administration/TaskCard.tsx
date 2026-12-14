@@ -2,6 +2,8 @@ import type { Dispatch, SetStateAction } from 'react';
 import { Link } from 'react-router-dom';
 import type { EmployeeTask, EmployeeTaskStep } from './hr-client';
 import { formatDate } from './hr-format';
+import { ActorLabel } from '../shared/actors/ActorLabel';
+import { formatActorInline } from '../shared/actors/actor-display';
 import dialogStyles from './HrDialog.module.css';
 import styles from './HrFlow.module.css';
 import taskStyles from './HrTasks.module.css';
@@ -105,14 +107,12 @@ export function TaskStepsFieldset({
   );
 }
 
-function formatActor(val: string | null | undefined): string {
-  if (!val) return 'Personal autorizado';
-  const isRawUid =
-    (/^[a-zA-Z0-9_-]{20,}$/.test(val) && !val.includes('@') && !val.includes(' ')) ||
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val) ||
-    val.startsWith('firebase-') ||
-    val.startsWith('uid-');
-  return isRawUid ? 'Personal autorizado' : val;
+export function formatActor(
+  val: string | null | undefined,
+  email?: string | null,
+  name?: string | null,
+): string {
+  return formatActorInline({ email, name, fallback: val }, 'Personal autorizado');
 }
 
 interface TaskCardProps {
@@ -220,7 +220,13 @@ export function TaskCard({
               </label>
               {step.isDone && (
                 <span className={taskStyles.stepAudit} data-testid={`task-step-audit-${step.id}`}>
-                  Marcado por {formatActor(step.doneBy)}
+                  Marcado por{' '}
+                  <ActorLabel
+                    email={step.doneByEmail}
+                    name={step.doneByName}
+                    fallback={step.doneBy}
+                    emptyLabel="Personal autorizado"
+                  />
                   {step.doneAt ? ` · ${formatDate(step.doneAt)}` : ''}
                 </span>
               )}

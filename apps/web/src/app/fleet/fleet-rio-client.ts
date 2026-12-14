@@ -19,9 +19,12 @@ export interface VehicleRioItem {
   processType: string | null;
   processId: string | null;
   subsanacionAction: string | null;
+  subsanatedByEmail?: string | null;
   subsanatedByName: string | null;
   subsanatedAt: string | null;
   performedBy: string;
+  performedByEmail?: string | null;
+  performedByName?: string | null;
   performedAt: string;
   documentUrl: string | null;
 }

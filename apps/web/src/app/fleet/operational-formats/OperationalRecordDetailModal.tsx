@@ -1,6 +1,7 @@
 import { X } from 'lucide-react';
 import { OPERATIONAL_FORMAT_LABELS, type OperationalRecordItem } from './operational-format-types';
 import { formatLimaDateTime } from '../../shared/lima-time';
+import { ActorLabel } from '../../shared/actors/ActorLabel';
 import styles from './OperationalFormats.module.css';
 
 interface OperationalRecordDetailModalProps {
@@ -76,7 +77,14 @@ export function OperationalRecordDetailModal({ record, vehiclePlate, onClose }: 
             <dt style={{ fontWeight: 600 }}>Fecha</dt>
             <dd style={{ margin: 0 }}>{record.performedAt ? formatLimaDateTime(record.performedAt) : '-'}</dd>
             <dt style={{ fontWeight: 600 }}>Responsable</dt>
-            <dd style={{ margin: 0 }}>{record.performedBy || '-'}</dd>
+            <dd style={{ margin: 0 }}>
+              <ActorLabel
+                email={record.performedByEmail}
+                name={record.performedByName}
+                fallback={record.performedBy}
+                emptyLabel="-"
+              />
+            </dd>
             <dt style={{ fontWeight: 600 }}>Proceso</dt>
             <dd style={{ margin: 0 }}>{record.processType ?? 'RUTINA'}</dd>
             <dt style={{ fontWeight: 600 }}>Odómetro</dt>

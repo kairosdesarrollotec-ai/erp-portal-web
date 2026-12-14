@@ -5,7 +5,16 @@ import type { components } from '../../api/evidence.generated';
  * Cliente de evidence.yaml 1.0.0 (DEC-EVID-DELETE-002): eliminar evidencia exige DOBLE APROBACION.
  * Solicitar -> PENDING; aprobar -> APPROVED_1; aprobar de nuevo (otra persona) -> EXECUTED; rechazar -> REJECTED.
  */
-export type EvidenceDeletionRequest = components['schemas']['EvidenceDeletionRequest'];
+export type EvidenceDeletionRequest = components['schemas']['EvidenceDeletionRequest'] & {
+  requestedByEmail?: string | null;
+  requestedByName?: string | null;
+  firstApprovedByEmail?: string | null;
+  firstApprovedByName?: string | null;
+  secondApprovedByEmail?: string | null;
+  secondApprovedByName?: string | null;
+  rejectedByEmail?: string | null;
+  rejectedByName?: string | null;
+};
 export type EvidenceDeletionStatus = components['schemas']['EvidenceDeletionStatus'];
 export type EvidenceDeletionTargetKind = components['schemas']['EvidenceDeletionTargetKind'];
 

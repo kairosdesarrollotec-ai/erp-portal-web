@@ -2,8 +2,16 @@ import { expensesApiClient } from '../../api/expenses-api-client';
 import type { components } from '../../api/expenses.generated';
 import type { ExpensePaymentMethod, ExpenseStatus, ExpenseCategoryGroup, VoucherContentType } from './expense-domain';
 
-export type Expense = components['schemas']['ExpenseResponse'];
-export type ExpenseList = components['schemas']['ExpenseListResponse'];
+export type Expense = components['schemas']['ExpenseResponse'] & {
+  createdByEmail?: string | null;
+  updatedByEmail?: string | null;
+  voidedByEmail?: string | null;
+  registradoPor?: { id: string; correo?: string | null; nombre: string } | null;
+  registradoEn?: string | null;
+};
+export type ExpenseList = Omit<components['schemas']['ExpenseListResponse'], 'items'> & {
+  items: Expense[];
+};
 export type ExpenseCategory = components['schemas']['ExpenseCategoryResponse'];
 export type VoucherUploadSession = components['schemas']['ExpenseVoucherUploadUrlResponse'];
 

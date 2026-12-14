@@ -41,4 +41,16 @@ describe('useResponsibleOptions', () => {
     rerender({ rows: [{ createdBy: 'u1', createdByName: 'Ana Pérez' }] });
     expect(result.current.map((o) => o.name)).toEqual(['Ana Pérez', 'Luis Soto', 'Sin registro']);
   });
+
+  it('formatea correo · nombre desde createdByEmail y registradoPor manteniendo el id', () => {
+    const rows = [
+      { createdBy: 'u1', createdByEmail: 'ana@veloxrent.pe', createdByName: 'Ana Pérez' },
+      { registradoPor: { id: 'u2', correo: 'admin@veloxrent.pe', nombre: 'admin@veloxrent.pe' } },
+    ];
+    const { result } = renderHook(() => useResponsibleOptions(rows));
+    expect(result.current).toEqual([
+      { id: 'u2', name: 'admin@veloxrent.pe' },
+      { id: 'u1', name: 'ana@veloxrent.pe · Ana Pérez' },
+    ]);
+  });
 });

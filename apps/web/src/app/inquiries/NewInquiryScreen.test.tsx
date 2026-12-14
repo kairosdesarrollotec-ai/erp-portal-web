@@ -123,7 +123,7 @@ describe('NewInquiryScreen (CON-02)', () => {
   // Rediseño CON-02: "canal de contacto" (WhatsApp/Redes/etc) solo tiene
   // sentido cuando la modalidad es VIRTUAL - en PRESENCIAL el cliente ya
   // esta frente al asesor.
-  it('oculta el canal de contacto en modalidad Presencial y lo muestra en Virtual', async () => {
+  it('oculta el canal de contacto en modalidad Presencial y lo muestra en Virtual con los canales virtuales permitidos', async () => {
     renderScreen();
     await waitForContext();
 
@@ -131,7 +131,17 @@ describe('NewInquiryScreen (CON-02)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Virtual' }));
 
-    expect(screen.getByText('Canal de contacto')).toBeInTheDocument();
+    const channelSelect = screen.getByLabelText('Canal de contacto') as HTMLSelectElement;
+    expect(channelSelect).toBeInTheDocument();
+    const options = Array.from(channelSelect.options).map((o) => ({ value: o.value, label: o.text }));
+    expect(options).toEqual([
+      { value: 'WHATSAPP', label: 'WhatsApp' },
+      { value: 'LLAMADA', label: 'Llamada' },
+      { value: 'TIKTOK', label: 'TikTok' },
+      { value: 'INSTAGRAM', label: 'Instagram' },
+      { value: 'FACEBOOK', label: 'Facebook' },
+      { value: 'WEB', label: 'Web' },
+    ]);
 
     fireEvent.click(screen.getByRole('button', { name: 'Presencial' }));
 

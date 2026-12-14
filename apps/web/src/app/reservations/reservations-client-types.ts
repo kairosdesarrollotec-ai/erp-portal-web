@@ -9,6 +9,7 @@ export interface ReservationHistoryEvent {
   description?: string | null;
   occurredAt?: string;
   createdAt?: string;
+  actorEmail?: string | null;
   actorName?: string | null;
 }
 
@@ -48,7 +49,10 @@ export interface ReservationSummary {
   holdChannel?: string | null;
   /** Quién registró; null si no consta. Solo se muestra con AUDIT.VIEW_ACTORS. */
   createdBy?: string | null;
+  createdByEmail?: string | null;
   createdByName?: string | null;
+  registradoPor?: { id: string; correo?: string | null; nombre: string } | null;
+  registradoEn?: string | null;
   /** RES-08: ya llegó la fecha pactada (now >= startAt). Solo en GET /reservations/{id}. */
   startDatePassed?: boolean;
   /** RES-07: última resolución por venta del vehículo. Solo en GET /reservations/{id}; los comandos NO la traen. */

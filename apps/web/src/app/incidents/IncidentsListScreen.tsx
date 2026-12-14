@@ -4,6 +4,7 @@ import { AlertCircle, Plus } from 'lucide-react';
 import { AppHeader } from '../shared/AppHeader';
 import { useCanViewActors } from '../shared/actors/useCanViewActors';
 import { RegisteredByCells, RegisteredByHeaders, type WithRegisteredBy } from '../shared/actors/RegisteredByCells';
+import { ActorLabel } from '../shared/actors/ActorLabel';
 import { getFirebaseAuth } from '../providers/firebase';
 import { useIncidentsList } from './useIncidentsList';
 import { useIncidentPermissions } from './incident-permissions';
@@ -43,6 +44,7 @@ export function IncidentsListScreen() {
     incidents,
     rentalSummaries,
     userNames,
+    userEmails,
     context,
     reload,
     filters,
@@ -247,7 +249,8 @@ export function IncidentsListScreen() {
                 <tbody>
                   {incidents.map((item) => {
                     const label = rentalSummaries[item.rentalId] || rentalLabel(item);
-                    const responsible = userNames[item.responsibleUserId] || shortUserId(item.responsibleUserId, currentUserId);
+                    const responsibleEmail = item.responsibleUserEmail ?? userEmails[item.responsibleUserId] ?? null;
+                    const responsibleName = item.responsibleUserName ?? userNames[item.responsibleUserId] ?? null;
                     return (
                       <tr
                         key={item.id}
@@ -276,7 +279,13 @@ export function IncidentsListScreen() {
                         <td data-label="Estado">
                           <IncidentStatusBadge status={item.status} />
                         </td>
-                        <td data-label="Responsable">{responsible}</td>
+                        <td data-label="Responsable">
+                          <ActorLabel
+                            email={responsibleEmail}
+                            name={responsibleName}
+                            emptyLabel={shortUserId(item.responsibleUserId, currentUserId)}
+                          />
+                        </td>
                         <RegisteredByCells visible={canViewActors} item={item as typeof item & WithRegisteredBy} />
                         <td data-label="Acciones" className={styles.actions}>
                           <Button

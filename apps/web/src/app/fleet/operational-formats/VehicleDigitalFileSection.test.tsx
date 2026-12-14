@@ -456,7 +456,6 @@ describe('VehicleDigitalFileSection (C4: Ficha Digital por Vehículo)', () => {
           companyId,
           branchId,
           subsanacionAction: 'Se reemplazó el perno roto en taller',
-          actorName: 'Usuario actual',
         }),
       );
     });

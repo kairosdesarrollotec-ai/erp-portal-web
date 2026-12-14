@@ -19,6 +19,7 @@ import { getFirebaseAuth } from '../providers/firebase';
 import styles from './ReservationDetailScreen.module.css';
 import { formatLimaDate, formatLimaDateTime, formatLimaDayMonth, limaToday, toLimaDateOnly } from '../shared/lima-time';
 import { EntityTimeline } from '../shared/actors/EntityTimeline';
+import { ActorLabel } from '../shared/actors/ActorLabel';
 import { toReservationPaymentBody, type PaymentProofDraft } from '../shared/payment-proof';
 import { VehicleDataWarnings } from '../shared/VehicleDataWarnings';
 import { ReservationRequirementsChecklist } from './ReservationRequirementsChecklist';
@@ -479,7 +480,12 @@ export function ReservationDetailScreen() {
                   <li key={event.id}>
                     <strong>{formatLimaDateTime(event.at)}</strong> — {event.label}
                     {event.detail ? ` (${event.detail})` : ''}
-                    {event.actorName ? ` · ${event.actorName}` : ''}
+                    {(event.actorEmail || event.actorName) && (
+                      <>
+                        {' · '}
+                        <ActorLabel email={event.actorEmail} name={event.actorName} emptyLabel="" />
+                      </>
+                    )}
                   </li>
                 ))}
               </ol>
