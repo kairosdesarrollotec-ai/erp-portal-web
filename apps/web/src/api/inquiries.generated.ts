@@ -176,7 +176,7 @@ export interface components {
         /** @enum {string} */
         InquiryStatus: "SOLO_PRECIO" | "REGISTRADA" | "COTIZADA" | "CONVERTIDA" | "CERRADA_SIN_CONVERSION" | "CANCELADA";
         /** @enum {string} */
-        InquiryChannel: "WHATSAPP" | "LLAMADA" | "PRESENCIAL" | "WEB" | "REDES";
+        InquiryChannel: "WHATSAPP" | "LLAMADA" | "PRESENCIAL" | "WEB" | "REDES" | "OFICINA" | "TIKTOK" | "INSTAGRAM" | "FACEBOOK";
         /**
          * @description DAT-CON-002
          * @enum {string}
