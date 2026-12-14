@@ -1,4 +1,5 @@
 import { formatLimaTime } from '../shared/lima-time';
+import { translateValidationMessages } from '../shared/errors/api-error-message';
 import { heldByDraftMessage } from '../reservations/hold-countdown';
 import type { InquiryStatus } from './inquiry-status';
 import { inquiriesApiClient } from '../../api/inquiries-api-client';
@@ -191,8 +192,9 @@ export async function getInquiry(
  * solo «(400)». Se muestra el detalle de validación o, si no hay, un texto que explica qué revisar.
  */
 function inquiryProblemText(problem: { detail?: string; message?: string | string[] } | null, status: number): string {
-  if (problem?.detail) return problem.detail;
-  const message = Array.isArray(problem?.message) ? problem?.message.join('; ') : problem?.message;
+  const detail = translateValidationMessages(problem?.detail);
+  if (detail) return detail;
+  const message = translateValidationMessages(problem?.message);
   if (message) return message;
   if (status === 400) {
     return 'Los datos de la consulta están incompletos o no son válidos (destino, días estimados o vehículo). Revisa la consulta y vuelve a cotizar.';

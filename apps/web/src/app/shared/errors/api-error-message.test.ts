@@ -93,3 +93,31 @@ describe('retryable del API', () => {
     expect(extractApiErrorInfo({ status: 422, problem: { code: 'X' } }).retryable).toBeUndefined();
   });
 });
+
+describe('traducción de errores de validación de NestJS a español (2026-12-14)', () => {
+  it('traduce destination should not be empty y must be a string sin duplicar y sin inglés', () => {
+    const err = {
+      status: 400,
+      problem: {
+        message: ['destination should not be empty', 'destination must be a string'],
+      },
+    };
+    expect(describeApiError(err, 'fallback')).toBe('El destino es obligatorio');
+    expect(describeErrorMessageSafe(err, 'fallback')).toBe('El destino es obligatorio');
+  });
+
+  it('traduce must be a string cuando viene solo y traduce estimatedDays', () => {
+    expect(
+      describeApiError({ status: 400, problem: { message: ['destination must be a string'] } }, 'fb'),
+    ).toBe('El destino debe ser un texto válido');
+    expect(
+      describeApiError({ status: 400, problem: { message: ['estimatedDays must not be less than 1'] } }, 'fb'),
+    ).toBe('Los días estimados deben ser al menos 1');
+  });
+
+  it('conserva mensajes en español sin alterarlos', () => {
+    expect(
+      describeApiError({ status: 400, problem: { detail: 'El destino no puede tener más de 120 caracteres.' } }, 'fb'),
+    ).toBe('El destino no puede tener más de 120 caracteres.');
+  });
+});

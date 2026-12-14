@@ -15,8 +15,21 @@ vi.mock('../shared/GlobalSearch/GlobalSearch', () => ({ GlobalSearch: () => null
 // la version que viaja en location.state es siempre la vigente.
 function LocationStateProbe() {
   const location = useLocation();
-  const state = location.state as { version?: number } | null;
-  return <div>pantalla de vehiculos (version {state?.version})</div>;
+  const state = location.state as {
+    version?: number;
+    destination?: string;
+    travelDays?: number;
+    customerName?: string;
+    isDirtRoad?: boolean;
+  } | null;
+  return (
+    <div>
+      <span>pantalla de vehiculos (version {state?.version})</span>
+      <span data-testid="probe-destination">{state?.destination ?? ''}</span>
+      <span data-testid="probe-days">{state?.travelDays ?? ''}</span>
+      <span data-testid="probe-customer">{state?.customerName ?? ''}</span>
+    </div>
+  );
 }
 
 const getInquiryMock = vi.fn();
@@ -548,5 +561,63 @@ describe('InquiryDetailScreen (CON-04)', () => {
     resolveVehicle({ id: 'veh-mock-hilux', brand: 'Toyota', model: 'Hilux', plate: 'D0Y-704' });
     expect(await screen.findByText('Toyota Hilux')).toBeInTheDocument();
     expect(getVehicleMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('2026-12-14: detalle abierto solo con contexto de trabajo envía destination, travelDays y customerName de la consulta al pulsar «Cotizar vehículo»', async () => {
+    getInquiryMock.mockResolvedValue(
+      buildInquiry({
+        status: 'REGISTRADA',
+        version: 2,
+        destination: 'Huanta',
+        estimatedDays: 3,
+        quotations: [],
+      }),
+    );
+    renderScreen();
+
+    await screen.findByText('Maria Quispe');
+    fireEvent.click(screen.getByRole('button', { name: 'Cotizar vehículo' }));
+
+    expect(await screen.findByText('pantalla de vehiculos (version 2)')).toBeInTheDocument();
+    expect(screen.getByTestId('probe-destination')).toHaveTextContent('Huanta');
+    expect(screen.getByTestId('probe-days')).toHaveTextContent('3');
+    expect(screen.getByTestId('probe-customer')).toHaveTextContent('Maria Quispe');
+  });
+
+  it('2026-12-14: tras editar la consulta (cambiar destino), «Cotizar vehículo» envía el destino nuevo', async () => {
+    getInquiryMock
+      .mockResolvedValueOnce(
+        buildInquiry({
+          status: 'REGISTRADA',
+          version: 1,
+          destination: 'Ayacucho',
+          estimatedDays: 2,
+          quotations: [],
+        }),
+      )
+      .mockResolvedValueOnce(
+        buildInquiry({
+          status: 'REGISTRADA',
+          version: 2,
+          destination: 'Huanta',
+          estimatedDays: 3,
+          quotations: [],
+        }),
+      );
+    updateInquiryMock.mockResolvedValue({});
+    renderScreen();
+
+    await screen.findByText('Maria Quispe');
+    fireEvent.click(screen.getByRole('button', { name: 'Editar consulta' }));
+    fireEvent.change(screen.getByLabelText('Destino del viaje *'), { target: { value: 'Huanta' } });
+    fireEvent.change(screen.getByLabelText('Días estimados'), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    await screen.findByRole('button', { name: 'Cotizar vehículo' });
+    fireEvent.click(screen.getByRole('button', { name: 'Cotizar vehículo' }));
+
+    expect(await screen.findByText('pantalla de vehiculos (version 2)')).toBeInTheDocument();
+    expect(screen.getByTestId('probe-destination')).toHaveTextContent('Huanta');
+    expect(screen.getByTestId('probe-days')).toHaveTextContent('3');
   });
 });
