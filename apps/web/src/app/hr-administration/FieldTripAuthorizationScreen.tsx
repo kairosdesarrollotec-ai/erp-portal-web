@@ -16,6 +16,7 @@ import {
   remainingSeconds,
 } from './hr-domain';
 import { formatDateTime } from './hr-format';
+import { ActorLabel } from '../shared/actors/ActorLabel';
 import { useHrPermissions } from './hr-permissions';
 import { useHrCommand } from './useHrCommand';
 import { useHrResource } from './useHrResource';
@@ -196,7 +197,13 @@ function FieldTripAuthorization() {
               {trip.rejectionReason ? (
                 <p>
                   La salida fue rechazada{trip.rejectedAtLevel ? ` en el nivel ${trip.rejectedAtLevel} de 3` : ''}
-                  {trip.rejectedByName ? ` por ${trip.rejectedByName}` : ''}. Motivo: {trip.rejectionReason}
+                  {(trip.rejectedByEmail || trip.rejectedByName) && (
+                    <>
+                      {' '}por{' '}
+                      <ActorLabel email={trip.rejectedByEmail} name={trip.rejectedByName} emptyLabel="" />
+                    </>
+                  )}
+                  . Motivo: {trip.rejectionReason}
                 </p>
               ) : (
                 <p>Ningún nivel respondió a tiempo. La persona no puede salir. Cualquier otra gestión es manual, fuera del sistema.</p>
@@ -208,7 +215,13 @@ function FieldTripAuthorization() {
             <p className={styles.notice} role="status">
               Salida autorizada
               {trip.authorizationLevel ? ` en el nivel ${trip.authorizationLevel} de 3` : ''}
-              {trip.authorizedByName ? ` por ${trip.authorizedByName}` : ''}.
+              {(trip.authorizedByEmail || trip.authorizedByName) && (
+                <>
+                  {' '}por{' '}
+                  <ActorLabel email={trip.authorizedByEmail} name={trip.authorizedByName} emptyLabel="" />
+                </>
+              )}
+              .
             </p>
           )}
           {(trip.status === 'CERRADA_NORMAL' || trip.status === 'OBSERVADA') && (

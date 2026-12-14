@@ -71,4 +71,25 @@ describe('EntityTimeline', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Alquiler creado')).toBeInTheDocument();
   });
+
+  it('muestra correo arriba y nombre abajo cuando actorEmail está presente', async () => {
+    getTimelineMock.mockResolvedValue({
+      ...timeline,
+      items: [
+        {
+          id: 'a-email',
+          action: 'Alquiler creado',
+          rawAction: 'RENTAL_CREATED',
+          actorUserId: 'u1',
+          actorEmail: 'ana@veloxrent.pe',
+          actorName: 'Ana Pérez',
+          occurredAt: '2026-11-30T19:00:00Z',
+        },
+      ],
+    });
+    renderTimeline();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver línea de tiempo' }));
+    expect(await screen.findByTestId('actor-label-primary')).toHaveTextContent('ana@veloxrent.pe');
+    expect(screen.getByTestId('actor-label-secondary')).toHaveTextContent('Ana Pérez');
+  });
 });

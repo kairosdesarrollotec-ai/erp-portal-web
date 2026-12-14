@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { InquiryVehiclesScreen } from './InquiryVehiclesScreen';
+import { InquiryCommandError } from './inquiries-client';
 
 // AppHeader monta GlobalSearch (react-query); estas pruebas no usan QueryClientProvider.
 vi.mock('../shared/GlobalSearch/GlobalSearch', () => ({ GlobalSearch: () => null }));
@@ -123,6 +124,24 @@ describe('InquiryVehiclesScreen (CON-03)', () => {
     getWorkContextAssignmentsMock.mockReset();
     listVehiclesMock.mockReset();
     listVehiclesMock.mockResolvedValue({ items: [FLEET_VEHICLE_1, FLEET_VEHICLE_2], total: 2 });
+    getInquiryMock.mockResolvedValue({
+      id: 'con-1',
+      status: 'REGISTRADA',
+      channel: 'WHATSAPP',
+      version: 1,
+      companyId: 'c1',
+      branchId: 'b1',
+      customerId: 'cust-1',
+      touristUse: true,
+      destination: 'Ayacucho',
+      estimatedDays: 3,
+      travelStartDate: '2026-09-20',
+      partySize: 2,
+      isDirtRoad: false,
+      createdAt: '2026-09-16T00:00:00Z',
+      interactions: [],
+      quotations: [],
+    });
   });
 
   it('muestra el catalogo real de Fleet con el boton "Cotizar este vehiculo"', async () => {
@@ -176,9 +195,8 @@ describe('InquiryVehiclesScreen (CON-03)', () => {
   });
 
   // Finding "Deep link roto en CON-03": sin location.state, se resuelve
-  // el contexto real y la version autoritativa via getInquiry, nunca se
-  // inventa version = 1.
-  it('sin location.state, resuelve el contexto y la version reales con getInquiry (deep link)', async () => {
+  // el contexto real, destino, días y versión autoritativa via getInquiry.
+  it('sin location.state (entrada directa por URL), resuelve el contexto y los datos reales con getInquiry y cotiza bien', async () => {
     getWorkContextAssignmentsMock.mockResolvedValue([
       { companyId: 'c1', companyName: 'VeloxRent', branchId: 'b1', branchName: 'Sede Central' },
     ]);
@@ -190,6 +208,11 @@ describe('InquiryVehiclesScreen (CON-03)', () => {
       companyId: 'c1',
       customerId: 'cust-1',
       touristUse: true,
+      destination: 'Huanta',
+      estimatedDays: 3,
+      travelStartDate: '2026-09-20',
+      partySize: 2,
+      isDirtRoad: false,
       createdAt: '2026-09-16T00:00:00Z',
       interactions: [],
       quotations: [],
@@ -209,9 +232,168 @@ describe('InquiryVehiclesScreen (CON-03)', () => {
 
     fireEvent.click((await screen.findAllByText('Cotizar este vehículo'))[0]);
 
+    expect(await screen.findByText('detalle')).toBeInTheDocument();
     await waitFor(() =>
-      expect(quoteInquiryMock).toHaveBeenCalledWith('fake-id-token', 'con-1', 5, 'c1', 'b1', 'f1a2b3c4-d5e6-4789-8a0b-c1d2e3f40001', '', 1, 'NORMAL'),
+      expect(quoteInquiryMock).toHaveBeenCalledWith(
+        'fake-id-token',
+        'con-1',
+        5,
+        'c1',
+        'b1',
+        'f1a2b3c4-d5e6-4789-8a0b-c1d2e3f40001',
+        'Huanta',
+        3,
+        'NORMAL',
+      ),
     );
+  });
+
+  it('rawNavState sin destination (p. ej. solo contexto y version) llama a getInquiry y cotiza con los datos reales', async () => {
+    getInquiryMock.mockResolvedValue({
+      id: 'con-1',
+      status: 'REGISTRADA',
+      channel: 'PRESENCIAL',
+      version: 2,
+      companyId: 'c1',
+      branchId: 'b1',
+      customerId: 'cust-1',
+      touristUse: true,
+      destination: 'Huanta',
+      estimatedDays: 3,
+      travelStartDate: '2026-12-20',
+      partySize: 4,
+      isDirtRoad: false,
+      createdAt: '2026-12-14T00:00:00Z',
+      interactions: [],
+      quotations: [],
+    });
+    quoteInquiryMock.mockResolvedValue({ id: 'con-1', status: 'COTIZADA', version: 3 });
+
+    renderScreen('PRESENCIAL', {
+      companyId: 'c1',
+      companyName: 'VeloxRent',
+      branchId: 'b1',
+      branchName: 'Sede Central',
+      version: 2,
+    });
+
+    expect(await screen.findByText('Disponibles — Huanta')).toBeInTheDocument();
+    expect(getInquiryMock).toHaveBeenCalledWith('fake-id-token', 'con-1', 'c1', 'b1');
+
+    fireEvent.click((await screen.findAllByText('Cotizar este vehículo'))[0]);
+    expect(await screen.findByText('detalle')).toBeInTheDocument();
+    expect(quoteInquiryMock).toHaveBeenCalledWith(
+      'fake-id-token',
+      'con-1',
+      2,
+      'c1',
+      'b1',
+      'f1a2b3c4-d5e6-4789-8a0b-c1d2e3f40001',
+      'Huanta',
+      3,
+      'NORMAL',
+    );
+  });
+
+  it('consulta editada: ignora destination/travelDays obsoletos en navState y cotiza con el destino nuevo de getInquiry', async () => {
+    getInquiryMock.mockResolvedValue({
+      id: 'con-1',
+      status: 'REGISTRADA',
+      channel: 'WHATSAPP',
+      version: 4,
+      companyId: 'c1',
+      branchId: 'b1',
+      customerId: 'cust-1',
+      touristUse: true,
+      destination: 'Vilcashuamán',
+      estimatedDays: 5,
+      travelStartDate: '2026-12-22',
+      partySize: 3,
+      isDirtRoad: false,
+      createdAt: '2026-12-14T00:00:00Z',
+      interactions: [],
+      quotations: [],
+    });
+    quoteInquiryMock.mockResolvedValue({ id: 'con-1', status: 'COTIZADA', version: 5 });
+
+    // navState viejo (anterior a la edición)
+    renderScreen('PRESENCIAL', {
+      companyId: 'c1',
+      companyName: 'VeloxRent',
+      branchId: 'b1',
+      branchName: 'Sede Central',
+      customerName: 'Maria Quispe',
+      destination: 'Ayacucho',
+      travelDate: '2026-09-20',
+      travelers: 2,
+      travelDays: 1,
+      displayMode: 'PRESENCIAL',
+      channel: 'WHATSAPP',
+      touristUse: true,
+      version: 1,
+    });
+
+    expect(await screen.findByText('Disponibles — Vilcashuamán')).toBeInTheDocument();
+    fireEvent.click((await screen.findAllByText('Cotizar este vehículo'))[0]);
+    expect(await screen.findByText('detalle')).toBeInTheDocument();
+    expect(quoteInquiryMock).toHaveBeenCalledWith(
+      'fake-id-token',
+      'con-1',
+      4,
+      'c1',
+      'b1',
+      'f1a2b3c4-d5e6-4789-8a0b-c1d2e3f40001',
+      'Vilcashuamán',
+      5,
+      'NORMAL',
+    );
+  });
+
+  it('consulta con destination null no llama al API y muestra aviso claro en español', async () => {
+    getInquiryMock.mockResolvedValue({
+      id: 'con-1',
+      status: 'REGISTRADA',
+      channel: 'WHATSAPP',
+      version: 2,
+      companyId: 'c1',
+      branchId: 'b1',
+      customerId: 'cust-1',
+      touristUse: true,
+      destination: null,
+      estimatedDays: 3,
+      travelStartDate: null,
+      partySize: 2,
+      isDirtRoad: false,
+      createdAt: '2026-12-14T00:00:00Z',
+      interactions: [],
+      quotations: [],
+    });
+
+    renderScreen('PRESENCIAL', {
+      companyId: 'c1',
+      companyName: 'VeloxRent',
+      branchId: 'b1',
+      branchName: 'Sede Central',
+    });
+
+    fireEvent.click((await screen.findAllByText('Cotizar este vehículo'))[0]);
+
+    expect(await screen.findByText('Completa el destino de la consulta antes de cotizar')).toBeInTheDocument();
+    expect(quoteInquiryMock).not.toHaveBeenCalled();
+  });
+
+  it('si el API devuelve error 400 de validación en inglés, lo muestra traducido al español', async () => {
+    quoteInquiryMock.mockRejectedValue(
+      new InquiryCommandError(400, {
+        message: ['destination should not be empty', 'destination must be a string'],
+      }),
+    );
+
+    renderScreen();
+    fireEvent.click((await screen.findAllByText('Cotizar este vehículo'))[0]);
+
+    expect(await screen.findByText('El destino es obligatorio')).toBeInTheDocument();
+    expect(screen.queryByText(/should not be empty/i)).not.toBeInTheDocument();
   });
 
   it('sin location.state ni asignaciones resolubles, muestra un error recuperable en vez de adivinar', async () => {
@@ -247,6 +429,11 @@ describe('InquiryVehiclesScreen (CON-03)', () => {
     });
 
     it('sin fecha de viaje no envia la ventana', async () => {
+      getInquiryMock.mockResolvedValue({
+        id: 'con-1', status: 'REGISTRADA', channel: 'WHATSAPP', version: 1, companyId: 'c1', branchId: 'b1',
+        customerId: 'cust-1', touristUse: true, destination: 'Ayacucho', estimatedDays: 3, travelStartDate: null,
+        partySize: 1, isDirtRoad: false, createdAt: '2026-09-16T00:00:00Z', interactions: [], quotations: [],
+      });
       renderScreen('PRESENCIAL', {
         companyId: 'c1', companyName: 'V', branchId: 'b1', branchName: 'S', customerName: 'M',
         destination: 'Ayacucho', travelDate: '', travelers: 1, travelDays: 3, displayMode: 'PRESENCIAL',

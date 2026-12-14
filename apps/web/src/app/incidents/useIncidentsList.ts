@@ -48,6 +48,7 @@ export function useIncidentsList() {
   const [incidents, setIncidents] = useState<IncidentResponse[]>([]);
   const [rentalSummaries, setRentalSummaries] = useState<Record<string, string>>({});
   const [userNames, setUserNames] = useState<Record<string, string>>({});
+  const [userEmails, setUserEmails] = useState<Record<string, string>>({});
   const [filters, setFiltersState] = useState<IncidentFilters>(loadFilters);
   const [hasMore, setHasMore] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -117,10 +118,23 @@ export function useIncidentsList() {
         setRentalSummaries((prev) => ({ ...prev, ...rMap }));
 
         if (user.uid) {
-          setUserNames((prev) => ({
-            ...prev,
-            [user.uid]: user.displayName || user.email || 'Operador',
-          }));
+          if (user.displayName) {
+            setUserNames((prev) => ({
+              ...prev,
+              [user.uid]: user.displayName!,
+            }));
+          } else if (user.email) {
+            setUserNames((prev) => ({
+              ...prev,
+              [user.uid]: user.email!,
+            }));
+          }
+          if (user.email) {
+            setUserEmails((prev) => ({
+              ...prev,
+              [user.uid]: user.email!,
+            }));
+          }
         }
       }
     } catch {
@@ -173,6 +187,7 @@ export function useIncidentsList() {
     incidents,
     rentalSummaries,
     userNames,
+    userEmails,
     context,
     reload,
     filters,

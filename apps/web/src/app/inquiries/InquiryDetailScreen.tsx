@@ -11,6 +11,7 @@ import { CloseWithoutConversionModal } from './CloseWithoutConversionModal';
 import { CompleteQuickInquiryModal } from './CompleteQuickInquiryModal';
 import { EditInquiryModal } from './EditInquiryModal';
 import { isInquiryEditable } from './inquiries-edit-client';
+import type { InquiryNavState } from './inquiries-nav-state';
 import styles from './InquiryDetailScreen.module.css';
 import { defaultReservationStartAt, formatLimaDate, formatLimaDateTime, limaDateTimeToInstant } from '../shared/lima-time';
 import { EntityTimeline } from '../shared/actors/EntityTimeline';
@@ -163,21 +164,41 @@ export function InquiryDetailScreen() {
   })();
 
   /**
-   * Bug (hallazgo Russbel, ronda 2 - "Cambiar vehiculo" dejaba CON-03
-   * bloqueada con el aviso de staleness sin importar cuantas veces se
-   * actualizara): `navState` es el estado de navegacion CON-02->CON-03
-   * original, congelado desde que se entro a esta pantalla - su
-   * `version` nunca se actualiza cuando `inquiry.version` avanza (por
-   * ejemplo, al cotizar un vehiculo, que es justo lo que pasa antes de
-   * poder pulsar "Cambiar vehiculo"). Reenviar ese `navState` tal cual
-   * mandaba a CON-03 un `version` desactualizado, que el backend
-   * rechazaba con 409/412 en cuanto se intentaba cotizar - y
-   * "Actualizar ahora" en CON-03 solo reconsulta Flota, nunca la version
-   * de la consulta, asi que el error no se podia resolver desde ahi. Se
-   * corrige mezclando siempre la `version` vigente de `inquiry` (la que
-   * SI se mantiene actualizada via reload()) sobre el navState heredado.
+   * 2026-12-14: armar `vehiclesNavState` siempre desde los datos actuales de `inquiry`
+   * mezclados sobre el contexto de trabajo (`companyId`, `companyName`, `branchId`, `branchName`),
+   * conservando `customerName` si existe. Así nunca viaja un `navState` parcial (como cuando
+   * se abre el detalle desde la bandeja solo con `context`) ni desactualizado tras editar la consulta.
    */
-  const vehiclesNavState = navState ? { ...navState, version: inquiry.version } : undefined;
+  const workContextForVehicles =
+    context ??
+    (navState?.companyId && navState?.branchId
+      ? {
+          companyId: navState.companyId,
+          companyName: navState.companyName ?? '',
+          branchId: navState.branchId,
+          branchName: navState.branchName ?? '',
+        }
+      : null);
+
+  const vehiclesNavState: InquiryNavState | undefined = workContextForVehicles
+    ? {
+        ...workContextForVehicles,
+        customerName: customerName ?? navState?.customerName ?? inquiry.contactName ?? '',
+        destination: inquiry.destination ?? '',
+        travelDate: (inquiry.travelStartDate ?? '').slice(0, 10),
+        travelers: inquiry.partySize ?? 1,
+        travelDays: inquiry.estimatedDays ?? 1,
+        displayMode: navState?.displayMode ?? 'PRESENCIAL',
+        channel: (inquiry.channel as InquiryNavState['channel']) ?? navState?.channel ?? 'PRESENCIAL',
+        touristUse: inquiry.touristUse,
+        version: inquiry.version,
+        isDirtRoad: inquiry.isDirtRoad ?? false,
+        plan:
+          latestQuotation?.plan === 'PLUS' || latestQuotation?.plan === 'LIBRE' || latestQuotation?.plan === 'NORMAL'
+            ? latestQuotation.plan
+            : (navState?.plan ?? 'NORMAL'),
+      }
+    : undefined;
 
   const timelineEvents = [
     ...(inquiry.interactions ?? []).map((item) => ({

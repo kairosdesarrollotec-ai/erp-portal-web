@@ -175,7 +175,9 @@ export function PendingChargesTab({ context, contextLoading }: PendingChargesTab
                   const isPending = statusKey === 'PENDING';
                   const actorRecord: WithRegisteredBy = {
                     registradoPor: ch.cobradoPor ?? ch.registradoPor ?? null,
-                    registradoEn: ch.cobradoEn ?? ch.registradoEn ?? ch.createdAt,
+                    createdByEmail: ch.paidByEmail ?? ch.createdByEmail ?? null,
+                    createdByName: ch.paidByName ?? ch.createdByName ?? null,
+                    registradoEn: ch.cobradoEn ?? ch.paidAt ?? ch.registradoEn ?? ch.createdAt,
                   };
                   return (
                     <tr key={ch.id} data-testid={`pending-charge-row-${ch.id}`}>

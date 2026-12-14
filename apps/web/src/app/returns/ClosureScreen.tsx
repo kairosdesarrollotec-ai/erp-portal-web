@@ -17,6 +17,7 @@ import { useReturnPermissions } from './return-permissions';
 import { usePermissions } from '../shared/usePermissions';
 import { LegalEscalationModal, HolderNotificationModal } from './ClosureModals';
 import { Button } from '../../design-system';
+import { ActorLabel } from '../shared/actors/ActorLabel';
 import styles from './ReturnForms.module.css';
 import { formatLimaDateTime } from '../shared/lima-time';
 
@@ -286,7 +287,14 @@ export function ClosureScreen() {
           {ret.holderNotification.channel
             ? (NOTIFICATION_CHANNEL_LABELS[ret.holderNotification.channel] ?? ret.holderNotification.channel)
             : '—'}{' '}
-          (por {ret.holderNotification.sentBy})
+          (por{' '}
+          <ActorLabel
+            email={ret.holderNotification.sentByEmail}
+            name={ret.holderNotification.sentByName}
+            fallback={ret.holderNotification.sentBy}
+            emptyLabel="Usuario no identificado"
+          />
+          )
           {ret.holderNotification.observations ? ` · ${ret.holderNotification.observations}` : ''}
         </p>
       )}

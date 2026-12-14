@@ -97,6 +97,8 @@ export interface ReturnReminder {
   generatedAt: string;
   sentAt: string | null;
   sentBy: string | null;
+  sentByEmail?: string | null;
+  sentByName?: string | null;
   note: string | null;
   attempts: number;
   /** Valor para If-Match de register-reminder (version del RECORDATORIO, no del expediente). */
@@ -235,6 +237,7 @@ export interface ReturnResponse {
   createdAt: string;
   createdBy: string;
   /** Quién registró; null si no consta. Solo se muestra con AUDIT.VIEW_ACTORS. */
+  createdByEmail?: string | null;
   createdByName?: string | null;
   updatedAt: string;
   updatedBy: string;
@@ -270,6 +273,8 @@ export interface ReturnResponse {
     sent: boolean;
     sentAt: string | null;
     sentBy: string | null;
+    sentByEmail?: string | null;
+    sentByName?: string | null;
     channel: string | null;
     observations: string | null;
     pending: boolean;
@@ -298,7 +303,7 @@ export interface ReturnResponse {
   refundedAmount?: number | null;
   extraToCollect?: number | null;
   /** H-N21 (10-dic-2026): solo devuelto cuando el actor cuenta con AUDIT.VIEW_ACTORS. */
-  registradoPor?: { id: string; nombre: string } | null;
+  registradoPor?: { id: string; correo?: string | null; nombre: string } | null;
   registradoEn?: string | null;
   identityVerification?: ReturnIdentityVerification | null;
   fuelPenalty?: {

@@ -1,7 +1,9 @@
 import { transversalApiClient } from '../../api/transversal-api-client';
 import type { components } from '../../api/transversal.generated';
 
-export type UserActivityItem = components['schemas']['UserActivityItemResponse'];
+export type UserActivityItem = components['schemas']['UserActivityItemResponse'] & {
+  userEmail?: string | null;
+};
 
 export interface UserActivityFilter {
   from?: string;

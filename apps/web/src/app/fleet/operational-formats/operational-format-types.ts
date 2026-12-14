@@ -30,9 +30,12 @@ export interface OperationalRecordItem {
   observationStatus?: 'PENDIENTE' | 'SUBSANADA' | null;
   subsanacionAction?: string | null;
   subsanatedBy?: string | null;
+  subsanatedByEmail?: string | null;
   subsanatedByName?: string | null;
   subsanatedAt?: string | null;
   performedBy: string;
+  performedByEmail?: string | null;
+  performedByName?: string | null;
   performedAt: string;
   createdAt: string;
 }

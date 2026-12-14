@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCanViewActors } from '../shared/actors/useCanViewActors';
+import { ActorLabel } from '../shared/actors/ActorLabel';
+import { formatActorInline } from '../shared/actors/actor-display';
 import { useAuditEvents } from './useAuditEvents';
 import type { AuditEvent } from './audit-events-client';
 import { AppHeader } from '../shared/AppHeader';
@@ -247,13 +249,8 @@ function formatAction(action: string): string {
     .replace(/^\w/, (c) => c.toUpperCase());
 }
 
-function formatActor(event: AuditEvent): string {
-  if (event.actorName && event.actorEmail) {
-    return `${event.actorName} (${event.actorEmail})`;
-  }
-  if (event.actorEmail) return event.actorEmail;
-  if (event.actorName) return event.actorName;
-  return 'Sistema';
+export function formatActor(event: AuditEvent): string {
+  return formatActorInline({ email: event.actorEmail, name: event.actorName }, 'Sistema');
 }
 
 function AuditChangesDetails({ changes }: { changes: Record<string, unknown> | null }) {
@@ -376,7 +373,9 @@ export function AuditEventsScreen() {
               <tbody>
                 {events.map((event) => (
                   <tr key={event.id} className={styles.row}>
-                    <td data-label="Actor">{formatActor(event)}</td>
+                    <td data-label="Actor">
+                      <ActorLabel email={event.actorEmail} name={event.actorName} emptyLabel="Sistema" />
+                    </td>
                     <td data-label="Fecha/hora">{formatLimaDateTime(event.createdAt)}</td>
                     <td data-label="Tipo">{ENTITY_TYPE_LABELS[event.entityType] ?? event.entityType}</td>
                     <td data-label="Acción">{formatAction(event.action)}</td>

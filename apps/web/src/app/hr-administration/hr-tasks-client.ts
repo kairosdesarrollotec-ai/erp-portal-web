@@ -2,8 +2,13 @@ import { hrAdministrationApiClient } from '../../api/hr-administration-api-clien
 import type { components } from '../../api/hr-administration.generated';
 import { HrApiError, HrCommandError, type HrScope } from './hr-client';
 
-export type EmployeeTask = components['schemas']['EmployeeTaskResponse'];
-export type EmployeeTaskStep = components['schemas']['EmployeeTaskStepResponse'];
+export type EmployeeTaskStep = components['schemas']['EmployeeTaskStepResponse'] & {
+  doneByEmail?: string | null;
+  doneByName?: string | null;
+};
+export type EmployeeTask = Omit<components['schemas']['EmployeeTaskResponse'], 'steps'> & {
+  steps: EmployeeTaskStep[];
+};
 export type EmployeeTaskStatus = components['schemas']['EmployeeTaskStatus'];
 export type CreateEmployeeTaskInput = components['schemas']['CreateEmployeeTaskRequest'];
 export type UpdateEmployeeTaskInput = components['schemas']['UpdateEmployeeTaskRequest'];
