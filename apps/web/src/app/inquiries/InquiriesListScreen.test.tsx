@@ -247,4 +247,33 @@ describe('InquiriesListScreen (CON-01)', () => {
     // La bandeja muestra el estado específico (decisión: consulta de alquiler/reserva cancelada -> "Cancelada").
     expect(screen.getByRole('cell', { name: 'Cancelada' })).toBeInTheDocument();
   });
+
+  it('incluye los canales nuevos en el filtro y muestra etiquetas legibles de nuevos canales y REDES legado', async () => {
+    listInquiriesMock.mockResolvedValue([
+      { id: 'con-ofi', status: 'SOLO_PRECIO', channel: 'OFICINA', version: 1, companyId: 'c1', branchId: 'b1', customerId: null, contactName: 'Ana Oficina', touristUse: true, createdAt: '2026-12-15T10:00:00Z' },
+      { id: 'con-tt', status: 'REGISTRADA', channel: 'TIKTOK', version: 1, companyId: 'c1', branchId: 'b1', customerId: null, contactName: 'Luis TikTok', touristUse: true, createdAt: '2026-12-15T10:05:00Z' },
+      { id: 'con-old', status: 'REGISTRADA', channel: 'REDES', version: 1, companyId: 'c1', branchId: 'b1', customerId: null, contactName: 'Rosa Legado', touristUse: true, createdAt: '2026-11-01T10:00:00Z' },
+    ]);
+    renderScreen();
+
+    const channelSelect = (await screen.findByLabelText('Filtrar por canal')) as HTMLSelectElement;
+    const optionValues = Array.from(channelSelect.options).map((o) => o.value);
+    expect(optionValues).toEqual(
+      expect.arrayContaining(['', 'WHATSAPP', 'LLAMADA', 'OFICINA', 'TIKTOK', 'INSTAGRAM', 'FACEBOOK', 'PRESENCIAL', 'WEB', 'REDES']),
+    );
+
+    expect(await screen.findByRole('cell', { name: 'Oficina (llegó directo)' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'TikTok' })).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: 'Redes sociales' })).toBeInTheDocument();
+
+    fireEvent.change(channelSelect, { target: { value: 'INSTAGRAM' } });
+    await waitFor(() => {
+      expect(listInquiriesMock).toHaveBeenCalledWith(
+        'fake-id-token',
+        'c1',
+        'b1',
+        expect.objectContaining({ channel: 'INSTAGRAM' }),
+      );
+    });
+  });
 });

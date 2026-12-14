@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Button } from '../../design-system';
 import { createQuickInquiry, InquiryCommandError } from './inquiries-client';
+import { QUICK_INQUIRY_CHANNEL_OPTIONS, type QuickInquiryChannel } from './inquiry-status';
 import { getFirebaseAuth } from '../providers/firebase';
 import styles from './QuickInquiryModal.module.css';
 
@@ -21,7 +22,7 @@ export function QuickInquiryModal({
   onClose,
   onSuccess,
 }: QuickInquiryModalProps) {
-  const [channel, setChannel] = useState<'WHATSAPP' | 'LLAMADA'>('WHATSAPP');
+  const [channel, setChannel] = useState<QuickInquiryChannel>('WHATSAPP');
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [inquiryDetails, setInquiryDetails] = useState('');
@@ -132,11 +133,14 @@ export function QuickInquiryModal({
                 id="quick-channel"
                 className={styles.select}
                 value={channel}
-                onChange={(e) => setChannel(e.target.value as 'WHATSAPP' | 'LLAMADA')}
+                onChange={(e) => setChannel(e.target.value as QuickInquiryChannel)}
                 disabled={saving}
               >
-                <option value="WHATSAPP">WhatsApp</option>
-                <option value="LLAMADA">Llamada telefónica</option>
+                {QUICK_INQUIRY_CHANNEL_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
               </select>
             </div>
 

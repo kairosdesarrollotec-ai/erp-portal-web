@@ -209,4 +209,69 @@ describe('QuickInquiryModal (Fase 2 Ítem F)', () => {
     });
     expect(onSuccess).not.toHaveBeenCalled();
   });
+
+  it('ofrece exactamente WhatsApp, Llamada telefónica, Oficina, TikTok, Instagram y Facebook (sin Presencial, Web ni Redes sociales)', () => {
+    render(
+      <QuickInquiryModal
+        idToken="token-123"
+        companyId="comp-1"
+        branchId="branch-1"
+        onClose={onClose}
+        onSuccess={onSuccess}
+      />,
+    );
+
+    const select = screen.getByLabelText(/Canal de contacto/i) as HTMLSelectElement;
+    const options = Array.from(select.options).map((o) => ({ value: o.value, label: o.text }));
+
+    expect(options).toEqual([
+      { value: 'WHATSAPP', label: 'WhatsApp' },
+      { value: 'LLAMADA', label: 'Llamada telefónica' },
+      { value: 'OFICINA', label: 'Oficina (llegó directo)' },
+      { value: 'TIKTOK', label: 'TikTok' },
+      { value: 'INSTAGRAM', label: 'Instagram' },
+      { value: 'FACEBOOK', label: 'Facebook' },
+    ]);
+  });
+
+  it('envía un canal nuevo (OFICINA) al crear la consulta rápida', async () => {
+    vi.spyOn(inquiriesClient, 'createQuickInquiry').mockResolvedValue({
+      id: 'inq-quick-oficina',
+      status: 'SOLO_PRECIO',
+      channel: 'OFICINA',
+      version: 1,
+      companyId: 'comp-1',
+      customerId: null,
+      touristUse: true,
+      destination: null,
+      estimatedDays: null,
+      travelStartDate: null,
+      createdAt: new Date().toISOString(),
+    });
+
+    render(
+      <QuickInquiryModal
+        idToken="token-123"
+        companyId="comp-1"
+        branchId="branch-1"
+        onClose={onClose}
+        onSuccess={onSuccess}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText(/Canal de contacto/i), { target: { value: 'OFICINA' } });
+    fireEvent.change(screen.getByLabelText(/Teléfono de contacto/i), { target: { value: '999888777' } });
+    fireEvent.change(screen.getByLabelText(/¿Qué preguntó\?/i), { target: { value: 'Llegó directo a oficina por SUV' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar consulta rápida/i }));
+
+    await waitFor(() => {
+      expect(inquiriesClient.createQuickInquiry).toHaveBeenCalledWith(
+        'token-123',
+        expect.objectContaining({
+          channel: 'OFICINA',
+        }),
+      );
+      expect(onSuccess).toHaveBeenCalledWith('inq-quick-oficina');
+    });
+  });
 });

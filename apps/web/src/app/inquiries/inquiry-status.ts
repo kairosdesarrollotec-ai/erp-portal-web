@@ -6,15 +6,56 @@ export type InquiryStatus = 'SOLO_PRECIO' | 'REGISTRADA' | 'COTIZADA' | 'CONVERT
  * exhibicion" de CON-02 (Presencial/Virtual, ver `DisplayMode`) - son dos
  * datos distintos que la especificacion UX menciona por separado.
  */
-export type InquiryChannel = 'WHATSAPP' | 'LLAMADA' | 'PRESENCIAL' | 'WEB' | 'REDES';
+export type InquiryChannel =
+  | 'WHATSAPP'
+  | 'LLAMADA'
+  | 'OFICINA'
+  | 'TIKTOK'
+  | 'INSTAGRAM'
+  | 'FACEBOOK'
+  | 'PRESENCIAL'
+  | 'WEB'
+  | 'REDES';
+
+/** Subconjunto de canales permitidos en el registro rápido («Solo precio»). */
+export type QuickInquiryChannel = 'WHATSAPP' | 'LLAMADA' | 'OFICINA' | 'TIKTOK' | 'INSTAGRAM' | 'FACEBOOK';
+
+/** Canales visibles en Nueva consulta cuando la modalidad es Virtual (sin Presencial, Oficina ni Redes legado). */
+export type VirtualInquiryChannel = 'WHATSAPP' | 'LLAMADA' | 'TIKTOK' | 'INSTAGRAM' | 'FACEBOOK' | 'WEB';
 
 export const INQUIRY_CHANNEL_LABELS: Record<InquiryChannel, string> = {
   WHATSAPP: 'WhatsApp',
   LLAMADA: 'Llamada',
+  OFICINA: 'Oficina (llegó directo)',
+  TIKTOK: 'TikTok',
+  INSTAGRAM: 'Instagram',
+  FACEBOOK: 'Facebook',
   PRESENCIAL: 'Presencial',
   WEB: 'Web',
   REDES: 'Redes sociales',
 };
+
+export const QUICK_INQUIRY_CHANNEL_OPTIONS: readonly { value: QuickInquiryChannel; label: string }[] = [
+  { value: 'WHATSAPP', label: 'WhatsApp' },
+  { value: 'LLAMADA', label: 'Llamada telefónica' },
+  { value: 'OFICINA', label: INQUIRY_CHANNEL_LABELS.OFICINA },
+  { value: 'TIKTOK', label: INQUIRY_CHANNEL_LABELS.TIKTOK },
+  { value: 'INSTAGRAM', label: INQUIRY_CHANNEL_LABELS.INSTAGRAM },
+  { value: 'FACEBOOK', label: INQUIRY_CHANNEL_LABELS.FACEBOOK },
+];
+
+export const VIRTUAL_INQUIRY_CHANNELS: readonly VirtualInquiryChannel[] = [
+  'WHATSAPP',
+  'LLAMADA',
+  'TIKTOK',
+  'INSTAGRAM',
+  'FACEBOOK',
+  'WEB',
+];
+
+export function isVirtualInquiryChannel(channel: InquiryChannel): channel is VirtualInquiryChannel {
+  return (VIRTUAL_INQUIRY_CHANNELS as readonly string[]).includes(channel);
+}
 
 /** Etiqueta legible del canal (el backend puede devolver null en consultas LEGACY_STUB). */
 export function inquiryChannelLabel(channel: string | null | undefined): string {

@@ -8,11 +8,24 @@ describe('reglas de Consulta (decisiones 22-oct)', () => {
   it('modalidad PRESENCIAL envia el canal PRESENCIAL; VIRTUAL usa el canal elegido', () => {
     expect(effectiveInquiryChannel({ displayMode: 'PRESENCIAL', channel: 'WHATSAPP' })).toBe('PRESENCIAL');
     expect(effectiveInquiryChannel({ displayMode: 'VIRTUAL', channel: 'LLAMADA' })).toBe('LLAMADA');
+    expect(effectiveInquiryChannel({ displayMode: 'VIRTUAL', channel: 'TIKTOK' })).toBe('TIKTOK');
+    expect(effectiveInquiryChannel({ displayMode: 'VIRTUAL', channel: 'INSTAGRAM' })).toBe('INSTAGRAM');
+    expect(effectiveInquiryChannel({ displayMode: 'VIRTUAL', channel: 'FACEBOOK' })).toBe('FACEBOOK');
     expect(effectiveInquiryChannel({ displayMode: 'VIRTUAL', channel: 'PRESENCIAL' })).toBe('WHATSAPP');
+    expect(effectiveInquiryChannel({ displayMode: 'VIRTUAL', channel: 'OFICINA' })).toBe('WHATSAPP');
+    expect(effectiveInquiryChannel({ displayMode: 'VIRTUAL', channel: 'REDES' })).toBe('WHATSAPP');
   });
 
-  it('LLAMADA existe en las etiquetas y los canales se muestran legibles', () => {
+  it('LLAMADA y los nuevos canales existen en las etiquetas y se muestran legibles', () => {
     expect(INQUIRY_CHANNEL_LABELS.LLAMADA).toBe('Llamada');
+    expect(INQUIRY_CHANNEL_LABELS.OFICINA).toBe('Oficina (llegó directo)');
+    expect(INQUIRY_CHANNEL_LABELS.TIKTOK).toBe('TikTok');
+    expect(INQUIRY_CHANNEL_LABELS.INSTAGRAM).toBe('Instagram');
+    expect(INQUIRY_CHANNEL_LABELS.FACEBOOK).toBe('Facebook');
+    expect(inquiryChannelLabel('OFICINA')).toBe('Oficina (llegó directo)');
+    expect(inquiryChannelLabel('TIKTOK')).toBe('TikTok');
+    expect(inquiryChannelLabel('INSTAGRAM')).toBe('Instagram');
+    expect(inquiryChannelLabel('FACEBOOK')).toBe('Facebook');
     expect(inquiryChannelLabel('REDES')).toBe('Redes sociales');
     expect(inquiryChannelLabel(null)).toBe('Sin canal');
     expect(inquiryChannelLabel('OTRO')).toBe('OTRO');

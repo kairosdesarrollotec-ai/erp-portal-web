@@ -1,6 +1,6 @@
 import { formatLimaTime } from '../shared/lima-time';
 import { heldByDraftMessage } from '../reservations/hold-countdown';
-import type { InquiryStatus } from './inquiry-status';
+import type { InquiryStatus, QuickInquiryChannel } from './inquiry-status';
 import { inquiriesApiClient } from '../../api/inquiries-api-client';
 import type { components } from '../../api/inquiries.generated';
 
@@ -437,7 +437,7 @@ export async function createQuickInquiry(
   body: {
     companyId: string;
     branchId: string;
-    channel: 'WHATSAPP' | 'LLAMADA';
+    channel: QuickInquiryChannel;
     contactPhone: string;
     inquiryDetails: string;
     contactName?: string;

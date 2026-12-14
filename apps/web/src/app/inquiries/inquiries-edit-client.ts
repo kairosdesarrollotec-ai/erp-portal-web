@@ -7,7 +7,8 @@ type UpdateInquiryBody = components['schemas']['UpdateInquiryRequest'];
 
 /** Campos editables de `PATCH /inquiries/:id` (T11); todos opcionales: solo se envían los que cambian. */
 type NullableOptionalKeys = 'contactName' | 'contactPhone' | 'inquiryDetails' | 'travelStartDate' | 'partySize';
-export type UpdateInquiryFields = Omit<UpdateInquiryBody, 'companyId' | 'branchId' | NullableOptionalKeys> & {
+export type UpdateInquiryFields = Omit<UpdateInquiryBody, 'companyId' | 'branchId' | 'channel' | NullableOptionalKeys> & {
+  channel?: InquiryChannel;
   /** `null` explícito borra el campo (T4); ausente = no cambia. */
   contactName?: string | null;
   contactPhone?: string | null;
