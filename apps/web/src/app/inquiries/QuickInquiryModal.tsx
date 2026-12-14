@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '../../design-system';
 import { createQuickInquiry, InquiryCommandError } from './inquiries-client';
 import { QUICK_INQUIRY_CHANNEL_OPTIONS, type QuickInquiryChannel } from './inquiry-status';
+import { buildInquiryDatePayload, toLocalDateString } from './quick-inquiry-date';
 import { getFirebaseAuth } from '../providers/firebase';
 import styles from './QuickInquiryModal.module.css';
 
@@ -26,8 +27,7 @@ export function QuickInquiryModal({
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [inquiryDetails, setInquiryDetails] = useState('');
-  // Fecha local en formato YYYY-MM-DD
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const todayStr = toLocalDateString(new Date());
   const [inquiryDate, setInquiryDate] = useState(todayStr);
 
   const [saving, setSaving] = useState(false);
@@ -48,7 +48,8 @@ export function QuickInquiryModal({
       return;
     }
 
-    if (inquiryDate > todayStr) {
+    const now = new Date();
+    if (inquiryDate > toLocalDateString(now)) {
       setErrorMessage('La fecha de la consulta no puede ser futura.');
       return;
     }
@@ -63,7 +64,6 @@ export function QuickInquiryModal({
           const user = getFirebaseAuth().currentUser;
           if (!user) {
             setErrorMessage('Sesión no disponible. Por favor inicie sesión nuevamente.');
-            setSaving(false);
             return;
           }
           token = await user.getIdToken();
@@ -72,10 +72,10 @@ export function QuickInquiryModal({
 
       if (!token || !token.trim()) {
         setErrorMessage('No se pudo obtener el token de autenticación. Inicie sesión nuevamente.');
-        setSaving(false);
         return;
       }
 
+      const inquiryDatePayload = buildInquiryDatePayload(inquiryDate, now);
       const created = await createQuickInquiry(token, {
         companyId,
         branchId,
@@ -83,7 +83,7 @@ export function QuickInquiryModal({
         contactName: contactName.trim() || undefined,
         contactPhone: cleanPhone,
         inquiryDetails: inquiryDetails.trim(),
-        inquiryDate: inquiryDate ? new Date(`${inquiryDate}T12:00:00Z`).toISOString() : undefined,
+        ...(inquiryDatePayload ? { inquiryDate: inquiryDatePayload } : {}),
       });
       onSuccess(created.id);
     } catch (err: unknown) {
