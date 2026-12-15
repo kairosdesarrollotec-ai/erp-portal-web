@@ -951,7 +951,7 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
     };
     useRentalWizardMock.mockReturnValue(makeWizard({ rental }));
     renderScreen();
-    expect(screen.getByLabelText(/Garantía total \(PEN\)/)).toHaveValue(1000);
+    expect(screen.getByLabelText(/Garantía total \(PEN\)/)).toHaveValue('1000.00');
     expect(screen.getByTestId('required-guarantee')).toHaveTextContent('doble depósito: base S/ 500.00 x 2');
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '600' } });
     expect(screen.getByText(/inferior a la garantía exigida \(S\/ 1000\.00\)/)).toBeInTheDocument();
@@ -1081,7 +1081,7 @@ describe('Stage3ContractScreen - dos cobros en el mismo paso (Ola 2, 30-nov)', (
     fireEvent.change(within(screen.getByTestId('guarantee-payment-section')).getByLabelText(/Comprobante de pago/), { target: { files: [voucherFile()] } });
     await screen.findByText(/Contrato de alquiler — persona natural/);
     expect(await screen.findByTestId('rent-suggested')).toHaveTextContent('450');
-    await waitFor(() => expect(within(rent).getByLabelText(/Monto pagado/)).toHaveValue(450));
+    await waitFor(() => expect(within(rent).getByLabelText(/Monto pagado/)).toHaveValue('450.00'));
     expect(formalizeButton()).toBeDisabled();
   });
 

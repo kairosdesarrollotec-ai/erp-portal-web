@@ -174,7 +174,7 @@ describe('ENTREGA-03: tarifa diaria del conductor de la empresa (DEC-ALQ-DRIVERR
     expect(screen.queryByText('etapa 4')).not.toBeInTheDocument();
   });
 
-  it.each(['0', '0.00', '-3', '12.345'])('tarifa invalida %s bloquea formalizar con mensaje', async (bad) => {
+  it.each(['0', '0.00', '12.345'])('tarifa invalida %s bloquea formalizar con mensaje', async (bad) => {
     useRentalWizardMock.mockReturnValue(wizard(baseRental));
     renderScreen();
     await formalizeWithDriver();
@@ -220,7 +220,7 @@ describe('ENTREGA-03: tarifa diaria del conductor de la empresa (DEC-ALQ-DRIVERR
       wizard(formalizedRental({ configured: true, source: 'MANUAL', dailyRate: '120.50', currency: 'PEN', days: 2, total: '241.00' })),
     );
     renderScreen();
-    expect(rateInput()).toHaveValue(120.5);
+    expect(rateInput()).toHaveValue('120.50');
     expect(screen.getByTestId('driver-rate-manual')).toHaveTextContent(/S\/ 120\.50 por día × 2 día\(s\) = S\/ 241\.00/);
   });
 

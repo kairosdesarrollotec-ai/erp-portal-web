@@ -3,6 +3,8 @@ import { Button } from "../../design-system";
 import { RequestEvidenceDeletionButton } from "../evidence/RequestEvidenceDeletionButton";
 import type { useOpenEvidenceDeletions } from "../evidence/useOpenEvidenceDeletions";
 import { ZONE_PHOTO_GUIDES } from "../shared/zone-photo-guides";
+import { UploadHint } from "../shared/UploadHint";
+import { getUploadRule } from "../shared/upload-rules";
 import { formatEvidenceActionLabel, formatEvidenceListLabel } from "../shared/evidence-labels";
 import { formatLimaTime } from "../shared/lima-time";
 import type { RentalEvidenceResponse, RentalEvidenceZone, RentalEvidenceType } from "./rentals-client";
@@ -60,6 +62,8 @@ export function Stage4EvidenceSection({
 }: Stage4EvidenceSectionProps) {
   const photoInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
+  const missingPhotos = Math.max(0, requiredPhotos - photosCount);
+  const missingVideos = Math.max(0, requiredVideos - videosCount);
 
   function onPhotoInputChange(e: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
@@ -109,10 +113,11 @@ export function Stage4EvidenceSection({
           >
             {uploadingPhoto ? (uploadProgress?.type === "PHOTO" ? `Subiendo ${uploadProgress.done} de ${uploadProgress.total}…` : "Subiendo…") : "Agregar fotos"}
           </Button>
+          <UploadHint category="RENTAL_EVIDENCE_PHOTO" className={styles.fieldHint} />
           <input
             ref={photoInputRef}
             type="file"
-            accept="image/jpeg,image/webp"
+            accept={getUploadRule("RENTAL_EVIDENCE_PHOTO").accept}
             multiple
             capture="environment"
             aria-label="Seleccionar fotos"
@@ -120,10 +125,15 @@ export function Stage4EvidenceSection({
             onChange={onPhotoInputChange}
           />
         </div>
+        <p className={styles.fieldHint} data-testid="missing-photos-counter">
+          {missingPhotos > 0
+            ? `Faltan ${missingPhotos} foto${missingPhotos === 1 ? "" : "s"} obligatoria${missingPhotos === 1 ? "" : "s"} (de ${requiredPhotos}).`
+            : `Completo (${requiredPhotos}/${requiredPhotos} fotos).`}
+        </p>
       </fieldset>
 
       <fieldset className={styles.fieldset}>
-        <legend>Fotos registradas por zona (informativo · 35 fotos en total)</legend>
+        <legend>Fotos registradas por zona (35 fotos obligatorias en total)</legend>
         <ul className={styles.evidenceList}>
           {ZONES.map((z) => {
             const count = evidence.filter((e) => e.zone === z.value && e.type === "PHOTO").length;
@@ -151,15 +161,21 @@ export function Stage4EvidenceSection({
           >
             {uploadingVideo ? (uploadProgress?.type === "VIDEO" ? `Subiendo ${uploadProgress.done} de ${uploadProgress.total}…` : "Subiendo…") : videosCount >= requiredVideos ? "Tope alcanzado (3 videos)" : "Agregar video"}
           </Button>
+          <UploadHint category="RENTAL_EVIDENCE_VIDEO" className={styles.fieldHint} />
           <input
             ref={videoInputRef}
             type="file"
-            accept="video/mp4,video/webm"
+            accept={getUploadRule("RENTAL_EVIDENCE_VIDEO").accept}
             aria-label="Seleccionar video"
             style={{ display: "none" }}
             onChange={onVideoInputChange}
           />
         </div>
+        <p className={styles.fieldHint} data-testid="missing-videos-counter">
+          {missingVideos > 0
+            ? `Faltan ${missingVideos} video${missingVideos === 1 ? "" : "s"} obligatorio${missingVideos === 1 ? "" : "s"} (de ${requiredVideos}).`
+            : `Completo (${requiredVideos}/${requiredVideos} videos).`}
+        </p>
       </fieldset>
 
       {uploadNotice && (

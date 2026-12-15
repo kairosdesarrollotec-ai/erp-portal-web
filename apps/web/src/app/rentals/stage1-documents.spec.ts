@@ -68,11 +68,66 @@ describe('stage1-documents (O-54 / O-55)', () => {
     expect(allDocumentsUploaded(docs, restored)).toBe(true);
   });
 
-  it('mapea correctamente los tipos de subida según el código de documento (sin LICENCIA_CONDUCTOR)', () => {
-    expect(uploadTypeFor('ADENDA')).toBe('OTHER');
-    expect(uploadTypeFor('FICHA_RUC')).toBe('ID_DOCUMENT');
-    expect(uploadTypeFor('DNI_CONDUCTOR')).toBe('ID_DOCUMENT');
-    expect(uploadTypeFor('LICENCIA_CONDUCIR')).toBe('LICENSE');
+  it('mapea correctamente los tipos unificados de subida según el código y lado del documento', () => {
+    expect(uploadTypeFor('ADENDA')).toBe('ADDENDUM');
+    expect(uploadTypeFor('FICHA_RUC')).toBe('RUC_SHEET');
+    expect(uploadTypeFor('DNI', 'FRONT')).toBe('DNI_FRONT');
+    expect(uploadTypeFor('DNI', 'BACK')).toBe('DNI_BACK');
+    expect(uploadTypeFor('DNI_CONDUCTOR', 'FRONT')).toBe('DRIVER_DNI_FRONT');
+    expect(uploadTypeFor('DNI_CONDUCTOR', 'BACK')).toBe('DRIVER_DNI_BACK');
+    expect(uploadTypeFor('LICENCIA_CONDUCIR', 'FRONT')).toBe('LICENSE_FRONT');
+    expect(uploadTypeFor('LICENCIA_CONDUCIR', 'BACK')).toBe('LICENSE_BACK');
+    expect(uploadTypeFor('RECIBO_AGUA_LUZ')).toBe('UTILITY_BILL');
+    expect(uploadTypeFor('CONSTANCIA_HOSPEDAJE')).toBe('LODGING_PROOF');
+    expect(uploadTypeFor('PASAPORTE')).toBe('PASSPORT');
+    expect(uploadTypeFor('CARNE_EXTRANJERIA')).toBe('FOREIGNER_CARD');
+  });
+
+  it('A1: restaura los 5 documentos unificados reutilizados desde Reserva (Peruano, Extranjero y RUC)', () => {
+    const peruvianDocs = stage1RequiredDocuments({
+      customerDocNumber: '12345678',
+      customerDocumentType: 'DNI',
+      customerNationality: 'PERUANO',
+      requiredDocuments: [],
+    });
+    const peruvianRestored = restoreUploadedCodesFromDocuments(peruvianDocs, [
+      { documentType: 'DNI_FRONT' },
+      { documentType: 'DNI_BACK' },
+      { documentType: 'LICENSE_FRONT' },
+      { documentType: 'LICENSE_BACK' },
+      { documentType: 'UTILITY_BILL' },
+    ]);
+    expect(allDocumentsUploaded(peruvianDocs, peruvianRestored)).toBe(true);
+
+    const foreignDocs = stage1RequiredDocuments({
+      customerDocNumber: 'X1234567',
+      customerDocumentType: 'PASAPORTE',
+      customerNationality: 'EXTRANJERO',
+      requiredDocuments: [],
+    });
+    const foreignRestored = restoreUploadedCodesFromDocuments(foreignDocs, [
+      { documentType: 'PASSPORT' },
+      { documentType: 'LICENSE_FRONT' },
+      { documentType: 'LICENSE_BACK' },
+      { documentType: 'LODGING_PROOF' },
+    ]);
+    expect(allDocumentsUploaded(foreignDocs, foreignRestored)).toBe(true);
+
+    const legalDocs = stage1RequiredDocuments({
+      customerDocNumber: '20999999991',
+      customerDocumentType: 'RUC',
+      customerNationality: 'PERUANO',
+      requiredDocuments: [],
+    });
+    const legalRestored = restoreUploadedCodesFromDocuments(legalDocs, [
+      { documentType: 'RUC_SHEET' },
+      { documentType: 'DRIVER_DNI_FRONT' },
+      { documentType: 'DRIVER_DNI_BACK' },
+      { documentType: 'LICENSE_FRONT' },
+      { documentType: 'LICENSE_BACK' },
+      { documentType: 'ADDENDUM' },
+    ]);
+    expect(allDocumentsUploaded(legalDocs, legalRestored)).toBe(true);
   });
 
   it('pedido 2.2: DNI, DNI del conductor y licencia llevan anverso y reverso; el resto un solo casillero', () => {

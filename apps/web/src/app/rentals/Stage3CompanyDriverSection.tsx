@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { formatPen } from './guarantee-breakdown';
 import type { CompanyDriverChargeResponse } from './rentals-client';
-import { Button } from '../../design-system';
+import { Button, NumericInput } from '../../design-system';
 import styles from './RentalStageForms.module.css';
 
 interface Stage3CompanyDriverSectionProps {
@@ -54,13 +54,11 @@ export function Stage3CompanyDriverSection({
       <label className={styles.fieldLabel} htmlFor="company-driver-daily-rate">
         Tarifa diaria del conductor (S/)
       </label>
-      <input
+      <NumericInput
         id="company-driver-daily-rate"
         className={styles.input}
-        type="number"
-        min="0.01"
-        step="0.01"
-        inputMode="decimal"
+        decimal
+        min={0.01}
         value={driverRate}
         onChange={(e) => {
           setDriverRate(e.target.value);

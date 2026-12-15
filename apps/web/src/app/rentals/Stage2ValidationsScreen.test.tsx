@@ -266,15 +266,32 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
     expect(setRentalMock).toHaveBeenCalled();
   });
 
-  it('rechaza una foto que no es JPEG/WebP sin llamar al API', async () => {
+  it('H13: acepta una foto PNG del alcoholímetro y muestra UploadHint', async () => {
     useRentalWizardMock.mockReturnValue(makeWizard());
+    mockUploadsOk();
+    registerAlcoholTestMock.mockResolvedValue({ ...baseRental, status: 'CANCELLED', version: 3 });
     renderScreen();
     fireEvent.click(screen.getByLabelText('Se negó'));
+    expect(screen.getByTestId('upload-hint-RENTAL_EVIDENCE_PHOTO')).toHaveTextContent('(JPG, PNG o WebP · máx. 12 MB)');
+    expect(screen.getByTestId('upload-hint-ALCOHOL_TEST_VIDEO')).toHaveTextContent('(MP4 o WebM · máx. 200 MB)');
     const file = new File(['x'], 'prueba.png', { type: 'image/png' });
     fireEvent.change(screen.getByLabelText(/Foto de la prueba del alcoholímetro/), { target: { files: [file] } });
     attachVideo();
     fireEvent.click(screen.getByRole('button', { name: 'Registrar y cancelar el alquiler' }));
-    expect(await screen.findByText('Solo se admiten imágenes JPEG o WebP.')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(requestSessionMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'PHOTO', 'ALCOHOL_TEST', 'image/png', 1),
+    );
+  });
+
+  it('rechaza una foto que no es JPG/PNG/WebP sin llamar al API', async () => {
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+    fireEvent.click(screen.getByLabelText('Se negó'));
+    const file = new File(['x'], 'prueba.gif', { type: 'image/gif' });
+    fireEvent.change(screen.getByLabelText(/Foto de la prueba del alcoholímetro/), { target: { files: [file] } });
+    attachVideo();
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar y cancelar el alquiler' }));
+    expect(await screen.findByText('Formato no admitido (image/gif); se permiten JPG, PNG o WebP.')).toBeInTheDocument();
     expect(requestSessionMock).not.toHaveBeenCalled();
   });
 
@@ -284,7 +301,7 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
     fillFavorable();
     attachVideo(new File(['v'], 'prueba.avi', { type: 'video/x-msvideo' }));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByText('El video debe ser MP4 o WebM.')).toBeInTheDocument();
+    expect(await screen.findByText('Formato no admitido (video/x-msvideo); se permiten MP4 o WebM.')).toBeInTheDocument();
     expect(requestSessionMock).not.toHaveBeenCalled();
     expect(registerAlcoholTestMock).not.toHaveBeenCalled();
   });
@@ -297,7 +314,7 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
     Object.defineProperty(big, 'size', { value: 200 * 1024 * 1024 + 1 });
     attachVideo(big);
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByText('El video supera el tamaño máximo de 200 MB.')).toBeInTheDocument();
+    expect(await screen.findByText('Pesa 200.0 MB; el máximo es 200 MB.')).toBeInTheDocument();
     expect(requestSessionMock).not.toHaveBeenCalled();
   });
 
@@ -305,9 +322,12 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
     useRentalWizardMock.mockReturnValue(makeWizard());
     renderScreen();
     fillFavorable();
+    expect(screen.getByTestId('upload-hint-MTC_DOCUMENT')).toHaveTextContent('(PDF, JPG, PNG o WebP · máx. 12 MB)');
     attachMtcDocument(new File(['m'], 'consulta.docx', { type: 'application/msword' }));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
-    expect(await screen.findByText('El documento del MTC debe ser PDF, JPEG, PNG o WebP.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('Formato no admitido (application/msword); se permiten PDF, JPG, PNG o WebP.'),
+    ).toBeInTheDocument();
     expect(requestSessionMock).not.toHaveBeenCalled();
   });
 

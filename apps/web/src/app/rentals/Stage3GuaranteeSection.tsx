@@ -1,3 +1,4 @@
+import { NumericInput } from '../../design-system';
 import { formatPen, getReservationCreditAmount, isReservationCreditApplied } from './guarantee-breakdown';
 import { PaymentProofFields } from '../shared/PaymentProofFields';
 import type { PaymentProofDraft, PaymentProofErrors } from '../shared/payment-proof';
@@ -69,15 +70,12 @@ export function Stage3GuaranteeSection({
         ) : (
           depositMinimum != null && <span className={styles.fieldHint}>Mínimo requerido: S/ {depositMinimum.toFixed(2)}</span>
         )}
-        <input
+        <NumericInput
           className={styles.input}
-          type="number"
-          min="0"
-          step="0.01"
+          decimal
+          min={0}
           value={paymentAmount}
           onChange={(e) => setPaymentAmountInput(e.target.value)}
-          // 27-nov: con el campo enfocado, la rueda del mouse bajaba el monto (1000 → 999.99) sin que se notara.
-          onWheel={(e) => e.currentTarget.blur()}
           aria-invalid={depositBelowMinimum}
         />
         {depositBelowMinimum && (

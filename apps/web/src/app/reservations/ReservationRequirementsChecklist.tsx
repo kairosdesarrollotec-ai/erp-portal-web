@@ -3,6 +3,8 @@ import { CheckCircle2, Circle } from 'lucide-react';
 import { Button } from '../../design-system';
 import { PaymentProofForm } from '../shared/PaymentProofForm';
 import { type PaymentProofDraft } from '../shared/payment-proof';
+import { UploadHint } from '../shared/UploadHint';
+import { getUploadRule, type UploadRuleCategory } from '../shared/upload-rules';
 import type { useRolePermissions } from '../shared/useRolePermissions';
 import type { ReservationDocumentType, ReservationSummary } from './reservations-client';
 import type { ReservationRequirementItem } from './reservation-requirements';
@@ -52,10 +54,25 @@ export function ReservationRequirementsChecklist({
   onSignedAcceptanceFile,
 }: ReservationRequirementsChecklistProps) {
   const [showPaymentForm, setShowPaymentForm] = useState(false);
-  const [pendingUpload, setPendingUpload] = useState<{ itemKey: string; docType: ReservationDocumentType } | null>(null);
+  const pendingDocUploadRef = useRef<{ itemKey: string; docType: ReservationDocumentType } | null>(null);
+  const pendingRemoteUploadRef = useRef<'VIDEO_360' | 'SIGNED_ACCEPTANCE' | null>(null);
   const docFileRef = useRef<HTMLInputElement>(null);
   const video360FileRef = useRef<HTMLInputElement>(null);
   const signedAcceptanceFileRef = useRef<HTMLInputElement>(null);
+
+  const canConfirm = can('RESERVATION', 'CONFIRM');
+  const missingLabels =
+    reservation.missingRequirementLabels && reservation.missingRequirementLabels.length > 0
+      ? reservation.missingRequirementLabels
+      : items.filter((item) => !item.optional && !item.present).map((item) => item.label);
+
+  const confirmDescribedBy = vehicleUnavailable
+    ? 'vehicle-unavailable-alert'
+    : !canConfirm
+      ? 'confirm-permission-hint'
+      : !allRequirementsMet
+        ? 'confirm-missing-requirements'
+        : undefined;
 
   async function handlePaymentSubmit(draft: PaymentProofDraft) {
     const success = await onPaymentProof(draft);
@@ -65,12 +82,28 @@ export function ReservationRequirementsChecklist({
   }
 
   function triggerDocumentUpload(itemKey: string, docType: ReservationDocumentType) {
-    setPendingUpload({ itemKey, docType });
+    pendingRemoteUploadRef.current = null;
+    pendingDocUploadRef.current = { itemKey, docType };
     docFileRef.current?.click();
+  }
+
+  function triggerRemoteUpload(kind: 'VIDEO_360' | 'SIGNED_ACCEPTANCE') {
+    if (!isRemote) return;
+    pendingDocUploadRef.current = null;
+    pendingRemoteUploadRef.current = kind;
+    if (kind === 'VIDEO_360') {
+      video360FileRef.current?.click();
+    } else {
+      signedAcceptanceFileRef.current?.click();
+    }
   }
 
   return (
     <>
+      <p className={styles.helperText} style={{ marginTop: 0, marginBottom: '0.75rem' }}>
+        Documentos del cliente <UploadHint category="CUSTOMER_DOCUMENT" />
+      </p>
+
       <ul className={styles.checklist} data-testid="reservation-requirements-checklist">
         {items.map((item) => {
           const isPayment = item.kind === 'PAYMENT';
@@ -94,13 +127,19 @@ export function ReservationRequirementsChecklist({
                   ? 'Subir pasaporte'
                   : 'Subir';
 
+          const hintCategory: UploadRuleCategory | undefined = isVideo
+            ? 'RESERVATION_VIDEO_360'
+            : isAcceptance
+              ? 'RESERVATION_SIGNED_ACCEPTANCE'
+              : undefined;
+
           const handleUpload = () => {
             if (isPayment) {
               setShowPaymentForm(true);
             } else if (isVideo) {
-              video360FileRef.current?.click();
+              triggerRemoteUpload('VIDEO_360');
             } else if (isAcceptance) {
-              signedAcceptanceFileRef.current?.click();
+              triggerRemoteUpload('SIGNED_ACCEPTANCE');
             } else if (item.uploadDocType) {
               triggerDocumentUpload(item.key, item.uploadDocType);
             }
@@ -112,7 +151,9 @@ export function ReservationRequirementsChecklist({
               itemKey={item.key}
               label={item.label}
               detail={item.detail}
+              hintCategory={hintCategory}
               done={item.present}
+              optional={item.optional}
               saving={saving}
               onUpload={handleUpload}
               uploadLabel={uploadLabel}
@@ -146,64 +187,88 @@ export function ReservationRequirementsChecklist({
         ref={docFileRef}
         type="file"
         data-testid="reservation-doc-file-input"
-        accept="image/jpeg,image/webp,image/png,application/pdf"
+        accept={getUploadRule('CUSTOMER_DOCUMENT').accept}
         style={{ display: 'none' }}
         onChange={(e) => {
           const file = e.target.files?.[0];
-          if (file && pendingUpload) {
-            void onDocumentFile(pendingUpload.itemKey, pendingUpload.docType, file);
+          const pending = pendingDocUploadRef.current;
+          pendingDocUploadRef.current = null;
+          if (file && pending) {
+            void onDocumentFile(pending.itemKey, pending.docType, file);
           }
           e.target.value = '';
         }}
       />
-      <input
-        ref={video360FileRef}
-        type="file"
-        data-testid="reservation-video360-file-input"
-        accept="video/mp4,video/webm"
-        style={{ display: 'none' }}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) void onVideo360File(file);
-          e.target.value = '';
-        }}
-      />
-      <input
-        ref={signedAcceptanceFileRef}
-        type="file"
-        data-testid="reservation-acceptance-file-input"
-        accept="application/pdf,image/jpeg,image/png"
-        style={{ display: 'none' }}
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) void onSignedAcceptanceFile(file);
-          e.target.value = '';
-        }}
-      />
+      {isRemote && (
+        <>
+          <input
+            ref={video360FileRef}
+            type="file"
+            data-testid="reservation-video360-file-input"
+            accept={getUploadRule('RESERVATION_VIDEO_360').accept}
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              const expected = pendingRemoteUploadRef.current;
+              pendingRemoteUploadRef.current = null;
+              if (file && expected === 'VIDEO_360') {
+                void onVideo360File(file);
+              }
+              e.target.value = '';
+            }}
+          />
+          <input
+            ref={signedAcceptanceFileRef}
+            type="file"
+            data-testid="reservation-acceptance-file-input"
+            accept={getUploadRule('RESERVATION_SIGNED_ACCEPTANCE').accept}
+            style={{ display: 'none' }}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              const expected = pendingRemoteUploadRef.current;
+              pendingRemoteUploadRef.current = null;
+              if (file && expected === 'SIGNED_ACCEPTANCE') {
+                void onSignedAcceptanceFile(file);
+              }
+              e.target.value = '';
+            }}
+          />
+        </>
+      )}
 
       {voucherUploadError && <p className={styles.errorText}>{voucherUploadError}</p>}
       {documentUploadError && <p className={styles.errorText}>{documentUploadError}</p>}
       {video360UploadError && <p className={styles.errorText}>{video360UploadError}</p>}
       {signedAcceptanceUploadError && <p className={styles.errorText}>{signedAcceptanceUploadError}</p>}
 
-      {can('RESERVATION', 'CONFIRM') && (
-        <Button
-          type="button"
-          variant="primary"
-          className={styles.confirmButton}
-          disabled={!allRequirementsMet || savingRequirement === 'CONFIRM' || Boolean(vehicleUnavailable)}
-          aria-describedby={vehicleUnavailable ? 'vehicle-unavailable-alert' : undefined}
-          onClick={() => void confirm?.()}
-        >
-          {savingRequirement === 'CONFIRM' ? 'Confirmando…' : 'Confirmar reserva'}
-        </Button>
+      <Button
+        type="button"
+        variant="primary"
+        className={styles.confirmButton}
+        disabled={!canConfirm || !allRequirementsMet || savingRequirement === 'CONFIRM' || Boolean(vehicleUnavailable)}
+        aria-describedby={confirmDescribedBy}
+        onClick={() => void confirm?.()}
+      >
+        {savingRequirement === 'CONFIRM' ? 'Confirmando…' : 'Confirmar reserva'}
+      </Button>
+      {!canConfirm && (
+        <p id="confirm-permission-hint" className={styles.helperText} data-testid="confirm-permission-hint">
+          Tu rol no tiene permiso para confirmar reservas.
+        </p>
       )}
       {!allRequirementsMet && (
-        <p className={styles.helperText}>
-          {isRemote
-            ? 'Para confirmar una reserva remota se requiere completar el pago, documentos, video 360° y documento de aceptación firmado (BR-RES-005).'
-            : 'Al completar los requisitos se habilitará el botón para confirmar la reserva.'}
-        </p>
+        <div id="confirm-missing-requirements" className={styles.helperText} data-testid="confirm-missing-requirements">
+          <p style={{ margin: 0 }}>
+            {isRemote
+              ? 'Para confirmar una reserva remota se requiere completar el pago, documentos, video 360° y documento de aceptación firmado (BR-RES-005).'
+              : 'Al completar los requisitos se habilitará el botón para confirmar la reserva.'}
+          </p>
+          {missingLabels.length > 0 && (
+            <p style={{ margin: '0.25rem 0 0' }} data-testid="confirm-missing-list">
+              Falta completar: {missingLabels.join(', ')}.
+            </p>
+          )}
+        </div>
       )}
     </>
   );
@@ -213,7 +278,9 @@ function ChecklistItem({
   itemKey,
   label,
   detail,
+  hintCategory,
   done,
+  optional,
   saving,
   onUpload,
   uploadLabel = 'Subir',
@@ -222,7 +289,9 @@ function ChecklistItem({
   itemKey: string;
   label: string;
   detail?: string;
+  hintCategory?: UploadRuleCategory;
   done: boolean;
+  optional?: boolean;
   saving: boolean;
   onUpload: () => void;
   uploadLabel?: string;
@@ -234,9 +303,17 @@ function ChecklistItem({
       <div className={styles.checklistText}>
         <span>
           {label}{' '}
-          <strong data-testid={`requirement-status-${itemKey}`}>({done ? 'Presente' : 'Falta'})</strong>
+          <strong data-testid={`requirement-status-${itemKey}`}>
+            ({done ? 'Presente' : optional ? 'Opcional' : 'Falta'})
+          </strong>
         </span>
-        {detail && <span className={styles.checklistDetail}>{detail}</span>}
+        {(detail || hintCategory) && (
+          <span className={styles.checklistDetail}>
+            {detail}
+            {detail && hintCategory ? ' ' : ''}
+            {hintCategory && <UploadHint category={hintCategory} />}
+          </span>
+        )}
       </div>
       {!done && (
         <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
