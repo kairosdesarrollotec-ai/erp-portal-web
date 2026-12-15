@@ -55,7 +55,12 @@ export interface NotaryEvaluationResponse {
   backgroundCheckReviewed?: boolean | null;
   /** Alquileres previos CERRADOS del cliente usados en la decision (cliente antiguo = mas de 2). */
   previousRentalsCount?: number | null;
-  /** true = falta aprobacion de Gerencia (THIRD_PATH_ELIGIBLE / MANUAL_REVIEW sin approvedBy). */
+  /** Bloque F (15-dic-2026): fecha/hora evaluada contra el horario de la notaría (America/Lima), motivo y próxima ventana. */
+  requestedAttendanceAt?: string | null;
+  scheduleReasonCode?: string | null;
+  notaryScheduleSnapshot?: string | null;
+  nextAvailableSlotAt?: string | null;
+  /** true = falta aprobacion de Gerencia (THIRD_PATH_ELIGIBLE / MANUAL_REVIEW / DOUBLE_DEPOSIT v3+ sin approvedBy). */
   pendingApproval?: boolean;
   /** Solo en la respuesta de evaluate-notary. */
   vehicleThirdPathEligible?: boolean;
@@ -287,4 +292,30 @@ export interface RentalAirportServiceResponse {
   notes?: string | null;
   requestedBy?: string;
   createdAt?: string;
+}
+
+/** Bloque F2/F4 (15-dic-2026): horario vigente de la notaría y disponibilidad para una fecha/hora (GET /rentals/notary-schedule). */
+export interface NotaryScheduleWindow {
+  /** 0 = domingo ... 6 = sábado */
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+}
+
+export interface NotaryScheduleEvaluation {
+  evaluatedAt: string;
+  isOpen: boolean;
+  reasonCode: 'OPEN' | 'HORARIO_NOTARIA_NO_COINCIDE';
+  closedReason: string | null;
+  holidayDescription: string | null;
+  nextAvailableSlot: string | null;
+  nextAvailableSlotLabel: string | null;
+}
+
+export interface NotaryScheduleResponse {
+  notaryName: string;
+  timezone: string;
+  summary: string;
+  windows: NotaryScheduleWindow[];
+  evaluation: NotaryScheduleEvaluation;
 }

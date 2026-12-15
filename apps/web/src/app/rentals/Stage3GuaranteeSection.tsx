@@ -64,7 +64,7 @@ export function Stage3GuaranteeSection({
           <span className={styles.fieldHint} data-testid="required-guarantee">
             Garantía exigida: S/ {parseFloat(requiredGuarantee.amount).toFixed(2)}
             {requiredGuarantee.multiplier === 2
-              ? ` (doble depósito: base S/ ${parseFloat(requiredGuarantee.baseAmount).toFixed(2)} x 2)`
+              ? ` (doble garantía: S/ ${parseFloat(requiredGuarantee.baseAmount).toFixed(2)} × 2 = S/ ${parseFloat(requiredGuarantee.amount).toFixed(2)})`
               : ' (tarifa de Flota)'}
           </span>
         ) : (

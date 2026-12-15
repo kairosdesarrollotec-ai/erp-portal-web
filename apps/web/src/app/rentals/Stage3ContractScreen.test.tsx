@@ -42,6 +42,7 @@ const uploadFileToGcsMock = vi.fn();
 const recordRentalDocumentMock = vi.fn();
 const listCompanyBankAccountsMock = vi.fn();
 const getRentalFileMock = vi.fn();
+const getNotaryScheduleMock = vi.fn();
 // Adjuntos del paso 3: el servidor falso guarda lo que se registra y lo devuelve en el listado.
 const listRentalEvidenceMock = vi.fn();
 const requestEvidenceUploadSessionMock = vi.fn();
@@ -64,6 +65,7 @@ vi.mock('./rentals-client', async () => {
     recordRentalDocument: (...args: unknown[]) => recordRentalDocumentMock(...args),
     listCompanyBankAccounts: (...args: unknown[]) => listCompanyBankAccountsMock(...args),
     getRentalFile: (...args: unknown[]) => getRentalFileMock(...args),
+    getNotarySchedule: (...args: unknown[]) => getNotaryScheduleMock(...args),
     listRentalEvidence: (...args: unknown[]) => listRentalEvidenceMock(...args),
     requestEvidenceUploadSession: (...args: unknown[]) => requestEvidenceUploadSessionMock(...args),
     uploadEvidenceToGcs: (...args: unknown[]) => uploadEvidenceToGcsMock(...args),
@@ -160,7 +162,31 @@ const bankAccounts = [
 ];
 
 /** Ola 2: cuentas destino de la empresa y monto de alquiler del expediente (450) que usa el paso 3. */
+/** Bloque F4: horario de la notaría (Lun–Vie 08:30–13:00 y 15:00–19:00, Sáb 09:00–13:00) con la notaría abierta o cerrada. */
+function notaryScheduleResponse(closed = false) {
+  return {
+    notaryName: 'Notaría Carmen Vilchez',
+    timezone: 'America/Lima',
+    summary: 'Lun–Vie 08:30–13:00 y 15:00–19:00 · Sáb 09:00–13:00',
+    windows: [1, 2, 3, 4, 5].flatMap((dayOfWeek) => [
+      { dayOfWeek, startTime: '08:30', endTime: '13:00' },
+      { dayOfWeek, startTime: '15:00', endTime: '19:00' },
+    ]).concat([{ dayOfWeek: 6, startTime: '09:00', endTime: '13:00' }]),
+    evaluation: {
+      evaluatedAt: '2026-12-16T15:00:00.000Z',
+      isOpen: !closed,
+      reasonCode: closed ? ('HORARIO_NOTARIA_NO_COINCIDE' as const) : ('OPEN' as const),
+      closedReason: closed ? 'refrigerio' : null,
+      holidayDescription: null,
+      nextAvailableSlot: closed ? '2026-12-16T20:00:00.000Z' : null,
+      nextAvailableSlotLabel: closed ? 'miércoles 16 de diciembre, 15:00' : null,
+    },
+  };
+}
+
 function setupCollectionMocks() {
+  getNotaryScheduleMock.mockReset();
+  getNotaryScheduleMock.mockResolvedValue(notaryScheduleResponse(false));
   listCompanyBankAccountsMock.mockReset();
   getRentalFileMock.mockReset();
   listCompanyBankAccountsMock.mockResolvedValue(bankAccounts);
@@ -932,7 +958,8 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
   it.each([
     ['THIRD_PATH_ELIGIBLE', /documento de responsabilidad en lugar de ir a notaría/],
     ['MANUAL_REVIEW', /Cliente antiguo sin verificación biométrica/],
-    ['DOUBLE_DEPOSIT', /se exige el doble de la garantía base/],
+    ['DOUBLE_DEPOSIT', /exige el doble de la garantía estándar/],
+    ['NOTARY_STANDARD', /garantía estándar de Flota/],
     ['MANDATORY', /trámite notarial es obligatorio/],
   ])('explica el resultado %s con su significado', async (result, text) => {
     const evaluation = { ...mandatoryEvaluation, result, previousRentalsCount: 4, biometricVerified: true, biometricVerifiedBy: 'u1' };
@@ -952,7 +979,7 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
     useRentalWizardMock.mockReturnValue(makeWizard({ rental }));
     renderScreen();
     expect(screen.getByLabelText(/Garantía total \(PEN\)/)).toHaveValue('1000.00');
-    expect(screen.getByTestId('required-guarantee')).toHaveTextContent('doble depósito: base S/ 500.00 x 2');
+    expect(screen.getByTestId('required-guarantee')).toHaveTextContent('doble garantía: S/ 500.00 × 2 = S/ 1000.00');
     fireEvent.change(screen.getByLabelText(/Garantía total \(PEN\)/), { target: { value: '600' } });
     expect(screen.getByText(/inferior a la garantía exigida \(S\/ 1000\.00\)/)).toBeInTheDocument();
   });
@@ -1264,5 +1291,105 @@ describe('Stage3ContractScreen - dos cobros en el mismo paso (Ola 2, 30-nov)', (
     renderScreen();
     await screen.findByTestId('rent-suggested');
     expect(screen.queryByTestId('contract-reopened-notice')).not.toBeInTheDocument();
+  });
+});
+
+describe('Stage3ContractScreen · horario de la notaría (Bloque F4, 15-dic-2026)', () => {
+  const corollaSinEval = { ...baseRental, vehicleModel: 'Corolla', notaryEvaluation: null };
+  const coloradoSinEval = { ...baseRental, vehicleModel: 'Colorado', notaryEvaluation: null };
+
+  beforeEach(() => {
+    window.sessionStorage.clear();
+    getContractTemplateMock.mockReset();
+    getContractTemplateMock.mockResolvedValue(templateSelection());
+    formalizeContractMock.mockReset();
+    setupUploadMocks();
+    setupCollectionMocks();
+    evaluateNotaryMock.mockReset();
+    useRentalWizardMock.mockReset();
+    clearPermissions();
+  });
+
+  it('con la notaría abierta muestra el horario y no bloquea la evaluación', async () => {
+    useRentalWizardMock.mockReturnValue(makeWizard({ rental: corollaSinEval }));
+    renderScreen();
+    expect(await screen.findByTestId('notary-open-message')).toHaveTextContent(/garantía estándar/);
+    expect(screen.getByTestId('notary-schedule-summary')).toHaveTextContent(/08:30–13:00 y 15:00–19:00/);
+    expect(screen.queryByTestId('notary-closed-message')).not.toBeInTheDocument();
+  });
+
+  it('si el personal cambia la fecha/hora, evaluate-notary envía attendanceAt con offset de Lima', async () => {
+    evaluateNotaryMock.mockResolvedValue({
+      rental: { ...corollaSinEval, notaryEvaluation: mandatoryEvaluation, version: 4 },
+      evaluation: mandatoryEvaluation,
+    });
+    useRentalWizardMock.mockReturnValue(makeWizard({ rental: corollaSinEval }));
+    renderScreen();
+    await screen.findByTestId('notary-open-message');
+    fireEvent.change(screen.getByTestId('notary-attendance-input'), { target: { value: '2026-12-16T10:00' } });
+    fireEvent.click(screen.getByLabelText(/Verificación biométrica favorable/));
+    await waitForAttachmentsLoaded();
+    await attachStep3('BIOMETRIC_SHEET', sheetFile());
+    fireEvent.click(screen.getByRole('button', { name: 'Evaluar notaría' }));
+    await waitFor(() =>
+      expect(evaluateNotaryMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 3, {
+        identityMode: 'NOTARY',
+        biometricVerified: true,
+        attendanceAt: '2026-12-16T10:00:00-05:00',
+      }),
+    );
+  });
+
+  it('con la notaría cerrada y vehículo no prohibido bloquea «con notaría» y ofrece reprogramar o doble garantía', async () => {
+    getNotaryScheduleMock.mockResolvedValue(notaryScheduleResponse(true));
+    useRentalWizardMock.mockReturnValue(makeWizard({ rental: corollaSinEval }));
+    renderScreen();
+    expect(await screen.findByTestId('notary-closed-message')).toHaveTextContent(/no atiende en ese horario \(refrigerio\)/);
+    expect(screen.getByTestId('notary-closed-message')).toHaveTextContent(/Próxima ventana disponible: miércoles 16 de diciembre, 15:00/);
+    fireEvent.click(screen.getByLabelText(/Verificación biométrica favorable/));
+    await waitForAttachmentsLoaded();
+    await attachStep3('BIOMETRIC_SHEET', sheetFile());
+    expect(screen.getByRole('button', { name: 'Evaluar notaría' })).toBeDisabled();
+    expect(screen.getByTestId('notary-closed-blocks-evaluation')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Solicitar doble garantía (sin notaría)' }));
+    expect(await screen.findByTestId('notary-double-deposit-requested')).toBeInTheDocument();
+    expect(screen.queryByTestId('notary-closed-blocks-evaluation')).not.toBeInTheDocument();
+  });
+
+  it('«Reprogramar a la próxima ventana» cambia la fecha/hora a la ventana siguiente (hora de Lima)', async () => {
+    getNotaryScheduleMock.mockResolvedValue(notaryScheduleResponse(true));
+    useRentalWizardMock.mockReturnValue(makeWizard({ rental: corollaSinEval }));
+    renderScreen();
+    await screen.findByTestId('notary-closed-message');
+    fireEvent.click(screen.getByRole('button', { name: 'Reprogramar a la próxima ventana' }));
+    // 2026-12-16T20:00Z = 15:00 en Lima
+    await waitFor(() => expect(screen.getByTestId('notary-attendance-input')).toHaveValue('2026-12-16T15:00'));
+  });
+
+  it('con vehículo prohibido y notaría cerrada no ofrece doble garantía y la evaluación sigue permitida', async () => {
+    getNotaryScheduleMock.mockResolvedValue(notaryScheduleResponse(true));
+    useRentalWizardMock.mockReturnValue(makeWizard({ rental: coloradoSinEval }));
+    renderScreen();
+    expect(await screen.findByTestId('notary-closed-message')).toHaveTextContent(/no admite doble garantía/);
+    expect(screen.queryByRole('button', { name: 'Solicitar doble garantía (sin notaría)' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByLabelText(/Verificación biométrica favorable/));
+    await waitForAttachmentsLoaded();
+    await attachStep3('BIOMETRIC_SHEET', sheetFile());
+    expect(screen.getByRole('button', { name: 'Evaluar notaría' })).toBeEnabled();
+  });
+
+  it('DOUBLE_DEPOSIT con política v3 queda pendiente de autorización de Gerencia', async () => {
+    const doubleEvaluation = {
+      ...mandatoryEvaluation,
+      policyVersion: 3,
+      result: 'DOUBLE_DEPOSIT' as const,
+      reason: 'La notaría no atiende en ese horario.',
+      approvedBy: null,
+    };
+    useRentalWizardMock.mockReturnValue(
+      makeWizard({ rental: { ...corollaSinEval, notaryEvaluation: doubleEvaluation } }),
+    );
+    renderScreen();
+    expect(await screen.findByTestId('notary-pending-approval')).toBeInTheDocument();
   });
 });
