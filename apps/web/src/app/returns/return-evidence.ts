@@ -49,7 +49,7 @@ export function zoneLabel(value: string, apiLabel?: string | null): string {
   return evidenceZoneLabel(value, apiLabel);
 }
 
-export const PHOTO_TYPES = ['image/jpeg', 'image/webp'];
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 export const VIDEO_TYPES = ['video/mp4', 'video/webm'];
 
 /** DEV-03 - zona fija de la foto de la prueba de alcoholímetro desfavorable (la exige el backend). */

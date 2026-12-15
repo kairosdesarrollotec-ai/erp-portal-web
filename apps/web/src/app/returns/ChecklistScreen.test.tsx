@@ -274,7 +274,7 @@ describe('ChecklistScreen — estado OFFLINE (PROTO-DEV-04-CHECKLIST-RECEPCION-S
     await act(async () => {
       fireEvent.change(videoInput, { target: { files: [makeFile('v.mp4', 'video/mp4')] } });
     });
-    expect(await screen.findByText('El video dura 2:10; el mínimo es 5:00. Grábalo de nuevo.')).toBeInTheDocument();
+    expect(await screen.findByText('El video duró 2:10; el mínimo es 5:00.')).toBeInTheDocument();
     expect(addEvidenceToQueueMock).not.toHaveBeenCalled();
   });
 
@@ -437,7 +437,7 @@ describe('ChecklistScreen — validacion MIME offline', () => {
     // No se llama al queue con tipo invalido
     expect(addEvidenceToQueueMock).not.toHaveBeenCalled();
     // Se muestra el error
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Solo se admiten/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Formato no admitido/);
   });
 });
 

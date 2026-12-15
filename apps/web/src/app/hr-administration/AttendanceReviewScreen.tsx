@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { HrFrame } from './HrFrame';
-import { Spinner } from '../../design-system';
+import { NumericInput, Spinner } from '../../design-system';
 import { HrDialog } from './HrDialog';
 import { AttendanceMarkInfo } from './AttendanceMarkInfo';
 import { listAttendancePendingReview, reviewAttendance, type AttendanceRecord } from './hr-client';
@@ -63,7 +63,7 @@ function CorrectDialog({
             <label className={styles.fieldLabel} htmlFor="att-correct-min">
               Minutos de tardanza
             </label>
-            <input id="att-correct-min" type="number" min={1} className={styles.input} value={minutes} onChange={(e) => setMinutes(e.target.value)} />
+            <NumericInput id="att-correct-min" min={1} className={styles.input} value={minutes} onValueChange={setMinutes} />
             {submitted && minutesBad && (
               <p className={styles.fieldError} role="alert">
                 Indica los minutos de tardanza.

@@ -2,7 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Button } from '../../design-system';
+import { Button, NumericInput } from '../../design-system';
 import { ADJUSTMENT_TYPES, ADJUSTMENT_TYPE_LABELS, type AdjustmentType } from './payment-domain';
 import styles from './RegisterAdjustmentDialog.module.css';
 
@@ -91,16 +91,16 @@ export function RegisterAdjustmentDialog({ busy, error, onConfirm, onCancel }: P
               <label htmlFor="adj-amount" className={styles.label}>
                 Monto (S/) <span aria-hidden="true">*</span>
               </label>
-              <input
+              <NumericInput
                 id="adj-amount"
-                type="number"
-                step="0.01"
-                min="0.01"
+                decimal
+                maxDecimals={2}
+                min={0.01}
                 className={`${styles.input} ${errors.amount ? styles.inputError : ''}`}
                 placeholder="0.00"
                 aria-required="true"
                 aria-describedby={errors.amount ? 'adj-amount-err' : undefined}
-                {...register('amount', { valueAsNumber: true })}
+                {...register('amount', { setValueAs: (v: string) => (v === '' || v == null ? NaN : Number(v)) })}
                 disabled={busy}
               />
               {errors.amount && (

@@ -13,6 +13,7 @@ import type { ExpenseCategory } from './expenses-client';
 import type { VehicleOption } from './useVehicleOptions';
 import type { SubmitPhase } from './useCreateExpense';
 import { limaToday } from '../shared/lima-time';
+import { UploadHint } from '../shared/UploadHint';
 import styles from './ExpenseForm.module.css';
 
 interface Props {
@@ -102,7 +103,9 @@ export function ExpenseForm({ values, errors, categories, vehicles, showVehicle,
       <div className={styles.field}>
         <label htmlFor="expense-voucher">Comprobante</label>
         <input id="expense-voucher" type="file" className={styles.control} accept={VOUCHER_ACCEPT} aria-required="true" aria-invalid={Boolean(errors.voucher || voucherError)} onChange={(e) => onChange('voucher', e.target.files?.[0] ?? null)} />
-        <p className={styles.hint}>Imagen JPEG, PNG o PDF de hasta 12 MB. Es obligatorio.</p>
+        <p className={styles.hint}>
+          <UploadHint category="EXPENSE_VOUCHER" /> · Imagen JPEG, PNG o PDF de hasta 12 MB. Es obligatorio.
+        </p>
         {errors.voucher && <p className={styles.error} role="alert">{errors.voucher}</p>}
         {voucherError && <p className={styles.error} role="alert">{voucherError}</p>}
       </div>

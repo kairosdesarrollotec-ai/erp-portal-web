@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
-import { Spinner } from '../../design-system';
+import { NumericInput, Spinner } from '../../design-system';
 import { getFirebaseAuth } from '../providers/firebase';
 import { useRecruitmentPermissions } from './recruitment-permissions';
 import { publishVacancy, type VacancyDetail } from './recruitment-client';
@@ -125,13 +125,12 @@ function ProfileForm({ vacancy, context, onPublished, onStale }: FormProps) {
       </label>
       <label className={styles.field}>
         Sueldo base (S/)
-        <input
+        <NumericInput
           className={styles.input}
-          type="number"
-          min="0"
-          step="any"
+          decimal
+          min={0}
           value={salary}
-          onChange={(e) => setSalary(e.target.value)}
+          onValueChange={setSalary}
           aria-invalid={submitted && problems.salary}
           required
         />

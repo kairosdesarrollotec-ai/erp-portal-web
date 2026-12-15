@@ -258,7 +258,7 @@ describe('ChecklistScreen (DEV-04)', () => {
     await screen.findByText(/Faltan/);
 
     fireEvent.change(screen.getByLabelText('Zona del vehículo'), { target: { value: 'POSTERIOR' } });
-    const input = container.querySelector('input[accept="image/jpeg,image/webp"]') as HTMLInputElement;
+    const input = container.querySelector('input[accept="image/jpeg,image/png,image/webp"]') as HTMLInputElement;
     const file = new File(['x'], 'foto.jpg', { type: 'image/jpeg' });
     fireEvent.change(input, { target: { files: [file] } });
 
@@ -269,12 +269,27 @@ describe('ChecklistScreen (DEV-04)', () => {
     expect(listReturnEvidenceMock.mock.calls.length).toBeGreaterThanOrEqual(2);
   });
 
+  it('admite fotos PNG además de JPEG y WebP', async () => {
+    requestSessionMock.mockResolvedValue({ uploadUrl: 'https://gcs/upload', objectUrl: 'https://gcs/obj-png', expiresAt: 'x' });
+    uploadGcsMock.mockResolvedValue(undefined);
+    recordEvidenceMock.mockResolvedValue(evidence('PHOTO', 1));
+    const { container } = renderChecklist();
+    await screen.findByText(/Faltan/);
+
+    const input = container.querySelector('input[accept="image/jpeg,image/png,image/webp"]') as HTMLInputElement;
+    const file = new File(['x'], 'foto.png', { type: 'image/png' });
+    fireEvent.change(input, { target: { files: [file] } });
+
+    await waitFor(() => expect(recordEvidenceMock).toHaveBeenCalled());
+    expect(requestSessionMock).toHaveBeenCalledWith('tok', 'ret-1', 'c1', 'b1', 'PHOTO', 'FRONTAL', 'image/png', 1);
+  });
+
   it('rechaza formatos no admitidos sin llamar al backend', async () => {
     const { container } = renderChecklist();
     await screen.findByText(/Faltan/);
-    const input = container.querySelector('input[accept="image/jpeg,image/webp"]') as HTMLInputElement;
+    const input = container.querySelector('input[accept="image/jpeg,image/png,image/webp"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['x'], 'doc.pdf', { type: 'application/pdf' })] } });
-    expect(await screen.findByRole('alert')).toHaveTextContent('Solo se admiten imágenes JPEG o WebP.');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Formato no admitido (application/pdf); se permiten JPG, PNG o WebP.');
     expect(requestSessionMock).not.toHaveBeenCalled();
   });
 
@@ -283,7 +298,7 @@ describe('ChecklistScreen (DEV-04)', () => {
     uploadGcsMock.mockRejectedValue(new Error('network'));
     const { container } = renderChecklist();
     await screen.findByText(/Faltan/);
-    const input = container.querySelector('input[accept="image/jpeg,image/webp"]') as HTMLInputElement;
+    const input = container.querySelector('input[accept="image/jpeg,image/png,image/webp"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['x'], 'foto.jpg', { type: 'image/jpeg' })] } });
     expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos subir el archivo');
     expect(recordEvidenceMock).not.toHaveBeenCalled();
@@ -293,7 +308,7 @@ describe('ChecklistScreen (DEV-04)', () => {
     requestSessionMock.mockRejectedValue(new ReturnCommandError(403, { code: 'ROLE_NOT_ALLOWED' }));
     const { container } = renderChecklist();
     await screen.findByText(/Faltan/);
-    const input = container.querySelector('input[accept="image/jpeg,image/webp"]') as HTMLInputElement;
+    const input = container.querySelector('input[accept="image/jpeg,image/png,image/webp"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['x'], 'foto.jpg', { type: 'image/jpeg' })] } });
     expect(await screen.findByRole('alert')).toHaveTextContent('Tu rol no tiene permiso');
   });

@@ -3,6 +3,7 @@ import { Lock } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AppHeader } from '../shared/AppHeader';
 import { Spinner } from '../../design-system';
+import { UploadHint } from '../shared/UploadHint';
 import { getFirebaseAuth } from '../providers/firebase';
 import { useCandidateDetail } from './useCandidateDetail';
 import { useRecruitmentPermissions } from './recruitment-permissions';
@@ -312,7 +313,7 @@ export function CandidateFileScreen() {
               <label htmlFor="cv-file" className={`${styles.secondaryButton} ${styles.fileLabel}`}>
                 {cvBusy ? 'Procesando CV…' : c.cv ? 'Reemplazar CV' : 'Subir CV'}
               </label>
-              <span className={styles.cvMeta}>PDF, Word (docx), JPG o PNG de hasta 10 MB.</span>
+              <UploadHint category="CANDIDATE_CV" className={styles.cvMeta} />
             </div>
           )}
         </section>

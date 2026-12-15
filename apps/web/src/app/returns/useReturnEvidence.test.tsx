@@ -98,7 +98,7 @@ describe('useReturnEvidence (O-67)', () => {
     await act(async () => {
       await result.current.upload('VIDEO', 'FRONTAL', [new File(['x'], 'v.mp4', { type: 'video/mp4' })]);
     });
-    expect(result.current.error).toBe('El video dura 2:10; el mínimo es 5:00. Grábalo de nuevo.');
+    expect(result.current.error).toBe('El video duró 2:10; el mínimo es 5:00.');
     expect(m.req).not.toHaveBeenCalled();
   });
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Button } from '../../design-system';
+import { Button, NumericInput } from '../../design-system';
 import {
   completeDepositReview,
   getDepositReview,
@@ -295,14 +295,13 @@ export function DepositReviewPanel({ ret, context, getIdToken, reload, onReviewC
           </label>
           <label className={styles.fieldLabel}>
             Monto (S/)
-            <input
-              type="number"
-              min="0.01"
-              step="0.01"
-              inputMode="decimal"
+            <NumericInput
+              decimal
+              maxDecimals={2}
+              min={0.01}
               className={styles.input}
               value={dedAmount}
-              onChange={(e) => setDedAmount(e.target.value)}
+              onValueChange={setDedAmount}
               disabled={busy}
               data-testid="deduction-amount"
             />
