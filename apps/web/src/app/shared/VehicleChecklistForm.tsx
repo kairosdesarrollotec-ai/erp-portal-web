@@ -1,4 +1,6 @@
 import { Fragment } from 'react';
+import { Link, useInRouterContext } from 'react-router-dom';
+import { NumericInput } from '../../design-system';
 import { FIV_ITEMS, FCKE_ITEMS, type ChecklistItemStatus } from './vehicle-checklist-items';
 import {
   MAL_RIO_WARNING_TEXT,
@@ -26,6 +28,8 @@ interface VehicleChecklistFormProps {
   fuelMaxLines: number | null;
   /** Kilometraje del RNC de la entrega: en la devolución el odómetro no puede ser menor. */
   minOdometerKm?: number | null;
+  /** A4: enlace directo a Flota -> Editar vehículo cuando falta el máximo de líneas del medidor de combustible. */
+  vehicleEditHref?: string;
 }
 
 /** Atajos del nivel: vacío, 1/4, 1/2, 3/4 y lleno según el máximo del vehículo (sin repetir valores). */
@@ -48,7 +52,9 @@ export function VehicleChecklistForm({
   showObservations = false,
   fuelMaxLines,
   minOdometerKm = null,
+  vehicleEditHref,
 }: VehicleChecklistFormProps) {
+  const inRouter = useInRouterContext();
   // H-06 (28-oct): el nivel NO se asume; hasta que la persona lo elige queda "sin registrar" y se exige para continuar.
   const fuelLines: number | null = typeof values['rnc_nivel_combustible_lineas'] === 'number' ? Number(values['rnc_nivel_combustible_lineas']) : null;
   const odometerVal = typeof values['odometerKm'] === 'number' ? values['odometerKm'] : values['rnc_kilometraje'];
@@ -83,22 +89,39 @@ export function VehicleChecklistForm({
               <p className={styles.hint} role="alert" data-testid="rnc-fuel-max-missing">
                 Este vehículo no tiene registrado el máximo de líneas del medidor de combustible. Pide completarlo en Flota
                 (Editar vehículo) para poder registrar el RNC.
+                {vehicleEditHref && (
+                  <>
+                    {' '}
+                    {inRouter ? (
+                      <Link to={vehicleEditHref} state={{ openEdit: true }} data-testid="rnc-fuel-max-edit-link">
+                        Ir a Flota → Editar vehículo (Máximo de líneas del medidor de combustible)
+                      </Link>
+                    ) : (
+                      <a href={vehicleEditHref} data-testid="rnc-fuel-max-edit-link">
+                        Ir a Flota → Editar vehículo (Máximo de líneas del medidor de combustible)
+                      </a>
+                    )}
+                  </>
+                )}
               </p>
             ) : (
               <div className={styles.fuelInputGroup}>
-                <input
+                <NumericInput
                   id="rnc-fuel-lines"
-                  type="number"
-                  min="0"
+                  min={0}
                   max={fuelMaxLines}
-                  step="1"
                   value={fuelLines ?? ''}
                   disabled={disabled}
                   placeholder={`De 0 a ${fuelMaxLines} líneas`}
                   className={styles.textInput}
                   aria-invalid={fuelLines !== null && fuelLines > fuelMaxLines}
                   onChange={(e) => {
-                    const val = parseInt(e.target.value, 10);
+                    const raw = e.target.value;
+                    if (raw === '') {
+                      onChange('rnc_nivel_combustible_lineas', '');
+                      return;
+                    }
+                    const val = parseInt(raw, 10);
                     if (!isNaN(val)) onChange('rnc_nivel_combustible_lineas', Math.min(fuelMaxLines, Math.max(0, val)));
                   }}
                 />
@@ -123,18 +146,25 @@ export function VehicleChecklistForm({
             <label htmlFor="rnc-odometer" className={styles.label}>
               Kilometraje actual (km)
             </label>
-            <input
+            <NumericInput
               id="rnc-odometer"
-              type="number"
-              min="0"
+              min={0}
               value={odometer}
               disabled={disabled}
               placeholder="Ej. 45210"
               className={styles.textInput}
               onChange={(e) => {
-                const val = Number(e.target.value);
-                onChange('odometerKm', val);
-                onChange('rnc_kilometraje', val);
+                const raw = e.target.value;
+                if (raw === '') {
+                  onChange('odometerKm', '');
+                  onChange('rnc_kilometraje', '');
+                  return;
+                }
+                const val = parseInt(raw, 10);
+                if (!Number.isNaN(val)) {
+                  onChange('odometerKm', val);
+                  onChange('rnc_kilometraje', val);
+                }
               }}
             />
             {minOdometerKm != null && (

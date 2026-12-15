@@ -17,6 +17,10 @@ export type { StatusBadgeProps, BadgeStatus } from './components/StatusBadge';
 export { Input } from './components/Input';
 export type { InputProps } from './components/Input';
 
+export { NumericInput } from './components/NumericInput';
+export { sanitizeNumericText, normalizeNumericOnBlur } from './components/numeric-input-utils';
+export type { NumericInputProps } from './components/NumericInput';
+
 export { AppShell } from './components/AppShell';
 export type { BreadcrumbItem } from './components/AppShell';
 
