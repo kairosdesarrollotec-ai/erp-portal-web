@@ -194,6 +194,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fleet/reservation-deposit-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Obtener monto de reserva vigente para avisos de Flota (permiso FLEET.READ)
+         * @description C4 Ronda 4 (11-dic-2026): devuelve el monto de reserva vigente del parámetro versionado (ADM-03) para cualquier rol con permiso FLEET.READ, sin exigir MANAGE_PARAMETERS.
+         */
+        get: operations["getFleetReservationDepositPolicy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -247,7 +267,7 @@ export interface components {
             model: string;
             year?: number | null;
             color?: string | null;
-            /** @description Categoría del vehículo (ej. SEDAN, SUV, PICKUP). Por defecto "SEDAN" si se omite. */
+            /** @description Categoría del vehículo (SEDAN, SUV, PICKUP, HATCHBACK, VAN, MINIVAN, COMPACTO). Por defecto "SEDAN" si se omite. */
             category?: string | null;
             /** @description Estado inicial del vehículo. Por defecto AVAILABLE si se omite. */
             status?: components["schemas"]["VehicleStatus"];
@@ -1420,6 +1440,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VehicleOperationalRemindersListResponse"];
+                };
+            };
+            /** @description Token de autenticación ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permiso insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getFleetReservationDepositPolicy: {
+        parameters: {
+            query: {
+                companyId: string;
+                branchId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Política vigente de monto de reserva */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @example 300 */
+                        amount: number;
+                        /** @example PEN */
+                        currency: string;
+                        /** @example 1 */
+                        version: number;
+                        /** Format: date-time */
+                        effectiveFrom: string | null;
+                    };
                 };
             };
             /** @description Token de autenticación ausente o inválido */
