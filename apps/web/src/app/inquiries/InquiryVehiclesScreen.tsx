@@ -4,7 +4,7 @@ import { ChevronLeft } from 'lucide-react';
 import { useInquiryVehicles, vehicleFitsParty } from './useInquiryVehicles';
 import { estimateQuoteTotal } from './vehicle-catalog';
 import { AppHeader } from '../shared/AppHeader';
-import { LoadingState, Button } from '../../design-system';
+import { LoadingState, Button, NumericInput } from '../../design-system';
 import styles from './InquiryVehiclesScreen.module.css';
 import { formatLimaDayMonth } from '../shared/lima-time';
 
@@ -101,6 +101,12 @@ export function InquiryVehiclesScreen() {
           </div>
         )}
 
+        {navState.isDirtRoad && (
+          <p className={styles.busyNotice} role="status" data-testid="dirt-road-notice">
+            Ruta de trocha: solo vehículos autorizados
+          </p>
+        )}
+
         {error && <p className={styles.errorText}>{error}</p>}
 
         {state === 'EMPTY' && <p className={styles.statusText}>No hay vehículos elegibles para esta consulta.</p>}
@@ -121,25 +127,25 @@ export function InquiryVehiclesScreen() {
               </label>
               <label className={styles.filterField}>
                 <span className={styles.filterLabel}>Precio mín. (S/)</span>
-                <input
+                <NumericInput
                   className={styles.filterInput}
-                  type="number"
+                  decimal
                   min={0}
                   placeholder="0"
                   value={priceMin}
-                  onChange={(e) => setPriceMin(e.target.value)}
+                  onValueChange={setPriceMin}
                   aria-label="Tarifa diaria mínima"
                 />
               </label>
               <label className={styles.filterField}>
                 <span className={styles.filterLabel}>Precio máx. (S/)</span>
-                <input
+                <NumericInput
                   className={styles.filterInput}
-                  type="number"
+                  decimal
                   min={0}
                   placeholder="Sin límite"
                   value={priceMax}
-                  onChange={(e) => setPriceMax(e.target.value)}
+                  onValueChange={setPriceMax}
                   aria-label="Tarifa diaria máxima"
                 />
               </label>

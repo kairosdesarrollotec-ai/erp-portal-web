@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { HrFrame } from './HrFrame';
-import { Spinner } from '../../design-system';
+import { NumericInput, Spinner } from '../../design-system';
+import { UploadHint } from '../shared/UploadHint';
 import { AttendanceMarkInfo } from './AttendanceMarkInfo';
 import { captureAttendanceLocation, type AttendanceLocation } from './attendance-location';
 import { geofenceVerdict } from './geofence';
@@ -337,7 +338,7 @@ export function MyAttendanceScreen() {
                 {type === 'CHECK_IN' && (
                   <>
                     <label className={styles.fieldLabel} htmlFor="my-att-photo">
-                      Foto de tu entrada (obligatoria; JPG, PNG o WEBP, máx. 12 MB)
+                      Foto de tu entrada (obligatoria) <UploadHint category="HR_ATTENDANCE_PHOTO" />
                     </label>
                     <input
                       id="my-att-photo"
@@ -365,13 +366,12 @@ export function MyAttendanceScreen() {
                         <label className={styles.fieldLabel} htmlFor="my-att-late">
                           Minutos de tardanza
                         </label>
-                        <input
+                        <NumericInput
                           id="my-att-late"
-                          type="number"
                           min={1}
                           className={styles.input}
                           value={minutesLate}
-                          onChange={(e) => setMinutesLate(e.target.value)}
+                          onValueChange={setMinutesLate}
                           aria-invalid={submitted && lateInvalid}
                         />
                         {submitted && lateInvalid && (

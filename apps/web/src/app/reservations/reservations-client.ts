@@ -39,6 +39,7 @@ export class ReservationCommandError extends Error {
       code?: string;
       detail?: string;
       missingRequirements?: string[];
+      missingRequirementLabels?: string[];
       missingDocuments?: string[];
       heldUntil?: string;
     } | null,
@@ -346,6 +347,10 @@ export function describeReservationError(error: ReservationCommandError): string
   const code = error.problem?.code;
   if (error.isVehicleHeldByDraft) return heldByDraftMessage(error.problem?.heldUntil, formatLimaTime);
   if (code === 'REQUIREMENTS_INCOMPLETE') {
+    const labels = error.problem?.missingRequirementLabels;
+    if (labels && labels.length > 0) {
+      return `Faltan requisitos para confirmar la reserva: ${labels.join(', ')}.`;
+    }
     const missing = [
       ...(error.problem?.missingRequirements ?? []),
       ...(error.problem?.missingDocuments ?? []),

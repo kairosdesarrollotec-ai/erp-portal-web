@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { NumericInput } from '../../design-system';
+import { UploadHint } from '../shared/UploadHint';
 import type { RegisterCandidateInput } from './recruitment-client';
 import { validateCvFile } from './recruitment-domain';
 import styles from './RecruitmentDialog.module.css';
@@ -86,8 +88,8 @@ export function NewCandidateDialog({ busy, error, onSubmit, onCancel }: Props) {
             </div>
             <div className={styles.field}>
               <label htmlFor="nc-salary">Pretensión salarial (opcional)</label>
-              <input id="nc-salary" type="number" min="0" step="any" className={styles.input} value={salary}
-                onChange={(e) => setSalary(e.target.value)} aria-invalid={touched && salaryInvalid} />
+              <NumericInput id="nc-salary" decimal min={0} className={styles.input} value={salary}
+                onValueChange={setSalary} aria-invalid={touched && salaryInvalid} />
               {touched && salaryInvalid && <span className={styles.error}>Indica un monto válido.</span>}
             </div>
             <div className={styles.field}>
@@ -96,7 +98,9 @@ export function NewCandidateDialog({ busy, error, onSubmit, onCancel }: Props) {
                 accept=".pdf,.docx,.jpg,.jpeg,.png,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png"
                 onChange={(e) => setCvFile(e.target.files?.[0])}
                 aria-invalid={cvProblem !== null} aria-describedby="nc-cv-hint" />
-              <span id="nc-cv-hint" className={styles.hint}>PDF, Word (docx), JPG o PNG de hasta 10 MB.</span>
+              <span id="nc-cv-hint" className={styles.hint}>
+                <UploadHint category="CANDIDATE_CV" />
+              </span>
               {cvProblem && <span className={styles.error} role="alert">{cvProblem}</span>}
             </div>
             {error && <p className={styles.error} role="alert">{error}</p>}

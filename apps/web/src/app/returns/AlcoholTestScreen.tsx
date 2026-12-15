@@ -14,8 +14,10 @@ import {
   requestReturnEvidenceUploadSession,
   uploadReturnEvidenceToGcs,
 } from './returns-evidence-client';
-import { ALCOHOL_TEST_EVIDENCE_ZONE, MAX_PHOTO_BYTES, PHOTO_TYPES } from './return-evidence';
+import { ALCOHOL_TEST_EVIDENCE_ZONE } from './return-evidence';
 import type { ReturnEvidenceContentType } from './returns-types';
+import { UploadHint } from '../shared/UploadHint';
+import { getUploadRule, validateFileAgainstRule } from '../shared/upload-rules';
 import { describeReturnError, isStaleReturnError } from './return-errors';
 import { ALCOHOL_RESULT_LABELS } from './return-status';
 import { useReturnPermissions } from './return-permissions';
@@ -103,12 +105,9 @@ export function AlcoholTestScreen() {
           setError('Adjunta la foto de la prueba del alcoholímetro (obligatoria).');
           return;
         }
-        if (!PHOTO_TYPES.includes(photo.type)) {
-          setError('Solo se admiten imágenes JPEG o WebP.');
-          return;
-        }
-        if (photo.size > MAX_PHOTO_BYTES) {
-          setError(`La foto supera el tamaño máximo de ${Math.round(MAX_PHOTO_BYTES / (1024 * 1024))} MB.`);
+        const photoError = validateFileAgainstRule(photo, 'RETURN_EVIDENCE_PHOTO');
+        if (photoError) {
+          setError(photoError);
           return;
         }
         const session = await requestReturnEvidenceUploadSession(
@@ -335,10 +334,11 @@ export function AlcoholTestScreen() {
 
           {needsPhoto && (
             <label className={styles.fieldLabel}>
-              Foto de la prueba del alcoholímetro (obligatoria)
+              Foto de la prueba del alcoholímetro (obligatoria){' '}
+              <UploadHint category="RETURN_EVIDENCE_PHOTO" />
               <input
                 type="file"
-                accept="image/jpeg,image/webp"
+                accept={getUploadRule('RETURN_EVIDENCE_PHOTO').accept}
                 capture="environment"
                 onChange={(e) => {
                   setPhoto(e.target.files?.[0] ?? null);

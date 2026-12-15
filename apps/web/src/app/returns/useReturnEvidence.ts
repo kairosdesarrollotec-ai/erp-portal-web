@@ -10,9 +10,9 @@ import {
   ReturnEvidenceResponse,
   ReturnEvidenceType,
 } from './returns-client';
-import { measureChecklistVideoDuration } from '../shared/video-duration';
+import { measureChecklistVideoDuration, MIN_CHECKLIST_VIDEO_SECONDS } from '../shared/video-duration';
+import { formatVideoTooShortError, getUploadRule, validateFileAgainstRule } from '../shared/upload-rules';
 import { describeReturnError } from './return-errors';
-import { MAX_PHOTO_BYTES, MAX_VIDEO_BYTES, PHOTO_TYPES, VIDEO_TYPES } from './return-evidence';
 import type { ReturnsWorkContext } from './useWorkContextForReturns';
 
 /**
@@ -65,14 +65,10 @@ export function useReturnEvidence(
       setUploading(true);
       try {
         for (const file of files) {
-          const allowed = type === 'PHOTO' ? PHOTO_TYPES : VIDEO_TYPES;
-          if (!allowed.includes(file.type)) {
-            setError(type === 'PHOTO' ? 'Solo se admiten imágenes JPEG o WebP.' : 'Solo se admiten videos MP4 o WebM.');
-            continue;
-          }
-          const maxBytes = type === 'PHOTO' ? MAX_PHOTO_BYTES : MAX_VIDEO_BYTES;
-          if (file.size > maxBytes) {
-            setError(`El archivo supera el tamaño máximo de ${Math.round(maxBytes / (1024 * 1024))} MB.`);
+          const category = type === 'PHOTO' ? 'RETURN_EVIDENCE_PHOTO' : 'RETURN_EVIDENCE_VIDEO';
+          const validationError = validateFileAgainstRule(file, category);
+          if (validationError) {
+            setError(validationError);
             continue;
           }
           // Decision 1-dic / W7: los videos del checklist duran 5 min como minimo y envian durationSeconds al registrar.
@@ -80,7 +76,13 @@ export function useReturnEvidence(
           if (type === 'VIDEO') {
             const measured = await measureChecklistVideoDuration(file);
             if (measured.error) {
-              setError(measured.error);
+              const minSeconds = getUploadRule('RETURN_EVIDENCE_VIDEO').minDurationSeconds ?? MIN_CHECKLIST_VIDEO_SECONDS;
+              const match = measured.error.match(/(\d+):(\d{2})/);
+              setError(
+                match
+                  ? formatVideoTooShortError(Number(match[1]) * 60 + Number(match[2]), minSeconds)
+                  : measured.error,
+              );
               continue;
             }
             durationSeconds = measured.durationSeconds;

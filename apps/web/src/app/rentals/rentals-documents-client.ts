@@ -160,7 +160,21 @@ export async function deleteRentalEvidence(
 }
 
 export type RentalDocumentType =
+  | 'DNI_FRONT'
+  | 'DNI_BACK'
+  | 'LICENSE_FRONT'
+  | 'LICENSE_BACK'
+  | 'DRIVER_DNI_FRONT'
+  | 'DRIVER_DNI_BACK'
+  | 'UTILITY_BILL'
+  | 'LODGING_PROOF'
+  | 'PASSPORT'
+  | 'FOREIGNER_CARD'
+  | 'RUC_SHEET'
+  | 'ADDENDUM'
   | 'LICENSE'
+  | 'DRIVER_LICENSE'
+  | 'DNI'
   | 'ID_DOCUMENT'
   | 'PROOF_OF_ADDRESS'
   | 'BANK_STATEMENT'

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Button } from '../../design-system';
+import { Button, NumericInput } from '../../design-system';
 import { getFirebaseAuth } from '../providers/firebase';
 import { limaToday } from '../shared/lima-time';
+import { DestinationSelector } from './DestinationSelector';
 import type { InquirySummary } from './inquiries-client';
 import { INQUIRY_CHANNEL_LABELS } from './inquiry-status';
 import { buildInquiryChanges, describeInquiryEditError, updateInquiry } from './inquiries-edit-client';
@@ -43,6 +44,7 @@ export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSucc
   }, []);
   const [channel, setChannel] = useState(inquiry.channel ?? '');
   const [destination, setDestination] = useState(inquiry.destination ?? '');
+  const [destinationId, setDestinationId] = useState<string | null>(inquiry.destinationId ?? null);
   const [estimatedDays, setEstimatedDays] = useState(inquiry.estimatedDays != null ? String(inquiry.estimatedDays) : '');
   const [travelStartDate, setTravelStartDate] = useState((inquiry.travelStartDate ?? '').slice(0, 10));
   const [partySize, setPartySize] = useState(inquiry.partySize != null ? String(inquiry.partySize) : '');
@@ -81,7 +83,7 @@ export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSucc
       return;
     }
     const changes = buildInquiryChanges(inquiry, {
-      channel, destination, estimatedDays, travelStartDate, partySize, touristUse, isDirtRoad,
+      channel, destination, destinationId, estimatedDays, travelStartDate, partySize, touristUse, isDirtRoad,
       contactName, contactPhone, inquiryDetails,
     });
     if (Object.keys(changes).length === 0) {
@@ -133,18 +135,32 @@ export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSucc
                   ))}
               </select>
             </div>
-            <div className={styles.field}>
-              <label htmlFor="edit-inq-destination" className={styles.label}>Destino del viaje *</label>
-              <input id="edit-inq-destination" type="text" className={styles.input} value={destination} onChange={(e) => setDestination(e.target.value)} disabled={saving} />
-            </div>
+            <DestinationSelector
+              id="edit-inq-destination"
+              label="Destino del viaje *"
+              companyId={companyId}
+              branchId={branchId}
+              value={destination}
+              destinationId={destinationId}
+              onChange={(sel) => {
+                setDestination(sel.destination);
+                setDestinationId(sel.destinationId);
+                if (sel.isDirtRoad !== undefined) setIsDirtRoad(sel.isDirtRoad);
+              }}
+              disabled={saving}
+              fieldClassName={styles.field}
+              labelClassName={styles.label}
+              inputClassName={styles.input}
+              selectClassName={styles.select}
+            />
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
               <div className={styles.field}>
                 <label htmlFor="edit-inq-days" className={styles.label}>Días estimados</label>
-                <input id="edit-inq-days" type="number" min="1" className={styles.input} value={estimatedDays} onChange={(e) => setEstimatedDays(e.target.value)} disabled={saving} />
+                <NumericInput id="edit-inq-days" min={1} className={styles.input} value={estimatedDays} onValueChange={setEstimatedDays} disabled={saving} />
               </div>
               <div className={styles.field}>
                 <label htmlFor="edit-inq-party" className={styles.label}>Personas</label>
-                <input id="edit-inq-party" type="number" min="1" className={styles.input} value={partySize} onChange={(e) => setPartySize(e.target.value)} disabled={saving} />
+                <NumericInput id="edit-inq-party" min={1} className={styles.input} value={partySize} onValueChange={setPartySize} disabled={saving} />
               </div>
               <div className={styles.field}>
                 <label htmlFor="edit-inq-date" className={styles.label}>Fecha de viaje</label>

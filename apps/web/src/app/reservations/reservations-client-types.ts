@@ -20,7 +20,12 @@ export interface ReservationSummary {
   canComeToOffice?: boolean | null;
   customerLocation?: 'AYACUCHO' | 'FUERA_DE_AYACUCHO' | null;
   version: number;
-  customer: { id: string; name: string; nationality?: 'PERUANO' | 'EXTRANJERO' | null };
+  customer: {
+    id: string;
+    name: string;
+    nationality?: 'PERUANO' | 'EXTRANJERO' | null;
+    documentType?: string | null;
+  };
   customerNationality?: 'PERUANO' | 'EXTRANJERO' | null;
   vehicle: { id: string; plate: string; label: string };
   /** reservations.yaml 0.9.0 (DEC-ALQ-VEHDATA-001): un aviso por dato faltante del vehículo (capacidad, garantía, combustible). No bloquea. */
@@ -33,10 +38,13 @@ export interface ReservationSummary {
     documentsCompletedAt: string | null;
     isRemote?: boolean;
     video360Uploaded?: boolean;
+    video360UploadedAt?: string | null;
     signedAcceptanceUploaded?: boolean;
+    signedAcceptanceUploadedAt?: string | null;
     missingDocuments?: string[];
   };
   missingRequirements: string[];
+  missingRequirementLabels?: string[];
   documents?: ReservationDocumentRecord[];
   events?: ReservationHistoryEvent[];
   history?: ReservationHistoryEvent[];
@@ -81,6 +89,12 @@ export type ReservationDocumentType =
   | 'LICENSE'
   | 'PROOF_OF_ADDRESS'
   | 'DNI'
+  | 'DNI_FRONT'
+  | 'DNI_BACK'
+  | 'DRIVER_DNI_FRONT'
+  | 'DRIVER_DNI_BACK'
+  | 'LICENSE_FRONT'
+  | 'LICENSE_BACK'
   | 'PASSPORT'
   | 'FOREIGNER_CARD'
   | 'DRIVER_LICENSE'

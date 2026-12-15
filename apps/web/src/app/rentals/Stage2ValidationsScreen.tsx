@@ -17,35 +17,22 @@ import {
 } from './rentals-client';
 import { describeRentalError } from './rental-errors';
 import { measureOptionalVideoDuration } from '../shared/video-duration';
+import { UploadHint } from '../shared/UploadHint';
+import { getUploadRule, validateFileAgainstRule, type UploadRuleCategory } from '../shared/upload-rules';
 import styles from './RentalStageForms.module.css';
-
-/** Mismo límite que la foto de DEV-03 (return-evidence.MAX_PHOTO_BYTES). */
-const MAX_ALCOHOL_PHOTO_BYTES = 12 * 1024 * 1024;
-const ALCOHOL_PHOTO_TYPES = ['image/jpeg', 'image/webp'];
-/** Ola 2 (T3): el video de la prueba es obligatorio con cualquier resultado (API: ALCOHOL_TEST_VIDEO_REQUIRED, máx. 200 MB). */
-const ALCOHOL_VIDEO_TYPES = ['video/mp4', 'video/webm'];
-const MAX_ALCOHOL_VIDEO_BYTES = 200 * 1024 * 1024;
-/** Ola 2 (T3): con resultado favorable es obligatorio adjuntar la consulta al MTC (zona MTC; mismo tope que una foto). */
-const MTC_DOCUMENT_TYPES = ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
-const MAX_MTC_DOCUMENT_BYTES = 12 * 1024 * 1024;
 
 interface AttachmentRule {
   file: File | null;
   uploaded: boolean;
-  allowedTypes: string[];
-  maxBytes: number;
+  category: UploadRuleCategory;
   missing: string;
-  badType: string;
-  tooBig: string;
 }
 
 /** Mensaje de validación del adjunto, o null si ya está subido o es válido. */
 function attachmentProblem(rule: AttachmentRule): string | null {
   if (rule.uploaded) return null;
   if (!rule.file) return rule.missing;
-  if (!rule.allowedTypes.includes(rule.file.type)) return rule.badType;
-  if (rule.file.size > rule.maxBytes) return rule.tooBig;
-  return null;
+  return validateFileAgainstRule(rule.file, rule.category);
 }
 
 /**
@@ -114,23 +101,23 @@ export function Stage2ValidationsScreen() {
       const idToken = await getIdToken();
       const rules: AttachmentRule[] = [
         {
-          file: video, uploaded: videoUploaded, allowedTypes: ALCOHOL_VIDEO_TYPES, maxBytes: MAX_ALCOHOL_VIDEO_BYTES,
+          file: video,
+          uploaded: videoUploaded,
+          category: 'ALCOHOL_TEST_VIDEO',
           missing: 'Adjunta el video de la prueba del alcoholímetro (obligatorio).',
-          badType: 'El video debe ser MP4 o WebM.',
-          tooBig: 'El video supera el tamaño máximo de 200 MB.',
         },
         ...(unfavorable
           ? [{
-              file: photo, uploaded: photoUploaded, allowedTypes: ALCOHOL_PHOTO_TYPES, maxBytes: MAX_ALCOHOL_PHOTO_BYTES,
+              file: photo,
+              uploaded: photoUploaded,
+              category: 'RENTAL_EVIDENCE_PHOTO' as const,
               missing: 'Adjunta la foto de la prueba del alcoholímetro (obligatoria).',
-              badType: 'Solo se admiten imágenes JPEG o WebP.',
-              tooBig: 'La foto supera el tamaño máximo de 12 MB.',
             }]
           : [{
-              file: mtcDocument, uploaded: mtcDocumentUploaded, allowedTypes: MTC_DOCUMENT_TYPES, maxBytes: MAX_MTC_DOCUMENT_BYTES,
+              file: mtcDocument,
+              uploaded: mtcDocumentUploaded,
+              category: 'MTC_DOCUMENT' as const,
               missing: 'Adjunta el documento de la consulta al MTC (obligatorio).',
-              badType: 'El documento del MTC debe ser PDF, JPEG, PNG o WebP.',
-              tooBig: 'El documento del MTC supera el tamaño máximo de 12 MB.',
             }]),
       ];
       const problem = rules.map(attachmentProblem).find((message) => message !== null);
@@ -215,14 +202,14 @@ export function Stage2ValidationsScreen() {
               Documento de la consulta al MTC (obligatorio)
               <input
                 type="file"
-                accept="application/pdf,image/jpeg,image/png,image/webp"
+                accept={getUploadRule('MTC_DOCUMENT').accept}
                 onChange={(e) => {
                   setMtcDocument(e.target.files?.[0] ?? null);
                   setMtcDocumentUploaded(false);
                 }}
               />
               {mtcDocument && <span className={styles.fieldHint}>{mtcDocument.name}</span>}
-              <span className={styles.fieldHint}>PDF o imagen (captura) de la consulta; máximo 12 MB.</span>
+              <UploadHint category="MTC_DOCUMENT" className={styles.fieldHint} />
             </label>
           )}
         </div>
@@ -260,7 +247,7 @@ export function Stage2ValidationsScreen() {
             Video de la prueba del alcoholímetro (obligatorio)
             <input
               type="file"
-              accept="video/mp4,video/webm"
+              accept={getUploadRule('ALCOHOL_TEST_VIDEO').accept}
               capture="environment"
               onChange={(e) => {
                 setVideo(e.target.files?.[0] ?? null);
@@ -268,7 +255,8 @@ export function Stage2ValidationsScreen() {
               }}
             />
             {video && <span className={styles.fieldHint}>{video.name}</span>}
-            <span className={styles.fieldHint}>MP4 o WebM, máximo 200 MB. Es obligatorio con cualquier resultado.</span>
+            <UploadHint category="ALCOHOL_TEST_VIDEO" className={styles.fieldHint} />
+            <span className={styles.fieldHint}>Es obligatorio con cualquier resultado.</span>
           </label>
         )}
         {!unfavorable && (
@@ -282,7 +270,7 @@ export function Stage2ValidationsScreen() {
             Foto de la prueba del alcoholímetro (obligatoria)
             <input
               type="file"
-              accept="image/jpeg,image/webp"
+              accept={getUploadRule('RENTAL_EVIDENCE_PHOTO').accept}
               capture="environment"
               onChange={(e) => {
                 setPhoto(e.target.files?.[0] ?? null);
@@ -290,6 +278,7 @@ export function Stage2ValidationsScreen() {
               }}
             />
             {photo && <span className={styles.fieldHint}>{photo.name}</span>}
+            <UploadHint category="RENTAL_EVIDENCE_PHOTO" className={styles.fieldHint} />
             <span className={styles.fieldHint}>No se registra hora ni otros datos; la foto queda como evidencia de la prueba.</span>
           </label>
         )}

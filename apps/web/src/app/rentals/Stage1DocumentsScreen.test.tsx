@@ -10,6 +10,7 @@ const validateDocumentsMock = vi.fn();
 const requestUploadSessionMock = vi.fn();
 const uploadFileToGcsMock = vi.fn();
 const recordRentalDocumentMock = vi.fn();
+const listRentalDocumentsMock = vi.fn();
 
 vi.mock('../providers/firebase', () => ({
   getFirebaseAuth: () => ({
@@ -26,6 +27,7 @@ vi.mock('./rentals-client', async () => {
     requestRentalDocumentUploadSession: (...args: unknown[]) => requestUploadSessionMock(...args),
     uploadFileToGcs: (...args: unknown[]) => uploadFileToGcsMock(...args),
     recordRentalDocument: (...args: unknown[]) => recordRentalDocumentMock(...args),
+    listRentalDocuments: (...args: unknown[]) => listRentalDocumentsMock(...args),
   };
 });
 
@@ -62,6 +64,7 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
     requestUploadSessionMock.mockReset();
     uploadFileToGcsMock.mockReset();
     recordRentalDocumentMock.mockReset();
+    listRentalDocumentsMock.mockReset().mockResolvedValue([]);
 
     requestUploadSessionMock.mockResolvedValue({ uploadUrl: 'https://gcs.example/upload', objectUrl: 'https://gcs.example/obj' });
     uploadFileToGcsMock.mockResolvedValue(undefined);
@@ -90,21 +93,27 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
 
     await upload(container, /Licencia de conducir vigente \(anverso\)/, 1);
     expect(requestUploadSessionMock).toHaveBeenCalledWith(
-      'fake-id-token', 'rent-1', 'c1', 'b1', 'LICENSE', 'application/pdf', expect.any(Number),
+      'fake-id-token', 'rent-1', 'c1', 'b1', 'LICENSE_FRONT', 'application/pdf', expect.any(Number),
     );
     expect(continueButton).toBeDisabled(); // falta el reverso de la licencia
     await upload(container, /Licencia de conducir vigente \(reverso\)/, 2);
+    expect(requestUploadSessionMock).toHaveBeenCalledWith(
+      'fake-id-token', 'rent-1', 'c1', 'b1', 'LICENSE_BACK', 'application/pdf', expect.any(Number),
+    );
     await upload(container, /^DNI \(anverso\)$/, 3);
     expect(requestUploadSessionMock).toHaveBeenCalledWith(
-      'fake-id-token', 'rent-1', 'c1', 'b1', 'ID_DOCUMENT', 'application/pdf', expect.any(Number),
+      'fake-id-token', 'rent-1', 'c1', 'b1', 'DNI_FRONT', 'application/pdf', expect.any(Number),
     );
     expect(continueButton).toBeDisabled(); // falta el reverso del DNI y el comprobante de domicilio
     await upload(container, /^DNI \(reverso\)$/, 4);
+    expect(requestUploadSessionMock).toHaveBeenCalledWith(
+      'fake-id-token', 'rent-1', 'c1', 'b1', 'DNI_BACK', 'application/pdf', expect.any(Number),
+    );
     expect(continueButton).toBeDisabled(); // aun falta el comprobante de domicilio
 
     await upload(container, /Recibo de servicio: agua, luz o gas/, 5);
     expect(requestUploadSessionMock).toHaveBeenCalledWith(
-      'fake-id-token', 'rent-1', 'c1', 'b1', 'PROOF_OF_ADDRESS', 'application/pdf', expect.any(Number),
+      'fake-id-token', 'rent-1', 'c1', 'b1', 'UTILITY_BILL', 'application/pdf', expect.any(Number),
     );
     await waitFor(() => expect(continueButton).not.toBeDisabled());
 
@@ -267,5 +276,42 @@ describe('Stage1DocumentsScreen (ENTREGA-01)', () => {
 
     // Conserva los documentos subidos
     expect(container.querySelectorAll('svg[class*="checkDone"]')).toHaveLength(5);
+  });
+
+  it('A1 + B: muestra UploadHint, valida formato antes de pedir upload-url y muestra como Presente los 5 docs reutilizados desde Reserva', async () => {
+    getRentalMock.mockResolvedValue(baseRental);
+    listRentalDocumentsMock.mockResolvedValue([
+      { id: 'd1', rentalId: 'rent-1', documentType: 'DNI_FRONT', objectUrl: 'gs://b/1.pdf', createdAt: '' },
+      { id: 'd2', rentalId: 'rent-1', documentType: 'DNI_BACK', objectUrl: 'gs://b/2.pdf', createdAt: '' },
+      { id: 'd3', rentalId: 'rent-1', documentType: 'LICENSE_FRONT', objectUrl: 'gs://b/3.pdf', createdAt: '' },
+      { id: 'd4', rentalId: 'rent-1', documentType: 'LICENSE_BACK', objectUrl: 'gs://b/4.pdf', createdAt: '' },
+      { id: 'd5', rentalId: 'rent-1', documentType: 'UTILITY_BILL', objectUrl: 'gs://b/5.pdf', createdAt: '' },
+    ]);
+
+    renderScreen();
+    await screen.findByText(/Maria Quispe/);
+
+    expect(screen.getByTestId('upload-hint-CUSTOMER_DOCUMENT')).toHaveTextContent('(PDF, JPG, PNG o WebP · máx. 20 MB)');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Continuar' })).toBeEnabled());
+    expect(screen.queryAllByRole('button', { name: 'Subir' })).toHaveLength(0);
+    expect(screen.getByTestId('doc-status-DNI:FRONT')).toHaveTextContent('Presente');
+    expect(screen.getByTestId('doc-status-DNI:BACK')).toHaveTextContent('Presente');
+    expect(screen.getByTestId('doc-status-LICENCIA_CONDUCIR:FRONT')).toHaveTextContent('Presente');
+    expect(screen.getByTestId('doc-status-LICENCIA_CONDUCIR:BACK')).toHaveTextContent('Presente');
+    expect(screen.getByTestId('doc-status-RECIBO_AGUA_LUZ')).toHaveTextContent('Presente');
+  });
+
+  it('B: rechaza archivos de formato no permitido antes de llamar a upload-url', async () => {
+    getRentalMock.mockResolvedValue(baseRental);
+    const { container } = renderScreen();
+    await screen.findByText(/Maria Quispe/);
+
+    const row = screen.getByText(/^DNI \(anverso\)$/).closest('div') as HTMLElement;
+    fireEvent.click(within(row).getByRole('button', { name: 'Subir' }));
+    const badFile = new File(['zip'], 'archivo.zip', { type: 'application/zip' });
+    fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [badFile] } });
+
+    expect(await screen.findByText(/Formato no admitido/)).toBeInTheDocument();
+    expect(requestUploadSessionMock).not.toHaveBeenCalled();
   });
 });

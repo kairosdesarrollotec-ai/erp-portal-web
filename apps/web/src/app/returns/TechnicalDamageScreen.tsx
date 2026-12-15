@@ -12,7 +12,7 @@ import { describeReturnError, isStaleReturnError } from './return-errors';
 import { loadDamageSelection, saveDamageSelection } from './return-session-draft';
 import { GUARANTEE_WINDOW_HOURS, hoursSince, type DamageSeverity } from './return-status';
 import { useReturnPermissions } from './return-permissions';
-import { Button } from '../../design-system';
+import { Button, NumericInput } from '../../design-system';
 import styles from './ReturnForms.module.css';
 
 /**
@@ -33,7 +33,7 @@ export function TechnicalDamageScreen() {
   const [reportRef, setReportRef] = useState('');
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
-  const [days, setDays] = useState('');
+  const [days, setDays] = useState<string | null>(null);
   const [selection, setSelection] = useState(() => loadDamageSelection(id));
   const [lastRisk, setLastRisk] = useState<CustomerRiskStatus | null>(null);
   const [busy, setBusy] = useState<'damage' | 'charge' | null>(null);
@@ -60,8 +60,8 @@ export function TechnicalDamageScreen() {
   const elapsed = hoursSince(ret.closedAt);
   const chargeEligible = elapsed !== null && elapsed > GUARANTEE_WINDOW_HOURS;
   const suggestedDays = elapsed !== null && elapsed > GUARANTEE_WINDOW_HOURS ? Math.max(1, Math.ceil((elapsed - 24) / 24)) : 1;
-  const daysValue = Number(days === '' ? suggestedDays : days);
-  const chargeValid = Number.isInteger(daysValue) && daysValue >= 1;
+  const daysValue = Number(days === null ? suggestedDays : days);
+  const chargeValid = (days === null || days.trim() !== '') && Number.isInteger(daysValue) && daysValue >= 1;
 
   function chooseAcceptance(value: boolean) {
     const next = { ...selection, customerAcceptsCost: value };
@@ -108,7 +108,7 @@ export function TechnicalDamageScreen() {
         damageId: lastTechnical?.id,
         daysCharged: daysValue,
       });
-      setDays('');
+      setDays(null);
       await refresh();
     } catch (err) {
       setError(describeReturnError(err, 'No pudimos aplicar el cargo por paralización. Intenta de nuevo.'));
@@ -156,14 +156,13 @@ export function TechnicalDamageScreen() {
         </label>
         <label className={styles.fieldLabel}>
           Monto del informe (S/)
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            inputMode="decimal"
+          <NumericInput
+            decimal
+            maxDecimals={2}
+            min={0}
             className={styles.input}
             value={amount}
-            onChange={(e) => setAmount(e.target.value)}
+            onValueChange={setAmount}
           />
         </label>
         <label className={styles.fieldLabel}>
@@ -205,13 +204,11 @@ export function TechnicalDamageScreen() {
         )}
         <label className={styles.fieldLabel}>
           Días a cobrar
-          <input
-            type="number"
-            min="1"
-            step="1"
+          <NumericInput
+            min={1}
             className={styles.input}
-            value={days === '' ? String(suggestedDays) : days}
-            onChange={(e) => setDays(e.target.value)}
+            value={days ?? String(suggestedDays)}
+            onValueChange={setDays}
           />
         </label>
         <p className={styles.summaryLine}>

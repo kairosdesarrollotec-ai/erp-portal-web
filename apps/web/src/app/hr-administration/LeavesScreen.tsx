@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useParams } from 'react-router-dom';
 import { HrFrame } from './HrFrame';
 import { Spinner } from '../../design-system';
+import { UploadHint } from '../shared/UploadHint';
 import {
   LEAVE_EVIDENCE_MAX_BYTES,
   LEAVE_EVIDENCE_TYPES,
@@ -267,7 +268,7 @@ export function LeavesScreen() {
                     {leave.status === 'SOLICITADO' && canRequest && (
                       <div>
                         <label className={styles.fieldLabel} htmlFor={`sustento-${leave.id}`}>
-                          Adjuntar sustento (foto o PDF, hasta 10 MB)
+                          Adjuntar sustento <UploadHint category="HR_LEAVE_EVIDENCE" />
                         </label>
                         <input
                           id={`sustento-${leave.id}`}

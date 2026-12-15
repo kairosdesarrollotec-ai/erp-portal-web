@@ -1,5 +1,7 @@
 import { useRef, type ChangeEvent } from "react";
 import { Button } from "../../design-system";
+import { UploadHint } from "../shared/UploadHint";
+import { getUploadRule } from "../shared/upload-rules";
 import { RNC_PHOTO_SLOTS, countRncPhotos, type RncEvidenceLike, type RncPhotoZone } from "./rnc-photos";
 import styles from "./RentalStageForms.module.css";
 
@@ -23,6 +25,9 @@ export function Stage4RncPhotosSection({ evidence, uploadingZone, onPhotoSelecte
   return (
     <fieldset className={styles.fieldset} data-testid="rnc-photos">
       <legend>Fotos obligatorias del RNC (combustible y odómetro)</legend>
+      <p className={styles.fieldHint}>
+        <UploadHint category="RENTAL_EVIDENCE_PHOTO" />
+      </p>
       <ul className={styles.evidenceList}>
         {RNC_PHOTO_SLOTS.map((slot) => {
           const count = countRncPhotos(evidence, slot.zone);
@@ -44,7 +49,7 @@ export function Stage4RncPhotosSection({ evidence, uploadingZone, onPhotoSelecte
                     inputs.current[slot.zone] = el;
                   }}
                   type="file"
-                  accept="image/jpeg,image/webp"
+                  accept={getUploadRule("RENTAL_EVIDENCE_PHOTO").accept}
                   capture="environment"
                   aria-label={slot.label}
                   data-testid={`rnc-photo-input-${slot.zone}`}

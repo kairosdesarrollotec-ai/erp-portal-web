@@ -10,7 +10,7 @@ export type RentalStatus =
   | 'CLOSED'
   | 'CANCELLED';
 
-export type NotaryResult = 'MANDATORY' | 'DOUBLE_DEPOSIT' | 'THIRD_PATH_ELIGIBLE' | 'MANUAL_REVIEW';
+export type NotaryResult = 'MANDATORY' | 'NOTARY_STANDARD' | 'DOUBLE_DEPOSIT' | 'THIRD_PATH_ELIGIBLE' | 'MANUAL_REVIEW';
 
 export type AlcoholTestResult = 'FAVORABLE' | 'DESFAVORABLE' | 'RECHAZADO';
 
@@ -57,7 +57,8 @@ export function rentalWizardPathForStatus(id: string, status: RentalStatus): str
 /** Resultado de la matriz notarial (BR-ALQ-003/004) en español para el personal. */
 export const NOTARY_RESULT_LABELS: Record<string, string> = {
   MANDATORY: 'Notaría obligatoria',
-  DOUBLE_DEPOSIT: 'Doble depósito de garantía',
+  NOTARY_STANDARD: 'Notaría con garantía estándar',
+  DOUBLE_DEPOSIT: 'Doble garantía (sin notaría, bajo autorización de Gerencia)',
   THIRD_PATH_ELIGIBLE: 'Elegible para tercera vía (requiere aprobación de Gerencia)',
   MANUAL_REVIEW: 'Revisión manual requerida (Gerencia)',
 };

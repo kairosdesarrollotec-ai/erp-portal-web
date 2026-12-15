@@ -25,7 +25,7 @@ import {
 } from './return-errors';
 import { FUEL_LEVEL_LABELS, GUARANTEE_WINDOW_HOURS, hoursSince } from './return-status';
 import { useReturnPermissions } from './return-permissions';
-import { Button } from '../../design-system';
+import { Button, NumericInput } from '../../design-system';
 import styles from './ReturnForms.module.css';
 
 function round2(n: number): number {
@@ -437,14 +437,13 @@ export function GuaranteeScreen() {
           </p>
           <label className={styles.fieldLabel}>
             Monto a retener (S/)
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              inputMode="decimal"
+            <NumericInput
+              decimal
+              maxDecimals={2}
+              min={0}
               className={styles.input}
               value={retainedInput ?? String(computedRetained)}
-              onChange={(e) => setRetainedInput(e.target.value)}
+              onValueChange={setRetainedInput}
             />
           </label>
         </>

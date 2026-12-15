@@ -1,5 +1,6 @@
 import type { RentalStatus, NotaryResult, AlcoholTestResult } from './rental-status';
 import { rentalsApiClient } from '../../api/rentals-api-client';
+import { authenticatedFetch } from '../../api/auth-fetch';
 import type { components } from '../../api/rentals.generated';
 import type { GuaranteePaymentBody, RentPaymentBody } from '../shared/payment-proof';
 import type { EvaluateNotaryIdentity, IdentityMode, ReniecResult } from './stage3-reniec';
@@ -158,6 +159,9 @@ export type {
   RentalResponse,
   ValidateDocumentsPayload,
   RentalAirportServiceResponse,
+  NotaryScheduleResponse,
+  NotaryScheduleWindow,
+  NotaryScheduleEvaluation,
 } from './rentals-client-types';
 import type {
   RentalResponse, ValidateDocumentsPayload, RentalAirportServiceResponse,
@@ -165,7 +169,7 @@ import type {
   RegisterAlcoholTestBody, EvaluateNotaryBody, ApproveNotaryExceptionBody,
   FormalizeContractBody, CompleteDeliveryBody, RegisterAuthorizedDriverBody,
   RegisterCompanionBody, SetCompanyDriverDailyRateBody, NotaryEvaluationResponse,
-  ContractHolderType, ContractTemplateSelectionResponse,
+  ContractHolderType, ContractTemplateSelectionResponse, NotaryScheduleResponse,
 } from './rentals-client-types';
 
 /** ALQ-01 - bandeja de alquileres (GET /rentals). */
@@ -338,6 +342,29 @@ export async function evaluateNotary(
     throw new RentalCommandError(response.status, problem);
   }
   return data as unknown as { rental: RentalResponse; evaluation: NotaryEvaluationResponse };
+}
+
+/**
+ * Bloque F2/F4 (15-dic-2026) - horario vigente de la notaría y disponibilidad en una fecha/hora (GET /rentals/notary-schedule?at=).
+ * Se consulta con fetch directo hasta regenerar `rentals.generated.ts` con el contrato nuevo.
+ */
+export async function getNotarySchedule(
+  idToken: string,
+  at?: string,
+  signal?: AbortSignal,
+): Promise<NotaryScheduleResponse> {
+  const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000';
+  const query = at ? `?at=${encodeURIComponent(at)}` : '';
+  const res = await authenticatedFetch(`${baseUrl}/rentals/notary-schedule${query}`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${idToken}` },
+    signal,
+  });
+  if (!res.ok) throw new RentalApiError(res.status);
+  const body = (await res.json()) as Partial<NotaryScheduleResponse> | null;
+  // Defensa: una respuesta sin `evaluation` (p. ej. un proxy que devuelve otro recurso) no debe romper el paso 3.
+  if (!body || typeof body.evaluation?.isOpen !== 'boolean') throw new RentalApiError(502);
+  return body as NotaryScheduleResponse;
 }
 
 /** ENTREGA-03 - excepcion notarial (solo Gerencia, BR-ALQ-004). */

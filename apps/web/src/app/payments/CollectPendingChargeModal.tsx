@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Button } from '../../design-system';
+import { Button, NumericInput } from '../../design-system';
 import { getFirebaseAuth } from '../providers/firebase';
 import { describeApiError } from '../shared/errors/api-error-message';
+import { UploadHint } from '../shared/UploadHint';
+import { getUploadRule, validateFileAgainstRule } from '../shared/upload-rules';
 import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHODS,
@@ -38,6 +40,7 @@ export function CollectPendingChargeModal({
   const [payerName, setPayerName] = useState(charge.clientName ?? '');
   const [payerDocumentNumber, setPayerDocumentNumber] = useState('');
   const [voucherFile, setVoucherFile] = useState<File | null>(null);
+  const [voucherError, setVoucherError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -137,15 +140,14 @@ export function CollectPendingChargeModal({
               <label htmlFor="collect-amount" className={styles.label}>
                 Monto a cobrar ({charge.moneda}) <span aria-hidden="true">*</span>
               </label>
-              <input
+              <NumericInput
                 id="collect-amount"
-                type="number"
-                step="0.01"
-                min="0.01"
-                max={maxAmount.toFixed(2)}
+                decimal
+                maxDecimals={2}
+                min={0.01}
                 className={`${styles.input} ${amountError ? styles.inputError : ''}`}
                 value={amountInput}
-                onChange={(e) => setAmountInput(e.target.value)}
+                onValueChange={setAmountInput}
                 disabled={busy}
               />
               {amountError && (
@@ -222,15 +224,26 @@ export function CollectPendingChargeModal({
 
             <div className={styles.field}>
               <label htmlFor="collect-voucher" className={styles.label}>
-                Voucher de pago (obligatorio, incluso en efectivo) <span aria-hidden="true">*</span>
+                Voucher de pago (obligatorio, incluso en efectivo) <span aria-hidden="true">*</span>{' '}
+                <UploadHint category="PAYMENT_VOUCHER" />
               </label>
               <input
                 id="collect-voucher"
                 type="file"
-                accept="image/*,application/pdf"
+                accept={getUploadRule('PAYMENT_VOUCHER').accept}
                 className={styles.input}
                 onChange={(e) => {
                   const file = e.target.files?.[0] ?? null;
+                  if (file) {
+                    const validationErr = validateFileAgainstRule(file, 'PAYMENT_VOUCHER');
+                    if (validationErr) {
+                      setVoucherError(validationErr);
+                      setVoucherFile(null);
+                      uploadedVoucherRef.current = null;
+                      return;
+                    }
+                  }
+                  setVoucherError(null);
                   setVoucherFile(file);
                   if (file !== uploadedVoucherRef.current?.file) {
                     uploadedVoucherRef.current = null;
@@ -239,6 +252,11 @@ export function CollectPendingChargeModal({
                 disabled={busy}
                 data-testid="collect-voucher-input"
               />
+              {voucherError && (
+                <p className={styles.fieldError} role="alert" data-testid="collect-voucher-error">
+                  {voucherError}
+                </p>
+              )}
               {voucherFile && <p className={styles.immutabilityNote}>Archivo seleccionado: {voucherFile.name}</p>}
             </div>
 

@@ -237,10 +237,7 @@ describe('DepositDetailScreen (PAG-02)', () => {
     fireEvent.change(typeSelect, { target: { value: 'DISCOUNT' } });
 
     const amountInput = screen.getByLabelText(/monto/i);
-    fireEvent.change(amountInput, { target: { value: '50', valueAsNumber: 50 } });
-    // React Hook Form uses valueAsNumber; trigger a proper number change
-    Object.defineProperty(amountInput, 'value', { value: '50', writable: true });
-    fireEvent.input(amountInput, { target: { value: '50', valueAsNumber: 50 } });
+    fireEvent.change(amountInput, { target: { value: '50' } });
 
     const reasonTextarea = screen.getByLabelText(/motivo/i);
     fireEvent.change(reasonTextarea, { target: { value: 'Ajuste por prueba unitaria' } });

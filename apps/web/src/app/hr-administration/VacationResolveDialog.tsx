@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { HrDialog } from './HrDialog';
-import { Spinner } from '../../design-system';
+import { NumericInput, Spinner } from '../../design-system';
 import { rangeLengthDays } from './hr-domain';
 import { formatDate } from './hr-format';
 import type { VacationRequest } from './hr-client';
@@ -17,12 +17,15 @@ interface Props {
 export function VacationResolveDialog({ vacation, saving, error, onSubmit, onClose }: Props) {
   const requestedDays = rangeLengthDays(vacation);
   const [action, setAction] = useState<'APPROVE' | 'REJECT'>('APPROVE');
-  const [grantedDays, setGrantedDays] = useState<number>(requestedDays);
+  const [grantedDays, setGrantedDays] = useState<string>(String(requestedDays));
   const [reason, setReason] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
   const isApprove = action === 'APPROVE';
-  const daysValid = isApprove ? Number.isInteger(grantedDays) && grantedDays >= 1 && grantedDays <= requestedDays : true;
+  const grantedDaysNum = Number(grantedDays);
+  const daysValid = isApprove
+    ? grantedDays.trim() !== '' && Number.isInteger(grantedDaysNum) && grantedDaysNum >= 1 && grantedDaysNum <= requestedDays
+    : true;
   const reasonValid = !isApprove ? reason.trim().length >= 3 : true;
 
   function handleSubmit(event: FormEvent) {
@@ -33,7 +36,7 @@ export function VacationResolveDialog({ vacation, saving, error, onSubmit, onClo
     if (isApprove) {
       onSubmit({
         status: 'PROGRAMADA',
-        grantedDays,
+        grantedDays: grantedDaysNum,
         statusReason: reason.trim() || undefined,
       });
     } else {
@@ -79,14 +82,13 @@ export function VacationResolveDialog({ vacation, saving, error, onSubmit, onClo
             <label className={styles.label} htmlFor="granted-days">
               Días otorgados
             </label>
-            <input
+            <NumericInput
               id="granted-days"
-              type="number"
               min={1}
               max={requestedDays}
               className={styles.input}
               value={grantedDays}
-              onChange={(e) => setGrantedDays(Number(e.target.value))}
+              onValueChange={setGrantedDays}
               disabled={saving}
             />
             <p className={styles.hint}>

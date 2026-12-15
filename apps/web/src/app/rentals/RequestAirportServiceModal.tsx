@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { NumericInput } from '../../design-system';
 import { getFirebaseAuth } from '../providers/firebase';
 import { requestRentalAirportService, type RentalResponse, RentalCommandError } from './rentals-client';
 import styles from './ActiveRentalScreen.module.css';
@@ -96,11 +97,10 @@ export function RequestAirportServiceModal({
           </label>
           <label className={styles.field}>
             Monto adicional (PEN)
-            <input
+            <NumericInput
               className={styles.input}
-              type="number"
-              min="0"
-              step="0.01"
+              decimal
+              min={0}
               required
               value={additionalAmount}
               onChange={(e) => setAdditionalAmount(e.target.value)}

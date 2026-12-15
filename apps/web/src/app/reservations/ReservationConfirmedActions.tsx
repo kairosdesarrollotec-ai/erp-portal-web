@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { NavigateFunction } from 'react-router-dom';
-import { Button } from '../../design-system';
+import { Button, NumericInput } from '../../design-system';
 import { getFirebaseAuth } from '../providers/firebase';
 import type { useRolePermissions } from '../shared/useRolePermissions';
 import {
@@ -284,13 +284,13 @@ export function ReservationConfirmedActions({
               </label>
               <label>
                 Monto adicional (PEN)
-                <input
-                  type="number"
-                  step="0.01"
+                <NumericInput
+                  decimal
+                  maxDecimals={2}
                   min="0"
                   required
                   value={airportAmount}
-                  onChange={(e) => setAirportAmount(e.target.value)}
+                  onValueChange={setAirportAmount}
                   data-testid="airport-amount-input"
                 />
               </label>

@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from 'react';
+import { NumericInput } from '../../design-system';
+import { UploadHint } from '../shared/UploadHint';
 import { HrDialog } from './HrDialog';
 import {
   ATTENDANCE_EVIDENCE_MAX_BYTES,
@@ -211,15 +213,12 @@ export function RegisterAttendanceDialog({ employeeId, employeeName, initialDate
         {choice === 'TARDANZA' && (
           <div className={styles.field}>
             <label htmlFor="att-late">Minutos de tardanza</label>
-            <input
+            <NumericInput
               id="att-late"
-              type="number"
-              min="1"
-              step="1"
-              inputMode="numeric"
+              min={1}
               className={styles.inputLine}
               value={minutesLate}
-              onChange={(e) => setMinutesLate(e.target.value)}
+              onValueChange={setMinutesLate}
               aria-invalid={submitted && !(Number(minutesLate) > 0)}
               required
             />
@@ -285,7 +284,9 @@ export function RegisterAttendanceDialog({ employeeId, employeeName, initialDate
             </div>
             {mode === 'FILE' ? (
               <>
-                <label htmlFor="att-evidence-file">Foto (JPG, PNG o WEBP, máx. 12 MB)</label>
+                <label htmlFor="att-evidence-file">
+                  Foto <UploadHint category="HR_ATTENDANCE_PHOTO" />
+                </label>
                 <input
                   id="att-evidence-file"
                   type="file"

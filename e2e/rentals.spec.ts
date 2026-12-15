@@ -297,7 +297,7 @@ test.describe('ENTREGA-04 Checklist y evidencias', () => {
       mimeType: 'image/jpeg',
       buffer: Buffer.from(`fake-img-${i}`),
     }));
-    await page.locator('input[accept="image/jpeg,image/webp"][multiple]').setInputFiles(files);
+    await page.locator('input[accept="image/jpeg,image/png,image/webp"][multiple]').setInputFiles(files);
 
     await expect(page.getByTestId('upload-cap-notice')).toContainText('Se subieron 5 de 10: el tope es 35.');
     await expect(page.getByText('Fotos (35/35)')).toBeVisible();

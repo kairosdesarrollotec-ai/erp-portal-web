@@ -518,6 +518,32 @@ export async function interceptRentals(
     }),
   );
 
+  // GET /rentals/notary-schedule (F4): se registra DESPUES de /rentals/:id para tener prioridad sobre ese patron.
+  await page.route(/\/rentals\/notary-schedule(\?.*)?$/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        notaryName: 'Notaría Carmen Vilchez',
+        timezone: 'America/Lima',
+        summary: 'Lun–Vie 08:30–13:00 y 15:00–19:00, Sáb 09:00–13:00',
+        windows: [
+          { dayOfWeek: 1, startTime: '08:30', endTime: '13:00' },
+          { dayOfWeek: 1, startTime: '15:00', endTime: '19:00' },
+        ],
+        evaluation: {
+          evaluatedAt: new Date().toISOString(),
+          isOpen: true,
+          reasonCode: 'OPEN',
+          closedReason: null,
+          holidayDescription: null,
+          nextAvailableSlot: null,
+          nextAvailableSlotLabel: null,
+        },
+      }),
+    }),
+  );
+
   // GET /rentals (list — registered last)
   await page.route(/\/rentals(\?.*)?$/, (route) =>
     route.fulfill({

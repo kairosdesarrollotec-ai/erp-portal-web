@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { MfaChallengeModal } from '../auth/MfaChallengeModal';
 import { MfaStepUpCancelledError, useMfaStepUp } from '../auth/useMfaStepUp';
 import { AppHeader } from '../shared/AppHeader';
+import { NumericInput } from '../../design-system';
 import { HrFrame } from './HrFrame';
 import { TerminationConfirmDialog } from './TerminationConfirmDialog';
 import { getEmployee, terminateEmployment, type EmployeeDetail, type TerminationResult } from './hr-client';
@@ -245,7 +246,7 @@ function Termination() {
               <label className={styles.fieldLabel} htmlFor="termino-monto">
                 Pago pendiente (S/, opcional)
               </label>
-              <input id="termino-monto" type="number" min="0" step="0.01" inputMode="decimal" className={styles.input} value={settlementAmount} onChange={(e) => setSettlementAmount(e.target.value)} aria-invalid={amountInvalid} />
+              <NumericInput id="termino-monto" decimal maxDecimals={2} min={0} className={styles.input} value={settlementAmount} onValueChange={setSettlementAmount} aria-invalid={amountInvalid} />
               {amountInvalid && (
                 <p className={styles.fieldError} role="alert">
                   El monto debe ser un número mayor o igual a cero.

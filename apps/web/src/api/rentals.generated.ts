@@ -29,8 +29,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Listar cuentas bancarias activas de la empresa para cobros */
+        /**
+         * (Obsoleto 7-dic-2026) Listar cuentas bancarias activas de la empresa. El sistema ya no elige cuenta destino; no lo use.
+         * @deprecated
+         */
         get: operations["listCompanyBankAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rentals/catalogs/required-documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fuente única de documentos y datos requeridos según nacionalidad y tipo de documento (H-X1) */
+        get: operations["getRequiredDocumentsCatalog"];
         put?: never;
         post?: never;
         delete?: never;
@@ -141,6 +161,23 @@ export interface paths {
         put?: never;
         /** Registrar resultado de prueba de alcolímetro (BR-ALQ-005) */
         post: operations["registerAlcoholTest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/rentals/notary-schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultar horario de notaría vigente y evaluación para una fecha/hora (Bloque F2/F4) */
+        get: operations["getNotarySchedule"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -647,7 +684,7 @@ export interface components {
         /** @enum {string} */
         AlcoholTestResult: "FAVORABLE" | "DESFAVORABLE" | "RECHAZADO";
         /** @enum {string} */
-        NotaryResult: "MANDATORY" | "DOUBLE_DEPOSIT" | "THIRD_PATH_ELIGIBLE" | "MANUAL_REVIEW";
+        NotaryResult: "MANDATORY" | "NOTARY_STANDARD" | "DOUBLE_DEPOSIT" | "THIRD_PATH_ELIGIBLE" | "MANUAL_REVIEW";
         /** @enum {string} */
         RentalPartyRole: "SIGNER" | "DRIVER" | "RESPONSIBLE";
         CreateRentalRequest: {
@@ -755,6 +792,11 @@ export interface components {
             reniecResult?: components["schemas"]["ReniecResult"];
             /** @description Opcional. Indica si se revisaron antecedentes en verificacion sin notaria. */
             backgroundCheckReviewed?: boolean;
+            /**
+             * Format: date-time
+             * @description Bloque F3. Fecha y hora ISO-8601 en que el cliente asistiría a la notaría (por defecto ahora, evaluada en America/Lima).
+             */
+            attendanceAt?: string;
         };
         RequiredGuarantee: {
             /** @description Garantia del vehiculo en Flota */
@@ -798,9 +840,21 @@ export interface components {
              * @description Documento PAYMENT_VOUCHER de este alquiler
              */
             voucherDocumentId?: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @deprecated
+             * @description Obsoleto 7-dic-2026: el sistema no registra cuentas; se ignora.
+             */
             destinationBankAccountId?: string;
+            /**
+             * @deprecated
+             * @description Obsoleto 7-dic-2026: el sistema no registra cuentas; se ignora.
+             */
             destinationBankName?: string;
+            /**
+             * @deprecated
+             * @description Obsoleto 7-dic-2026: el sistema no registra cuentas; se ignora.
+             */
             destinationAccountNumber?: string;
         };
         RentPaymentRequest: {
@@ -812,9 +866,21 @@ export interface components {
             operationNumber?: string;
             payerName?: string;
             payerDocumentNumber?: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @deprecated
+             * @description Obsoleto 7-dic-2026: el sistema no registra cuentas; se ignora.
+             */
             destinationBankAccountId?: string;
+            /**
+             * @deprecated
+             * @description Obsoleto 7-dic-2026: el sistema no registra cuentas; se ignora.
+             */
             destinationBankName?: string;
+            /**
+             * @deprecated
+             * @description Obsoleto 7-dic-2026: el sistema no registra cuentas; se ignora.
+             */
             destinationAccountNumber?: string;
             /** Format: uuid */
             voucherDocumentId?: string;
@@ -837,6 +903,13 @@ export interface components {
             label: string;
             /** @enum {string} */
             kind: "DOCUMENT" | "DATA";
+            /**
+             * @description H-X1: distingue si se adjunta archivo o se completa dato en ficha del cliente.
+             * @enum {string}
+             */
+            tipo: "archivo" | "dato";
+            /** @description H-X1: false para documentos opcionales (p. ej. Carné de extranjería). */
+            requerido: boolean;
             /** @description Campo de validate-documents (null para DATA) */
             field: string | null;
         };
@@ -909,7 +982,7 @@ export interface components {
             /** @description Tarifa diaria del conductor de la empresa en PEN; > 0, máximo 2 decimales. Ej. "120" o "120.50". */
             dailyRate: string;
         };
-        /** @description Con conductor de la empresa (`withCompanyDriver=true`) no hay garantía (DEC-ALQ-COMPANY-DRIVER-004). En el resto, `depositAmount`/`depositCurrency` son opcionales si Flota define la garantía del vehículo (el servidor usa la exigida, x2 con DOUBLE_DEPOSIT); si se envían no pueden ser menores; si Flota no la define son obligatorios (400). Si hay diferencia a cobrar, `payment` es obligatorio (DEC-ALQ-PAYPROOF-001). */
+        /** @description DEC-ALQ-RESERVA-ANTICIPO-001 (7-dic-2026): la reserva es siempre anticipo íntegro de la garantía y solo se cobra la diferencia (`depositAmount` menos el crédito de reserva); nunca se descuenta del alquiler salvo con conductor de la empresa (`withCompanyDriver=true`, sin garantía, DEC-ALQ-COMPANY-DRIVER-004). En el resto, `depositAmount`/`depositCurrency` son opcionales si Flota define la garantía del vehículo (el servidor usa la exigida, x2 con DOUBLE_DEPOSIT); si se envían no pueden ser menores; si Flota no la define son obligatorios (400). Si hay diferencia a cobrar, `payment` es obligatorio (DEC-ALQ-PAYPROOF-001). */
         FormalizeContractRequest: {
             /** Format: uuid */
             companyId: string;
@@ -928,11 +1001,6 @@ export interface components {
             payment?: components["schemas"]["GuaranteePaymentRequest"];
             guaranteePayment?: components["schemas"]["GuaranteePaymentRequest"];
             rentPayment: components["schemas"]["RentPaymentRequest"];
-            /**
-             * @default GUARANTEE
-             * @enum {string}
-             */
-            reservationCreditTarget: "GUARANTEE" | "RENT";
             holderType?: components["schemas"]["ContractHolderType"];
             /** @description BR-DOC-003. El cliente pide que la empresa le OFREZCA un conductor (servicio). No es el conductor distinto del titular de BR-ALQ-015. Obligatorio si se envía holderType. */
             withCompanyDriver?: boolean;
@@ -941,6 +1009,8 @@ export interface components {
              * @description DEPRECADO (DEC-ALQ-DRIVER-001). Alias de withCompanyDriver; si ambos difieren, 400 CONTRACT_VARIANT_DRIVER_CONFLICT.
              */
             withDriver?: boolean;
+            /** @description H-P1b (10-dic-2026). Tarifa diaria del servicio de conductor de la empresa en PEN; se suma al total del alquiler y se guarda como línea SERVICIO_CONDUCTOR. */
+            companyDriverDailyRate?: string;
             /**
              * @deprecated
              * @description DEPRECADO (Cierre Ola 2, T7): El contrato se firma físicamente en papel; este campo ya no es requerido ni usado por validaciones, reapertura ni expediente. Se mantiene opcional por compatibilidad hacia atrás.
@@ -1027,6 +1097,8 @@ export interface components {
             /** @enum {string} */
             type: "PHOTO" | "VIDEO";
             zone: components["schemas"]["RentalEvidenceZone"];
+            /** @description H-N1b: etiqueta en español de la zona de evidencia. */
+            etiqueta: string;
             /** Format: uri */
             objectUrl: string;
             /** @description Rótulo opcional de video (T10). */
@@ -1103,6 +1175,12 @@ export interface components {
             reniecVerifiedAt?: string | null;
             reniecExceptionReason?: string | null;
             reniecExceptionApprovedBy?: string | null;
+            /** Format: date-time */
+            requestedAttendanceAt?: string | null;
+            scheduleReasonCode?: string | null;
+            notaryScheduleSnapshot?: string | null;
+            /** Format: date-time */
+            nextAvailableSlotAt?: string | null;
             reniecVerifierName?: string | null;
             reniecResult?: components["schemas"]["ReniecResult"] | null;
             backgroundCheckReviewed?: boolean | null;
@@ -1393,7 +1471,16 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             createdBy: string;
+            createdByEmail: string | null;
             createdByName: string | null;
+            /** @description H-N21: solo incluido cuando el actor cuenta con AUDIT.VIEW_ACTORS. */
+            registradoPor?: {
+                id?: string;
+                correo?: string | null;
+                nombre?: string;
+            } | null;
+            /** Format: date-time */
+            registradoEn?: string | null;
             /** Format: date-time */
             updatedAt: string;
             updatedBy: string;
@@ -1787,6 +1874,16 @@ export interface components {
                     depositedAmount?: number | null;
                     /**
                      * Format: float
+                     * @description Parte de la garantía cubierta por el monto de la reserva (0 en alquiler directo).
+                     */
+                    reservationCreditAmount?: number | null;
+                    /**
+                     * Format: float
+                     * @description Lo cobrado al formalizar por la garantía (la diferencia); 0 si la reserva la cubrió toda.
+                     */
+                    amountCollected?: number | null;
+                    /**
+                     * Format: float
                      * @description Garantía efectivamente depositada (A6); null si no aplica garantía.
                      */
                     guaranteeAmount?: number | null;
@@ -1968,9 +2065,40 @@ export interface components {
                 refundedAmount?: number | null;
                 /**
                  * Format: float
-                 * @description Cobro adicional cuando lo retenido supera la garantía depositada (R4).
+                 * @description Cobro adicional cuando lo retenido o cargos totales superan la garantía depositada (R4/H-D5).
                  */
                 extraToCollect?: number | null;
+                /**
+                 * Format: float
+                 * @description Monto efectivamente retenido de la garantía (0 cuando no hay garantía; H-D2).
+                 */
+                retenidoDeGarantia?: number | null;
+                /** @description Cargos pendientes a cobrar aparte al cliente (sin garantía o excedente de garantía; H-D2/H-D5). */
+                cargosAparte?: {
+                    /** Format: uuid */
+                    id?: string;
+                    concepto?: string;
+                    descripcion?: string;
+                    /** Format: float */
+                    monto?: number;
+                    moneda?: string;
+                    /** @enum {string} */
+                    estado?: "PENDING" | "PAID" | "WAIVED";
+                }[];
+                /** @description H-D5: saldo pendiente de cobro al cliente (0 si los cargos no superan la garantía). */
+                saldoPendienteCobro?: {
+                    /** Format: float */
+                    monto?: number;
+                    /** @example PEN */
+                    moneda?: string;
+                };
+                /**
+                 * @description Resolución de la garantía para controlar títulos y acciones en la web.
+                 * @enum {string}
+                 */
+                resolucionGarantia?: "LIBERAR" | "RETENER_TODO" | "SIN_GARANTIA";
+                /** @description H-D3: indica si devolvió un tercero sin notificación formal registrada al titular. */
+                notificacionTitularPendiente?: boolean;
                 notes?: string | null;
             } | null;
             completeness: {
@@ -2274,6 +2402,40 @@ export interface operations {
             };
             /** @description No autorizado */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getRequiredDocumentsCatalog: {
+        parameters: {
+            query?: {
+                nationality?: "PERUANO" | "EXTRANJERO";
+                documentType?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lista canónica de requisitos (archivos y datos) para Consulta y Paso 1 de Alquiler */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        nationality: "PERUANO" | "EXTRANJERO";
+                        items: components["schemas"]["RequiredDocument"][];
+                    };
+                };
+            };
+            /** @description Token de autenticación ausente o inválido */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2636,6 +2798,56 @@ export interface operations {
             };
         };
     };
+    getNotarySchedule: {
+        parameters: {
+            query?: {
+                at?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Horario configurado de notaría y evaluación de disponibilidad */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        notaryName: string;
+                        timezone: string;
+                        summary: string;
+                        windows: {
+                            dayOfWeek: number;
+                            startTime: string;
+                            endTime: string;
+                        }[];
+                        evaluation: {
+                            /** Format: date-time */
+                            evaluatedAt: string;
+                            isOpen: boolean;
+                            /** @enum {string} */
+                            reasonCode: "OPEN" | "HORARIO_NOTARIA_NO_COINCIDE";
+                            closedReason: string | null;
+                            holidayDescription: string | null;
+                            /** Format: date-time */
+                            nextAvailableSlot: string | null;
+                            nextAvailableSlotLabel: string | null;
+                        };
+                    };
+                };
+            };
+            /** @description Token de autenticación ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     evaluateNotary: {
         parameters: {
             query?: never;
@@ -2677,6 +2889,16 @@ export interface operations {
                             /** @enum {integer} */
                             depositMultiplier: 1 | 2;
                             requiredGuarantee: components["schemas"]["RequiredGuarantee"] | null;
+                            /** Format: date-time */
+                            requestedAttendanceAt?: string;
+                            notaryOpen?: boolean;
+                            notaryClosedReason?: string | null;
+                            notaryScheduleSnapshot?: string;
+                            /** Format: date-time */
+                            nextAvailableSlotAt?: string | null;
+                            nextAvailableSlotLabel?: string | null;
+                            /** @enum {string|null} */
+                            scheduleReasonCode?: "HORARIO_NOTARIA_NO_COINCIDE" | null;
                         };
                     };
                 };
@@ -3392,7 +3614,7 @@ export interface operations {
                     "application/json": components["schemas"]["RentalResponse"];
                 };
             };
-            /** @description INVALID_DEPOSIT_AMOUNT, INVALID_DEPOSIT_CURRENCY, NO_ACTIVE_CONTRACT_TEMPLATE, INVALID_PAYMENT_METHOD, INVALID_PAYMENT_AMOUNT, DESTINATION_BANK_ACCOUNT_REQUIRED */
+            /** @description INVALID_DEPOSIT_AMOUNT, INVALID_DEPOSIT_CURRENCY, NO_ACTIVE_CONTRACT_TEMPLATE, INVALID_PAYMENT_METHOD, INVALID_PAYMENT_AMOUNT */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -3413,7 +3635,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description DESTINATION_ACCOUNT_NOT_FOUND (cuenta bancaria destino no encontrada o no pertenece a la empresa) */
+            /** @description Alquiler no encontrado */
             404: {
                 headers: {
                     [name: string]: unknown;

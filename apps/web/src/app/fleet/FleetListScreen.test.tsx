@@ -114,7 +114,7 @@ describe('FleetListScreen', () => {
 
     expect(await screen.findByText('ABC-123')).toBeInTheDocument();
     expect(screen.getByText('Toyota Hilux')).toBeInTheDocument();
-    expect(screen.getByText('PICKUP')).toBeInTheDocument();
+    expect(screen.getByText('Pick-up')).toBeInTheDocument();
     expect(screen.getByText('S/ 250.00')).toBeInTheDocument();
     expect(screen.getAllByText('Disponible').length).toBeGreaterThan(0);
     expect(screen.getByText('+ Nuevo Vehículo')).toBeInTheDocument();

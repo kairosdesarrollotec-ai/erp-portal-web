@@ -10,7 +10,8 @@ import {
 } from './inquiry-status';
 import { AppHeader } from '../shared/AppHeader';
 import { NewCustomerModal } from '../customers/NewCustomerModal';
-import { Button, Spinner } from '../../design-system';
+import { Button, NumericInput, Spinner } from '../../design-system';
+import { DestinationSelector } from './DestinationSelector';
 import styles from './NewInquiryScreen.module.css';
 import { limaToday } from '../shared/lima-time';
 
@@ -28,6 +29,7 @@ import { limaToday } from '../shared/lima-time';
  */
 export function NewInquiryScreen() {
   const {
+    context,
     form,
     state,
     autosave,
@@ -244,17 +246,25 @@ export function NewInquiryScreen() {
 
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>Necesidad de viaje</h2>
-          <label className={styles.field}>
-            <span>Destino</span>
-            <input
-              className={styles.input}
-              type="text"
-              value={form.destination}
-              onChange={(event) => updateForm({ destination: event.target.value })}
-              aria-invalid={Boolean(fieldErrors.destination)}
-            />
-            {fieldErrors.destination && <span className={styles.fieldError}>{fieldErrors.destination}</span>}
-          </label>
+          <DestinationSelector
+            label="Destino"
+            companyId={context?.companyId}
+            branchId={context?.branchId}
+            value={form.destination}
+            destinationId={form.destinationId}
+            onChange={(sel) =>
+              updateForm({
+                destination: sel.destination,
+                destinationId: sel.destinationId,
+                ...(sel.isDirtRoad !== undefined ? { isDirtRoad: sel.isDirtRoad } : {}),
+              })
+            }
+            ariaInvalid={Boolean(fieldErrors.destination)}
+            fieldClassName={styles.field}
+            inputClassName={styles.input}
+            errorText={fieldErrors.destination}
+            errorClassName={styles.fieldError}
+          />
           <label className={styles.field}>
             <span>Fecha</span>
             <input
@@ -269,24 +279,22 @@ export function NewInquiryScreen() {
           </label>
           <label className={styles.field}>
             <span>Número de personas</span>
-            <input
+            <NumericInput
               className={styles.input}
-              type="number"
               min={1}
-              value={form.travelers}
-              onChange={(event) => updateForm({ travelers: Number(event.target.value) })}
+              value={form.travelers > 0 ? String(form.travelers) : ''}
+              onValueChange={(v) => updateForm({ travelers: v === '' ? 0 : Number(v) })}
               aria-invalid={Boolean(fieldErrors.travelers)}
             />
             {fieldErrors.travelers && <span className={styles.fieldError}>{fieldErrors.travelers}</span>}
           </label>
           <label className={styles.field}>
             <span>Días estimados</span>
-            <input
+            <NumericInput
               className={styles.input}
-              type="number"
               min={1}
-              value={form.travelDays}
-              onChange={(event) => updateForm({ travelDays: Number(event.target.value) })}
+              value={form.travelDays > 0 ? String(form.travelDays) : ''}
+              onValueChange={(v) => updateForm({ travelDays: v === '' ? 0 : Number(v) })}
               aria-invalid={Boolean(fieldErrors.travelDays)}
             />
             {fieldErrors.travelDays && <span className={styles.fieldError}>{fieldErrors.travelDays}</span>}

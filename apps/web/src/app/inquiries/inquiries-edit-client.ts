@@ -9,6 +9,7 @@ type UpdateInquiryBody = components['schemas']['UpdateInquiryRequest'];
 type NullableOptionalKeys = 'contactName' | 'contactPhone' | 'inquiryDetails' | 'travelStartDate' | 'partySize';
 export type UpdateInquiryFields = Omit<UpdateInquiryBody, 'companyId' | 'branchId' | NullableOptionalKeys> & {
   /** `null` explícito borra el campo (T4); ausente = no cambia. */
+  destinationId?: string | null;
   contactName?: string | null;
   contactPhone?: string | null;
   inquiryDetails?: string | null;
@@ -77,6 +78,7 @@ export function buildInquiryChanges(
   form: {
     channel: string;
     destination: string;
+    destinationId?: string | null;
     estimatedDays: string;
     travelStartDate: string;
     partySize: string;
@@ -90,6 +92,9 @@ export function buildInquiryChanges(
   const changes: UpdateInquiryFields = {};
   if (form.channel && form.channel !== (inquiry.channel ?? '')) changes.channel = form.channel as InquiryChannel;
   if (form.destination.trim() !== trimOrEmpty(inquiry.destination)) changes.destination = form.destination.trim();
+  if (form.destinationId !== undefined && (form.destinationId ?? null) !== (inquiry.destinationId ?? null)) {
+    changes.destinationId = form.destinationId ?? null;
+  }
   if (form.estimatedDays.trim() !== '' && Number(form.estimatedDays) !== inquiry.estimatedDays) {
     changes.estimatedDays = Number(form.estimatedDays);
   }

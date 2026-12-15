@@ -30,6 +30,7 @@ import { useInquiryCustomerSearch } from '../inquiries/useInquiryCustomerSearch'
 import type { Customer } from '../customers/customers-client';
 import { usePermissions } from '../shared/usePermissions';
 import { VehicleDataWarnings } from '../shared/VehicleDataWarnings';
+import { validateFileAgainstRule } from '../shared/upload-rules';
 import styles from './RentalStageForms.module.css';
 
 type DriverType = 'TITULAR' | 'ACOMPANANTE' | 'JURIDICA';
@@ -126,7 +127,12 @@ export function Stage1DocumentsScreen() {
 
   async function handleFileUpload(file: File, code: string, side?: DocumentSide) {
     if (!rental || !context) return;
-    const docType = uploadTypeFor(code);
+    const validationError = validateFileAgainstRule(file, 'CUSTOMER_DOCUMENT');
+    if (validationError) {
+      setUploadError(validationError);
+      return;
+    }
+    const docType = uploadTypeFor(code, side);
     const contentType = file.type as 'image/jpeg' | 'image/webp' | 'image/png' | 'application/pdf';
     const slot = slotKey(code, side);
     setUploadingSlot(slot);

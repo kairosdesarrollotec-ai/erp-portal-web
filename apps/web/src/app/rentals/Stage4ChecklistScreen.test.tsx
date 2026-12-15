@@ -256,7 +256,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     renderScreen();
     expect(screen.getAllByText(/Fotos/)[0]).toBeInTheDocument();
     expect(screen.getByText(/Videos/)).toBeInTheDocument();
-    expect(screen.getByText(/Temporizador/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Temporizador/)[0]).toBeInTheDocument();
     await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1'));
   });
 
@@ -462,16 +462,39 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     expect(await screen.findByText(/Ya existe una solicitud abierta/)).toBeInTheDocument();
   });
 
-  it('rechaza un tipo de archivo no permitido sin llamar al backend', async () => {
+  it('H13: acepta imágenes PNG en el checklist y rechaza tipos no permitidos sin llamar al backend', async () => {
+    requestEvidenceUploadSessionMock.mockResolvedValue({
+      uploadUrl: 'https://storage.googleapis.com/bucket/upload-signed-url',
+      objectUrl: 'https://storage.googleapis.com/bucket/frontal.png',
+    });
+    uploadEvidenceToGcsMock.mockResolvedValue(undefined);
+    recordEvidenceMock.mockResolvedValue(evidenceItem('PHOTO', 0));
     useRentalWizardMock.mockReturnValue(makeWizard());
     const { container } = renderScreen();
     await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
 
-    const file = new File(['data'], 'frontal.png', { type: 'image/png' });
+    const pngFile = new File(['data'], 'frontal.png', { type: 'image/png' });
     const photoInput = container.querySelector('input[type="file"][accept^="image"]') as HTMLInputElement;
-    fireEvent.change(photoInput, { target: { files: [file] } });
+    fireEvent.change(photoInput, { target: { files: [pngFile] } });
 
-    expect(await screen.findByText(/Solo se admiten imágenes JPEG o WebP/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(requestEvidenceUploadSessionMock).toHaveBeenCalledWith(
+        'tok',
+        'rent-1',
+        'c1',
+        'b1',
+        'PHOTO',
+        'FRONTAL',
+        'image/png',
+        pngFile.size,
+      ),
+    );
+
+    requestEvidenceUploadSessionMock.mockClear();
+    const gifFile = new File(['data'], 'frontal.gif', { type: 'image/gif' });
+    fireEvent.change(photoInput, { target: { files: [gifFile] } });
+
+    expect(await screen.findByText('Formato no admitido (image/gif); se permiten JPG, PNG o WebP.')).toBeInTheDocument();
     expect(requestEvidenceUploadSessionMock).not.toHaveBeenCalled();
   });
 
@@ -554,7 +577,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     const photoInput = container.querySelector('input[type="file"][accept^="image"]') as HTMLInputElement;
     fireEvent.change(photoInput, { target: { files: [file] } });
 
-    expect(await screen.findByText(/Solo se admiten imágenes JPEG o WebP/)).toBeInTheDocument();
+    expect(await screen.findByText('Formato no admitido (image/gif); se permiten JPG, PNG o WebP.')).toBeInTheDocument();
     expect(addEvidenceToQueueMock).not.toHaveBeenCalled();
   });
 
@@ -568,7 +591,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
       const { container } = renderScreen();
       await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
       fireEvent.change(videoInput(container), { target: { files: [video()] } });
-      expect(await screen.findByText('El video dura 2:10; el mínimo es 5:00. Grábalo de nuevo.')).toBeInTheDocument();
+      expect(await screen.findByText('El video duró 2:10; el mínimo es 5:00.')).toBeInTheDocument();
       expect(requestEvidenceUploadSessionMock).not.toHaveBeenCalled();
     });
 
@@ -997,7 +1020,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     const { container } = renderScreen();
 
     await waitFor(() => expect(screen.getByText(/Fotos \(30\/35\)/)).toBeInTheDocument());
-    const input = container.querySelector('input[accept="image/jpeg,image/webp"][multiple]') as HTMLInputElement;
+    const input = container.querySelector('input[accept="image/jpeg,image/png,image/webp"][multiple]') as HTMLInputElement;
     const files = Array.from({ length: 10 }, (_, i) => new File(['img'], `f-${i}.jpg`, { type: 'image/jpeg' }));
     fireEvent.change(input, { target: { files } });
 
@@ -1059,6 +1082,56 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     fireEvent.change(input, { target: { files: [new File(['v'], 'video.mp4', { type: 'video/mp4' })] } });
 
     expect(await screen.findByText('El video dura 240 s y el mínimo exigido es 300 s.')).toBeInTheDocument();
+  });
+
+  // ── A4 y A5: enlace RNC fuelMaxLines + lista completa de faltantes + leyenda ──
+
+  it('A4: cuando fuelMaxLines es null muestra enlace directo a Flota -> Editar vehículo en avisos y pie', async () => {
+    useRentalWizardMock.mockReturnValue(makeWizard({ rental: { ...baseRental, fuelMaxLines: null } }));
+    renderScreen();
+    await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
+
+    expect(screen.getByTestId('rnc-required-notice')).toHaveTextContent(/Máximo de líneas del medidor de combustible/);
+    expect(screen.getByTestId('rnc-required-edit-link')).toHaveAttribute('href', '/flota/veh-1');
+    expect(screen.getByTestId('rnc-fuel-max-edit-link')).toHaveAttribute('href', '/flota/veh-1');
+    expect(screen.getByTestId('continue-fuel-max-edit-link')).toHaveAttribute('href', '/flota/veh-1');
+    expect(screen.getByTestId('continue-hint')).toHaveTextContent(/Máximo de líneas del medidor de combustible/);
+  });
+
+  it('A5: lista todos los requisitos faltantes a la vez, muestra leyenda obligatoria y evita "Faltan evidencias obligatorias: ."', async () => {
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+    await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
+
+    expect(screen.getByText('Fotos registradas por zona (35 fotos obligatorias en total)')).toBeInTheDocument();
+    expect(screen.getByTestId('missing-photos-counter')).toHaveTextContent('Faltan 35 fotos obligatorias');
+    expect(screen.getByTestId('missing-videos-counter')).toHaveTextContent('Faltan 3 videos obligatorios');
+    expect(screen.getAllByTestId('upload-hint-RENTAL_EVIDENCE_PHOTO').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByTestId('upload-hint-RENTAL_EVIDENCE_VIDEO')).toBeInTheDocument();
+
+    const hint = screen.getByTestId('continue-hint');
+    expect(hint).toHaveTextContent(/Falta el registro RNC/);
+    expect(hint).toHaveTextContent(/Faltan evidencias obligatorias: 35 foto\(s\) y 3 video\(s\)\./);
+    expect(hint).toHaveTextContent(/Temporizador por debajo del mínimo/);
+  });
+
+  it('A5: con >=35 fotos y >=3 videos sin confirmación de sync no muestra "Faltan evidencias obligatorias: ."', async () => {
+    syncStatusMock.get.mockResolvedValue({
+      checklistType: 'ENTREGA',
+      sourceId: 'rent-1',
+      status: 'SYNCING',
+      serverConfirmedAt: null,
+      stateVersion: null,
+      openConflicts: [],
+    });
+    listRentalEvidenceMock.mockResolvedValue(fullDeliveryEvidence());
+    storeCompleteDraft();
+    useRentalWizardMock.mockReturnValue(makeWizard());
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText(/Fotos \(35\/35\)/)).toBeInTheDocument());
+    expect(screen.getByTestId('continue-hint')).not.toHaveTextContent('Faltan evidencias obligatorias: .');
+    expect(screen.getByTestId('continue-hint')).toHaveTextContent(/Falta confirmación de sincronización del servidor/);
   });
 });
 
