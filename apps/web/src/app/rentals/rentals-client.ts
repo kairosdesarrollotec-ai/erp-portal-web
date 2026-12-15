@@ -361,7 +361,10 @@ export async function getNotarySchedule(
     signal,
   });
   if (!res.ok) throw new RentalApiError(res.status);
-  return (await res.json()) as NotaryScheduleResponse;
+  const body = (await res.json()) as Partial<NotaryScheduleResponse> | null;
+  // Defensa: una respuesta sin `evaluation` (p. ej. un proxy que devuelve otro recurso) no debe romper el paso 3.
+  if (!body || typeof body.evaluation?.isOpen !== 'boolean') throw new RentalApiError(502);
+  return body as NotaryScheduleResponse;
 }
 
 /** ENTREGA-03 - excepcion notarial (solo Gerencia, BR-ALQ-004). */
