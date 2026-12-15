@@ -14,6 +14,7 @@ import { Button, EmptyState } from '../../design-system';
 import type { FleetVehicle, VehicleStatus } from './fleet-client';
 import styles from './FleetListScreen.module.css';
 import { formatOperationalBlockReason } from './fleet-operational-block';
+import { formatVehicleCategoryLabel } from './vehicle-categories';
 
 const STATUS_LABELS: Record<VehicleStatus, string> = {
   AVAILABLE: 'Disponible',
@@ -310,7 +311,7 @@ export function FleetListScreen() {
                       )}
                     </td>
                     <td data-label="Categoría">
-                      <span className={styles.categoryBadge}>{v.category}</span>
+                      <span className={styles.categoryBadge}>{formatVehicleCategoryLabel(v.category)}</span>
                     </td>
                     <td data-label="Tarifa diaria">
                       {v.dailyRate != null ? (
