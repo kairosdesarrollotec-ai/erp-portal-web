@@ -274,6 +274,7 @@ export function useInquiryVehicles() {
               return {
                 ...v,
                 available: false,
+                reason: v.reason ?? 'No apto para trocha / afirmado.',
                 vehicleWarnings: [...v.vehicleWarnings, 'No apto para trocha / afirmado.'],
               };
             }

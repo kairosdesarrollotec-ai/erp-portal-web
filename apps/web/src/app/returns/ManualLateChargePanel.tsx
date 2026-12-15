@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from '../../design-system';
+import { Button, NumericInput } from '../../design-system';
 import { registerReturnLateCharge, type ReturnResponse } from './returns-client';
 import { describeReturnError, isStaleReturnError } from './return-errors';
 import { formatPen } from './return-financial';
@@ -82,14 +82,13 @@ export function ManualLateChargePanel({ ret, context, getIdToken, setRet, reload
         <>
           <label className={styles.fieldLabel}>
             Monto del cargo por retraso (S/)
-            <input
+            <NumericInput
               className={styles.input}
-              type="number"
-              inputMode="decimal"
-              min="0.01"
-              step="0.01"
+              decimal
+              maxDecimals={2}
+              min={0.01}
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onValueChange={setAmount}
             />
           </label>
           <label className={styles.fieldLabel}>

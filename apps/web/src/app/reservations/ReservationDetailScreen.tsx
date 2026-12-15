@@ -22,6 +22,7 @@ import { EntityTimeline } from '../shared/actors/EntityTimeline';
 import { ActorLabel } from '../shared/actors/ActorLabel';
 import { toReservationPaymentBody, type PaymentProofDraft } from '../shared/payment-proof';
 import { VehicleDataWarnings } from '../shared/VehicleDataWarnings';
+import { validateFileAgainstRule } from '../shared/upload-rules';
 import { ReservationRequirementsChecklist } from './ReservationRequirementsChecklist';
 import { ReservationConfirmedActions } from './ReservationConfirmedActions';
 
@@ -67,6 +68,11 @@ export function ReservationDetailScreen() {
   async function handlePaymentProof(draft: PaymentProofDraft) {
     if (!reservation || !context || !draft.file) return false;
     const file = draft.file;
+    const validationError = validateFileAgainstRule(file, 'PAYMENT_VOUCHER');
+    if (validationError) {
+      setVoucherUploadError(validationError);
+      return false;
+    }
     let voucherDocumentId: string | undefined;
     setUploadingKey('PAYMENT_VALIDATION');
     setVoucherUploadError(null);
@@ -113,6 +119,11 @@ export function ReservationDetailScreen() {
 
   async function handleDocumentFile(itemKey: string, docType: ReservationDocumentType, file: File) {
     if (!reservation || !context) return;
+    const validationError = validateFileAgainstRule(file, 'CUSTOMER_DOCUMENT');
+    if (validationError) {
+      setDocumentUploadError(validationError);
+      return;
+    }
     setUploadingKey(itemKey);
     setDocumentUploadError(null);
     try {
@@ -144,11 +155,12 @@ export function ReservationDetailScreen() {
       setDocuments(nextDocs);
       setLocalUploadedKeys(nextKeys);
 
-      // W6: solo marcamos documentos completos cuando están todos los exigidos para el tipo de cliente (nunca con 1 solo archivo).
+      // W6 + A1: solo marcamos documentos completos cuando están todos los exigidos para el tipo de cliente (nunca con 1 solo archivo).
+      const nextIsLegalEntity = isLegalEntity || String(reservation.customer?.documentType ?? '').toUpperCase() === 'RUC';
       const nextChecklist = buildReservationChecklist({
         reservation,
         nationality: customerNationality,
-        isLegalEntity,
+        isLegalEntity: nextIsLegalEntity,
         documents: nextDocs,
         localUploadedKeys: nextKeys,
         isRemote: Boolean(
@@ -175,8 +187,9 @@ export function ReservationDetailScreen() {
 
   async function handleVideo360File(file: File) {
     if (!reservation || !context) return;
-    if (!['video/mp4', 'video/webm'].includes(file.type)) {
-      setVideo360UploadError('El video 360° debe ser un archivo de video (MP4 o WebM).');
+    const validationError = validateFileAgainstRule(file, 'RESERVATION_VIDEO_360');
+    if (validationError) {
+      setVideo360UploadError(validationError);
       return;
     }
     setUploadingKey('VIDEO_360');
@@ -213,6 +226,11 @@ export function ReservationDetailScreen() {
 
   async function handleSignedAcceptanceFile(file: File) {
     if (!reservation || !context) return;
+    const validationError = validateFileAgainstRule(file, 'RESERVATION_SIGNED_ACCEPTANCE');
+    if (validationError) {
+      setSignedAcceptanceUploadError(validationError);
+      return;
+    }
     setUploadingKey('SIGNED_ACCEPTANCE');
     setSignedAcceptanceUploadError(null);
     try {
@@ -274,10 +292,11 @@ export function ReservationDetailScreen() {
       reservation.canComeToOffice === false,
   );
   const paymentDone = Boolean(reservation.requirements.paymentValidatedAt);
+  const effectiveIsLegalEntity = isLegalEntity || String(reservation.customer?.documentType ?? '').toUpperCase() === 'RUC';
   const checklist = buildReservationChecklist({
     reservation,
     nationality: customerNationality,
-        isLegalEntity,
+    isLegalEntity: effectiveIsLegalEntity,
     documents,
     localUploadedKeys,
     isRemote,

@@ -1,7 +1,7 @@
 import { userLabel } from './user-label';
 import { FUEL_LEVEL_LABELS } from './return-status';
 import { useEffect, useState } from 'react';
-import { Button } from '../../design-system';
+import { Button, NumericInput } from '../../design-system';
 import { listVehicleOperationalRecords } from '../fleet/fleet-client';
 import { registerReturnFuelPenalty, type ReturnResponse } from './returns-client';
 import { describeReturnError, isStaleReturnError } from './return-errors';
@@ -167,14 +167,13 @@ export function ManualFuelPenaltyPanel({ ret, context, getIdToken, setRet, reloa
           <div className={styles.lateChargeRow}>
             <label className={styles.fieldLabel}>
               Monto (S/)
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                inputMode="decimal"
+              <NumericInput
+                decimal
+                maxDecimals={2}
+                min={0}
                 placeholder={registered ? String(registered.amount) : String(suggested)}
                 value={amount}
-                onChange={(e) => setAmount(e.target.value)}
+                onValueChange={setAmount}
                 className={styles.input}
                 aria-label="Monto de multa por combustible"
               />

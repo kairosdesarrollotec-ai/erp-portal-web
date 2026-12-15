@@ -5,12 +5,13 @@ import { returnFlowGuard } from "./ReturnGuards";
 import { useReturnFlow } from "./useReturnFlow";
 import { useReturnEvidence } from "./useReturnEvidence";
 import { isResponsibilityDocumentComplete, loadReturnChecklist, saveReturnChecklist, type ReturnChecklistDraft, type ResponsibilityDocumentDraft } from "./return-session-draft";
-import { countReturnChecklistPhotos, countReturnChecklistVideos, PHOTO_TYPES, REQUIRED_PHOTOS, REQUIRED_VIDEOS, RETURN_ZONES, VIDEO_TYPES } from "./return-evidence";
+import { countReturnChecklistPhotos, countReturnChecklistVideos, REQUIRED_PHOTOS, REQUIRED_VIDEOS, RETURN_ZONES } from "./return-evidence";
 import { useReturnPermissions } from "./return-permissions";
 import { getResponsibilityTemplate, type ResponsibilityTemplateResult } from "./returns-client";
 import { addEvidenceToQueue } from "../../offline/queue/evidence-upload-queue";
 import { useSyncManager } from "../../offline/synchronization/use-sync-manager";
-import { measureChecklistVideoDuration } from "../shared/video-duration";
+import { measureChecklistVideoDuration, MIN_CHECKLIST_VIDEO_SECONDS } from "../shared/video-duration";
+import { formatVideoTooShortError, getUploadRule, validateFileAgainstRule } from "../shared/upload-rules";
 import { useOnlineStatus } from "../shared/useOnlineStatus";
 import { useOpenEvidenceDeletions } from "../evidence/useOpenEvidenceDeletions";
 import { deriveEvidenceSyncState, type EvidenceSyncInput } from "../shared/evidence-sync-state";
@@ -208,17 +209,24 @@ export function ChecklistScreen() {
   async function enqueueFiles(type: "PHOTO" | "VIDEO", files: File[], targetZone = zone): Promise<void> {
     setQueueError(null);
     let added = 0;
+    const category = type === "PHOTO" ? "RETURN_EVIDENCE_PHOTO" : "RETURN_EVIDENCE_VIDEO";
     for (const file of files) {
-      const allowed = type === "PHOTO" ? PHOTO_TYPES : VIDEO_TYPES;
-      if (!allowed.includes(file.type)) {
-        setQueueError(type === "PHOTO" ? "Solo se admiten imágenes JPEG o WebP." : "Solo se admiten videos MP4 o WebM.");
+      const validationError = validateFileAgainstRule(file, category);
+      if (validationError) {
+        setQueueError(validationError);
         continue;
       }
       let durationSeconds: number | undefined;
       if (type === "VIDEO") {
         const measured = await measureChecklistVideoDuration(file);
         if (measured.error) {
-          setQueueError(measured.error);
+          const minSeconds = getUploadRule("RETURN_EVIDENCE_VIDEO").minDurationSeconds ?? MIN_CHECKLIST_VIDEO_SECONDS;
+          const match = measured.error.match(/(\d+):(\d{2})/);
+          setQueueError(
+            match
+              ? formatVideoTooShortError(Number(match[1]) * 60 + Number(match[2]), minSeconds)
+              : measured.error,
+          );
           continue;
         }
         durationSeconds = measured.durationSeconds;
@@ -246,10 +254,15 @@ export function ChecklistScreen() {
     event.target.value = "";
     if (files.length === 0) return;
     // H-N20 (10-dic-2026): validar tipo de archivo ANTES de evaluar el tope de cantidad.
-    const allowedTypes = type === "PHOTO" ? PHOTO_TYPES : VIDEO_TYPES;
+    const category = type === "PHOTO" ? "RETURN_EVIDENCE_PHOTO" : "RETURN_EVIDENCE_VIDEO";
+    const rule = getUploadRule(category);
+    const firstInvalid = files.find((f) => validateFileAgainstRule(f, category) !== null);
     const invalidTypeMsg =
-      type === "PHOTO" ? "Solo se admiten imágenes JPEG o WebP." : "Solo se admiten videos MP4 o WebM.";
-    const { validFiles, typeError } = partitionFilesByMimeType(files, allowedTypes, invalidTypeMsg);
+      (firstInvalid ? validateFileAgainstRule(firstInvalid, category) : null) ??
+      (type === "PHOTO"
+        ? "Formato no admitido; se permiten JPG, PNG o WebP."
+        : "Formato no admitido; se permiten MP4 o WebM.");
+    const { validFiles, typeError } = partitionFilesByMimeType(files, [...rule.mimeTypes], invalidTypeMsg);
     if (validFiles.length === 0) {
       setUploadNotice(null);
       setQueueError(typeError);

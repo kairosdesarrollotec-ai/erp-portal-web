@@ -12,6 +12,7 @@ export interface ReservationRequirementItem {
   label: string;
   detail?: string;
   present: boolean;
+  optional?: boolean;
   kind: 'PAYMENT' | 'DOCUMENT' | 'VIDEO_360' | 'SIGNED_ACCEPTANCE';
   /** Tipo de documento principal a enviar al subir este requisito. */
   uploadDocType?: ReservationDocumentType;
@@ -36,6 +37,10 @@ const REQUIREMENT_CODE_LABELS: Record<string, string> = {
   DOCUMENTS: 'Documentos del cliente',
   CUSTOMER_DOCUMENT: 'Documentos del cliente',
   DNI: 'DNI',
+  DNI_FRONT: 'DNI (anverso)',
+  DNI_BACK: 'DNI (reverso)',
+  DRIVER_DNI_FRONT: 'DNI del conductor (anverso)',
+  DRIVER_DNI_BACK: 'DNI del conductor (reverso)',
   ID_DOCUMENT: 'Documento de identidad (DNI)',
   PASSPORT: 'Pasaporte',
   FOREIGNER_CARD: 'Carné de extranjería',
@@ -43,11 +48,15 @@ const REQUIREMENT_CODE_LABELS: Record<string, string> = {
   PASSPORT_OR_FOREIGNER_CARD: 'Pasaporte o carné de extranjería',
   DRIVER_LICENSE: 'Licencia de conducir',
   LICENSE: 'Licencia de conducir',
-  UTILITY_BILL: 'Recibo de servicio',
+  LICENSE_FRONT: 'Licencia de conducir (anverso)',
+  LICENSE_BACK: 'Licencia de conducir (reverso)',
+  UTILITY_BILL: 'Recibo de servicio (agua, luz o gas)',
   PROOF_OF_ADDRESS: 'Recibo de servicio o constancia de domicilio',
-  SERVICE_RECEIPT: 'Recibo de servicio',
+  SERVICE_RECEIPT: 'Recibo de servicio (agua, luz o gas)',
   LODGING_PROOF: 'Constancia de hospedaje',
   STAY_PROOF: 'Constancia de hospedaje',
+  RUC_SHEET: 'Ficha RUC o vigencia de poder',
+  ADDENDUM: 'Adenda de persona jurídica',
   VIDEO_360: 'Video 360° del vehículo',
   SIGNED_ACCEPTANCE: 'Documento de aceptación firmado',
 };
@@ -55,14 +64,22 @@ const REQUIREMENT_CODE_LABELS: Record<string, string> = {
 const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   PAYMENT_VOUCHER: 'Comprobante de pago',
   DNI: 'DNI',
+  DNI_FRONT: 'DNI (anverso)',
+  DNI_BACK: 'DNI (reverso)',
+  DRIVER_DNI_FRONT: 'DNI del conductor (anverso)',
+  DRIVER_DNI_BACK: 'DNI del conductor (reverso)',
   ID_DOCUMENT: 'Documento de identidad',
   LICENSE: 'Licencia de conducir',
+  LICENSE_FRONT: 'Licencia de conducir (anverso)',
+  LICENSE_BACK: 'Licencia de conducir (reverso)',
   PROOF_OF_ADDRESS: 'Recibo de servicio o constancia de domicilio',
   PASSPORT: 'Pasaporte',
   FOREIGNER_CARD: 'Carné de extranjería',
   DRIVER_LICENSE: 'Licencia de conducir',
-  UTILITY_BILL: 'Recibo de servicio',
+  UTILITY_BILL: 'Recibo de servicio (agua, luz o gas)',
   LODGING_PROOF: 'Constancia de hospedaje',
+  RUC_SHEET: 'Ficha RUC o vigencia de poder',
+  ADDENDUM: 'Adenda de persona jurídica',
   VIDEO_360: 'Video 360° del vehículo',
   SIGNED_ACCEPTANCE: 'Documento de aceptación firmado',
   OTHER: 'Documento del cliente',
@@ -104,7 +121,7 @@ export function resolveCustomerNationality(
     .toUpperCase();
   if (raw === 'EXTRANJERO' || raw === 'EXTRANJERA') return 'EXTRANJERO';
   if (raw === 'PERUANO' || raw === 'PERUANA') return 'PERUANO';
-  const docType = (customer?.documentType ?? '').toString().trim().toUpperCase();
+  const docType = (reservation.customer?.documentType ?? customer?.documentType ?? '').toString().trim().toUpperCase();
   if (docType === 'PASAPORTE' || docType === 'PASSPORT' || docType === 'CE' || docType === 'CARNET_EXTRANJERIA') {
     return 'EXTRANJERO';
   }
@@ -121,15 +138,17 @@ function hasAnyMissingCode(missingSet: ReadonlySet<string>, codes: readonly stri
 }
 
 /**
- * W6 (BDD-RES-001, BR-RES-009): arma el checklist de requisitos con estado presente/falta según tipo de cliente y modalidad.
- * - Peruano: pago con voucher + DNI + licencia + recibo de servicio.
- * - Extranjero: pago con voucher + (pasaporte O carné de extranjería) + licencia + constancia de hospedaje.
+ * A1 + W6 (BDD-RES-001, BR-RES-009): arma el checklist unificado de requisitos con estado presente/falta según tipo de cliente y modalidad.
+ * - Peruano: pago con voucher + 5 archivos (DNI anverso/reverso, Licencia anverso/reverso, Recibo de servicio).
+ * - Extranjero: pago con voucher + Pasaporte + Licencia anverso/reverso + Constancia de hospedaje (+ CE opcional).
+ * - Persona jurídica (RUC): pago con voucher + Ficha RUC + DNI conductor anverso/reverso + Licencia anverso/reverso + Adenda.
  * - Remota: además video 360° y documento de aceptación firmado.
+ * Mantiene compatibilidad hacia atrás con registros legados (`ID_DOCUMENT`, `LICENSE`/`DRIVER_LICENSE`, `PROOF_OF_ADDRESS`).
  */
 export function buildReservationChecklist(args: {
   reservation: ReservationSummary;
   nationality: CustomerNationality;
-  /** N15: persona jurídica (RUC): Ficha RUC, DNI y licencia del conductor y adenda. */
+  /** N15: persona jurídica (RUC): Ficha RUC, DNI y licencia del conductor (anverso/reverso) y adenda. */
   isLegalEntity?: boolean;
   documents: readonly ReservationDocumentRecord[];
   localUploadedKeys?: ReadonlySet<string>;
@@ -153,7 +172,7 @@ export function buildReservationChecklist(args: {
   const customerDocs = documents.filter(
     (d) => !['PAYMENT_VOUCHER', 'VIDEO_360', 'SIGNED_ACCEPTANCE'].includes(String(d.documentType).toUpperCase()),
   );
-  // Si el servidor ya marcó documentsCompletedAt y no hay faltantes granulares ni lista parcial de documentos (<3),
+  // Si el servidor ya marcó documentsCompletedAt y no hay faltantes granulares ni lista parcial de documentos,
   // respetamos ese estado heredado (p. ej. reservas previas sin filas por tipo). Si existen documentos
   // subidos pero incompletos (p. ej. 1 solo documento), NUNCA se da por completo.
   const backendDocsCompletedWithoutPartialList =
@@ -167,6 +186,9 @@ export function buildReservationChecklist(args: {
     if (localUploadedKeys.has(key) || hasAnyDocType(customerDocs, acceptedTypes)) return true;
     return backendDocsCompletedWithoutPartialList;
   };
+
+  const optionalDocSlotPresent = (key: string, acceptedTypes: readonly string[]): boolean =>
+    localUploadedKeys.has(key) || hasAnyDocType(customerDocs, acceptedTypes);
 
   const items: ReservationRequirementItem[] = [
     {
@@ -189,20 +211,52 @@ export function buildReservationChecklist(args: {
           uploadDocType: 'RUC_SHEET',
         },
         {
-          key: 'DNI',
-          label: 'DNI del conductor',
-          detail: 'Documento nacional de identidad de quien conducirá',
-          present: docSlotPresent('DNI', ['DNI', 'ID_DOCUMENT'], ['DNI', 'ID_DOCUMENT']),
+          key: 'DRIVER_DNI_FRONT',
+          label: 'DNI del conductor (anverso)',
+          detail: 'Cara frontal del DNI de quien conducirá',
+          present: docSlotPresent(
+            'DRIVER_DNI_FRONT',
+            ['DRIVER_DNI_FRONT', 'DNI_FRONT', 'DNI', 'ID_DOCUMENT'],
+            ['DRIVER_DNI_FRONT', 'DNI_FRONT', 'DNI', 'ID_DOCUMENT'],
+          ),
           kind: 'DOCUMENT',
-          uploadDocType: 'ID_DOCUMENT',
+          uploadDocType: 'DRIVER_DNI_FRONT',
         },
         {
-          key: 'DRIVER_LICENSE',
-          label: 'Licencia del conductor',
-          detail: 'Licencia vigente de quien conducirá',
-          present: docSlotPresent('DRIVER_LICENSE', ['DRIVER_LICENSE', 'LICENSE'], ['DRIVER_LICENSE', 'LICENSE']),
+          key: 'DRIVER_DNI_BACK',
+          label: 'DNI del conductor (reverso)',
+          detail: 'Cara posterior del DNI de quien conducirá',
+          present: docSlotPresent(
+            'DRIVER_DNI_BACK',
+            ['DRIVER_DNI_BACK', 'DNI_BACK', 'DNI', 'ID_DOCUMENT'],
+            ['DRIVER_DNI_BACK', 'DNI_BACK', 'DNI', 'ID_DOCUMENT'],
+          ),
           kind: 'DOCUMENT',
-          uploadDocType: 'DRIVER_LICENSE',
+          uploadDocType: 'DRIVER_DNI_BACK',
+        },
+        {
+          key: 'LICENSE_FRONT',
+          label: 'Licencia del conductor (anverso)',
+          detail: 'Cara frontal de la licencia vigente de quien conducirá',
+          present: docSlotPresent(
+            'LICENSE_FRONT',
+            ['LICENSE_FRONT', 'DRIVER_LICENSE', 'LICENSE'],
+            ['LICENSE_FRONT', 'DRIVER_LICENSE', 'LICENSE'],
+          ),
+          kind: 'DOCUMENT',
+          uploadDocType: 'LICENSE_FRONT',
+        },
+        {
+          key: 'LICENSE_BACK',
+          label: 'Licencia del conductor (reverso)',
+          detail: 'Cara posterior de la licencia vigente de quien conducirá',
+          present: docSlotPresent(
+            'LICENSE_BACK',
+            ['LICENSE_BACK', 'DRIVER_LICENSE', 'LICENSE'],
+            ['LICENSE_BACK', 'DRIVER_LICENSE', 'LICENSE'],
+          ),
+          kind: 'DOCUMENT',
+          uploadDocType: 'LICENSE_BACK',
         },
         {
           key: 'ADDENDUM',
@@ -216,56 +270,116 @@ export function buildReservationChecklist(args: {
     : nationality === 'EXTRANJERO'
       ? [
           {
-            key: 'PASSPORT_OR_FOREIGNER_CARD',
-            label: 'Pasaporte o carné de extranjería',
-            detail: 'Cliente extranjero: basta subir uno de los dos',
+            key: 'PASSPORT',
+            label: 'Pasaporte',
+            detail: 'Pasaporte vigente del titular extranjero',
             present: docSlotPresent(
-              'PASSPORT_OR_FOREIGNER_CARD',
-              ['PASSPORT', 'FOREIGNER_CARD', 'CE', 'ID_DOCUMENT'],
-              ['PASSPORT', 'FOREIGNER_CARD', 'CE', 'PASSPORT_OR_FOREIGNER_CARD', 'ID_DOCUMENT'],
+              'PASSPORT',
+              ['PASSPORT', 'ID_DOCUMENT'],
+              ['PASSPORT', 'PASSPORT_OR_FOREIGNER_CARD', 'ID_DOCUMENT'],
             ),
             kind: 'DOCUMENT',
             uploadDocType: 'PASSPORT',
-            alternativeUploadDocType: { type: 'FOREIGNER_CARD', label: 'Subir CE' },
           },
           {
-            key: 'DRIVER_LICENSE',
-            label: 'Licencia de conducir',
-            detail: 'Licencia vigente del titular',
-            present: docSlotPresent('DRIVER_LICENSE', ['DRIVER_LICENSE', 'LICENSE'], ['DRIVER_LICENSE', 'LICENSE']),
+            key: 'LICENSE_FRONT',
+            label: 'Licencia de conducir (anverso)',
+            detail: 'Cara frontal de la licencia vigente del titular',
+            present: docSlotPresent(
+              'LICENSE_FRONT',
+              ['LICENSE_FRONT', 'DRIVER_LICENSE', 'LICENSE'],
+              ['LICENSE_FRONT', 'DRIVER_LICENSE', 'LICENSE'],
+            ),
             kind: 'DOCUMENT',
-            uploadDocType: 'DRIVER_LICENSE',
+            uploadDocType: 'LICENSE_FRONT',
+          },
+          {
+            key: 'LICENSE_BACK',
+            label: 'Licencia de conducir (reverso)',
+            detail: 'Cara posterior de la licencia vigente del titular',
+            present: docSlotPresent(
+              'LICENSE_BACK',
+              ['LICENSE_BACK', 'DRIVER_LICENSE', 'LICENSE'],
+              ['LICENSE_BACK', 'DRIVER_LICENSE', 'LICENSE'],
+            ),
+            kind: 'DOCUMENT',
+            uploadDocType: 'LICENSE_BACK',
           },
           {
             key: 'LODGING_PROOF',
             label: 'Constancia de hospedaje',
             detail: 'Reserva de hotel o comprobante de alojamiento',
-            present: docSlotPresent('LODGING_PROOF', ['LODGING_PROOF', 'STAY_PROOF', 'PROOF_OF_ADDRESS'], ['LODGING_PROOF', 'STAY_PROOF']),
+            present: docSlotPresent(
+              'LODGING_PROOF',
+              ['LODGING_PROOF', 'STAY_PROOF', 'PROOF_OF_ADDRESS'],
+              ['LODGING_PROOF', 'STAY_PROOF', 'PROOF_OF_ADDRESS'],
+            ),
             kind: 'DOCUMENT',
             uploadDocType: 'LODGING_PROOF',
+          },
+          {
+            key: 'FOREIGNER_CARD',
+            label: 'Carné de extranjería (CE)',
+            detail: 'Opcional para clientes extranjeros',
+            present: optionalDocSlotPresent('FOREIGNER_CARD', ['FOREIGNER_CARD', 'CE']),
+            optional: true,
+            kind: 'DOCUMENT',
+            uploadDocType: 'FOREIGNER_CARD',
           },
         ]
       : [
           {
-            key: 'DNI',
-            label: 'DNI',
-            detail: 'Documento nacional de identidad del titular',
-            present: docSlotPresent('DNI', ['DNI', 'ID_DOCUMENT'], ['DNI', 'ID_DOCUMENT']),
+            key: 'DNI_FRONT',
+            label: 'DNI (anverso)',
+            detail: 'Cara frontal del DNI azul o electrónico del titular',
+            present: docSlotPresent(
+              'DNI_FRONT',
+              ['DNI_FRONT', 'DNI', 'ID_DOCUMENT'],
+              ['DNI_FRONT', 'DNI', 'ID_DOCUMENT'],
+            ),
             kind: 'DOCUMENT',
-            uploadDocType: 'ID_DOCUMENT',
+            uploadDocType: 'DNI_FRONT',
           },
           {
-            key: 'DRIVER_LICENSE',
-            label: 'Licencia de conducir',
-            detail: 'Licencia vigente del titular',
-            present: docSlotPresent('DRIVER_LICENSE', ['DRIVER_LICENSE', 'LICENSE'], ['DRIVER_LICENSE', 'LICENSE']),
+            key: 'DNI_BACK',
+            label: 'DNI (reverso)',
+            detail: 'Cara posterior del DNI azul o electrónico del titular',
+            present: docSlotPresent(
+              'DNI_BACK',
+              ['DNI_BACK', 'DNI', 'ID_DOCUMENT'],
+              ['DNI_BACK', 'DNI', 'ID_DOCUMENT'],
+            ),
             kind: 'DOCUMENT',
-            uploadDocType: 'DRIVER_LICENSE',
+            uploadDocType: 'DNI_BACK',
+          },
+          {
+            key: 'LICENSE_FRONT',
+            label: 'Licencia de conducir (anverso)',
+            detail: 'Cara frontal de la licencia vigente del titular',
+            present: docSlotPresent(
+              'LICENSE_FRONT',
+              ['LICENSE_FRONT', 'DRIVER_LICENSE', 'LICENSE'],
+              ['LICENSE_FRONT', 'DRIVER_LICENSE', 'LICENSE'],
+            ),
+            kind: 'DOCUMENT',
+            uploadDocType: 'LICENSE_FRONT',
+          },
+          {
+            key: 'LICENSE_BACK',
+            label: 'Licencia de conducir (reverso)',
+            detail: 'Cara posterior de la licencia vigente del titular',
+            present: docSlotPresent(
+              'LICENSE_BACK',
+              ['LICENSE_BACK', 'DRIVER_LICENSE', 'LICENSE'],
+              ['LICENSE_BACK', 'DRIVER_LICENSE', 'LICENSE'],
+            ),
+            kind: 'DOCUMENT',
+            uploadDocType: 'LICENSE_BACK',
           },
           {
             key: 'UTILITY_BILL',
-            label: 'Recibo de servicio',
-            detail: 'Recibo de luz, agua o teléfono',
+            label: 'Recibo de servicio (agua, luz o gas)',
+            detail: 'Recibo de agua, luz o gas para sustento de domicilio',
             present: docSlotPresent(
               'UTILITY_BILL',
               ['UTILITY_BILL', 'SERVICE_RECEIPT', 'PROOF_OF_ADDRESS'],
@@ -280,10 +394,14 @@ export function buildReservationChecklist(args: {
 
   if (isRemote) {
     const video360Done =
-      (Boolean(reservation.requirements.video360Uploaded) || hasAnyDocType(documents, ['VIDEO_360'])) &&
+      (Boolean(reservation.requirements.video360Uploaded) ||
+        Boolean(reservation.requirements.video360UploadedAt) ||
+        hasAnyDocType(documents, ['VIDEO_360'])) &&
       !hasAnyMissingCode(granularMissingSet, ['VIDEO_360']);
     const signedAcceptanceDone =
-      (Boolean(reservation.requirements.signedAcceptanceUploaded) || hasAnyDocType(documents, ['SIGNED_ACCEPTANCE'])) &&
+      (Boolean(reservation.requirements.signedAcceptanceUploaded) ||
+        Boolean(reservation.requirements.signedAcceptanceUploadedAt) ||
+        hasAnyDocType(documents, ['SIGNED_ACCEPTANCE'])) &&
       !hasAnyMissingCode(granularMissingSet, ['SIGNED_ACCEPTANCE']);
     items.push(
       {
@@ -305,8 +423,8 @@ export function buildReservationChecklist(args: {
     );
   }
 
-  const customerDocumentsComplete = customerDocItems.every((item) => item.present);
-  const allRequirementsMet = items.every((item) => item.present);
+  const customerDocumentsComplete = customerDocItems.filter((item) => !item.optional).every((item) => item.present);
+  const allRequirementsMet = items.filter((item) => !item.optional).every((item) => item.present);
   return { items, customerDocumentsComplete, allRequirementsMet };
 }
 

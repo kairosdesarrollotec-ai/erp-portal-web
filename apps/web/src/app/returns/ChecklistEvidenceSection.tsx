@@ -1,6 +1,8 @@
 import { useRef, type ChangeEvent } from "react";
 import { Button } from "../../design-system";
 import { RETURN_ZONES } from "./return-evidence";
+import { UploadHint } from "../shared/UploadHint";
+import { getUploadRule } from "../shared/upload-rules";
 import { formatEvidenceActionLabel, formatEvidenceListLabel } from "../shared/evidence-labels";
 import { ZONE_PHOTO_GUIDES } from "../shared/zone-photo-guides";
 import { RequestEvidenceDeletionButton } from "../evidence/RequestEvidenceDeletionButton";
@@ -99,13 +101,14 @@ export function ChecklistEvidenceSection({
           <input
             ref={photoInputRef}
             type="file"
-            accept="image/jpeg,image/webp"
+            accept={getUploadRule("RETURN_EVIDENCE_PHOTO").accept}
             capture="environment"
             multiple
             hidden
             aria-label="Seleccionar fotos"
             onChange={(e) => onFiles("PHOTO", e)}
           />
+          <UploadHint category="RETURN_EVIDENCE_PHOTO" className={styles.summaryLine} />
         </div>
       </fieldset>
 
@@ -124,12 +127,13 @@ export function ChecklistEvidenceSection({
           <input
             ref={videoInputRef}
             type="file"
-            accept="video/mp4,video/webm"
+            accept={getUploadRule("RETURN_EVIDENCE_VIDEO").accept}
             capture="environment"
             hidden
             aria-label="Seleccionar video"
             onChange={(e) => onFiles("VIDEO", e)}
           />
+          <UploadHint category="RETURN_EVIDENCE_VIDEO" className={styles.summaryLine} />
         </div>
       </fieldset>
 

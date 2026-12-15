@@ -3,6 +3,7 @@ import { NOTARY_RESULT_LABELS, RENTAL_STATUS_LABELS } from './rental-status';
 import type { NotaryEvaluationResponse, RentalResponse } from './rentals-client';
 import { Stage3IdentityFields } from './Stage3IdentityFields';
 import { Stage3AttachmentSection } from './Stage3AttachmentSection';
+import { Stage3NotaryScheduleBlock, type NotaryScheduleControls } from './Stage3NotaryScheduleBlock';
 import { canUploadStep3 } from './stage3-attachments';
 import {
   IDENTITY_ATTACHMENT_ZONE,
@@ -17,8 +18,10 @@ import styles from './RentalStageForms.module.css';
 /** DEC-ALQ-THIRDPATH-001 / BR-ALQ-004: explicaciones de resultados de matriz. */
 const NOTARY_RESULT_EXPLANATIONS: Record<string, string> = {
   MANDATORY: 'Vehículo de alto riesgo: el trámite notarial es obligatorio y no admite excepción.',
+  NOTARY_STANDARD:
+    'La notaría atiende en la fecha y hora elegidas: se hace el trámite notarial con la garantía estándar de Flota. Ser cliente nuevo no duplica la garantía.',
   DOUBLE_DEPOSIT:
-    'No aplica la tercera vía: se exige el doble de la garantía base del vehículo (cliente con 2 o menos alquileres previos, o vehículo que no es de menor costo).',
+    'El horario del cliente no coincide con el de la notaría: el alquiler sin notaría exige el doble de la garantía estándar, verificación RENIEC, documento de responsabilidad firmado y la autorización de Gerencia.',
   THIRD_PATH_ELIGIBLE:
     'Cliente antiguo con biometría favorable y vehículo de menor costo: puede firmar el documento de responsabilidad en lugar de ir a notaría, sin duplicar la garantía. Requiere la aprobación de Gerencia.',
   MANUAL_REVIEW:
@@ -41,6 +44,8 @@ interface Stage3NotarySectionProps {
   onEvaluate: () => void;
   onJustificationChange: (val: string) => void;
   onApproveException: () => void;
+  /** Bloque F4 (15-dic-2026): horario de la notaría y fecha/hora de atención. Opcional para no romper usos previos. */
+  notarySchedule?: NotaryScheduleControls;
 }
 
 export function Stage3NotarySection({
@@ -58,12 +63,18 @@ export function Stage3NotarySection({
   onEvaluate,
   onJustificationChange,
   onApproveException,
+  notarySchedule,
 }: Stage3NotarySectionProps) {
   const reniecBlocked = isReniecProhibitedVehicle(rental.vehicleModel);
   // La zona del adjunto sigue a la modalidad evaluada; antes de evaluar, a la elegida en pantalla.
   const attachmentZone = IDENTITY_ATTACHMENT_ZONE[evaluation?.identityMode ?? identity.mode];
   const attachmentMissing = attachments.isMissing(IDENTITY_ATTACHMENT_ZONE[identity.mode]);
-  const canEvaluate = isIdentityDataReady(identity, canApproveNotaryException) && !attachmentMissing;
+  // Con la notaría cerrada y un vehículo no prohibido, la modalidad «con notaría» no corresponde: se reprograma o se pide doble garantía (RENIEC).
+  const notaryClosedBlocksEvaluation = Boolean(
+    notarySchedule?.closed && !notarySchedule.vehicleProhibited && identity.mode === 'NOTARY',
+  );
+  const canEvaluate =
+    isIdentityDataReady(identity, canApproveNotaryException) && !attachmentMissing && !notaryClosedBlocksEvaluation;
   return (
     <>
       <section className={styles.reviewSection}>
@@ -99,7 +110,7 @@ export function Stage3NotarySection({
             {evaluation.previousRentalsCount != null && (
               <p className={styles.fieldHint} data-testid="notary-previous-rentals">
                 Alquileres previos cerrados del cliente: {evaluation.previousRentalsCount}
-                {evaluation.previousRentalsCount > 2 ? ' (cliente antiguo)' : ' (cliente nuevo: se necesitan más de 2)'}.
+                {evaluation.previousRentalsCount > 2 ? ' (cliente antiguo)' : ' (cliente nuevo: la tercera vía requiere más de 2)'}.
               </p>
             )}
             {evaluation.biometricVerified && (
@@ -122,6 +133,7 @@ export function Stage3NotarySection({
         })()}
         {(!evaluation || (needsException && !evaluation.approvedBy)) && (
           <div data-testid="notary-evaluate-step">
+            {notarySchedule && <Stage3NotaryScheduleBlock controls={notarySchedule} />}
             <Stage3IdentityFields
               identity={identity}
               onChange={onIdentityChange}
@@ -148,6 +160,11 @@ export function Stage3NotarySection({
               )}
             </div>
           </div>
+        )}
+        {notaryClosedBlocksEvaluation && (
+          <p className={styles.fieldHint} data-testid="notary-closed-blocks-evaluation">
+            La notaría no atiende en el horario elegido: reprograma la atención o solicita la doble garantía (modalidad RENIEC) para poder evaluar.
+          </p>
         )}
         {attachmentMissing && (
           <p className={styles.fieldHint} data-testid="stage3-attachment-required">

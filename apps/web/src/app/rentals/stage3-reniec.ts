@@ -84,6 +84,8 @@ export interface EvaluateNotaryIdentity {
   reniecVerifierName?: string;
   reniecResult?: ReniecResult;
   backgroundCheckReviewed?: boolean;
+  /** Bloque F (15-dic-2026): fecha/hora ISO-8601 de atención en notaría. Se envía solo si el personal la modificó (si no, el back usa «ahora»). */
+  attendanceAt?: string;
 }
 
 /** Cuerpo de identidad para evaluate-notary: NOTARY ya no envía reniecVerified; RENIEC no envía biometricVerified. */

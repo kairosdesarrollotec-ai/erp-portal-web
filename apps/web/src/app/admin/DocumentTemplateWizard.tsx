@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { X, CheckCircle, AlertTriangle, Upload, FileText, ChevronRight } from 'lucide-react';
 import { Button } from '../../design-system';
+import { UploadHint } from '../shared/UploadHint';
 import type { TemplateType } from './document-templates-client';
 import type { useDocumentTemplateWizard } from './useDocumentTemplateWizard';
 import styles from './DocumentTemplateWizard.module.css';
@@ -265,7 +266,7 @@ export function DocumentTemplateWizard({ wizard, companyName, branchName }: Prop
                 <p className={styles.dropZonePrimary}>Arrastra el archivo aquí o haz clic</p>
                 <p className={styles.dropZoneSecondary}>PDF o DOCX · Máximo 20 MB</p>
                 <p className={styles.dropZoneHint}>
-                  Tipos permitidos: application/pdf · application/vnd.openxmlformats-officedocument.wordprocessingml.document
+                  <UploadHint category="TEMPLATE_DOCUMENT" /> · Tipos permitidos: application/pdf · application/vnd.openxmlformats-officedocument.wordprocessingml.document
                 </p>
               </div>
 

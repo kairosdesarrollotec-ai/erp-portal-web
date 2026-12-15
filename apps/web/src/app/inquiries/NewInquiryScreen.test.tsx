@@ -165,6 +165,22 @@ describe('NewInquiryScreen (CON-02)', () => {
     expect(screen.getByTestId('required-documents')).toHaveTextContent('Pasaporte');
   });
 
+  it('muestra los 5 documentos requeridos para cliente peruano (DNI anverso/reverso, Licencia anverso/reverso y Recibo de servicio)', async () => {
+    renderScreen();
+    await waitForContext();
+
+    await linkExistingCustomer('Maria Quispe');
+
+    const requiredDocs = screen.getByTestId('required-documents');
+    const items = within(requiredDocs).getAllByRole('listitem');
+    expect(items).toHaveLength(5);
+    expect(requiredDocs).toHaveTextContent('DNI (anverso)');
+    expect(requiredDocs).toHaveTextContent('DNI (reverso)');
+    expect(requiredDocs).toHaveTextContent('Licencia de conducir (anverso)');
+    expect(requiredDocs).toHaveTextContent('Licencia de conducir (reverso)');
+    expect(requiredDocs).toHaveTextContent('Recibo de servicio');
+  });
+
   it('O-54: muestra documentos para persona jurídica cuando el cliente tiene RUC', async () => {
     listCustomersMock.mockResolvedValue({
       items: [{ ...mariaQuispeCustomer, id: 'cust-ruc', fullName: 'Empresa Prueba SAC', documentType: 'RUC', documentNumber: '20999999991' }],

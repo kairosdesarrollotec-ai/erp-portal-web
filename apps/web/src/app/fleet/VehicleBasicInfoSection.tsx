@@ -1,21 +1,16 @@
+import { type ReactNode } from 'react';
 import { type UseFormRegister, type FieldErrors } from 'react-hook-form';
+import { NumericInput } from '../../design-system';
 import type { VehicleFormValues } from './NewVehicleModal';
+import { VEHICLE_CATEGORIES } from './vehicle-categories';
 import styles from './NewVehicleModal.module.css';
-
-const CATEGORIES = [
-  { value: 'SEDAN', label: 'Sedán' },
-  { value: 'SUV', label: 'SUV' },
-  { value: 'PICKUP', label: 'Pick-up' },
-  { value: 'HATCHBACK', label: 'Hatchback' },
-  { value: 'VAN', label: 'Van' },
-  { value: 'COMPACTO', label: 'Compacto' },
-];
 
 interface VehicleBasicInfoSectionProps {
   register: UseFormRegister<VehicleFormValues>;
   errors: FieldErrors<VehicleFormValues>;
   isSubmitting: boolean;
   isEditMode: boolean;
+  plateAction?: ReactNode;
 }
 
 export function VehicleBasicInfoSection({
@@ -23,6 +18,7 @@ export function VehicleBasicInfoSection({
   errors,
   isSubmitting,
   isEditMode,
+  plateAction,
 }: VehicleBasicInfoSectionProps) {
   return (
     <>
@@ -41,6 +37,7 @@ export function VehicleBasicInfoSection({
             readOnly={isEditMode}
             aria-invalid={!!errors.plate}
           />
+          {plateAction}
         </label>
 
         <label className={styles.field}>
@@ -50,7 +47,7 @@ export function VehicleBasicInfoSection({
             {...register('category')}
             disabled={isSubmitting}
           >
-            {CATEGORIES.map((cat) => (
+            {VEHICLE_CATEGORIES.map((cat) => (
               <option key={cat.value} value={cat.value}>
                 {cat.label}
               </option>
@@ -88,8 +85,7 @@ export function VehicleBasicInfoSection({
       <div className={styles.gridThree}>
         <label className={styles.field}>
           Año
-          <input
-            type="number"
+          <NumericInput
             className={styles.input}
             {...register('year')}
             placeholder="2024"
@@ -113,10 +109,9 @@ export function VehicleBasicInfoSection({
 
         <label className={styles.field}>
           Tarifa diaria (S/)
-          <input
-            type="number"
-            step="0.01"
-            min="1"
+          <NumericInput
+            decimal
+            min={1}
             className={styles.input}
             {...register('dailyRate')}
             placeholder="250.00"

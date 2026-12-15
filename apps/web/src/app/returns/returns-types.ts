@@ -346,7 +346,7 @@ export interface RecordHolderNotificationRequest {
 }
 
 export type ReturnEvidenceType = 'PHOTO' | 'VIDEO';
-export type ReturnEvidenceContentType = 'image/jpeg' | 'image/webp' | 'video/mp4' | 'video/webm';
+export type ReturnEvidenceContentType = 'image/jpeg' | 'image/png' | 'image/webp' | 'video/mp4' | 'video/webm';
 
 export interface ReturnEvidenceUploadSession {
   uploadUrl: string;

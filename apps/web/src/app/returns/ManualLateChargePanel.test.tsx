@@ -48,11 +48,12 @@ describe('ManualLateChargePanel (DEC-DEV-LATE-CHARGE-002)', () => {
     expect(props.setRet).toHaveBeenCalled();
   });
 
-  it('rechaza montos cero o con mas de 2 decimales', () => {
+  it('rechaza montos cero o con mas de 2 decimales y sanea signos negativos', () => {
     mount();
     const button = screen.getByRole('button', { name: 'Registrar cargo por retraso' });
-    for (const bad of ['0', '-3', '10.555']) {
-      fireEvent.change(screen.getByLabelText(/Monto del cargo por retraso/), { target: { value: bad } });
+    const input = screen.getByLabelText(/Monto del cargo por retraso/) as HTMLInputElement;
+    for (const bad of ['0', '-', '10.555']) {
+      fireEvent.change(input, { target: { value: bad } });
       expect(button).toBeDisabled();
     }
   });

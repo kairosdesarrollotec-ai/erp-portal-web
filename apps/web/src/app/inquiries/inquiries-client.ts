@@ -47,6 +47,7 @@ export interface InquirySummary {
    * pagina o link directo).
    */
   destination: string | null;
+  destinationId?: string | null;
   estimatedDays: number | null;
   travelStartDate: string | null;
   partySize?: number | null;
@@ -263,6 +264,7 @@ export async function createInquiry(
       countryEntryDate?: string;
     };
     destination: string;
+    destinationId?: string | null;
     estimatedDays: number;
     travelStartDate?: string;
     partySize?: number;
@@ -490,6 +492,7 @@ export async function completeQuickInquiry(
       countryEntryDate?: string;
     };
     destination: string;
+    destinationId?: string | null;
     estimatedDays: number;
     touristUse?: boolean;
     travelStartDate?: string;

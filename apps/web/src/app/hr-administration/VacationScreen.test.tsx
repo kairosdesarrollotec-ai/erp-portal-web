@@ -234,7 +234,7 @@ describe('VacationScreen (ADP-05)', () => {
 
       expect(screen.getByText('Resolver solicitud de vacaciones')).toBeInTheDocument();
       const grantedDaysInput = screen.getByLabelText('Días otorgados');
-      expect(grantedDaysInput).toHaveValue(10);
+      expect(grantedDaysInput).toHaveValue('10');
 
       fireEvent.change(grantedDaysInput, { target: { value: '7' } });
       fireEvent.click(screen.getByRole('button', { name: 'Aprobar' }));

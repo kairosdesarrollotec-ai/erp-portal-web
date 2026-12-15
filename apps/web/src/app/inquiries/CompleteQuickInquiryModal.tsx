@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { Button } from '../../design-system';
+import { Button, NumericInput } from '../../design-system';
+import { DestinationSelector } from './DestinationSelector';
 import { completeQuickInquiry, InquiryCommandError } from './inquiries-client';
 import { getFirebaseAuth } from '../providers/firebase';
 import styles from './QuickInquiryModal.module.css';
@@ -30,7 +31,8 @@ export function CompleteQuickInquiryModal({
   onSuccess,
 }: CompleteQuickInquiryModalProps) {
   const [destination, setDestination] = useState('');
-  const [estimatedDays, setEstimatedDays] = useState(3);
+  const [destinationId, setDestinationId] = useState<string | null>(null);
+  const [estimatedDays, setEstimatedDays] = useState('3');
   const [touristUse, setTouristUse] = useState(true);
   // N16: sin uso turístico la consulta se cierra; se pide confirmación explícita.
   const [confirmedClose, setConfirmedClose] = useState(false);
@@ -54,7 +56,8 @@ export function CompleteQuickInquiryModal({
       return;
     }
 
-    if (estimatedDays <= 0) {
+    const parsedDays = Number(estimatedDays);
+    if (!estimatedDays.trim() || !Number.isInteger(parsedDays) || parsedDays <= 0) {
       setErrorMessage('Los días estimados deben ser mayores a cero.');
       return;
     }
@@ -96,7 +99,8 @@ export function CompleteQuickInquiryModal({
         companyId,
         branchId,
         destination: destination.trim(),
-        estimatedDays: Number(estimatedDays),
+        ...(destinationId ? { destinationId } : {}),
+        estimatedDays: parsedDays,
         touristUse,
         isDirtRoad,
         prospect: {
@@ -150,33 +154,39 @@ export function CompleteQuickInquiryModal({
               </p>
             )}
 
-            <div className={styles.field}>
-              <label htmlFor="comp-destination" className={styles.label}>
-                Destino del viaje *
-              </label>
-              <input
-                id="comp-destination"
-                type="text"
-                className={styles.input}
-                placeholder="Ej. Huanta, Cusco, Valle del Mantaro"
-                value={destination}
-                onChange={(e) => setDestination(e.target.value)}
-                disabled={saving}
-                required
-              />
-            </div>
+            <DestinationSelector
+              id="comp-destination"
+              label="Destino del viaje *"
+              companyId={companyId}
+              branchId={branchId}
+              idToken={idToken}
+              getIdToken={getIdToken}
+              value={destination}
+              destinationId={destinationId}
+              onChange={(sel) => {
+                setDestination(sel.destination);
+                setDestinationId(sel.destinationId);
+                if (sel.isDirtRoad !== undefined) setIsDirtRoad(sel.isDirtRoad);
+              }}
+              placeholder="Ej. Huanta, Cusco, Valle del Mantaro"
+              disabled={saving}
+              required
+              fieldClassName={styles.field}
+              labelClassName={styles.label}
+              inputClassName={styles.input}
+              selectClassName={styles.select}
+            />
 
             <div className={styles.field}>
               <label htmlFor="comp-days" className={styles.label}>
                 Días estimados de alquiler *
               </label>
-              <input
+              <NumericInput
                 id="comp-days"
-                type="number"
-                min="1"
+                min={1}
                 className={styles.input}
                 value={estimatedDays}
-                onChange={(e) => setEstimatedDays(parseInt(e.target.value, 10) || 1)}
+                onValueChange={setEstimatedDays}
                 disabled={saving}
                 required
               />

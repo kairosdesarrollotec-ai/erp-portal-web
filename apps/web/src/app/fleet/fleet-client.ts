@@ -1,4 +1,5 @@
 import type { components, operations } from '../../api/fleet.generated';
+import { authenticatedFetch } from '../../api/auth-fetch';
 import { fleetApiClient } from '../../api/fleet-api-client';
 
 export type VehicleStatus = components['schemas']['VehicleStatus'];
@@ -283,6 +284,44 @@ export async function listVehicleOperationalReminders(
 }
 
 export type SubsanateOperationalObservationPayload = components['schemas']['SubsanateOperationalObservationRequest'];
+
+export interface CorrectVehiclePlatePayload {
+  companyId: string;
+  branchId: string;
+  plate: string;
+  reason: string;
+}
+
+export async function correctVehiclePlate(
+  idToken: string,
+  vehicleId: string,
+  payload: CorrectVehiclePlatePayload,
+  idempotencyKey?: string,
+): Promise<FleetVehicle> {
+  const baseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000';
+  const response = await authenticatedFetch(
+    `${baseUrl}/fleet/vehicles/${encodeURIComponent(vehicleId)}/plate`,
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${idToken}`,
+        'Idempotency-Key': idempotencyKey ?? crypto.randomUUID(),
+      },
+      body: JSON.stringify(payload),
+    },
+  );
+  if (!response.ok) {
+    let problem: KairosErrorResponse | null;
+    try {
+      problem = (await response.json()) as KairosErrorResponse;
+    } catch {
+      problem = null;
+    }
+    throw new FleetCommandError(response.status, problem);
+  }
+  return (await response.json()) as FleetVehicle;
+}
 
 export async function subsanateOperationalObservation(
   idToken: string,

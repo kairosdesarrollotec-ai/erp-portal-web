@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Lock } from 'lucide-react';
-import { Spinner } from '../../design-system';
+import { NumericInput, Spinner } from '../../design-system';
 import { formatDateTime } from './flow-format';
 import { setProbationFees, type OnboardingResponse, type RecruitmentScope } from './recruitment-client';
 import type { CommandResult } from './useRecruitmentCommand';
@@ -112,12 +112,12 @@ export function ProbationFeesCard({ candidateId, onboarding, canEdit, saving, ru
           {editable && editing && (
             <form className={styles.form} onSubmit={(e) => void submit(e)} noValidate aria-label="Honorarios de la prueba">
               <label className={styles.fieldLabel} htmlFor="fee-monthly">Honorarios mensuales (S/)</label>
-              <input id="fee-monthly" className={styles.input} type="number" min="0" step="any" value={fee}
-                onChange={(e) => setFee(e.target.value)} aria-required="true" aria-invalid={touched && feeBad} disabled={saving} />
+              <NumericInput id="fee-monthly" className={styles.input} decimal min={0} value={fee}
+                onValueChange={setFee} aria-required="true" aria-invalid={touched && feeBad} disabled={saving} />
               {touched && feeBad && <p className={styles.hint} role="alert">Indica los honorarios mensuales (monto válido).</p>}
               <label className={styles.fieldLabel} htmlFor="fee-after">Sueldo posterior a la prueba (S/, opcional)</label>
-              <input id="fee-after" className={styles.input} type="number" min="0" step="any" value={after}
-                onChange={(e) => setAfter(e.target.value)} aria-invalid={touched && afterBad} disabled={saving} />
+              <NumericInput id="fee-after" className={styles.input} decimal min={0} value={after}
+                onValueChange={setAfter} aria-invalid={touched && afterBad} disabled={saving} />
               {touched && afterBad && <p className={styles.hint} role="alert">Indica un monto válido.</p>}
               <label className={styles.fieldLabel} htmlFor="fee-notes">Jornada o notas (opcional)</label>
               <input id="fee-notes" className={styles.input} value={notes} maxLength={500}

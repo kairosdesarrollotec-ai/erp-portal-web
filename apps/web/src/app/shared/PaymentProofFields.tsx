@@ -1,3 +1,6 @@
+import { NumericInput } from '../../design-system';
+import { UploadHint } from './UploadHint';
+import { getUploadRule } from './upload-rules';
 import {
   PAYMENT_METHODS,
   PAYMENT_METHOD_LABELS,
@@ -57,11 +60,10 @@ export function PaymentProofFields({
       {requireAmount && (
         <label className={styles.label}>
           Monto pagado (S/)
-          <input
+          <NumericInput
             className={styles.input}
-            type="number"
-            min="0"
-            step="0.01"
+            decimal
+            min={0}
             value={draft.amount}
             disabled={disabled}
             onChange={(e) => set({ amount: e.target.value })}
@@ -153,10 +155,11 @@ export function PaymentProofFields({
         Comprobante de pago
         <input
           type="file"
-          accept="image/jpeg,image/webp,image/png,application/pdf"
+          accept={getUploadRule('PAYMENT_VOUCHER').accept}
           disabled={disabled}
           onChange={(e) => set({ file: e.target.files?.[0] ?? null })}
         />
+        <UploadHint category="PAYMENT_VOUCHER" className={styles.hint} />
         {draft.file && <span className={styles.hint}>{draft.file.name}</span>}
         {errors.file && <span className={styles.error}>{errors.file}</span>}
         <span className={styles.hint}>El pago se verifica con el envío del comprobante.</span>

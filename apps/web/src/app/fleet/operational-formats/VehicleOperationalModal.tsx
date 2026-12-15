@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { X } from "lucide-react";
-import { Button } from "../../../design-system";
+import { Button, NumericInput } from "../../../design-system";
 import { getFirebaseAuth } from "../../providers/firebase";
 import { recordVehicleOperationalFormat } from "../fleet-client";
 import { FITVM_CATEGORIES } from "./operational-format-types";
@@ -265,7 +265,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
                 <label htmlFor="odometer-input" className={styles.label}>
                   Odómetro actual (KM)
                 </label>
-                <input id="odometer-input" className={styles.input} type="number" placeholder="Ej. 45200" value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} />
+                <NumericInput id="odometer-input" className={styles.input} min={0} placeholder="Ej. 45200" value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} />
               </div>
               <div className={styles.formGroup}>
                 <label htmlFor="fuel-input" className={styles.label}>
@@ -325,7 +325,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
                   </div>
                   <div className={styles.formGroup}>
                     <label className={styles.label}>Costo (S/.)</label>
-                    <input type="number" step="0.5" className={styles.input} value={rlvCosto} onChange={(e) => setRlvCosto(e.target.value)} />
+                    <NumericInput decimal min={0} className={styles.input} value={rlvCosto} onChange={(e) => setRlvCosto(e.target.value)} />
                   </div>
                 </div>
               </div>

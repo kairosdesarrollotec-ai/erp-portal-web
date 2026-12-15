@@ -1,7 +1,8 @@
 import { isNetworkFailure, NETWORK_ERROR_MESSAGE } from '../shared/errors/api-error-message';
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { NumericInput } from "../../design-system";
 import { useRentalWizard } from "./useRentalWizard";
 import { RentalWizardShell } from "./RentalWizardShell";
 import { rentalStageForStatus, rentalWizardPathForStatus } from "./rental-status";
@@ -22,6 +23,7 @@ import { usePermissions } from "../shared/usePermissions";
 import styles from "./RentalStageForms.module.css";
 import { useOnlineStatus } from "../shared/useOnlineStatus";
 import { measureChecklistVideoDuration } from "../shared/video-duration";
+import { formatVideoTooShortError, getUploadRule, validateFileAgainstRule } from "../shared/upload-rules";
 import { REQUIRED_EVIDENCE_PHOTOS, REQUIRED_EVIDENCE_VIDEOS, deriveEvidenceSyncState, type EvidenceSyncInput } from "../shared/evidence-sync-state";
 import { VehicleChecklistForm } from "../shared/VehicleChecklistForm";
 import { Stage4EvidenceSection } from "./Stage4EvidenceSection";
@@ -49,8 +51,6 @@ const REQUIRED_PHOTOS = REQUIRED_EVIDENCE_PHOTOS;
 const REQUIRED_VIDEOS = REQUIRED_EVIDENCE_VIDEOS;
 const MIN_TECHNICAL_MINUTES = 30;
 const MIN_DOCUMENTARY_MINUTES = 15;
-const MAX_PHOTO_BYTES = 12 * 1024 * 1024; // 12 MB — SDD-00 §16.5, mismo limite que Fleet
-const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
 /**
  * ENTREGA-04 / ALQ-09 - Checklist y evidencias.
  *
@@ -67,6 +67,14 @@ export function Stage4ChecklistScreen() {
   const { id, state, rental, context, getIdToken } = useRentalWizard();
   const navigate = useNavigate();
   const [draft, setDraft] = useState<RentalChecklistDraft>(() => loadChecklistDraft(id));
+  const [techMinutesInput, setTechMinutesInput] = useState<string>(() => {
+    const initial = loadChecklistDraft(id).technicalMinutes;
+    return initial > 0 ? String(initial) : "";
+  });
+  const [docMinutesInput, setDocMinutesInput] = useState<string>(() => {
+    const initial = loadChecklistDraft(id).documentaryMinutes;
+    return initial > 0 ? String(initial) : "";
+  });
   const [showExceptionModal, setShowExceptionModal] = useState(false);
   const [formatsError, setFormatsError] = useState<string | null>(null);
   const [zone, setZone] = useState<RentalEvidenceZone>("FRONTAL");
@@ -161,10 +169,30 @@ export function Stage4ChecklistScreen() {
     const targetZone = zoneOverride ?? zone;
     if (!context || !id || files.length === 0) return;
 
+    const category = type === "PHOTO" ? "RENTAL_EVIDENCE_PHOTO" : "RENTAL_EVIDENCE_VIDEO";
+    const rule = getUploadRule(category);
+    const allowedTypes = [...rule.mimeTypes];
+    const minVideoSeconds = rule.minDurationSeconds ?? 300;
+    const formatVideoDurationError = (measured: { error: string | null; durationSeconds?: number }): string | null => {
+      if (measured.durationSeconds !== undefined && measured.durationSeconds < minVideoSeconds) {
+        return formatVideoTooShortError(measured.durationSeconds, minVideoSeconds);
+      }
+      if (!measured.error) return null;
+      const match = /^El video dur[aó]\s+(\d+):(\d+)/.exec(measured.error);
+      if (match) {
+        return formatVideoTooShortError(Number(match[1]) * 60 + Number(match[2]), minVideoSeconds);
+      }
+      return measured.error;
+    };
+
     // H-N20 (10-dic-2026): validar tipo de archivo ANTES de evaluar el tope de cantidad.
-    const allowedTypes = type === "PHOTO" ? ["image/jpeg", "image/webp"] : ["video/mp4", "video/webm"];
-    const invalidTypeMsg =
-      type === "PHOTO" ? "Solo se admiten imágenes JPEG o WebP." : "Solo se admiten videos MP4 o WebM.";
+    const firstInvalidTypeFile = files.find((f) => !allowedTypes.includes(f.type));
+    const invalidTypeMsg = firstInvalidTypeFile
+      ? (validateFileAgainstRule({ type: firstInvalidTypeFile.type, size: 0 }, category) ??
+          (type === "PHOTO"
+            ? "Formato no admitido; se permiten JPG, PNG o WebP."
+            : "Formato no admitido; se permiten MP4 o WebM."))
+      : "";
     const { validFiles, typeError } = partitionFilesByMimeType(files, allowedTypes, invalidTypeMsg);
     if (validFiles.length === 0) {
       setUploadNotice(null);
@@ -184,17 +212,12 @@ export function Stage4ChecklistScreen() {
     setUploadError(typeError);
     if (accepted.length === 0) return;
 
-    const maxBytes = type === "PHOTO" ? MAX_PHOTO_BYTES : MAX_VIDEO_BYTES;
-
     if (!isOnline) {
       let queued = 0;
       for (const file of accepted) {
-        if (!allowedTypes.includes(file.type)) {
-          setUploadError(type === "PHOTO" ? "Solo se admiten imágenes JPEG o WebP." : "Solo se admiten videos MP4 o WebM.");
-          continue;
-        }
-        if (file.size > maxBytes) {
-          setUploadError(`El archivo supera el tamaño máximo de ${Math.round(maxBytes / (1024 * 1024))} MB.`);
+        const ruleError = validateFileAgainstRule(file, category);
+        if (ruleError) {
+          setUploadError(ruleError);
           continue;
         }
         let durationSeconds: number | undefined;
@@ -202,8 +225,9 @@ export function Stage4ChecklistScreen() {
           setUploadingVideo(true);
           const measured = await measureChecklistVideoDuration(file);
           setUploadingVideo(false);
-          if (measured.error) {
-            setUploadError(measured.error);
+          const durationError = formatVideoDurationError(measured);
+          if (durationError) {
+            setUploadError(durationError);
             continue;
           }
           durationSeconds = measured.durationSeconds;
@@ -246,19 +270,17 @@ export function Stage4ChecklistScreen() {
     const ctx = context;
     async function uploadOne(file: File): Promise<void> {
       try {
-        if (!allowedTypes.includes(file.type)) {
-          reportError(type === "PHOTO" ? "Solo se admiten imágenes JPEG o WebP." : "Solo se admiten videos MP4 o WebM.");
-          return;
-        }
-        if (file.size > maxBytes) {
-          reportError(`El archivo supera el tamaño máximo de ${Math.round(maxBytes / (1024 * 1024))} MB.`);
+        const ruleError = validateFileAgainstRule(file, category);
+        if (ruleError) {
+          reportError(ruleError);
           return;
         }
         let durationSeconds: number | undefined;
         if (type === "VIDEO") {
           const measured = await measureChecklistVideoDuration(file);
-          if (measured.error) {
-            reportError(measured.error);
+          const durationError = formatVideoDurationError(measured);
+          if (durationError) {
+            reportError(durationError);
             return;
           }
           durationSeconds = measured.durationSeconds;
@@ -345,6 +367,14 @@ export function Stage4ChecklistScreen() {
         setDraft((prev) => {
           const next = { ...patch, ...prev };
           if (!prev.notes && patch.notes) next.notes = patch.notes as string;
+          if (prev.technicalMinutes === 0 && typeof patch.technicalMinutes === "number" && patch.technicalMinutes > 0) {
+            next.technicalMinutes = patch.technicalMinutes;
+            setTechMinutesInput(String(patch.technicalMinutes));
+          }
+          if (prev.documentaryMinutes === 0 && typeof patch.documentaryMinutes === "number" && patch.documentaryMinutes > 0) {
+            next.documentaryMinutes = patch.documentaryMinutes;
+            setDocMinutesInput(String(patch.documentaryMinutes));
+          }
           return next;
         });
       })
@@ -489,6 +519,7 @@ export function Stage4ChecklistScreen() {
   // Decisión 28-oct #7 (H-20): RNC (combustible y km) obligatorio para continuar; tiempos 30+15 o excepción con motivo.
   const rawKm = draft.odometerKm ?? draft.rnc_kilometraje;
   const fuelMaxLines = rental?.fuelMaxLines ?? null;
+  const vehicleEditHref = rental?.vehicleId ? `/flota/${rental.vehicleId}` : undefined;
   const rncComplete =
     fuelMaxLines !== null &&
     typeof draft.rnc_nivel_combustible_lineas === "number" &&
@@ -503,30 +534,57 @@ export function Stage4ChecklistScreen() {
   const continueDisabled =
     !checklistComplete || !isOnline || syncing || pendingCount > 0 || legalDocsBlocked || !rncComplete || !!rncPhotosMissingText || !!malObservationsText;
 
-  let disabledReason: string | null = null;
+  // A5: lista completa de TODOS los requisitos faltantes (sin cadena excluyente if/else if)
+  // y sin emitir "Faltan evidencias obligatorias: ." cuando ya hay >=35 fotos y >=3 videos pero falta sincronizar.
+  const missingReasons: string[] = [];
   if (legalDocsBlocked) {
-    disabledReason = "SOAT o Revisión Técnica marcada en mal estado (M): no se puede entregar el vehículo.";
-  } else if (!isOnline) {
-    disabledReason = "Se requiere conexión a internet para finalizar la entrega.";
-  } else if (syncing) {
-    disabledReason = "Sincronizando evidencias locales con el servidor…";
-  } else if (pendingCount > 0) {
-    disabledReason = `Hay ${pendingCount} archivo(s) pendiente(s) de sincronizar.`;
-  } else if (!rncComplete) {
-    disabledReason = "Falta el registro RNC: indica el nivel de combustible (líneas) y el kilometraje.";
-  } else if (rncPhotosMissingText) {
-    disabledReason = rncPhotosMissingText;
-  } else if (malObservationsText) {
-    disabledReason = malObservationsText;
-  } else if (!checklistComplete) {
-    const missingPhotos = Math.max(0, REQUIRED_PHOTOS - photosCount);
-    const missingVideos = Math.max(0, REQUIRED_VIDEOS - videosCount);
+    missingReasons.push("SOAT o Revisión Técnica marcada en mal estado (M): no se puede entregar el vehículo.");
+  }
+  if (!isOnline) {
+    missingReasons.push("Se requiere conexión a internet para finalizar la entrega.");
+  }
+  if (syncing) {
+    missingReasons.push("Sincronizando evidencias locales con el servidor…");
+  }
+  if (pendingCount > 0) {
+    missingReasons.push(`Hay ${pendingCount} archivo(s) pendiente(s) de sincronizar.`);
+  }
+  if (syncState === "SYNC_CONFLICT") {
+    missingReasons.push("Hay conflictos de sincronización pendientes de resolver.");
+  }
+  if (!rncComplete) {
+    if (fuelMaxLines === null) {
+      missingReasons.push(
+        "Al vehículo le falta «Máximo de líneas del medidor de combustible» (complétalo en Flota → Editar vehículo).",
+      );
+    } else {
+      missingReasons.push("Falta el registro RNC: indica el nivel de combustible (líneas) y el kilometraje.");
+    }
+  }
+  if (rncPhotosMissingText) {
+    missingReasons.push(rncPhotosMissingText);
+  }
+  if (malObservationsText) {
+    missingReasons.push(malObservationsText);
+  }
+  const missingPhotos = Math.max(0, REQUIRED_PHOTOS - photosCount);
+  const missingVideos = Math.max(0, REQUIRED_VIDEOS - videosCount);
+  if (missingPhotos > 0 || missingVideos > 0) {
     const parts = [
       missingPhotos > 0 ? `${missingPhotos} foto(s)` : null,
       missingVideos > 0 ? `${missingVideos} video(s)` : null,
     ].filter(Boolean);
-    disabledReason = `Faltan evidencias obligatorias: ${parts.join(" y ")}.`;
+    missingReasons.push(`Faltan evidencias obligatorias: ${parts.join(" y ")}.`);
+  } else if (!checklistComplete && isOnline && !syncing && pendingCount === 0 && syncState !== "SYNC_CONFLICT") {
+    missingReasons.push("Falta confirmación de sincronización del servidor.");
   }
+  if (continueDisabled && timeBelowMinimum && !draft.exceptionReason.trim()) {
+    missingReasons.push(
+      `Temporizador por debajo del mínimo (${MIN_TECHNICAL_MINUTES} min técnico / ${MIN_DOCUMENTARY_MINUTES} min documentario sin motivo de excepción).`,
+    );
+  }
+
+  const disabledReason = missingReasons.length > 0 ? missingReasons.join(" · ") : null;
 
   return (
     <RentalWizardShell
@@ -544,7 +602,26 @@ export function Stage4ChecklistScreen() {
     >
       {!rncComplete && (
         <p className={styles.statusText} role="alert" data-testid="rnc-required-notice">
-          Falta el registro RNC: indica el nivel de combustible (líneas) y el kilometraje para poder continuar.
+          {fuelMaxLines === null ? (
+            <>
+              A este vehículo le falta registrar «Máximo de líneas del medidor de combustible». Complétalo para poder
+              registrar el RNC y continuar.
+              {vehicleEditHref && (
+                <>
+                  {" "}
+                  <Link
+                    to={vehicleEditHref}
+                    state={{ ...(context ?? {}), openEdit: true }}
+                    data-testid="rnc-required-edit-link"
+                  >
+                    Ir a Flota → Editar vehículo (Máximo de líneas del medidor de combustible)
+                  </Link>
+                </>
+              )}
+            </>
+          ) : (
+            "Falta el registro RNC: indica el nivel de combustible (líneas) y el kilometraje para poder continuar."
+          )}
         </p>
       )}
       {formatsError && (
@@ -662,18 +739,54 @@ export function Stage4ChecklistScreen() {
         </p>
         <label className={styles.fieldLabel}>
           Minutos técnicos
-          <input type="number" min="0" className={styles.input} value={draft.technicalMinutes} onChange={(e) => update({ technicalMinutes: Number(e.target.value) })} />
+          <NumericInput
+            min={0}
+            className={styles.input}
+            placeholder="0"
+            value={techMinutesInput}
+            onValueChange={(val) => {
+              setTechMinutesInput(val);
+              update({ technicalMinutes: val === "" ? 0 : Number(val) });
+            }}
+          />
         </label>
         <label className={styles.fieldLabel}>
           Minutos documentarios
-          <input type="number" min="0" className={styles.input} value={draft.documentaryMinutes} onChange={(e) => update({ documentaryMinutes: Number(e.target.value) })} />
+          <NumericInput
+            min={0}
+            className={styles.input}
+            placeholder="0"
+            value={docMinutesInput}
+            onValueChange={(val) => {
+              setDocMinutesInput(val);
+              update({ documentaryMinutes: val === "" ? 0 : Number(val) });
+            }}
+          />
         </label>
       </fieldset>
-      <VehicleChecklistForm values={draft} onChange={(k, v) => update({ [k]: v })} showObservations fuelMaxLines={fuelMaxLines} />
+      <VehicleChecklistForm
+        values={draft}
+        onChange={(k, v) => update({ [k]: v })}
+        showObservations
+        fuelMaxLines={fuelMaxLines}
+        vehicleEditHref={vehicleEditHref}
+      />
       <label className={styles.fieldLabel}>
         Notas (FIV / FCKE)
         <textarea className={styles.textarea} rows={3} value={draft.notes} onChange={(e) => update({ notes: e.target.value })} />
       </label>
+      {fuelMaxLines === null && vehicleEditHref && (
+        <p className={styles.statusText} data-testid="continue-fuel-max-edit-notice">
+          Falta «Máximo de líneas del medidor de combustible» en el vehículo:{" "}
+          <Link
+            to={vehicleEditHref}
+            state={{ ...(context ?? {}), openEdit: true }}
+            data-testid="continue-fuel-max-edit-link"
+          >
+            Ir a Flota → Editar vehículo
+          </Link>
+        </p>
+      )}
       <Stage4ExceptionModal
         open={showExceptionModal}
         exceptionReason={draft.exceptionReason}

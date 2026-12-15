@@ -2,6 +2,7 @@ import { useRef, type ChangeEvent } from 'react';
 import { CheckCircle2, Circle } from 'lucide-react';
 import { Button } from '../../design-system';
 import { formatLimaDateTime } from '../shared/lima-time';
+import { UploadHint } from '../shared/UploadHint';
 import { STEP3_ATTACHMENT_ACCEPT, STEP3_ZONE_LABELS, type Step3Zone } from './stage3-attachments';
 import type { Stage3Attachments } from './useStage3Attachments';
 import styles from './RentalStageForms.module.css';
@@ -75,7 +76,9 @@ export function Stage3AttachmentSection({ zone, attachments, canUpload }: Props)
           </span>
         </div>
       )}
-      <p className={styles.fieldHint}>{meta.guide}</p>
+      <p className={styles.fieldHint}>
+        {meta.guide} <UploadHint category="STEP3_ATTACHMENT" />
+      </p>
       {existing.length > 0 && (
         <ul className={styles.evidenceList}>
           {existing.map((item) => (

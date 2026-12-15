@@ -117,10 +117,16 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
     renderScreen();
 
     expect(await screen.findByText('Borrador / No confirmada')).toBeInTheDocument();
-    expect(screen.getByText(/Pago del monto de reserva vigente/)).toBeInTheDocument();
-    expect(screen.getByTestId('requirement-status-DNI')).toHaveTextContent('(Falta)');
-    expect(screen.getByTestId('requirement-status-DRIVER_LICENSE')).toHaveTextContent('(Falta)');
+    expect(screen.getByTestId('requirement-item-PAYMENT_VALIDATION')).toHaveTextContent(/Pago del monto de reserva vigente/);
+    expect(screen.getByTestId('upload-hint-CUSTOMER_DOCUMENT')).toHaveTextContent('(PDF, JPG, PNG o WebP · máx. 20 MB)');
+    expect(screen.getByTestId('requirement-status-DNI_FRONT')).toHaveTextContent('(Falta)');
+    expect(screen.getByTestId('requirement-status-DNI_BACK')).toHaveTextContent('(Falta)');
+    expect(screen.getByTestId('requirement-status-LICENSE_FRONT')).toHaveTextContent('(Falta)');
+    expect(screen.getByTestId('requirement-status-LICENSE_BACK')).toHaveTextContent('(Falta)');
     expect(screen.getByTestId('requirement-status-UTILITY_BILL')).toHaveTextContent('(Falta)');
+    // En reserva presencial NO se montan los inputs ocultos de video 360 ni aceptación firmada.
+    expect(screen.queryByTestId('reservation-video360-file-input')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('reservation-acceptance-file-input')).not.toBeInTheDocument();
   });
 
   it('al completar ambos requisitos habilita "Confirmar reserva" y no antes', async () => {
@@ -427,6 +433,10 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
       ).toBeInTheDocument();
       expect(screen.getByText('Video 360° del vehículo')).toBeInTheDocument();
       expect(screen.getByText('Documento de aceptación firmado')).toBeInTheDocument();
+      expect(screen.getByTestId('upload-hint-RESERVATION_VIDEO_360')).toHaveTextContent('(MP4 o WebM · máx. 20 MB)');
+      expect(screen.getByTestId('upload-hint-RESERVATION_SIGNED_ACCEPTANCE')).toHaveTextContent(
+        '(PDF, JPG, PNG o WebP · máx. 20 MB)',
+      );
       expect(screen.getByRole('button', { name: 'Subir video' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Subir documento' })).toBeInTheDocument();
     });
@@ -650,7 +660,7 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
   });
 
   describe('W6: requisitos BR-RES-009, 422 REQUIREMENTS_INCOMPLETE y trazabilidad en historial', () => {
-    it('peruano con pago y solo 1 documento (DNI) mantiene "Confirmar reserva" deshabilitado y muestra Presente/Falta', async () => {
+    it('peruano con pago y solo 1 documento (DNI anverso) mantiene "Confirmar reserva" deshabilitado y muestra Presente/Falta', async () => {
       getReservationMock.mockResolvedValue(
         buildReservation({
           requirements: { paymentValidatedAt: '2026-09-16T10:00:00Z', documentsCompletedAt: '2026-09-16T10:05:00Z' },
@@ -658,19 +668,22 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
         }),
       );
       listReservationDocumentsMock.mockResolvedValue([
-        { id: 'd-dni', reservationId: 'res-1', documentType: 'ID_DOCUMENT', objectUrl: 'gs://b/dni.pdf', createdAt: '2026-09-16T10:05:00Z' },
+        { id: 'd-dni', reservationId: 'res-1', documentType: 'DNI_FRONT', objectUrl: 'gs://b/dni-front.pdf', createdAt: '2026-09-16T10:05:00Z' },
       ]);
 
       renderScreen();
-      await screen.findByTestId('requirement-status-DNI');
-      await waitFor(() => expect(screen.getByTestId('requirement-status-DNI')).toHaveTextContent('(Presente)'));
+      await screen.findByTestId('requirement-status-DNI_FRONT');
+      await waitFor(() => expect(screen.getByTestId('requirement-status-DNI_FRONT')).toHaveTextContent('(Presente)'));
+      expect(screen.getByTestId('requirement-status-DNI_BACK')).toHaveTextContent('(Falta)');
       expect(screen.getByTestId('requirement-status-PAYMENT_VALIDATION')).toHaveTextContent('(Presente)');
-      expect(screen.getByTestId('requirement-status-DRIVER_LICENSE')).toHaveTextContent('(Falta)');
+      expect(screen.getByTestId('requirement-status-LICENSE_FRONT')).toHaveTextContent('(Falta)');
+      expect(screen.getByTestId('requirement-status-LICENSE_BACK')).toHaveTextContent('(Falta)');
       expect(screen.getByTestId('requirement-status-UTILITY_BILL')).toHaveTextContent('(Falta)');
       expect(screen.getByRole('button', { name: 'Confirmar reserva' })).toBeDisabled();
+      expect(screen.getByTestId('confirm-missing-list')).toHaveTextContent('DNI (reverso)');
     });
 
-    it('extranjero: acepta pasaporte o carné de extranjería + licencia + constancia de hospedaje', async () => {
+    it('extranjero: exige pasaporte + licencia anverso/reverso + constancia de hospedaje, con CE opcional', async () => {
       getCustomerMock.mockResolvedValue({ id: 'c', fullName: 'John Doe', nationality: 'EXTRANJERO', documentType: 'PASAPORTE' });
       getReservationMock.mockResolvedValue(
         buildReservation({
@@ -679,15 +692,18 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
         }),
       );
       listReservationDocumentsMock.mockResolvedValue([
-        { id: 'd-ce', reservationId: 'res-1', documentType: 'FOREIGNER_CARD', objectUrl: 'gs://b/ce.pdf', createdAt: '2026-09-16T10:05:00Z' },
-        { id: 'd-lic', reservationId: 'res-1', documentType: 'DRIVER_LICENSE', objectUrl: 'gs://b/lic.pdf', createdAt: '2026-09-16T10:06:00Z' },
+        { id: 'd-pass', reservationId: 'res-1', documentType: 'PASSPORT', objectUrl: 'gs://b/pass.pdf', createdAt: '2026-09-16T10:05:00Z' },
+        { id: 'd-lic-f', reservationId: 'res-1', documentType: 'LICENSE_FRONT', objectUrl: 'gs://b/lic-f.pdf', createdAt: '2026-09-16T10:06:00Z' },
+        { id: 'd-lic-b', reservationId: 'res-1', documentType: 'LICENSE_BACK', objectUrl: 'gs://b/lic-b.pdf', createdAt: '2026-09-16T10:06:30Z' },
         { id: 'd-lod', reservationId: 'res-1', documentType: 'LODGING_PROOF', objectUrl: 'gs://b/hotel.pdf', createdAt: '2026-09-16T10:07:00Z' },
       ]);
 
       renderScreen();
-      await waitFor(() => expect(screen.getByTestId('requirement-status-PASSPORT_OR_FOREIGNER_CARD')).toHaveTextContent('(Presente)'));
-      expect(screen.getByTestId('requirement-status-DRIVER_LICENSE')).toHaveTextContent('(Presente)');
+      await waitFor(() => expect(screen.getByTestId('requirement-status-PASSPORT')).toHaveTextContent('(Presente)'));
+      expect(screen.getByTestId('requirement-status-LICENSE_FRONT')).toHaveTextContent('(Presente)');
+      expect(screen.getByTestId('requirement-status-LICENSE_BACK')).toHaveTextContent('(Presente)');
       expect(screen.getByTestId('requirement-status-LODGING_PROOF')).toHaveTextContent('(Presente)');
+      expect(screen.getByTestId('requirement-status-FOREIGNER_CARD')).toHaveTextContent('(Opcional)');
       expect(screen.getByRole('button', { name: 'Confirmar reserva' })).toBeEnabled();
     });
 
@@ -702,7 +718,7 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
         new ReservationCommandError(422, {
           code: 'REQUIREMENTS_INCOMPLETE',
           detail: 'Requisitos incompletos',
-          missingRequirements: ['DRIVER_LICENSE', 'UTILITY_BILL'],
+          missingRequirements: ['LICENSE_FRONT', 'UTILITY_BILL'],
         }),
       );
 
@@ -710,7 +726,9 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Confirmar reserva' }));
 
       expect(
-        await screen.findByText('Faltan requisitos para confirmar la reserva: Licencia de conducir, Recibo de servicio.'),
+        await screen.findByText(
+          'Faltan requisitos para confirmar la reserva: Licencia de conducir (anverso), Recibo de servicio (agua, luz o gas).',
+        ),
       ).toBeInTheDocument();
     });
 
@@ -736,17 +754,17 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
       expect(history).toHaveTextContent('Reserva confirmada');
     });
 
-    it('envía el tipo granular (DRIVER_LICENSE) directo sin fallback a OTHER cuando upload-url responde 400 y muestra el error real', async () => {
+    it('envía el tipo granular (LICENSE_FRONT) directo sin fallback a OTHER cuando upload-url responde 400 y muestra el error real', async () => {
       getReservationMock.mockResolvedValue(buildReservation());
       requestReservationDocumentUploadSessionMock.mockRejectedValue(
         new ReservationCommandError(400, {
           code: 'INVALID_UPLOAD_SIZE',
-          detail: 'El archivo excede el tamaño máximo permitido (10 MB).',
+          detail: 'El archivo excede el tamaño máximo permitido (20 MB).',
         }),
       );
 
       renderScreen();
-      const licenseStatus = await screen.findByTestId('requirement-status-DRIVER_LICENSE');
+      const licenseStatus = await screen.findByTestId('requirement-status-LICENSE_FRONT');
       const licenseRow = licenseStatus.closest('li') as HTMLElement;
       fireEvent.click(licenseRow.querySelector('button') as HTMLButtonElement);
 
@@ -754,14 +772,14 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
       const file = new File(['pdf'], 'licencia.pdf', { type: 'application/pdf' });
       fireEvent.change(fileInput, { target: { files: [file] } });
 
-      expect(await screen.findByText('El archivo excede el tamaño máximo permitido (10 MB).')).toBeInTheDocument();
+      expect(await screen.findByText('El archivo excede el tamaño máximo permitido (20 MB).')).toBeInTheDocument();
       expect(requestReservationDocumentUploadSessionMock).toHaveBeenCalledTimes(1);
       expect(requestReservationDocumentUploadSessionMock).toHaveBeenCalledWith(
         'fake-id-token',
         'res-1',
         'c1',
         'b1',
-        'DRIVER_LICENSE',
+        'LICENSE_FRONT',
         'application/pdf',
         file.size,
       );
@@ -769,7 +787,7 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
       expect(recordReservationDocumentMock).not.toHaveBeenCalled();
     });
 
-    it('sube y registra un documento granular (DRIVER_LICENSE) con su tipo exacto', async () => {
+    it('sube y registra un documento granular (LICENSE_FRONT) con su tipo exacto', async () => {
       getReservationMock.mockResolvedValue(buildReservation());
       requestReservationDocumentUploadSessionMock.mockResolvedValue({
         uploadUrl: 'https://storage.googleapis.com/upload-lic',
@@ -779,13 +797,13 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
       recordReservationDocumentMock.mockResolvedValue({
         id: 'doc-lic-1',
         reservationId: 'res-1',
-        documentType: 'DRIVER_LICENSE',
+        documentType: 'LICENSE_FRONT',
         objectUrl: 'gs://bucket/licencia.pdf',
         createdAt: '2026-09-16T10:05:00Z',
       });
 
       renderScreen();
-      const licenseStatus = await screen.findByTestId('requirement-status-DRIVER_LICENSE');
+      const licenseStatus = await screen.findByTestId('requirement-status-LICENSE_FRONT');
       const licenseRow = licenseStatus.closest('li') as HTMLElement;
       fireEvent.click(licenseRow.querySelector('button') as HTMLButtonElement);
 
@@ -793,13 +811,13 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
       const file = new File(['pdf'], 'licencia.pdf', { type: 'application/pdf' });
       fireEvent.change(fileInput, { target: { files: [file] } });
 
-      await waitFor(() => expect(screen.getByTestId('requirement-status-DRIVER_LICENSE')).toHaveTextContent('(Presente)'));
+      await waitFor(() => expect(screen.getByTestId('requirement-status-LICENSE_FRONT')).toHaveTextContent('(Presente)'));
       expect(requestReservationDocumentUploadSessionMock).toHaveBeenCalledWith(
         'fake-id-token',
         'res-1',
         'c1',
         'b1',
-        'DRIVER_LICENSE',
+        'LICENSE_FRONT',
         'application/pdf',
         file.size,
       );
@@ -808,9 +826,101 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
         'res-1',
         'c1',
         'b1',
-        'DRIVER_LICENSE',
+        'LICENSE_FRONT',
         'gs://bucket/licencia.pdf',
       );
+    });
+
+    it('A2: sin permiso RESERVATION.CONFIRM el botón "Confirmar reserva" sigue visible pero deshabilitado indicando el motivo', async () => {
+      deniedPermissions.add('RESERVATION.CONFIRM');
+      try {
+        getReservationMock.mockResolvedValue(
+          buildReservation({
+            requirements: { paymentValidatedAt: '2026-09-16T00:00:00Z', documentsCompletedAt: '2026-09-16T00:00:00Z' },
+            missingRequirements: [],
+          }),
+        );
+        renderScreen();
+
+        const btn = await screen.findByRole('button', { name: 'Confirmar reserva' });
+        expect(btn).toBeDisabled();
+        expect(screen.getByTestId('confirm-permission-hint')).toHaveTextContent(
+          'Tu rol no tiene permiso para confirmar reservas.',
+        );
+      } finally {
+        deniedPermissions.clear();
+      }
+    });
+
+    it('A2: muestra missingRequirementLabels del API cuando faltan requisitos', async () => {
+      getReservationMock.mockResolvedValue(
+        buildReservation({
+          missingRequirementLabels: ['Pago de reserva', 'DNI (reverso)'],
+        }),
+      );
+      renderScreen();
+
+      await screen.findByRole('button', { name: 'Confirmar reserva' });
+      expect(screen.getByTestId('confirm-missing-list')).toHaveTextContent(
+        'Falta completar: Pago de reserva, DNI (reverso).',
+      );
+    });
+
+    it('A1 bug fix: en reserva remota, onChange en acceptance input SIN pulsar su botón NO sube nada; al pulsar su botón sí sube tras validar', async () => {
+      getReservationMock.mockResolvedValue(
+        buildReservation({
+          channelMode: 'VIRTUAL',
+          requirements: {
+            isRemote: true,
+            paymentValidatedAt: null,
+            documentsCompletedAt: null,
+            video360Uploaded: false,
+            signedAcceptanceUploaded: false,
+          },
+        }),
+      );
+      requestReservationDocumentUploadSessionMock.mockResolvedValue({
+        uploadUrl: 'https://storage.googleapis.com/upload-acc',
+        objectUrl: 'gs://bucket/acc.pdf',
+      });
+      uploadReservationFileToGcsMock.mockResolvedValue(undefined);
+      recordReservationDocumentMock.mockResolvedValue({
+        id: 'doc-acc-1',
+        reservationId: 'res-1',
+        documentType: 'SIGNED_ACCEPTANCE',
+        objectUrl: 'gs://bucket/acc.pdf',
+        createdAt: '2026-09-16T10:05:00Z',
+      });
+
+      renderScreen();
+      await screen.findByText('Modalidad Remota (BR-RES-005)');
+
+      // Disparo espurio sin haber pulsado el botón correspondiente -> ignorado
+      const acceptanceInput = screen.getByTestId('reservation-acceptance-file-input');
+      const pdfFile = new File(['pdf'], 'aceptacion.pdf', { type: 'application/pdf' });
+      fireEvent.change(acceptanceInput, { target: { files: [pdfFile] } });
+      expect(requestReservationDocumentUploadSessionMock).not.toHaveBeenCalled();
+
+      // Al pulsar "Subir documento" y elegir un archivo de formato no admitido -> error de validación sin llamar al API
+      fireEvent.click(screen.getByRole('button', { name: 'Subir documento' }));
+      const badFile = new File(['zip'], 'archivo.zip', { type: 'application/zip' });
+      fireEvent.change(acceptanceInput, { target: { files: [badFile] } });
+      expect(await screen.findByText(/Formato no admitido/)).toBeInTheDocument();
+      expect(requestReservationDocumentUploadSessionMock).not.toHaveBeenCalled();
+
+      // Al pulsar "Subir documento" y elegir un PDF válido -> sube SIGNED_ACCEPTANCE
+      fireEvent.click(screen.getByRole('button', { name: 'Subir documento' }));
+      fireEvent.change(acceptanceInput, { target: { files: [pdfFile] } });
+      await waitFor(() => {
+        expect(recordReservationDocumentMock).toHaveBeenCalledWith(
+          'fake-id-token',
+          'res-1',
+          'c1',
+          'b1',
+          'SIGNED_ACCEPTANCE',
+          'gs://bucket/acc.pdf',
+        );
+      });
     });
 
     it('H-R1: tras enviar el comprobante en reserva remota refresca la reserva y habilita «Confirmar reserva» sin recargar', async () => {

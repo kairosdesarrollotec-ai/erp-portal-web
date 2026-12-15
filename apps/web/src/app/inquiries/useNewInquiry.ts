@@ -24,6 +24,7 @@ export interface NewInquiryFormData {
   document: string;
   nationality: Nationality;
   destination: string;
+  destinationId?: string | null;
   travelDate: string;
   travelers: number;
   travelDays: number;
@@ -41,6 +42,7 @@ const INITIAL_FORM: NewInquiryFormData = {
   document: '',
   nationality: 'PERUANO',
   destination: '',
+  destinationId: null,
   travelDate: '',
   travelers: 1,
   travelDays: 1,
@@ -211,6 +213,7 @@ export function useNewInquiry() {
           nationality: Nationality;
         };
         destination: string;
+        destinationId?: string | null;
         estimatedDays: number;
         travelStartDate?: string;
         partySize?: number;
@@ -221,6 +224,7 @@ export function useNewInquiry() {
         channel: effectiveInquiryChannel(form),
         touristUse: form.touristUse ?? false,
         destination: form.destination.trim(),
+        ...(form.destinationId ? { destinationId: form.destinationId } : {}),
         estimatedDays: form.travelDays,
         travelStartDate: form.travelDate || undefined,
         partySize: form.travelers,
@@ -307,6 +311,7 @@ export function useNewInquiry() {
           nationality: Nationality;
         };
         destination: string;
+        destinationId?: string | null;
         estimatedDays: number;
         travelStartDate?: string;
         partySize?: number;
@@ -316,6 +321,7 @@ export function useNewInquiry() {
         channel: effectiveInquiryChannel(form),
         touristUse: false,
         destination: form.destination.trim(),
+        ...(form.destinationId ? { destinationId: form.destinationId } : {}),
         estimatedDays: form.travelDays,
         travelStartDate: form.travelDate || undefined,
         partySize: form.travelers,

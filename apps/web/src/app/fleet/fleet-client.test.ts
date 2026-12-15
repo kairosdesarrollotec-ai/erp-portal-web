@@ -6,6 +6,7 @@ import {
   getVehicle,
   createVehicle,
   updateVehicleStatus,
+  correctVehiclePlate,
   requestPhotoUploadSession,
   uploadPhotoToGcs,
   FleetApiError,
@@ -311,6 +312,67 @@ describe('fleet-client', () => {
       const body = await capturedRequest?.json();
       expect(body).toMatchObject({ companyId: 'comp-1', branchId: 'branch-1', brand: 'Toyota', model: 'Fortuner' });
       expect(res).toEqual(updated);
+    });
+  });
+
+  describe('correctVehiclePlate', () => {
+    it('envía PATCH /fleet/vehicles/:id/plate con Idempotency-Key y devuelve el vehículo actualizado', async () => {
+      const updated = { id: 'v-1', plate: 'D0Y-704', brand: 'Toyota', model: 'Hilux' };
+      let capturedRequest: Request | undefined;
+
+      server.use(
+        http.patch(`${BASE_URL}/fleet/vehicles/v-1/plate`, async ({ request }) => {
+          capturedRequest = request;
+          return HttpResponse.json(updated);
+        }),
+      );
+
+      const res = await correctVehiclePlate(
+        'token-123',
+        'v-1',
+        {
+          companyId: 'comp-1',
+          branchId: 'branch-1',
+          plate: 'D0Y-704',
+          reason: 'Error de digitación en alta',
+        },
+        'idem-plate-1',
+      );
+
+      expect(capturedRequest?.headers.get('Authorization')).toBe('Bearer token-123');
+      expect(capturedRequest?.headers.get('Idempotency-Key')).toBe('idem-plate-1');
+      const body = await capturedRequest?.json();
+      expect(body).toEqual({
+        companyId: 'comp-1',
+        branchId: 'branch-1',
+        plate: 'D0Y-704',
+        reason: 'Error de digitación en alta',
+      });
+      expect(res).toEqual(updated);
+    });
+
+    it('mapea 409/422 a FleetCommandError con el detail real del API', async () => {
+      server.use(
+        http.patch(`${BASE_URL}/fleet/vehicles/v-1/plate`, () =>
+          HttpResponse.json(
+            { code: 'VEHICLE_PLATE_ALREADY_EXISTS', detail: 'Ya existe un vehículo con la placa D0Y-704.' },
+            { status: 409 },
+          ),
+        ),
+      );
+
+      await expect(
+        correctVehiclePlate('token-123', 'v-1', {
+          companyId: 'comp-1',
+          branchId: 'branch-1',
+          plate: 'D0Y-704',
+          reason: 'Corrección de placa duplicada',
+        }),
+      ).rejects.toMatchObject({
+        name: 'FleetCommandError',
+        status: 409,
+        message: 'Ya existe un vehículo con la placa D0Y-704.',
+      });
     });
   });
 });

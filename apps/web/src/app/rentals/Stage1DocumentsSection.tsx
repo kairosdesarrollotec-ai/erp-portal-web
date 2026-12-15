@@ -11,6 +11,8 @@ import {
   slotKey,
   type DocumentSide,
 } from './stage1-documents';
+import { UploadHint } from '../shared/UploadHint';
+import { getUploadRule } from '../shared/upload-rules';
 import styles from './RentalStageForms.module.css';
 
 interface Props {
@@ -42,7 +44,8 @@ export function Stage1DocumentsSection({ docs, uploaded, uploadingSlot, uploadEr
       <p className={styles.fieldHint} data-testid="documents-required-note">
         {hasOptionalDocs
           ? 'Los documentos marcados con * son obligatorios.'
-          : 'Requisitos obligatorios: sube cada archivo para poder continuar.'}
+          : 'Requisitos obligatorios: sube cada archivo para poder continuar.'}{' '}
+        <UploadHint category="CUSTOMER_DOCUMENT" />
       </p>
 
       {uploadError && <p className={styles.evidenceError}>{uploadError}</p>}
@@ -77,6 +80,7 @@ export function Stage1DocumentsSection({ docs, uploaded, uploadingSlot, uploadEr
               return (
                 <DocumentUploadItem
                   key={key}
+                  slotId={key}
                   label={label}
                   done={uploaded.has(key)}
                   saving={uploadingSlot === key}
@@ -97,11 +101,12 @@ export function Stage1DocumentsSection({ docs, uploaded, uploadingSlot, uploadEr
         ref={fileInputRef}
         type="file"
         data-testid="document-file-input"
-        accept="image/jpeg,image/webp,image/png,application/pdf"
+        accept={getUploadRule('CUSTOMER_DOCUMENT').accept}
         style={{ display: 'none' }}
         onChange={(e) => {
           const file = e.target.files?.[0];
           const pending = pendingRef.current;
+          pendingRef.current = null;
           if (file && pending) onFile(file, pending.code, pending.side);
           e.target.value = '';
         }}
@@ -111,11 +116,13 @@ export function Stage1DocumentsSection({ docs, uploaded, uploadingSlot, uploadEr
 }
 
 function DocumentUploadItem({
+  slotId,
   label,
   done,
   saving,
   onUpload,
 }: {
+  slotId: string;
   label: string;
   done: boolean;
   saving: boolean;
@@ -129,7 +136,11 @@ function DocumentUploadItem({
         <Circle size={18} className={styles.checkPending} />
       )}
       <span className={styles.documentLabel}>{label}</span>
-      {!done && (
+      {done ? (
+        <span className={styles.fieldHint} data-testid={`doc-status-${slotId}`}>
+          Presente
+        </span>
+      ) : (
         <button type="button" className={styles.retryButton} disabled={saving} onClick={onUpload}>
           {saving ? 'Subiendo…' : 'Subir'}
         </button>

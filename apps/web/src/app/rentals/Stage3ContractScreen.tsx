@@ -35,6 +35,8 @@ import { Button } from '../../design-system';
 import { Stage3CompanyDriverSection } from './Stage3CompanyDriverSection';
 import { Stage3ConfirmModal } from './Stage3ConfirmModal';
 import { Stage3NotarySection } from './Stage3NotarySection';
+import { isDoubleDepositPendingApproval, limaLocalInputToIso, toLimaLocalInput } from './notary-schedule';
+import { useNotarySchedule } from './useNotarySchedule';
 import { EMPTY_IDENTITY, IDENTITY_ATTACHMENT_ZONE, identityPayload, isIdentityDataReady, isReniecProhibitedVehicle, type IdentityDraft } from './stage3-reniec';
 import { useStage3Attachments } from './useStage3Attachments';
 import { Stage3GuaranteeSection } from './Stage3GuaranteeSection';
@@ -92,6 +94,15 @@ export function Stage3ContractScreen() {
   // Adjuntos obligatorios del paso 3 (hoja del biométrico / constancia RENIEC).
   const attachments = useStage3Attachments({ rentalId: id, companyId: context?.companyId, branchId: context?.branchId, getIdToken });
   const [fingerprintTaken, setFingerprintTaken] = useState(false);
+  // Bloque F4 (15-dic-2026): fecha/hora de atención en notaría (hora de Lima). Si el personal no la toca se evalúa «ahora» en el back.
+  const [attendanceLocal, setAttendanceLocal] = useState(() => toLimaLocalInput(new Date()));
+  const [attendanceTouched, setAttendanceTouched] = useState(false);
+  const attendanceIso = limaLocalInputToIso(attendanceLocal);
+  const { schedule: notarySchedulePreview, loading: notaryScheduleLoading } = useNotarySchedule(
+    getIdToken,
+    attendanceIso,
+    rental?.status === 'NOTARY_EVALUATION',
+  );
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -159,7 +170,11 @@ export function Stage3ContractScreen() {
     setError(null);
     try {
       const idToken = await getIdToken();
-      const result = await evaluateNotary(idToken, id, context.companyId, context.branchId, rental.version, identityPayload(identity));
+      const payload = {
+        ...identityPayload(identity),
+        ...(attendanceTouched && attendanceIso ? { attendanceAt: attendanceIso } : {}),
+      };
+      const result = await evaluateNotary(idToken, id, context.companyId, context.branchId, rental.version, payload);
       setRental(result.rental);
       setEvaluation(result.evaluation);
     } catch (err) {
@@ -211,7 +226,10 @@ export function Stage3ContractScreen() {
   }, [rental?.id, holderType, withCompanyDriver]);
 
   const needsException = Boolean(
-    evaluation && (evaluation.result === 'MANUAL_REVIEW' || evaluation.result === 'THIRD_PATH_ELIGIBLE'),
+    evaluation &&
+      (evaluation.result === 'MANUAL_REVIEW' ||
+        evaluation.result === 'THIRD_PATH_ELIGIBLE' ||
+        isDoubleDepositPendingApproval(evaluation)),
   );
   const exceptionResolved = !needsException || !!evaluation?.approvedBy;
   const depositMinimum = rental?.vehicleDepositMinimum ?? null;
@@ -527,6 +545,26 @@ export function Stage3ContractScreen() {
         onEvaluate={() => void handleEvaluate()}
         onJustificationChange={setJustification}
         onApproveException={handleApproveException}
+        notarySchedule={{
+          attendanceLocal,
+          onAttendanceChange: (value) => {
+            setAttendanceLocal(value);
+            setAttendanceTouched(true);
+          },
+          schedule: notarySchedulePreview,
+          loading: notaryScheduleLoading,
+          closed: notarySchedulePreview ? !notarySchedulePreview.evaluation.isOpen : false,
+          vehicleProhibited: reniecBlocked,
+          doubleDepositRequested: identity.mode === 'RENIEC',
+          onUseNextSlot: () => {
+            const next = notarySchedulePreview?.evaluation.nextAvailableSlot;
+            if (!next) return;
+            setAttendanceLocal(toLimaLocalInput(new Date(next)));
+            setAttendanceTouched(true);
+          },
+          onRequestDoubleDeposit: () => setIdentity({ ...identityDraft, mode: 'RENIEC' }),
+          disabled: evaluating,
+        }}
       />
 
       <Stage3TemplateSelectionSection

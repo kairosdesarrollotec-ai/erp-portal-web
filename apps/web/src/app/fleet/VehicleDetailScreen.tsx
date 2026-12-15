@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft } from 'lucide-react';
 import { useVehicleDetail } from './useVehicleDetail';
 import { NewVehicleModal } from './NewVehicleModal';
+import { CorrectPlateModal } from './CorrectPlateModal';
 import { useReservationDepositAmount } from './useReservationDepositAmount';
 import { VehicleDigitalFileSection } from './operational-formats/VehicleDigitalFileSection';
 import { useRolePermissions } from '../shared/useRolePermissions';
@@ -14,6 +15,7 @@ import type { VehicleStatus } from './fleet-client';
 import type { VehicleFormData } from './useFleetList';
 import styles from './VehicleDetailScreen.module.css';
 import { formatOperationalBlockReason } from './fleet-operational-block';
+import { formatVehicleCategoryLabel } from './vehicle-categories';
 
 /**
  * FLO-02 — Detalle de vehículo.
@@ -44,6 +46,7 @@ export function VehicleDetailScreen() {
   const { can } = useRolePermissions();
   const canWrite = can('FLEET', 'WRITE');
   const canManageThirdPath = can('FLEET', 'MANAGE_THIRD_PATH');
+  const canCorrectPlate = can('FLEET', 'CORRECT_PLATE');
   // Pestaña «Gastos» (GAS, ficha del vehículo): solo con EXPENSE.READ.
   const canReadExpenses = usePermissions().can('EXPENSE', 'READ');
   const [tab, setTab] = useState<VehicleTab>('ficha');
@@ -71,6 +74,7 @@ export function VehicleDetailScreen() {
   const [editModalOpen, setEditModalOpen] = useState(
     () => (location.state as { openEdit?: boolean } | null)?.openEdit === true,
   );
+  const [correctPlateOpen, setCorrectPlateOpen] = useState(false);
 
   async function handleEditSubmit(data: VehicleFormData): Promise<boolean> {
     const ok = await editVehicle(data);
@@ -135,6 +139,16 @@ export function VehicleDetailScreen() {
           Placa: <strong>{vehicle.plate}</strong>
         </span>
         <div className={styles.topBarActions}>
+          {canCorrectPlate && (
+            <button
+              type="button"
+              className={styles.linkButton}
+              onClick={() => setCorrectPlateOpen(true)}
+              data-testid="btn-correct-plate"
+            >
+              Corregir placa
+            </button>
+          )}
           {canWrite && (
             <button
               type="button"
@@ -193,7 +207,7 @@ export function VehicleDetailScreen() {
           <div className={styles.vehicleInfo}>
             <div className={styles.vehicleBadges}>
               {vehicle.category && (
-                <span className={styles.categoryBadge}>{vehicle.category}</span>
+                <span className={styles.categoryBadge}>{formatVehicleCategoryLabel(vehicle.category)}</span>
               )}
             </div>
             <h1 className={styles.vehicleName}>
@@ -381,7 +395,28 @@ export function VehicleDetailScreen() {
         vehicle={vehicle}
         canManageThirdPath={canManageThirdPath}
         reservationDepositAmount={reservationDepositAmount}
+        onCorrectPlate={
+          canCorrectPlate
+            ? () => {
+                setEditModalOpen(false);
+                setCorrectPlateOpen(true);
+              }
+            : undefined
+        }
       />
+
+      {context && (
+        <CorrectPlateModal
+          isOpen={correctPlateOpen && canCorrectPlate}
+          vehicle={vehicle}
+          companyId={context.companyId}
+          branchId={context.branchId}
+          onClose={() => setCorrectPlateOpen(false)}
+          onSuccess={async () => {
+            await reload();
+          }}
+        />
+      )}
     </main>
   );
 }
