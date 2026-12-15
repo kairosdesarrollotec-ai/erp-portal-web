@@ -238,6 +238,8 @@ export interface components {
             status: components["schemas"]["ExpenseStatus"];
             voidReason?: string | null;
             voidedBy?: string | null;
+            /** @description Correo de quien anuló el gasto */
+            voidedByEmail?: string | null;
             /** @description Nombre de quien anuló el gasto */
             voidedByName?: string | null;
             /** Format: date-time */
@@ -245,15 +247,27 @@ export interface components {
             /** @example 1 */
             version: number;
             createdBy: string;
+            /** @description Correo de quien registró el gasto */
+            createdByEmail?: string | null;
             /** @description Nombre de quien registró el gasto */
             createdByName?: string | null;
             /** Format: date-time */
             createdAt: string;
             updatedBy?: string | null;
+            /** @description Correo de quien editó por última vez el gasto */
+            updatedByEmail?: string | null;
             /** @description Nombre de quien editó por última vez el gasto */
             updatedByName?: string | null;
             /** Format: date-time */
             updatedAt: string;
+            /** @description Solo incluido cuando el actor cuenta con AUDIT.VIEW_ACTORS. */
+            registradoPor?: {
+                id?: string;
+                correo?: string | null;
+                nombre?: string;
+            } | null;
+            /** Format: date-time */
+            registradoEn?: string | null;
         };
         CreateExpenseRequest: {
             /** Format: uuid */
