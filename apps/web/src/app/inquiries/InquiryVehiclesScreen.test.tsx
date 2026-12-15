@@ -575,5 +575,38 @@ describe('InquiryVehiclesScreen (CON-03)', () => {
       expect(screen.getByText('No disponible: Formato 01 (FIVI) vencido desde 20/11/2026')).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Cotizar este vehículo' })).toBeDisabled();
     });
+
+    it('en ruta de trocha muestra el aviso de solo vehículos autorizados y bloquea los no aptos para trocha', async () => {
+      getInquiryMock.mockResolvedValue({
+        id: 'con-1',
+        status: 'REGISTRADA',
+        channel: 'WHATSAPP',
+        version: 1,
+        companyId: 'c1',
+        branchId: 'b1',
+        customerId: 'cust-1',
+        touristUse: true,
+        destination: 'Vischongo (Vilcas Huamán)',
+        estimatedDays: 3,
+        travelStartDate: '2026-09-20',
+        partySize: 2,
+        isDirtRoad: true,
+        createdAt: '2026-09-16T00:00:00Z',
+        interactions: [],
+        quotations: [],
+      });
+      listVehiclesMock.mockResolvedValue({
+        items: [
+          { ...FLEET_VEHICLE_1, suitableForTrocha: true },
+          { ...FLEET_VEHICLE_2, suitableForTrocha: false },
+        ],
+        total: 2,
+      });
+      renderScreen();
+      expect(await screen.findByText('Ruta de trocha: solo vehículos autorizados')).toBeInTheDocument();
+      const buttons = screen.getAllByRole('button', { name: 'Cotizar este vehículo' });
+      expect(buttons[0]).toBeEnabled();
+      expect(buttons[1]).toBeDisabled();
+    });
   });
 });

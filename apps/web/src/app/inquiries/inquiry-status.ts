@@ -72,9 +72,13 @@ export type InquiryNationality = 'PERUANO' | 'EXTRANJERO';
  */
 export const REQUIRED_DOCUMENT_LABELS: Record<string, string> = {
   DNI: 'DNI',
+  DNI_ANVERSO: 'DNI (anverso)',
+  DNI_REVERSO: 'DNI (reverso)',
   PASAPORTE: 'Pasaporte',
   PASAPORTE_O_CE: 'Pasaporte o carné de extranjería',
   LICENCIA_CONDUCIR: 'Licencia de conducir',
+  LICENCIA_CONDUCIR_ANVERSO: 'Licencia de conducir (anverso)',
+  LICENCIA_CONDUCIR_REVERSO: 'Licencia de conducir (reverso)',
   RECIBO_AGUA_O_LUZ: 'Recibo de servicio: agua, luz o gas (comprobante de domicilio)',
   CONSTANCIA_HOSPEDAJE: 'Constancia de hospedaje',
   CARNE_EXTRANJERIA: 'Carné de extranjería (CE)',
@@ -95,7 +99,13 @@ export function fallbackRequiredDocuments(nationality: InquiryNationality, isLeg
   }
   return nationality === 'EXTRANJERO'
     ? ['PASAPORTE', 'LICENCIA_CONDUCIR', 'CONSTANCIA_HOSPEDAJE']
-    : ['DNI', 'LICENCIA_CONDUCIR', 'RECIBO_AGUA_O_LUZ'];
+    : [
+        'DNI_ANVERSO',
+        'DNI_REVERSO',
+        'LICENCIA_CONDUCIR_ANVERSO',
+        'LICENCIA_CONDUCIR_REVERSO',
+        'RECIBO_AGUA_O_LUZ',
+      ];
 }
 
 export function requiredDocumentLabel(code: string): string {
