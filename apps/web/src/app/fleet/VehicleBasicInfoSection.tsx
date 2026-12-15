@@ -2,16 +2,8 @@ import { type ReactNode } from 'react';
 import { type UseFormRegister, type FieldErrors } from 'react-hook-form';
 import { NumericInput } from '../../design-system';
 import type { VehicleFormValues } from './NewVehicleModal';
+import { VEHICLE_CATEGORIES } from './vehicle-categories';
 import styles from './NewVehicleModal.module.css';
-
-const CATEGORIES = [
-  { value: 'SEDAN', label: 'Sedán' },
-  { value: 'SUV', label: 'SUV' },
-  { value: 'PICKUP', label: 'Pick-up' },
-  { value: 'HATCHBACK', label: 'Hatchback' },
-  { value: 'VAN', label: 'Van' },
-  { value: 'COMPACTO', label: 'Compacto' },
-];
 
 interface VehicleBasicInfoSectionProps {
   register: UseFormRegister<VehicleFormValues>;
@@ -55,7 +47,7 @@ export function VehicleBasicInfoSection({
             {...register('category')}
             disabled={isSubmitting}
           >
-            {CATEGORIES.map((cat) => (
+            {VEHICLE_CATEGORIES.map((cat) => (
               <option key={cat.value} value={cat.value}>
                 {cat.label}
               </option>

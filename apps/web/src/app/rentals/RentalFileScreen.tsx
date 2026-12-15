@@ -28,6 +28,7 @@ import {
   isSafeHttpUrl,
 } from './rental-file-formatters';
 import { formatRentalChargeBreakdown, type RentalChargeBreakdownLine } from './rental-charge-breakdown';
+import { formatVehicleCategoryLabel } from '../fleet/vehicle-categories';
 import styles from './RentalFileScreen.module.css';
 
 function displayValue(val: unknown, fallback = 'No registrado'): string {
@@ -399,7 +400,9 @@ export function RentalFileScreen() {
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Categoría del vehículo</dt>
-                <dd className={styles.dd}>{displayValue(file.vehicle.category)}</dd>
+                <dd className={styles.dd}>
+                  {file.vehicle.category ? formatVehicleCategoryLabel(file.vehicle.category) : displayValue(file.vehicle.category)}
+                </dd>
               </div>
               <div className={styles.dlItem}>
                 <dt className={styles.dt}>Estado del vehículo</dt>

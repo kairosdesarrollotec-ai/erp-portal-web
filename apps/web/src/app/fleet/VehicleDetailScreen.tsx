@@ -15,6 +15,7 @@ import type { VehicleStatus } from './fleet-client';
 import type { VehicleFormData } from './useFleetList';
 import styles from './VehicleDetailScreen.module.css';
 import { formatOperationalBlockReason } from './fleet-operational-block';
+import { formatVehicleCategoryLabel } from './vehicle-categories';
 
 /**
  * FLO-02 — Detalle de vehículo.
@@ -206,7 +207,7 @@ export function VehicleDetailScreen() {
           <div className={styles.vehicleInfo}>
             <div className={styles.vehicleBadges}>
               {vehicle.category && (
-                <span className={styles.categoryBadge}>{vehicle.category}</span>
+                <span className={styles.categoryBadge}>{formatVehicleCategoryLabel(vehicle.category)}</span>
               )}
             </div>
             <h1 className={styles.vehicleName}>
