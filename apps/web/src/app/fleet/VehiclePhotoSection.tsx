@@ -1,6 +1,8 @@
 import { type RefObject, type ChangeEvent } from 'react';
 import { Camera } from 'lucide-react';
 import { Button } from '../../design-system';
+import { UploadHint } from '../shared/UploadHint';
+import { getUploadRule } from '../shared/upload-rules';
 import styles from './NewVehicleModal.module.css';
 
 interface VehiclePhotoSectionProps {
@@ -39,7 +41,7 @@ export function VehiclePhotoSection({
           <input
             type="file"
             ref={fileInputRef}
-            accept="image/jpeg,image/webp"
+            accept={getUploadRule('VEHICLE_PHOTO').accept}
             style={{ display: 'none' }}
             onChange={onFileChange}
             disabled={isSubmitting}
@@ -68,7 +70,7 @@ export function VehiclePhotoSection({
               Quitar foto
             </Button>
           )}
-          <span className={styles.photoHint}>Formatos admitidos: JPEG o WebP (máx 12 MB)</span>
+          <UploadHint category="VEHICLE_PHOTO" className={styles.photoHint} />
         </div>
       </div>
     </div>

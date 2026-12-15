@@ -3,6 +3,7 @@ import { Search, Car, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useFleetList, type VehicleFormData } from './useFleetList';
 import { NewVehicleModal } from './NewVehicleModal';
+import { CorrectPlateModal } from './CorrectPlateModal';
 import { useReservationDepositAmount } from './useReservationDepositAmount';
 import { useCanViewActors } from '../shared/actors/useCanViewActors';
 import { RegisteredByCells, RegisteredByHeaders, type WithRegisteredBy } from '../shared/actors/RegisteredByCells';
@@ -32,6 +33,7 @@ export function FleetListScreen() {
   const navigate = useNavigate();
   const { can } = useRolePermissions();
   const canWrite = can('FLEET', 'WRITE');
+  const canCorrectPlate = can('FLEET', 'CORRECT_PLATE');
   const canViewActors = useCanViewActors();
   const {
     state,
@@ -59,6 +61,7 @@ export function FleetListScreen() {
   } = useFleetList();
 
   const [modalOpen, setModalOpen] = useState(false);
+  const [correctingPlateVehicle, setCorrectingPlateVehicle] = useState<FleetVehicle | null>(null);
   const [remindersModalOpen, setRemindersModalOpen] = useState(false);
   const [deactivatingConfirmId, setDeactivatingConfirmId] = useState<string | null>(null);
   const [deactivatingId, setDeactivatingId] = useState<string | null>(null);
@@ -397,6 +400,16 @@ export function FleetListScreen() {
                               </button>
                             </>
                           )}
+                          {canCorrectPlate && v.status !== 'OUT_OF_SERVICE' && (
+                            <button
+                              type="button"
+                              className={styles.linkButton}
+                              onClick={() => setCorrectingPlateVehicle(v)}
+                              aria-label={`Corregir placa de ${v.plate}`}
+                            >
+                              Corregir placa
+                            </button>
+                          )}
                         </span>
                       )}
                     </td>
@@ -417,7 +430,28 @@ export function FleetListScreen() {
         onClearError={() => (editingVehicle ? setEditError(null) : setCreateError(null))}
         vehicle={editingVehicle}
         reservationDepositAmount={reservationDepositAmount}
+        onCorrectPlate={
+          canCorrectPlate && editingVehicle
+            ? (v) => {
+                closeModal();
+                setCorrectingPlateVehicle(v);
+              }
+            : undefined
+        }
       />
+
+      {context && (
+        <CorrectPlateModal
+          isOpen={correctingPlateVehicle !== null && canCorrectPlate}
+          vehicle={correctingPlateVehicle}
+          companyId={context.companyId}
+          branchId={context.branchId}
+          onClose={() => setCorrectingPlateVehicle(null)}
+          onSuccess={async () => {
+            await reload();
+          }}
+        />
+      )}
 
       {context && (
         <OperationalRemindersModal

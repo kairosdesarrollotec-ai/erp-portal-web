@@ -32,6 +32,8 @@ interface NewVehicleModalProps {
   canManageThirdPath?: boolean;
   /** Punto 10 (10-dic-2026): monto de reserva vigente (S/) para mostrar aviso preventivo sin bloquear el guardado. */
   reservationDepositAmount?: number | null;
+  /** A3: acción para abrir el diálogo de corrección de placa cuando el usuario tiene FLEET.CORRECT_PLATE. */
+  onCorrectPlate?: (vehicle: FleetVehicle) => void;
 }
 
 const STATUSES: { value: VehicleStatus; label: string }[] = [
@@ -57,6 +59,7 @@ export function NewVehicleModal({
   vehicle = null,
   canManageThirdPath = false,
   reservationDepositAmount = null,
+  onCorrectPlate,
 }: NewVehicleModalProps) {
   const isEditMode = vehicle !== null;
 
@@ -318,6 +321,20 @@ export function NewVehicleModal({
             errors={errors}
             isSubmitting={isSubmitting}
             isEditMode={isEditMode}
+            plateAction={
+              isEditMode && vehicle && onCorrectPlate ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => onCorrectPlate(vehicle)}
+                  disabled={isSubmitting}
+                  data-testid="btn-correct-plate-in-edit"
+                >
+                  Corregir placa
+                </Button>
+              ) : undefined
+            }
           />
 
           <VehiclePricingSection

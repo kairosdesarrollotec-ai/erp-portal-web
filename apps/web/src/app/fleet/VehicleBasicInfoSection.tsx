@@ -1,4 +1,6 @@
+import { type ReactNode } from 'react';
 import { type UseFormRegister, type FieldErrors } from 'react-hook-form';
+import { NumericInput } from '../../design-system';
 import type { VehicleFormValues } from './NewVehicleModal';
 import styles from './NewVehicleModal.module.css';
 
@@ -16,6 +18,7 @@ interface VehicleBasicInfoSectionProps {
   errors: FieldErrors<VehicleFormValues>;
   isSubmitting: boolean;
   isEditMode: boolean;
+  plateAction?: ReactNode;
 }
 
 export function VehicleBasicInfoSection({
@@ -23,6 +26,7 @@ export function VehicleBasicInfoSection({
   errors,
   isSubmitting,
   isEditMode,
+  plateAction,
 }: VehicleBasicInfoSectionProps) {
   return (
     <>
@@ -41,6 +45,7 @@ export function VehicleBasicInfoSection({
             readOnly={isEditMode}
             aria-invalid={!!errors.plate}
           />
+          {plateAction}
         </label>
 
         <label className={styles.field}>
@@ -88,8 +93,7 @@ export function VehicleBasicInfoSection({
       <div className={styles.gridThree}>
         <label className={styles.field}>
           Año
-          <input
-            type="number"
+          <NumericInput
             className={styles.input}
             {...register('year')}
             placeholder="2024"
@@ -113,10 +117,9 @@ export function VehicleBasicInfoSection({
 
         <label className={styles.field}>
           Tarifa diaria (S/)
-          <input
-            type="number"
-            step="0.01"
-            min="1"
+          <NumericInput
+            decimal
+            min={1}
             className={styles.input}
             {...register('dailyRate')}
             placeholder="250.00"

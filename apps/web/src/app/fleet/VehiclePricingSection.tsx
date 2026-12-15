@@ -1,4 +1,5 @@
 import { type UseFormRegister, type FieldErrors } from 'react-hook-form';
+import { NumericInput } from '../../design-system';
 import type { FleetVehicle } from './fleet-client';
 import type { VehicleFormValues } from './NewVehicleModal';
 import styles from './NewVehicleModal.module.css';
@@ -45,10 +46,9 @@ export function VehiclePricingSection({
       <div className={styles.gridThree}>
         <label className={styles.field}>
           Garantía (S/) (opcional)
-          <input
-            type="number"
-            step="0.01"
-            min="0"
+          <NumericInput
+            decimal
+            min={0}
             className={styles.input}
             {...register('depositMinimum')}
             placeholder="Ej. 500.00"
@@ -68,11 +68,9 @@ export function VehiclePricingSection({
 
         <label className={styles.field}>
           Capacidad de pasajeros *
-          <input
-            type="number"
-            step="1"
-            min="1"
-            max="60"
+          <NumericInput
+            min={1}
+            max={60}
             className={styles.input}
             {...register('passengerCapacity')}
             placeholder="Ej. 5"
@@ -89,10 +87,9 @@ export function VehiclePricingSection({
 
         <label className={styles.field}>
           Precio del combustible (S/ por unidad) (opcional)
-          <input
-            type="number"
-            step="0.01"
-            min="0"
+          <NumericInput
+            decimal
+            min={0}
             className={styles.input}
             {...register('fuelPrice')}
             placeholder="Ej. 4.50"
@@ -108,10 +105,9 @@ export function VehiclePricingSection({
       <div className={styles.gridThree}>
         <label className={styles.field}>
           Tarifa Plan Normal (S/) (opcional)
-          <input
-            type="number"
-            step="0.01"
-            min="0"
+          <NumericInput
+            decimal
+            min={0}
             className={styles.input}
             {...register('rateNormal')}
             placeholder="Ej. 250.00"
@@ -122,10 +118,9 @@ export function VehiclePricingSection({
 
         <label className={styles.field}>
           Tarifa Plan Plus (S/) (opcional)
-          <input
-            type="number"
-            step="0.01"
-            min="0"
+          <NumericInput
+            decimal
+            min={0}
             className={styles.input}
             {...register('ratePlus')}
             placeholder="Ej. 280.00"
@@ -136,10 +131,9 @@ export function VehiclePricingSection({
 
         <label className={styles.field}>
           Tarifa Plan Libre (S/) (opcional)
-          <input
-            type="number"
-            step="0.01"
-            min="0"
+          <NumericInput
+            decimal
+            min={0}
             className={styles.input}
             {...register('rateLibre')}
             placeholder="Ej. 320.00"
@@ -152,10 +146,9 @@ export function VehiclePricingSection({
       <div className={styles.gridTwo}>
         <label className={styles.field}>
           Multa combustible por línea (S/) *
-          <input
-            type="number"
-            step="0.01"
-            min="0"
+          <NumericInput
+            decimal
+            min={0}
             className={styles.input}
             {...register('fuelPenaltyPerLine')}
             placeholder="Ej. 35.00"
@@ -174,11 +167,9 @@ export function VehiclePricingSection({
 
         <label className={styles.field}>
           Máximo de líneas del medidor de combustible *
-          <input
-            type="number"
-            step="1"
-            min="1"
-            max="64"
+          <NumericInput
+            min={1}
+            max={64}
             className={styles.input}
             {...register('fuelMaxLines')}
             placeholder="Ej. 16"

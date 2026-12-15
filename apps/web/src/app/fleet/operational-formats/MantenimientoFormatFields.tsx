@@ -1,3 +1,4 @@
+import { NumericInput } from "../../../design-system";
 import styles from "./OperationalFormats.module.css";
 
 interface MantenimientoFormatFieldsProps {
@@ -125,9 +126,9 @@ export function MantenimientoFormatFields({
         </div>
         <div className={styles.formGroup}>
           <label className={styles.label}>Mano de Obra (S/.)</label>
-          <input
-            type="number"
-            step="0.5"
+          <NumericInput
+            decimal
+            min={0}
             className={styles.input}
             value={manoObra}
             onChange={(e) => setManoObra(e.target.value)}
@@ -135,9 +136,9 @@ export function MantenimientoFormatFields({
         </div>
         <div className={styles.formGroup}>
           <label className={styles.label}>Repuestos (S/.)</label>
-          <input
-            type="number"
-            step="0.5"
+          <NumericInput
+            decimal
+            min={0}
             className={styles.input}
             value={repuestos}
             onChange={(e) => setRepuestos(e.target.value)}
@@ -145,9 +146,9 @@ export function MantenimientoFormatFields({
         </div>
         <div className={styles.formGroup}>
           <label className={styles.label}>Insumos (S/.)</label>
-          <input
-            type="number"
-            step="0.5"
+          <NumericInput
+            decimal
+            min={0}
             className={styles.input}
             value={insumos}
             onChange={(e) => setInsumos(e.target.value)}
