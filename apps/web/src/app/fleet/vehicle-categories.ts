@@ -5,7 +5,8 @@ export type VehicleCategoryCode =
   | 'HATCHBACK'
   | 'VAN'
   | 'MINIVAN'
-  | 'COMPACTO';
+  | 'COMPACTO'
+  | 'MULTIPROPOSITO';
 
 export interface VehicleCategoryOption {
   value: VehicleCategoryCode;
@@ -24,6 +25,7 @@ export const VEHICLE_CATEGORIES: readonly VehicleCategoryOption[] = [
   { value: 'VAN', label: 'Van' },
   { value: 'MINIVAN', label: 'Miniván' },
   { value: 'COMPACTO', label: 'Compacto' },
+  { value: 'MULTIPROPOSITO', label: 'Multipropósito' },
 ];
 
 const CATEGORY_LABEL_MAP: Readonly<Record<string, string>> = Object.fromEntries(

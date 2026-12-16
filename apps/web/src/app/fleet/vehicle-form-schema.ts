@@ -21,9 +21,10 @@ export const vehicleSchema = z.object({
     (v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 60),
     { message: 'La capacidad de pasajeros debe ser un entero entre 1 y 60.' },
   ),
-  fuelPrice: z.string().refine((v) => v === '' || (Number(v) >= 0 && !isNaN(Number(v))), {
-    message: 'El precio del combustible debe ser un monto mayor o igual a 0.',
-  }),
+  seatCount: z.string().refine(
+    (v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 60),
+    { message: 'Los asientos deben ser un entero entre 1 y 60.' },
+  ),
   suitableForTrocha: z.boolean().optional(),
   rateNormal: z.string().optional().refine((v) => !v || (Number(v) >= 0 && !isNaN(Number(v))), {
     message: 'La tarifa Normal debe ser un monto mayor o igual a 0.',

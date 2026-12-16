@@ -175,7 +175,6 @@ describe('VehicleDetailScreen', () => {
     expect(screen.getByText('S/ 800.00')).toBeInTheDocument();
     expect(screen.getByText('Capacidad de pasajeros')).toBeInTheDocument();
     expect(screen.getByText('5')).toBeInTheDocument();
-    expect(screen.getByText('S/ 4.50 / unidad')).toBeInTheDocument();
   });
 
   it('indica «Falta registrar la capacidad» y "Sin registrar" el combustible cuando el vehículo no tiene esos datos', async () => {
@@ -184,6 +183,21 @@ describe('VehicleDetailScreen', () => {
     await waitFor(() => expect(screen.getByText('Toyota Hilux')).toBeInTheDocument());
     expect(screen.getByText('Falta registrar la capacidad')).toBeInTheDocument();
     expect(screen.getAllByText('Sin registrar')).toHaveLength(1);
+  });
+
+  it('muestra asientos y el video 360° en solo lectura', async () => {
+    getVehicleMock.mockResolvedValue({
+      ...sampleVehicle,
+      seatCount: 7,
+      video360Url: 'https://storage.googleapis.com/b/v360.mp4',
+    });
+    renderScreen();
+    await waitFor(() => expect(screen.getByText('Toyota Hilux')).toBeInTheDocument());
+    expect(screen.getByTestId('vehicle-seat-count')).toHaveTextContent('7');
+    expect(screen.getByRole('link', { name: 'Ver video 360°' })).toHaveAttribute(
+      'href',
+      'https://storage.googleapis.com/b/v360.mp4',
+    );
   });
 
   it('no muestra el aviso cuando el vehículo ya tiene capacidad', async () => {

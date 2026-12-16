@@ -80,6 +80,9 @@ export function AlcoholTestScreen() {
   // si el registro del resultado falla y el usuario reintenta.
   const [photo, setPhoto] = useState<File | null>(null);
   const [photoUploaded, setPhotoUploaded] = useState(false);
+  // 16-dic-2026 (ALCOHOL_TEST_VIDEO_REQUIRED): el video de la prueba es obligatorio con cualquier resultado.
+  const [video, setVideo] = useState<File | null>(null);
+  const [videoUploaded, setVideoUploaded] = useState(false);
 
   const guard = returnFlowGuard({ state, hasReturn: Boolean(ret) });
   if (guard || !ret) return guard;
@@ -90,6 +93,7 @@ export function AlcoholTestScreen() {
   const wrongState = ret.status !== 'RECEPCION_PROVISIONAL';
   const needsPhoto = result === 'DESFAVORABLE' || result === 'RECHAZADO';
   const photoReady = !needsPhoto || photoUploaded || photo !== null;
+  const videoReady = videoUploaded || video !== null;
   const canDecide = can('RESOLVE_ALCOHOL_ESCALATION');
   const previous = ret.alcoholEscalation ?? null;
   const decisionValid = decision !== '' && decisionNotes.trim().length >= MIN_DECISION_NOTES;
@@ -131,6 +135,38 @@ export function AlcoholTestScreen() {
           session.objectUrl,
         );
         setPhotoUploaded(true);
+      }
+      if (!videoUploaded) {
+        if (!video) {
+          setError('Adjunta el video de la prueba del alcoholímetro (obligatorio).');
+          return;
+        }
+        const videoError = validateFileAgainstRule(video, 'ALCOHOL_TEST_VIDEO');
+        if (videoError) {
+          setError(videoError);
+          return;
+        }
+        const videoSession = await requestReturnEvidenceUploadSession(
+          idToken,
+          id,
+          context.companyId,
+          context.branchId,
+          'VIDEO',
+          ALCOHOL_TEST_EVIDENCE_ZONE,
+          video.type as ReturnEvidenceContentType,
+          video.size,
+        );
+        await uploadReturnEvidenceToGcs(videoSession.uploadUrl, video);
+        await recordReturnEvidence(
+          idToken,
+          id,
+          context.companyId,
+          context.branchId,
+          'VIDEO',
+          ALCOHOL_TEST_EVIDENCE_ZONE,
+          videoSession.objectUrl,
+        );
+        setVideoUploaded(true);
       }
       const updated = await registerReturnAlcoholTest(
         idToken,
@@ -198,7 +234,7 @@ export function AlcoholTestScreen() {
             : 'Continuar al checklist'
       }
       continueDisabled={
-        escalatedForManager ? !decisionValid : result === '' || !photoReady || !can('REGISTER_ALCOHOL_TEST') || alreadyEscalated
+        escalatedForManager ? !decisionValid : result === '' || !photoReady || !videoReady || !can('REGISTER_ALCOHOL_TEST') || alreadyEscalated
       }
       continueBusy={busy}
       errorMessage={error}
@@ -346,6 +382,23 @@ export function AlcoholTestScreen() {
                 }}
               />
               {photo && <span className={styles.summaryLine}>{photo.name}</span>}
+            </label>
+          )}
+
+          {result !== '' && (
+            <label className={styles.fieldLabel}>
+              Video de la prueba del alcoholímetro (obligatorio){' '}
+              <UploadHint category="ALCOHOL_TEST_VIDEO" />
+              <input
+                type="file"
+                data-testid="alcohol-video-input"
+                accept={getUploadRule('ALCOHOL_TEST_VIDEO').accept}
+                onChange={(e) => {
+                  setVideo(e.target.files?.[0] ?? null);
+                  setVideoUploaded(false);
+                }}
+              />
+              {video && <span className={styles.summaryLine}>{video.name}</span>}
             </label>
           )}
 

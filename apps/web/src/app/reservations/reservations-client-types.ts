@@ -33,6 +33,17 @@ export interface ReservationSummary {
   startAt: string;
   endAt: string;
   requiredPayment: { amount: string; currency: string };
+  /** 16-dic-2026: pago registrado; `split` trae el segundo medio cuando el pago se dividió (amount = monto del segundo medio). */
+  payment?: {
+    method?: string | null;
+    operationNumber?: string | null;
+    split?: {
+      amount: string;
+      method: string;
+      operationNumber?: string | null;
+      voucherDocumentId?: string | null;
+    } | null;
+  } | null;
   requirements: {
     paymentValidatedAt: string | null;
     documentsCompletedAt: string | null;
@@ -40,6 +51,10 @@ export interface ReservationSummary {
     video360Uploaded?: boolean;
     video360UploadedAt?: string | null;
     signedAcceptanceUploaded?: boolean;
+    /** 16-dic-2026: contrato de reserva firmado, políticas de reserva firmadas y captura de confirmación del video (remota). */
+    reservationContractUploaded?: boolean;
+    reservationPoliciesSigned?: boolean;
+    videoSentConfirmationUploaded?: boolean;
     signedAcceptanceUploadedAt?: string | null;
     missingDocuments?: string[];
   };
@@ -104,6 +119,9 @@ export type ReservationDocumentType =
   | 'ADDENDUM'
   | 'VIDEO_360'
   | 'SIGNED_ACCEPTANCE'
+  | 'RESERVATION_CONTRACT'
+  | 'RESERVATION_POLICIES_SIGNED'
+  | 'VIDEO_SENT_CONFIRMATION'
   | 'OTHER';
 export type ReservationDocumentContentType =
   | 'image/jpeg'

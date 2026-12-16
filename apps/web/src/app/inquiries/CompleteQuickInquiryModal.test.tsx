@@ -50,6 +50,7 @@ describe('CompleteQuickInquiryModal (Defecto 1)', () => {
         onSuccess={onSuccess}
       />,
     );
+    await waitFor(() => expect(screen.queryByTestId('destination-loading')).not.toBeInTheDocument());
 
     fireEvent.change(screen.getByLabelText(/Destino del viaje/i), { target: { value: 'Cusco' } });
     fireEvent.change(screen.getByLabelText(/Número documento/i), { target: { value: '44556677' } });
@@ -96,6 +97,7 @@ describe('CompleteQuickInquiryModal (Defecto 1)', () => {
         onSuccess={onSuccess}
       />,
     );
+    await waitFor(() => expect(screen.queryByTestId('destination-loading')).not.toBeInTheDocument());
 
     fireEvent.change(screen.getByLabelText(/Destino del viaje/i), { target: { value: 'Cusco' } });
     fireEvent.change(screen.getByLabelText(/Número documento/i), { target: { value: '44556677' } });

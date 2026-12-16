@@ -113,7 +113,7 @@ export function useVehicleDetail() {
           // Antes se omitían: la edición desde el detalle no guardaba garantía, capacidad ni combustible.
           depositMinimum: formData.depositMinimum,
           passengerCapacity: formData.passengerCapacity,
-          fuelPrice: formData.fuelPrice,
+          seatCount: formData.seatCount,
           suitableForTrocha: formData.suitableForTrocha,
           rateNormal: formData.rateNormal,
           ratePlus: formData.ratePlus,

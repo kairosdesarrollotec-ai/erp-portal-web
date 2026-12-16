@@ -61,7 +61,27 @@ vi.mock('./reservations-client', async () => {
   };
 });
 
-function buildReservation(overrides: Record<string, unknown> = {}) {
+/**
+ * 16-dic-2026: contrato de reserva y políticas firmadas son requisitos de toda reserva, y en remota el video 360°
+ * pasó a ser la captura de confirmación de video visto. Las reservas con documentos completos del fixture se
+ * consideran con esos requisitos cumplidos salvo que el test los indique.
+ */
+function withNewRequirements(overrides: Record<string, unknown>) {
+  const req = overrides.requirements as Record<string, unknown> | undefined;
+  if (!req || !req.documentsCompletedAt) return overrides;
+  return {
+    ...overrides,
+    requirements: {
+      reservationContractUploaded: true,
+      reservationPoliciesSigned: true,
+      ...(req.isRemote && req.video360Uploaded ? { videoSentConfirmationUploaded: true } : {}),
+      ...req,
+    },
+  };
+}
+
+function buildReservation(rawOverrides: Record<string, unknown> = {}) {
+  const overrides = withNewRequirements(rawOverrides);
   return {
     id: 'res-1',
     status: 'DRAFT',
@@ -368,6 +388,22 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
     });
   });
 
+  it('pago dividido: muestra el detalle de los dos medios de pago', async () => {
+    getReservationMock.mockResolvedValue(
+      buildReservation({
+        payment: {
+          method: 'TRANSFERENCIA',
+          operationNumber: 'OP-1',
+          split: { amount: '100.00', method: 'EFECTIVO', operationNumber: null, voucherDocumentId: 'doc-2' },
+        },
+      }),
+    );
+    renderScreen();
+    const notice = await screen.findByTestId('reservation-payment-split');
+    expect(notice).toHaveTextContent('Pago dividido: S/ 100.00 con Efectivo');
+    expect(notice).toHaveTextContent('Transferencia (operación OP-1)');
+  });
+
   it('DEC-ALQ-VEHDATA-001: muestra los avisos de datos faltantes del vehículo con atajo a Editar vehículo (FLEET.WRITE)', async () => {
     clearPermissions();
     setPermissions(['FLEET.WRITE']);
@@ -382,7 +418,7 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
     renderScreen();
 
     expect(await screen.findByTestId('vehicle-warning-VEHICLE_DEPOSIT_MINIMUM_MISSING')).toBeInTheDocument();
-    expect(screen.getByTestId('vehicle-warning-VEHICLE_FUEL_PRICE_MISSING')).toBeInTheDocument();
+    expect(screen.queryByTestId('vehicle-warning-VEHICLE_FUEL_PRICE_MISSING')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Editar vehículo' })).toHaveAttribute('href', '/flota/v');
     clearPermissions();
   });
@@ -394,17 +430,12 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
     expect(screen.queryByTestId('vehicle-data-warnings')).not.toBeInTheDocument();
   });
 
-  it('borrador con bloqueo vencido muestra el aviso con la fecha; sin vencer no lo muestra', async () => {
+  it('un borrador ya no muestra aviso de bloqueo vencido aunque el API traiga holdExpiredAt (ventana eliminada)', async () => {
     getReservationMock.mockResolvedValue(buildReservation({ holdExpiredAt: '2026-12-04T15:30:00.000Z' }));
-    renderScreen();
-    expect(await screen.findByTestId('hold-expired-notice')).toHaveTextContent(/venció el/);
-  });
-
-  it('sin holdExpiredAt no hay aviso de bloqueo vencido', async () => {
-    getReservationMock.mockResolvedValue(buildReservation());
     renderScreen();
     await screen.findByText('Borrador / No confirmada');
     expect(screen.queryByTestId('hold-expired-notice')).not.toBeInTheDocument();
+    expect(screen.getByTestId('hold-released-notice')).toHaveTextContent(/Sin bloqueo temporal/);
   });
 
   describe('HU-04 / BDD-RES-001 (Reserva Remota)', () => {
@@ -431,13 +462,11 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
           'El vehículo permanece disponible para otros clientes hasta completar el pago y la aceptación firmada (SC-RES-004).',
         ),
       ).toBeInTheDocument();
-      expect(screen.getByText('Video 360° del vehículo')).toBeInTheDocument();
+      expect(screen.getByText('Captura de confirmación: el cliente vio el video del vehículo')).toBeInTheDocument();
       expect(screen.getByText('Documento de aceptación firmado')).toBeInTheDocument();
-      expect(screen.getByTestId('upload-hint-RESERVATION_VIDEO_360')).toHaveTextContent('(MP4 o WebM · máx. 20 MB)');
       expect(screen.getByTestId('upload-hint-RESERVATION_SIGNED_ACCEPTANCE')).toHaveTextContent(
         '(PDF, JPG, PNG o WebP · máx. 20 MB)',
       );
-      expect(screen.getByRole('button', { name: 'Subir video' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Subir documento' })).toBeInTheDocument();
     });
 
@@ -696,6 +725,8 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
         { id: 'd-lic-f', reservationId: 'res-1', documentType: 'LICENSE_FRONT', objectUrl: 'gs://b/lic-f.pdf', createdAt: '2026-09-16T10:06:00Z' },
         { id: 'd-lic-b', reservationId: 'res-1', documentType: 'LICENSE_BACK', objectUrl: 'gs://b/lic-b.pdf', createdAt: '2026-09-16T10:06:30Z' },
         { id: 'd-lod', reservationId: 'res-1', documentType: 'LODGING_PROOF', objectUrl: 'gs://b/hotel.pdf', createdAt: '2026-09-16T10:07:00Z' },
+        { id: 'd-rc', reservationId: 'res-1', documentType: 'RESERVATION_CONTRACT', objectUrl: 'gs://b/contrato.pdf', createdAt: '2026-09-16T10:08:00Z' },
+        { id: 'd-rp', reservationId: 'res-1', documentType: 'RESERVATION_POLICIES_SIGNED', objectUrl: 'gs://b/politicas.pdf', createdAt: '2026-09-16T10:09:00Z' },
       ]);
 
       renderScreen();
@@ -954,6 +985,9 @@ describe('ReservationDetailScreen (RES-04/RES-05)', () => {
         { id: 'd3', reservationId: 'res-1', documentType: 'UTILITY_BILL', objectUrl: 'gs://b/rec.pdf', createdAt: '2026-09-16T10:05:00Z' },
         { id: 'd4', reservationId: 'res-1', documentType: 'VIDEO_360', objectUrl: 'gs://b/v360.mp4', createdAt: '2026-09-16T10:06:00Z' },
         { id: 'd5', reservationId: 'res-1', documentType: 'SIGNED_ACCEPTANCE', objectUrl: 'gs://b/acc.pdf', createdAt: '2026-09-16T10:07:00Z' },
+        { id: 'd6', reservationId: 'res-1', documentType: 'RESERVATION_CONTRACT', objectUrl: 'gs://b/contrato.pdf', createdAt: '2026-09-16T10:08:00Z' },
+        { id: 'd7', reservationId: 'res-1', documentType: 'RESERVATION_POLICIES_SIGNED', objectUrl: 'gs://b/politicas.pdf', createdAt: '2026-09-16T10:09:00Z' },
+        { id: 'd8', reservationId: 'res-1', documentType: 'VIDEO_SENT_CONFIRMATION', objectUrl: 'gs://b/captura.png', createdAt: '2026-09-16T10:10:00Z' },
       ]);
       requestReservationDocumentUploadSessionMock.mockResolvedValue({
         uploadUrl: 'https://storage.googleapis.com/upload-voucher',

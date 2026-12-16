@@ -17,10 +17,12 @@ interface Props {
   /** Hilux, Colorado, Verna o Yaris: la modalidad sin notaría no está disponible. */
   reniecBlocked: boolean;
   canApproveNotaryException: boolean;
+  /** La constancia RENIEC ya está adjunta: el aviso rojo de adjuntarla deja de mostrarse. */
+  reniecRecordAttached?: boolean;
 }
 
 /** Modalidad de identidad del paso 3 (con notaría / sin notaría con RENIEC) y sus datos. */
-export function Stage3IdentityFields({ identity, onChange, disabled, reniecBlocked, canApproveNotaryException }: Props) {
+export function Stage3IdentityFields({ identity, onChange, disabled, reniecBlocked, canApproveNotaryException, reniecRecordAttached = false }: Props) {
   const { reniec, extras } = identity;
   const mode: IdentityMode = reniecBlocked ? 'NOTARY' : identity.mode;
   const setMode = (next: IdentityMode) => onChange({ ...identity, mode: next });
@@ -133,11 +135,13 @@ export function Stage3IdentityFields({ identity, onChange, disabled, reniecBlock
             />{' '}
             Se revisaron los antecedentes del cliente (opcional)
           </label>
-          <span className={`${styles.fieldHint} ${styles.keyText}`} data-testid="reniec-record-warning">
-            {isReniecOk(reniec, canApproveNotaryException)
-              ? 'Adjunta la constancia RENIEC (captura de la app): es obligatoria también con excepción de Gerencia.'
-              : 'Confirma RENIEC (o la excepción de Gerencia) y adjunta la constancia RENIEC antes de evaluar.'}
-          </span>
+          {!(isReniecOk(reniec, canApproveNotaryException) && reniecRecordAttached) && (
+            <span className={styles.alertRed} role="alert" data-testid="reniec-record-warning">
+              {isReniecOk(reniec, canApproveNotaryException)
+                ? 'Adjunta la constancia RENIEC (captura de la app): es obligatoria también con excepción de Gerencia.'
+                : 'Confirma RENIEC (o la excepción de Gerencia) y adjunta la constancia RENIEC antes de evaluar.'}
+            </span>
+          )}
         </>
       )}
     </fieldset>

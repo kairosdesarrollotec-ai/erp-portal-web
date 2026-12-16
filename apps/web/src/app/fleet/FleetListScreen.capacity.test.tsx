@@ -205,7 +205,7 @@ describe('FleetListScreen — DEC-FLT-CAP-001: vehículos sin capacidad registra
     expect(updateVehicleMock).not.toHaveBeenCalled();
   });
 
-  it('el año admite el rango de la API (1950..2100) y muestra la ayuda de garantía/combustible', async () => {
+  it('el año admite el rango de la API (1950..2100) y muestra la ayuda de garantía', async () => {
     listVehiclesMock.mockResolvedValue({
       items: [{ ...baseVehicle, id: 'v-ok', plate: 'OKK-002', passengerCapacity: 5 }],
       total: 1,
@@ -214,7 +214,7 @@ describe('FleetListScreen — DEC-FLT-CAP-001: vehículos sin capacidad registra
     renderScreen();
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
-    expect(screen.getAllByText('Si no lo sabe, se le avisará al reservar o alquilar este vehículo.')).toHaveLength(2);
+    expect(screen.getAllByText('Si no lo sabe, se le avisará al reservar o alquilar este vehículo.')).toHaveLength(1);
     fireEvent.change(screen.getByLabelText(/^Año/), { target: { value: '1985' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
     await waitFor(() => {
@@ -249,14 +249,14 @@ describe('FleetListScreen — DEC-FLT-CAP-001: vehículos sin capacidad registra
 
     fireEvent.click(await screen.findByRole('button', { name: 'Editar' }));
     fireEvent.change(screen.getByLabelText(/^Garantía/), { target: { value: '600' } });
-    fireEvent.change(screen.getByLabelText(/^Precio del combustible/), { target: { value: '5.2' } });
+    fireEvent.change(screen.getByLabelText(/^Asientos/), { target: { value: '5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
 
     await waitFor(() => {
       expect(updateVehicleMock).toHaveBeenCalledWith(
         'fake-id-token',
         'v-ok',
-        expect.objectContaining({ depositMinimum: 600, fuelPrice: 5.2, passengerCapacity: 5 }),
+        expect.objectContaining({ depositMinimum: 600, seatCount: 5, passengerCapacity: 5 }),
       );
     });
   });

@@ -59,6 +59,8 @@ export function DestinationSelector(props: DestinationSelectorProps) {
   const [selectedProvince, setSelectedProvince] = useState('');
   const [search, setSearch] = useState('');
   const [manualFreeText, setManualFreeText] = useState(false);
+  // Mientras carga el catálogo no se muestra el texto libre (evita el parpadeo del campo de texto antes del selector).
+  const [catalogLoading, setCatalogLoading] = useState(Boolean(companyId && branchId));
 
   useEffect(() => {
     if (!companyId || !branchId) return;
@@ -67,13 +69,16 @@ export function DestinationSelector(props: DestinationSelectorProps) {
     (async () => {
       try {
         const token = idToken || (getIdToken ? await getIdToken() : await getFirebaseAuth()?.currentUser?.getIdToken());
-        if (!token || !active) return;
+        if (!token) return;
+        if (!active) return;
         const res = await listDestinations(token, { companyId, branchId }, controller.signal);
         if (!active) return;
         setItems(res.items);
         setProvinces(res.provinces);
       } catch {
         // Degrada limpiamente a texto libre si falla offline o durante carga.
+      } finally {
+        if (active) setCatalogLoading(false);
       }
     })();
     return () => { active = false; controller.abort(); };
@@ -109,7 +114,8 @@ export function DestinationSelector(props: DestinationSelectorProps) {
     }
     if (!nextVal) {
       setManualFreeText(false);
-      onChange({ destination: '', destinationId: null });
+      // Al limpiar el destino también se desmarca la trocha que había puesto el destino anterior.
+      onChange({ destination: '', destinationId: null, isDirtRoad: false });
       return;
     }
     const item = items.find((i) => i.id === nextVal);
@@ -137,7 +143,14 @@ export function DestinationSelector(props: DestinationSelectorProps) {
         </div>
       )}
 
-      {items.length > 0 && !showFreeText ? (
+      {catalogLoading && items.length === 0 ? (
+        <label htmlFor={inputId} className={fieldClassName}>
+          <span className={labelClassName}>{label}</span>
+          <select id={inputId} className={controlClass} disabled value="" aria-busy="true" data-testid="destination-loading">
+            <option value="">Cargando destinos…</option>
+          </select>
+        </label>
+      ) : items.length > 0 && !showFreeText ? (
         <label htmlFor={inputId} className={fieldClassName}>
           <span className={labelClassName}>{label}</span>
           <select id={inputId} className={controlClass} value={matchedItem?.id ?? ''} onChange={(e) => handleSelectChange(e.target.value)} disabled={disabled} required={required} aria-invalid={ariaInvalid}>

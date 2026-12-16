@@ -20,7 +20,12 @@ import styles from './ReservationDetailScreen.module.css';
 import { formatLimaDate, formatLimaDateTime, formatLimaDayMonth, limaToday, toLimaDateOnly } from '../shared/lima-time';
 import { EntityTimeline } from '../shared/actors/EntityTimeline';
 import { ActorLabel } from '../shared/actors/ActorLabel';
-import { toReservationPaymentBody, type PaymentProofDraft } from '../shared/payment-proof';
+import {
+  PAYMENT_METHOD_LABELS,
+  toReservationPaymentBody,
+  type PaymentMethod,
+  type PaymentProofDraft,
+} from '../shared/payment-proof';
 import { VehicleDataWarnings } from '../shared/VehicleDataWarnings';
 import { validateFileAgainstRule } from '../shared/upload-rules';
 import { ReservationRequirementsChecklist } from './ReservationRequirementsChecklist';
@@ -80,30 +85,42 @@ export function ReservationDetailScreen() {
       const user = getFirebaseAuth().currentUser;
       if (!user) throw new Error('Sesión no disponible.');
       const idToken = await user.getIdToken();
-      const session = await requestReservationDocumentUploadSession(
-        idToken,
-        reservation.id,
-        context.companyId,
-        context.branchId,
-        'PAYMENT_VOUCHER',
-        file.type as 'image/jpeg' | 'image/webp' | 'image/png' | 'application/pdf',
-        file.size,
-      );
-      await uploadReservationFileToGcs(session.uploadUrl, file);
-      const recorded = await recordReservationDocument(
-        idToken,
-        reservation.id,
-        context.companyId,
-        context.branchId,
-        'PAYMENT_VOUCHER',
-        session.objectUrl,
-      );
-      voucherDocumentId = recorded?.id;
-      if (recorded) {
-        setDocuments((prev) => [...prev, recorded]);
+      const uploadVoucherFile = async (voucherFile: File): Promise<string | undefined> => {
+        const session = await requestReservationDocumentUploadSession(
+          idToken,
+          reservation.id,
+          context.companyId,
+          context.branchId,
+          'PAYMENT_VOUCHER',
+          voucherFile.type as 'image/jpeg' | 'image/webp' | 'image/png' | 'application/pdf',
+          voucherFile.size,
+        );
+        await uploadReservationFileToGcs(session.uploadUrl, voucherFile);
+        const recorded = await recordReservationDocument(
+          idToken,
+          reservation.id,
+          context.companyId,
+          context.branchId,
+          'PAYMENT_VOUCHER',
+          session.objectUrl,
+        );
+        if (recorded) {
+          setDocuments((prev) => [...prev, recorded]);
+        }
+        return recorded?.id;
+      };
+      voucherDocumentId = await uploadVoucherFile(file);
+      let secondaryVoucherId: string | undefined;
+      if (draft.secondary?.file) {
+        const secondaryError = validateFileAgainstRule(draft.secondary.file, 'PAYMENT_VOUCHER');
+        if (secondaryError) {
+          setVoucherUploadError(secondaryError);
+          return false;
+        }
+        secondaryVoucherId = await uploadVoucherFile(draft.secondary.file);
       }
       const updated = await uploadPaymentVoucher(
-        toReservationPaymentBody(draft, reservation.customer.name, voucherDocumentId),
+        toReservationPaymentBody(draft, reservation.customer.name, voucherDocumentId, secondaryVoucherId),
       );
       if (updated) {
         await refreshInPlace();
@@ -374,19 +391,25 @@ export function ReservationDetailScreen() {
             onExtend={extendHold}
             onRetry={() => void reload()}
           />
-          {reservation.status === 'DRAFT' && reservation.holdExpiredAt && (
-            <div className={styles.remoteNotice} role="status" data-testid="hold-expired-notice">
-              El bloqueo del vehículo venció el {formatLimaDateTime(reservation.holdExpiredAt)} (hora de Lima). El vehículo
-              pudo liberarse: revisa su disponibilidad antes de continuar.
-            </div>
-          )}
-          {reservation.status === 'DRAFT' && paymentDone && !reservation.holdExpiresAt && !reservation.holdExpiredAt && (
+          {reservation.status === 'DRAFT' && !reservation.holdExpiresAt && (
             <div className={styles.remoteNotice} role="status" data-testid="hold-released-notice">
-              Pago de reserva registrado: el vehículo queda asegurado y ya no hay cuenta regresiva. Completa los documentos
-              y confirma la reserva.
+              Sin bloqueo temporal: el vehículo sigue disponible para otros clientes hasta que la reserva se confirme.
+              Completa el pago, los documentos y los requisitos para confirmarla.
             </div>
           )}
 
+          {reservation.payment?.split && (
+            <p className={styles.remoteNotice} role="status" data-testid="reservation-payment-split">
+              Pago dividido: S/ {reservation.payment.split.amount} con{' '}
+              {PAYMENT_METHOD_LABELS[reservation.payment.split.method as PaymentMethod] ?? reservation.payment.split.method}
+              {reservation.payment.split.operationNumber ? ` (operación ${reservation.payment.split.operationNumber})` : ''}
+              {' '}y el resto con{' '}
+              {reservation.payment.method
+                ? (PAYMENT_METHOD_LABELS[reservation.payment.method as PaymentMethod] ?? reservation.payment.method)
+                : 'el primer medio de pago'}
+              {reservation.payment.operationNumber ? ` (operación ${reservation.payment.operationNumber})` : ''}.
+            </p>
+          )}
           {actionError && <p className={styles.errorText}>{actionError}</p>}
           {vehicleUnavailable && (
             <>

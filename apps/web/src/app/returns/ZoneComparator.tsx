@@ -9,6 +9,8 @@ interface Props {
   zone: string;
   delivery: RentalEvidenceResponse[];
   returned: ReturnEvidenceResponse[];
+  /** Las fotos aún se están cargando: no mostrar «0 fotos». */
+  loading?: boolean;
 }
 
 function shortDate(iso: string | undefined): string {
@@ -21,7 +23,7 @@ function shortDate(iso: string | undefined): string {
  * entrega arriba, devolucion abajo, mismo encuadre). Soporta galería completa
  * de todas las fotos de la zona tanto de entrega como de devolución.
  */
-export function ZoneComparator({ zone, delivery, returned }: Props) {
+export function ZoneComparator({ zone, delivery, returned, loading = false }: Props) {
   const deliveryPhotos = delivery.filter((e) => e.zone === zone && e.type === 'PHOTO');
   const returnPhotos = returned.filter((e) => e.zone === zone && e.type === 'PHOTO');
 
@@ -38,7 +40,7 @@ export function ZoneComparator({ zone, delivery, returned }: Props) {
     <div className={styles.compareGrid}>
       <figure className={styles.compareCard} style={{ margin: 0 }}>
         <figcaption className={styles.compareCaption}>
-          Entrega ({deliveryPhotos.length} foto{deliveryPhotos.length !== 1 ? 's' : ''})
+          Entrega ({loading ? 'cargando…' : `${deliveryPhotos.length} foto${deliveryPhotos.length !== 1 ? 's' : ''}`})
           {activeDelivery ? ` · Foto ${(deliveryPhotos.indexOf(activeDelivery) + 1)} de ${deliveryPhotos.length} (${shortDate(activeDelivery.uploadedAt)})` : ''}
         </figcaption>
         {activeDelivery && !deliveryError ? (
@@ -70,14 +72,14 @@ export function ZoneComparator({ zone, delivery, returned }: Props) {
           </>
         ) : (
           <div className={styles.compareEmpty}>
-            {deliveryError ? 'No se pudo cargar la imagen de entrega' : 'Sin foto de entrega para esta zona'}
+            {deliveryError ? 'No se pudo cargar la imagen de entrega' : loading ? 'Cargando fotos…' : 'Sin foto de entrega para esta zona'}
           </div>
         )}
       </figure>
 
       <figure className={styles.compareCard} style={{ margin: 0 }}>
         <figcaption className={styles.compareCaption}>
-          Devolución ({returnPhotos.length} foto{returnPhotos.length !== 1 ? 's' : ''})
+          Devolución ({loading ? 'cargando…' : `${returnPhotos.length} foto${returnPhotos.length !== 1 ? 's' : ''}`})
           {activeReturn ? ` · Foto ${(returnPhotos.indexOf(activeReturn) + 1)} de ${returnPhotos.length} (${shortDate(activeReturn.createdAt)})` : ''}
         </figcaption>
         {activeReturn && !returnError ? (
@@ -109,7 +111,7 @@ export function ZoneComparator({ zone, delivery, returned }: Props) {
           </>
         ) : (
           <div className={styles.compareEmpty}>
-            {returnError ? 'No se pudo cargar la imagen de devolución' : 'Sin foto de devolución para esta zona'}
+            {returnError ? 'No se pudo cargar la imagen de devolución' : loading ? 'Cargando fotos…' : 'Sin foto de devolución para esta zona'}
           </div>
         )}
       </figure>

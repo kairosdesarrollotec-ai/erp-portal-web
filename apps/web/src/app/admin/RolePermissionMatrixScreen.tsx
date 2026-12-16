@@ -1,6 +1,7 @@
 import { isReadOnlyRole, ORGANIZATION_SCOPE, useRolePermissionMatrix } from './useRolePermissionMatrix';
 import { useRoleManagement } from './useRoleManagement';
 import { RoleManagementPanel } from './RoleManagementPanel';
+import { PermissionModuleTable } from './PermissionModuleTable';
 import { MfaChallengeModal } from '../auth/MfaChallengeModal';
 import { AppHeader } from '../shared/AppHeader';
 import { Button } from '../../design-system';
@@ -104,57 +105,64 @@ export function RolePermissionMatrixScreen() {
                 Versión vigente: {matrix.version} (aplica a {currentScopeLabel}).
               </p>
 
-              <div className={styles.tableScroll}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th>Rol</th>
-                      {matrix.actionCatalog.map((descriptor) => (
-                        <th key={actionKey(descriptor.module, descriptor.action)}>{descriptor.label}</th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {roles.map((role) => {
-                      const readOnly = isReadOnlyRole(role);
-                      return (
-                        <tr key={role.id}>
-                          <td className={styles.roleCell}>
-                            {role.name}
-                            {readOnly && <span className={styles.roleTag}>Solo lectura</span>}
-                          </td>
-                          {matrix.actionCatalog.map((descriptor) => {
-                            const key = actionKey(descriptor.module, descriptor.action);
-                            const entry = pendingEntries.find(
-                              (e) => e.roleId === role.id && e.module === descriptor.module && e.action === descriptor.action,
-                            );
-                            const hasConflict = conflicts.has(`${role.id}:${key}`);
-                            return (
-                              <td
-                                key={key}
-                                className={hasConflict ? styles.conflictCell : styles.cell}
-                                title={
-                                  hasConflict
-                                    ? 'Este rol no puede tener ambos permisos a la vez (segregación de funciones).'
-                                    : undefined
-                                }
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={entry?.allowed ?? false}
-                                  disabled={readOnly}
-                                  onChange={() => toggle(role.id, descriptor.module, descriptor.action)}
-                                  aria-label={`${role.name}: ${descriptor.label}`}
-                                />
-                              </td>
-                            );
-                          })}
+              {/* 16-dic-2026: una tabla plegable por módulo (antes una sola tabla muy ancha). */}
+              {Array.from(new Set(matrix.actionCatalog.map((d) => d.module))).map((module, moduleIndex) => {
+                const descriptors = matrix.actionCatalog.filter((d) => d.module === module);
+                const allowedCount = pendingEntries.filter((e) => e.module === module && e.allowed).length;
+                return (
+                  <PermissionModuleTable key={module} module={module} allowedCount={allowedCount} defaultOpen={moduleIndex === 0}>
+                    <table className={styles.table}>
+                      <thead>
+                        <tr>
+                          <th>Rol</th>
+                          {descriptors.map((descriptor) => (
+                            <th key={actionKey(descriptor.module, descriptor.action)}>{descriptor.label}</th>
+                          ))}
                         </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                      </thead>
+                      <tbody>
+                        {roles.map((role) => {
+                          const readOnly = isReadOnlyRole(role);
+                          return (
+                            <tr key={role.id}>
+                              <td className={styles.roleCell}>
+                                {role.name}
+                                {readOnly && <span className={styles.roleTag}>Solo lectura</span>}
+                              </td>
+                              {descriptors.map((descriptor) => {
+                                const key = actionKey(descriptor.module, descriptor.action);
+                                const entry = pendingEntries.find(
+                                  (e) => e.roleId === role.id && e.module === descriptor.module && e.action === descriptor.action,
+                                );
+                                const hasConflict = conflicts.has(`${role.id}:${key}`);
+                                return (
+                                  <td
+                                    key={key}
+                                    className={hasConflict ? styles.conflictCell : styles.cell}
+                                    title={
+                                      hasConflict
+                                        ? 'Este rol no puede tener ambos permisos a la vez (segregación de funciones).'
+                                        : undefined
+                                    }
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={entry?.allowed ?? false}
+                                      disabled={readOnly}
+                                      onChange={() => toggle(role.id, descriptor.module, descriptor.action)}
+                                      aria-label={`${role.name}: ${descriptor.label}`}
+                                    />
+                                  </td>
+                                );
+                              })}
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </PermissionModuleTable>
+                );
+              })}
 
               <div className={styles.scopeSelector}>
                 <label className={styles.fieldLabel} htmlFor="matrix-scope">

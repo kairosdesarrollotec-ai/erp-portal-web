@@ -310,3 +310,33 @@
 .dangerLink:hover {
   text-decoration: underline;
 }
+
+.moduleGroup {
+  border: 1px solid var(--color-surface-border);
+  border-radius: var(--radius-lg, 8px);
+  background: var(--color-surface);
+  margin-bottom: 0.75rem;
+}
+
+.moduleSummary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--color-ink);
+  background: var(--color-surface-container);
+  border-radius: var(--radius-lg, 8px);
+}
+
+.moduleName {
+  font-size: 14px;
+}
+
+.moduleCount {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-ink-muted);
+}

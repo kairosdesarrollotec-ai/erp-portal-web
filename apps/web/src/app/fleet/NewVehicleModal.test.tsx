@@ -13,7 +13,7 @@ describe('NewVehicleModal - vehicleSchema validation (DEC-FLT-FUEL-001)', () => 
     dailyRate: '150',
     depositMinimum: '500',
     passengerCapacity: '5',
-    fuelPrice: '4.50',
+    seatCount: '5',
     fuelPenaltyPerLine: '35',
     fuelMaxLines: '16',
   };

@@ -90,4 +90,29 @@ describe('toGuaranteePaymentBody', () => {
     expect(body).not.toHaveProperty('destinationBankName');
     expect(body).not.toHaveProperty('destinationAccountNumber');
   });
+
+  it('fase 1: valida formato del nº de operación y máximo 2 decimales en el monto', () => {
+    const base = { ...emptyPaymentDraft('450.123'), operationNumber: '#@', file: validVoucher() };
+    const errors = validatePaymentDraft(base, { requireAmount: true });
+    expect(errors.amount).toMatch(/2 decimales/);
+    expect(errors.operationNumber).toMatch(/entre 3 y 30 caracteres/);
+  });
+
+  it('pago dividido: el segundo medio exige monto menor al total y nº de operación distinto', () => {
+    const draft = {
+      ...emptyPaymentDraft('450.00'),
+      operationNumber: 'OP-100',
+      file: validVoucher(),
+      secondary: { method: 'TRANSFERENCIA' as const, amount: '450.00', operationNumber: 'op-100', file: validVoucher() },
+    };
+    const errors = validatePaymentDraft(draft, { requireAmount: true });
+    expect(errors.secondaryAmount).toMatch(/menor que el total/);
+    expect(errors.secondaryOperationNumber).toMatch(/propio número de operación/);
+    const ok = validatePaymentDraft(
+      { ...draft, secondary: { ...draft.secondary, amount: '150.00', operationNumber: 'OP-200' } },
+      { requireAmount: true },
+    );
+    expect(ok.secondaryAmount).toBeUndefined();
+    expect(ok.secondaryOperationNumber).toBeUndefined();
+  });
 });

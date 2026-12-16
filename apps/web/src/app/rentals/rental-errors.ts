@@ -57,7 +57,7 @@ const DOMAIN_MESSAGES: Record<string, string> = {
     'El pago lo hizo un tercero (agente externo): confirma que verificaste su identidad antes de continuar.',
   PAYMENT_VOUCHER_NOT_FOUND: 'El voucher indicado no existe en este alquiler. Súbelo de nuevo e inténtalo otra vez.',
   NOTARY_EVALUATION_REQUIRED:
-    'Antes de formalizar marca la verificación biométrica y pulsa “Evaluar notaría”.',
+    'Antes de formalizar completa la verificación de identidad (biométrica o RENIEC) y pulsa “Evaluar notaría”.',
   NOTARY_EXCEPTION_NOT_APPLICABLE:
     'Esta evaluación notarial no admite aprobación de excepción por Gerencia (solo tercera vía elegible o revisión manual).',
   NOTARY_EXCEPTION_REQUIRES_APPROVAL: 'La excepción notarial requiere la aprobación de Gerencia antes de continuar.',

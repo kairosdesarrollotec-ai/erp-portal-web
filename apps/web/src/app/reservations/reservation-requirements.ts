@@ -59,6 +59,9 @@ const REQUIREMENT_CODE_LABELS: Record<string, string> = {
   ADDENDUM: 'Adenda de persona jurídica',
   VIDEO_360: 'Video 360° del vehículo',
   SIGNED_ACCEPTANCE: 'Documento de aceptación firmado',
+  RESERVATION_CONTRACT: 'Contrato de reserva firmado',
+  RESERVATION_POLICIES_SIGNED: 'Políticas de reserva leídas y firmadas',
+  VIDEO_SENT_CONFIRMATION: 'Captura de confirmación de que el cliente vio el video del vehículo',
 };
 
 const DOCUMENT_TYPE_LABELS: Record<string, string> = {
@@ -82,6 +85,9 @@ const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   ADDENDUM: 'Adenda de persona jurídica',
   VIDEO_360: 'Video 360° del vehículo',
   SIGNED_ACCEPTANCE: 'Documento de aceptación firmado',
+  RESERVATION_CONTRACT: 'Contrato de reserva firmado',
+  RESERVATION_POLICIES_SIGNED: 'Políticas de reserva firmadas',
+  VIDEO_SENT_CONFIRMATION: 'Confirmación de video visto',
   OTHER: 'Documento del cliente',
 };
 
@@ -142,7 +148,8 @@ function hasAnyMissingCode(missingSet: ReadonlySet<string>, codes: readonly stri
  * - Peruano: pago con voucher + 5 archivos (DNI anverso/reverso, Licencia anverso/reverso, Recibo de servicio).
  * - Extranjero: pago con voucher + Pasaporte + Licencia anverso/reverso + Constancia de hospedaje (+ CE opcional).
  * - Persona jurídica (RUC): pago con voucher + Ficha RUC + DNI conductor anverso/reverso + Licencia anverso/reverso + Adenda.
- * - Remota: además video 360° y documento de aceptación firmado.
+ * - Todas: contrato de reserva firmado y políticas de reserva firmadas.
+ * - Remota: además la captura de confirmación de que el cliente vio el video del vehículo y el documento de aceptación firmado.
  * Mantiene compatibilidad hacia atrás con registros legados (`ID_DOCUMENT`, `LICENSE`/`DRIVER_LICENSE`, `PROOF_OF_ADDRESS`).
  */
 export function buildReservationChecklist(args: {
@@ -170,7 +177,14 @@ export function buildReservationChecklist(args: {
 
   // Documentos del cliente realmente subidos (excluyendo voucher de pago, video 360 y aceptación firmada).
   const customerDocs = documents.filter(
-    (d) => !['PAYMENT_VOUCHER', 'VIDEO_360', 'SIGNED_ACCEPTANCE'].includes(String(d.documentType).toUpperCase()),
+    (d) => ![
+      'PAYMENT_VOUCHER',
+      'VIDEO_360',
+      'SIGNED_ACCEPTANCE',
+      'RESERVATION_CONTRACT',
+      'RESERVATION_POLICIES_SIGNED',
+      'VIDEO_SENT_CONFIRMATION',
+    ].includes(String(d.documentType).toUpperCase()),
   );
   // Si el servidor ya marcó documentsCompletedAt y no hay faltantes granulares ni lista parcial de documentos,
   // respetamos ese estado heredado (p. ej. reservas previas sin filas por tipo). Si existen documentos
@@ -197,6 +211,26 @@ export function buildReservationChecklist(args: {
       detail: `S/ ${reservation.requiredPayment.amount} (requiere comprobante)`,
       present: paymentDone,
       kind: 'PAYMENT',
+    },
+    {
+      key: 'RESERVATION_CONTRACT',
+      label: 'Contrato de reserva firmado',
+      detail: 'Se imprime, el cliente lo firma y lo devuelve. No permite cambiar fecha, hora ni vehículo.',
+      present:
+        (Boolean(reservation.requirements.reservationContractUploaded) || hasAnyDocType(documents, ['RESERVATION_CONTRACT'])) &&
+        !hasAnyMissingCode(granularMissingSet, ['RESERVATION_CONTRACT']),
+      kind: 'DOCUMENT',
+      uploadDocType: 'RESERVATION_CONTRACT',
+    },
+    {
+      key: 'RESERVATION_POLICIES_SIGNED',
+      label: 'Políticas de reserva leídas y firmadas',
+      detail: 'El cliente lee las políticas de reserva y las firma; se sube el documento firmado.',
+      present:
+        (Boolean(reservation.requirements.reservationPoliciesSigned) || hasAnyDocType(documents, ['RESERVATION_POLICIES_SIGNED'])) &&
+        !hasAnyMissingCode(granularMissingSet, ['RESERVATION_POLICIES_SIGNED']),
+      kind: 'DOCUMENT',
+      uploadDocType: 'RESERVATION_POLICIES_SIGNED',
     },
   ];
 
@@ -393,11 +427,12 @@ export function buildReservationChecklist(args: {
   items.push(...customerDocItems);
 
   if (isRemote) {
-    const video360Done =
-      (Boolean(reservation.requirements.video360Uploaded) ||
-        Boolean(reservation.requirements.video360UploadedAt) ||
-        hasAnyDocType(documents, ['VIDEO_360'])) &&
-      !hasAnyMissingCode(granularMissingSet, ['VIDEO_360']);
+    // 16-dic-2026: el video 360° es de cada vehículo (Flota); en la reserva remota se sube la captura que confirma
+    // que el cliente recibió y vio ese video.
+    const videoSentDone =
+      (Boolean(reservation.requirements.videoSentConfirmationUploaded) ||
+        hasAnyDocType(documents, ['VIDEO_SENT_CONFIRMATION'])) &&
+      !hasAnyMissingCode(granularMissingSet, ['VIDEO_SENT_CONFIRMATION']);
     const signedAcceptanceDone =
       (Boolean(reservation.requirements.signedAcceptanceUploaded) ||
         Boolean(reservation.requirements.signedAcceptanceUploadedAt) ||
@@ -405,12 +440,12 @@ export function buildReservationChecklist(args: {
       !hasAnyMissingCode(granularMissingSet, ['SIGNED_ACCEPTANCE']);
     items.push(
       {
-        key: 'VIDEO_360',
-        label: 'Video 360° del vehículo',
-        detail: 'Video en 360° para validación del estado del vehículo (SC-RES-007)',
-        present: video360Done,
-        kind: 'VIDEO_360',
-        uploadDocType: 'VIDEO_360',
+        key: 'VIDEO_SENT_CONFIRMATION',
+        label: 'Captura de confirmación: el cliente vio el video del vehículo',
+        detail: 'Envía al cliente el video 360° del vehículo (ficha del vehículo en Flota) y sube la captura de su confirmación.',
+        present: videoSentDone,
+        kind: 'DOCUMENT',
+        uploadDocType: 'VIDEO_SENT_CONFIRMATION',
       },
       {
         key: 'SIGNED_ACCEPTANCE',
