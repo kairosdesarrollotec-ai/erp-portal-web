@@ -214,7 +214,7 @@ describe('Hallazgos re-test 10-dic-2026 (WEB)', () => {
         detail: 'Antes de formalizar evalúa la notaría.',
       });
       expect(describeRentalError(err1, 'fallback')).toBe(
-        'Antes de formalizar marca la verificación biométrica y pulsa “Evaluar notaría”.',
+        'Antes de formalizar completa la verificación de identidad (biométrica o RENIEC) y pulsa “Evaluar notaría”.',
       );
 
       const err2 = new RentalCommandError(409, {
@@ -222,7 +222,7 @@ describe('Hallazgos re-test 10-dic-2026 (WEB)', () => {
         detail: 'No se puede formalizar contrato en un alquiler en estado NOTARY_EVALUATION',
       });
       expect(describeRentalError(err2, 'fallback')).toBe(
-        'Antes de formalizar marca la verificación biométrica y pulsa “Evaluar notaría”.',
+        'Antes de formalizar completa la verificación de identidad (biométrica o RENIEC) y pulsa “Evaluar notaría”.',
       );
     });
   });

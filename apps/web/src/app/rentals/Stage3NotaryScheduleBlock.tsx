@@ -1,6 +1,7 @@
 import { Button } from '../../design-system';
 import type { NotaryScheduleResponse } from './rentals-client-types';
-import { describeScheduleWindows } from './notary-schedule';
+import { describeScheduleWindows, minutesUntilNotaryCloses } from './notary-schedule';
+import { useMinuteClock } from './useMinuteClock';
 import styles from './RentalStageForms.module.css';
 
 /** Bloque F4 (15-dic-2026): controles del horario de la notaría en el paso 3. */
@@ -30,10 +31,18 @@ export function Stage3NotaryScheduleBlock({ controls }: Props) {
   const windows = schedule ? describeScheduleWindows(schedule.windows) : [];
   const evaluation = schedule?.evaluation;
   const nextSlot = evaluation?.nextAvailableSlotLabel;
+  const now = useMinuteClock();
+  const minutesLeft = schedule ? minutesUntilNotaryCloses(schedule.windows, now) : null;
 
   return (
     <fieldset className={styles.fieldset} data-testid="notary-schedule-block">
       <legend>Horario de la notaría</legend>
+      {minutesLeft !== null && (
+        <p className={styles.alertRed} role="alert" data-testid="notary-closing-soon-alert">
+          ¡ATENCIÓN! La notaría cierra en {minutesLeft} {minutesLeft === 1 ? 'minuto' : 'minutos'}. Prioriza el trámite notarial ahora;
+          si no llega a tiempo, el alquiler sin notaría exige doble garantía.
+        </p>
+      )}
       {schedule ? (
         <p className={styles.fieldHint} data-testid="notary-schedule-summary">
           {schedule.notaryName}: {windows.join(' · ')}. Domingos y feriados no atiende.
@@ -69,9 +78,9 @@ export function Stage3NotaryScheduleBlock({ controls }: Props) {
               Este vehículo exige notaría obligatoria con garantía estándar: no admite doble garantía. Reprograma la atención.
             </p>
           ) : (
-            <p className={styles.fieldHint}>
-              Puedes reprogramar la atención o solicitar el alquiler sin notaría con doble garantía (2 × la garantía estándar). La doble garantía
-              requiere verificación RENIEC, documento de responsabilidad firmado y la autorización de Gerencia.
+            <p className={styles.alertRed} role="alert" data-testid="notary-double-guarantee-alert">
+              Con la notaría cerrada se solicita DOBLE GARANTÍA (2 × la garantía estándar). Puedes reprogramar la atención o solicitar el alquiler
+              sin notaría: requiere verificación RENIEC, documento de responsabilidad firmado y la autorización de Gerencia.
             </p>
           )}
           <div className={styles.modalActions}>
@@ -88,7 +97,8 @@ export function Stage3NotaryScheduleBlock({ controls }: Props) {
           </div>
           {!vehicleProhibited && doubleDepositRequested && (
             <p className={styles.fieldHint} data-testid="notary-double-deposit-requested">
-              Se evaluará como alquiler sin notaría con doble garantía: completa la verificación RENIEC, evalúa y espera la autorización de Gerencia.
+              Se evaluará como alquiler sin notaría: completa la verificación RENIEC y evalúa. Si el cliente califica para la tercera vía no se duplica la
+              garantía; de lo contrario se exige doble garantía con la autorización de Gerencia.
             </p>
           )}
         </div>

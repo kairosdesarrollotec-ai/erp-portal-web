@@ -8,7 +8,7 @@ import { evidenceZoneLabel } from '../shared/evidence-labels';
 export const REQUIRED_PHOTOS = 35;
 export const REQUIRED_VIDEOS = 3;
 export const MAX_PHOTO_BYTES = 12 * 1024 * 1024; // mismo limite que Alquiler/Flota (SDD-00 16.5)
-export const MAX_VIDEO_BYTES = 50 * 1024 * 1024; // maximo del contrato returns.yaml (contentLength)
+export const MAX_VIDEO_BYTES = 200 * 1024 * 1024; // alineado con entrega (200 MB, upload-rules); el contrato returns.yaml debe permitirlo
 
 export interface ReturnZone {
   value: string;

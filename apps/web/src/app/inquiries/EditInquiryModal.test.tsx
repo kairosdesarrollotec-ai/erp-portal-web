@@ -48,6 +48,7 @@ describe('EditInquiryModal (T11)', () => {
   it('precarga los valores y envía solo los campos modificados con la versión cargada', async () => {
     updateInquiryMock.mockResolvedValue({ ...inquiry, version: 8 });
     renderModal();
+    await waitFor(() => expect(screen.queryByTestId('destination-loading')).not.toBeInTheDocument());
     expect(screen.getByLabelText('Destino del viaje *')).toHaveValue('Ayacucho');
     fireEvent.change(screen.getByLabelText('Destino del viaje *'), { target: { value: '  Cusco ' } });
     fireEvent.change(screen.getByLabelText('Días estimados'), { target: { value: '5' } });
@@ -64,6 +65,7 @@ describe('EditInquiryModal (T11)', () => {
 
   it('no permite guardar con el destino vacío ni sin cambios', async () => {
     renderModal();
+    await waitFor(() => expect(screen.queryByTestId('destination-loading')).not.toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('No hay cambios para guardar.');
     fireEvent.change(screen.getByLabelText('Destino del viaje *'), { target: { value: '   ' } });
@@ -83,6 +85,7 @@ describe('EditInquiryModal (T11)', () => {
   it('muestra el mensaje traducido si el API rechaza (422 INQUIRY_NOT_TRANSITIONABLE) y no cierra', async () => {
     updateInquiryMock.mockRejectedValue(new InquiryCommandError(422, { code: 'INQUIRY_NOT_TRANSITIONABLE' }));
     renderModal();
+    await waitFor(() => expect(screen.queryByTestId('destination-loading')).not.toBeInTheDocument());
     fireEvent.change(screen.getByLabelText('Destino del viaje *'), { target: { value: 'Cusco' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
     expect(await screen.findByText(/ya no se puede editar/)).toBeInTheDocument();

@@ -19,7 +19,7 @@ function Harness({
     defaultValues: {
       depositMinimum: vehicle?.depositMinimum != null ? String(vehicle.depositMinimum) : undefined,
       passengerCapacity: vehicle?.passengerCapacity != null ? String(vehicle.passengerCapacity) : undefined,
-      fuelPrice: vehicle?.fuelPrice != null ? String(vehicle.fuelPrice) : undefined,
+      seatCount: vehicle?.seatCount != null ? String(vehicle.seatCount) : undefined,
       rateNormal: vehicle?.rateNormal != null ? String(vehicle.rateNormal) : undefined,
       ratePlus: vehicle?.ratePlus != null ? String(vehicle.ratePlus) : undefined,
       rateLibre: vehicle?.rateLibre != null ? String(vehicle.rateLibre) : undefined,
@@ -45,8 +45,7 @@ describe('VehiclePricingSection (O-46)', () => {
     render(<Harness isEditMode={false} />);
 
     expect(screen.getByPlaceholderText('Ej. 500.00')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Ej. 5')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Ej. 4.50')).toBeInTheDocument();
+    expect(screen.getAllByPlaceholderText('Ej. 5')).toHaveLength(2);
     expect(screen.getByPlaceholderText('Ej. 250.00')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Ej. 280.00')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Ej. 320.00')).toBeInTheDocument();
@@ -63,7 +62,7 @@ describe('VehiclePricingSection (O-46)', () => {
   it('en modo edición con valores ya configurados, oculta el texto de ayuda de garantía y combustible', () => {
     const existingVehicle: Partial<FleetVehicle> = {
       depositMinimum: 800,
-      fuelPrice: 4.5,
+      seatCount: 5,
       passengerCapacity: 5,
       rateNormal: 250,
     };

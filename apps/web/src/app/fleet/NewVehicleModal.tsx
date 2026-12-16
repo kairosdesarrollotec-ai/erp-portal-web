@@ -43,6 +43,8 @@ const STATUSES: { value: VehicleStatus; label: string }[] = [
   { value: 'OUT_OF_SERVICE', label: 'Fuera de Servicio' },
 ];
 
+const SEAT_COUNT_BELOW_CAPACITY_MESSAGE =
+  'Los asientos no pueden ser menos que la capacidad de pasajeros.';
 const PASSENGER_CAPACITY_REQUIRED_MESSAGE =
   'Indique cuántos pasajeros admite el vehículo (capacidad de pasajeros, de 1 a 60).';
 
@@ -83,7 +85,7 @@ export function NewVehicleModal({
       dailyRate: undefined,
       depositMinimum: undefined,
       passengerCapacity: undefined,
-      fuelPrice: undefined,
+      seatCount: '',
       suitableForTrocha: false,
       rateNormal: '',
       ratePlus: '',
@@ -113,7 +115,7 @@ export function NewVehicleModal({
         dailyRate: undefined,
         depositMinimum: undefined,
         passengerCapacity: undefined,
-        fuelPrice: undefined,
+        seatCount: '',
         suitableForTrocha: false,
         rateNormal: '',
         ratePlus: '',
@@ -146,7 +148,7 @@ export function NewVehicleModal({
         dailyRate: vehicle.dailyRate != null ? String(vehicle.dailyRate) : '',
         depositMinimum: vehicle.depositMinimum != null ? String(vehicle.depositMinimum) : '',
         passengerCapacity: vehicle.passengerCapacity != null ? String(vehicle.passengerCapacity) : '',
-        fuelPrice: vehicle.fuelPrice != null ? String(vehicle.fuelPrice) : '',
+        seatCount: vehicle.seatCount != null ? String(vehicle.seatCount) : '',
         suitableForTrocha: vehicle.suitableForTrocha ?? false,
         rateNormal: vehicle.rateNormal != null ? String(vehicle.rateNormal) : '',
         ratePlus: vehicle.ratePlus != null ? String(vehicle.ratePlus) : '',
@@ -221,8 +223,15 @@ export function NewVehicleModal({
     // DEC-FLT-CAP-001 / Respuestas 2026-10-20 #3-#4: todo vehículo tiene capacidad > 0 (máx. 60), al registrar y al editar
     // (el botón Editar sirve para completarla en vehículos antiguos). Garantía y combustible son opcionales: si faltan,
     // la reserva/alquiler avisará para completarlos.
+    const parsedSeatCountEarly = values.seatCount ? parseInt(values.seatCount, 10) : undefined;
+    const parsedCapacityEarly = values.passengerCapacity ? parseInt(values.passengerCapacity, 10) : undefined;
     if (!(values.passengerCapacity ?? '').trim()) {
       setError('passengerCapacity', { message: PASSENGER_CAPACITY_REQUIRED_MESSAGE });
+      return;
+    }
+
+    if (parsedSeatCountEarly != null && parsedCapacityEarly != null && parsedSeatCountEarly < parsedCapacityEarly) {
+      setError('seatCount', { message: SEAT_COUNT_BELOW_CAPACITY_MESSAGE });
       return;
     }
 
@@ -241,7 +250,7 @@ export function NewVehicleModal({
     // "0" es válido (garantía/combustible >= 0): solo el vacío se omite.
     const parsedDepositMinimum = values.depositMinimum ? parseFloat(values.depositMinimum) : undefined;
     const parsedCapacity = values.passengerCapacity ? parseInt(values.passengerCapacity, 10) : undefined;
-    const parsedFuelPrice = values.fuelPrice ? parseFloat(values.fuelPrice) : undefined;
+    const parsedSeatCount = values.seatCount ? parseInt(values.seatCount, 10) : undefined;
     const parsedRateNormal = values.rateNormal ? parseFloat(values.rateNormal) : undefined;
     const parsedRatePlus = values.ratePlus ? parseFloat(values.ratePlus) : undefined;
     const parsedRateLibre = values.rateLibre ? parseFloat(values.rateLibre) : undefined;
@@ -249,16 +258,17 @@ export function NewVehicleModal({
 
     void onSubmit({
       plate: values.plate.trim().toUpperCase(),
-      brand: values.brand.trim(),
-      model: values.model.trim(),
+      // 16-dic-2026 (reunion Fiorella): marca, modelo y color se guardan en MAYÚSCULAS.
+      brand: values.brand.trim().toUpperCase(),
+      model: values.model.trim().toUpperCase(),
       year: parsedYear,
-      color: values.color?.trim() || undefined,
+      color: values.color?.trim().toUpperCase() || undefined,
       category: values.category,
       status: values.status as VehicleStatus,
       dailyRate: parsedRate,
       depositMinimum: parsedDepositMinimum,
       passengerCapacity: parsedCapacity,
-      fuelPrice: parsedFuelPrice,
+      seatCount: parsedSeatCount,
       suitableForTrocha: values.suitableForTrocha ?? false,
       rateNormal: parsedRateNormal,
       ratePlus: parsedRatePlus,
@@ -281,7 +291,7 @@ export function NewVehicleModal({
     errors.dailyRate?.message ??
     errors.depositMinimum?.message ??
     errors.passengerCapacity?.message ??
-    errors.fuelPrice?.message;
+    errors.seatCount?.message;
 
   const activeError = photoError ?? firstFieldError ?? errorMessage;
   const watchedDepositMinimum = watch('depositMinimum');

@@ -86,19 +86,17 @@ export function VehiclePricingSection({
         </label>
 
         <label className={styles.field}>
-          Precio del combustible (S/ por unidad) (opcional)
+          Asientos (según tarjeta de propiedad) (opcional)
           <NumericInput
-            decimal
-            min={0}
+            min={1}
+            max={60}
             className={styles.input}
-            {...register('fuelPrice')}
-            placeholder="Ej. 4.50"
+            {...register('seatCount')}
+            placeholder="Ej. 5"
             disabled={isSubmitting}
-            aria-invalid={!!errors.fuelPrice}
+            aria-invalid={!!errors.seatCount}
           />
-          {(!isEditMode || vehicle?.fuelPrice == null) && (
-            <span className={styles.fieldHint}>Si no lo sabe, se le avisará al reservar o alquilar este vehículo.</span>
-          )}
+          <span className={styles.fieldHint}>No puede ser menor que la capacidad de pasajeros.</span>
         </label>
       </div>
 

@@ -54,6 +54,8 @@ export function ResultScreen() {
   const [currentZone, setCurrentZone] = useState(RETURN_ZONES[0].value);
   const [delivery, setDelivery] = useState<RentalEvidenceResponse[]>([]);
   const [returned, setReturned] = useState<ReturnEvidenceResponse[]>([]);
+  // Hasta que lleguen las listas de fotos los paneles muestran «Cargando…» y no «0 fotos».
+  const [evidenceLoaded, setEvidenceLoaded] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,9 +73,11 @@ export function ResultScreen() {
         if (!cancelled) {
           setDelivery(d);
           setReturned(r);
+          setEvidenceLoaded(true);
         }
       } catch {
         // la comparacion visual es de apoyo; un fallo no bloquea marcar zonas
+        if (!cancelled) setEvidenceLoaded(true);
       }
     })();
     return () => {
@@ -239,7 +243,7 @@ export function ResultScreen() {
             })}
           </ol>
 
-          <ZoneComparator zone={currentZone} delivery={delivery} returned={returned} />
+          <ZoneComparator zone={currentZone} delivery={delivery} returned={returned} loading={!evidenceLoaded} />
 
           <div className={styles.actionRow}>
             <Button variant="secondary" onClick={() => mark(currentZone, 'OK')}>

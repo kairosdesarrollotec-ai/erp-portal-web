@@ -70,3 +70,33 @@ export function isDoubleDepositPendingApproval(
 ): boolean {
   return evaluation?.result === 'DOUBLE_DEPOSIT' && (evaluation.policyVersion ?? 0) >= 3;
 }
+
+/** Minutos de aviso antes del cierre de la notaría (pedido de Fiorella, 15-dic-2026). */
+export const NOTARY_CLOSING_WARNING_MINUTES = 20;
+
+/**
+ * Minutos que faltan para que cierre la ventana de atención en la que está `now` (hora de Lima),
+ * solo si faltan más de 0 y como máximo `NOTARY_CLOSING_WARNING_MINUTES`. null si no corresponde avisar.
+ * No conoce feriados: el aviso solo es informativo, la evaluación del horario la hace el API.
+ */
+export function minutesUntilNotaryCloses(
+  windows: NotaryScheduleWindow[],
+  now: Date,
+  warningMinutes: number = NOTARY_CLOSING_WARNING_MINUTES,
+): number | null {
+  const p = limaParts(now);
+  const weekday = new Date(`${p.year}-${p.month}-${p.day}T12:00:00${LIMA_OFFSET}`).getUTCDay();
+  const nowMinutes = Number(p.hour) * 60 + Number(p.minute);
+  for (const w of windows) {
+    if (w.dayOfWeek !== weekday) continue;
+    const [sh, sm] = w.startTime.split(':').map(Number);
+    const [eh, em] = w.endTime.split(':').map(Number);
+    const start = sh * 60 + sm;
+    const end = eh * 60 + em;
+    if (nowMinutes >= start && nowMinutes < end) {
+      const left = end - nowMinutes;
+      return left <= warningMinutes ? left : null;
+    }
+  }
+  return null;
+}

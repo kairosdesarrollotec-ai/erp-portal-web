@@ -306,11 +306,21 @@ export function VehicleDetailScreen() {
                 </span>
               </div>
               <div className={styles.vehicleMetaItem}>
-                <span className={styles.vehicleMetaLabel}>Precio del combustible</span>
-                <span className={styles.vehicleMetaValue}>
-                  {vehicle.fuelPrice != null
-                    ? `S/ ${Number(vehicle.fuelPrice).toFixed(2)} / unidad`
-                    : 'Sin registrar'}
+                <span className={styles.vehicleMetaLabel}>Asientos</span>
+                <span className={styles.vehicleMetaValue} data-testid="vehicle-seat-count">
+                  {vehicle.seatCount != null ? vehicle.seatCount : 'Sin registrar'}
+                </span>
+              </div>
+              <div className={styles.vehicleMetaItem}>
+                <span className={styles.vehicleMetaLabel}>Video 360°</span>
+                <span className={styles.vehicleMetaValue} data-testid="vehicle-video-360">
+                  {vehicle.video360Url ? (
+                    <a href={vehicle.video360Url} target="_blank" rel="noreferrer">
+                      Ver video 360°
+                    </a>
+                  ) : (
+                    'Sin cargar'
+                  )}
                 </span>
               </div>
             </div>

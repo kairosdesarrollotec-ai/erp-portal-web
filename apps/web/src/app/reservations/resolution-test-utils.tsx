@@ -15,7 +15,12 @@ export function buildReservation(overrides: Record<string, unknown> = {}) {
     startAt: '2026-09-20T14:00:00Z',
     endAt: '2026-09-22T14:00:00Z',
     requiredPayment: { amount: '300.00', currency: 'PEN' },
-    requirements: { paymentValidatedAt: '2026-09-16T00:00:00Z', documentsCompletedAt: '2026-09-16T00:00:00Z' },
+    requirements: {
+      paymentValidatedAt: '2026-09-16T00:00:00Z',
+      documentsCompletedAt: '2026-09-16T00:00:00Z',
+      reservationContractUploaded: true,
+      reservationPoliciesSigned: true,
+    },
     missingRequirements: [],
     confirmedAt: '2026-09-16T00:00:00Z',
     createdAt: '2026-09-16T00:00:00Z',

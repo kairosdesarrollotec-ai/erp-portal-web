@@ -19,6 +19,8 @@ const DOMAIN_MESSAGES: Record<string, string> = {
   // si llegara este codigo se explica igual en lenguaje de negocio.
   ALCOHOL_TEST_DISAPPROVAL:
     'La prueba de alcohol no fue favorable. El vehículo queda en recepción provisional bajo custodia de VeloxRent y se deriva a Gerencia.',
+  ALCOHOL_TEST_VIDEO_REQUIRED:
+    'Falta el video de la prueba del alcoholímetro. Es obligatorio con cualquier resultado: adjúntalo y vuelve a registrar el resultado.',
   ALCOHOL_TEST_PHOTO_REQUIRED:
     'Un alcoholímetro desfavorable exige la foto de la prueba. Adjúntala y vuelve a registrar el resultado.',
   INVALID_LATE_CHARGE:

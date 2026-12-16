@@ -236,7 +236,7 @@ describe('FleetListScreen', () => {
     fireEvent.change(screen.getByLabelText(/^Garantía/), { target: { value: '500' } });
     fireEvent.change(screen.getByLabelText(/^Capacidad de pasajeros/), { target: { value: '5' } });
     fireEvent.change(screen.getByLabelText(/^Máximo de líneas/), { target: { value: '16' } });
-    fireEvent.change(screen.getByLabelText(/^Precio del combustible/), { target: { value: '4.5' } });
+    fireEvent.change(screen.getByLabelText(/^Asientos/), { target: { value: '5' } });
 
     fireEvent.change(screen.getByLabelText(/^Multa combustible por línea/), { target: { value: '12.5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Registrar Vehículo' }));
@@ -248,11 +248,12 @@ describe('FleetListScreen', () => {
           companyId: 'c1',
           branchId: 'b1',
           plate: 'XYZ-789',
-          brand: 'Hyundai',
-          model: 'Tucson',
+          brand: 'HYUNDAI',
+          model: 'TUCSON',
           depositMinimum: 500,
           passengerCapacity: 5,
-          fuelPrice: 4.5,
+          seatCount: 5,
+          fuelPenaltyPerLine: 12.5,
         }),
         expect.any(String),
       );
@@ -285,7 +286,7 @@ describe('FleetListScreen', () => {
 
     fireEvent.click(await screen.findByText('+ Nuevo Vehículo'));
     expect(screen.getByLabelText(/^Garantía/)).not.toBeRequired();
-    expect(screen.getByLabelText(/^Precio del combustible/)).not.toBeRequired();
+    expect(screen.getByLabelText(/^Asientos/)).not.toBeRequired();
     fireEvent.change(screen.getByPlaceholderText('ABC-123'), { target: { value: 'XYZ-789' } });
     fireEvent.change(screen.getByPlaceholderText('Toyota, Hyundai, Nissan...'), { target: { value: 'Hyundai' } });
     fireEvent.change(screen.getByPlaceholderText('Hilux, Tucson, Frontier...'), { target: { value: 'Tucson' } });
@@ -297,7 +298,7 @@ describe('FleetListScreen', () => {
     await waitFor(() => {
       expect(createVehicleMock).toHaveBeenCalledWith(
         'fake-id-token',
-        expect.objectContaining({ passengerCapacity: 7, depositMinimum: undefined, fuelPrice: undefined }),
+        expect.objectContaining({ passengerCapacity: 7, depositMinimum: undefined, seatCount: undefined }),
         expect.any(String),
       );
     });
@@ -314,7 +315,7 @@ describe('FleetListScreen', () => {
     fireEvent.change(screen.getByLabelText(/^Garantía/), { target: { value: '500' } });
     fireEvent.change(screen.getByLabelText(/^Capacidad de pasajeros/), { target: { value: '61' } });
     fireEvent.change(screen.getByLabelText(/^Máximo de líneas/), { target: { value: '16' } });
-    fireEvent.change(screen.getByLabelText(/^Precio del combustible/), { target: { value: '4.5' } });
+    fireEvent.change(screen.getByLabelText(/^Asientos/), { target: { value: '5' } });
     fireEvent.change(screen.getByLabelText(/^Multa combustible por línea/), { target: { value: '12.5' } });
     fireEvent.click(screen.getByRole('button', { name: 'Registrar Vehículo' }));
 
@@ -347,7 +348,7 @@ describe('FleetListScreen', () => {
     fireEvent.change(screen.getByLabelText(/^Garantía/), { target: { value: '500' } });
     fireEvent.change(screen.getByLabelText(/^Capacidad de pasajeros/), { target: { value: '5' } });
     fireEvent.change(screen.getByLabelText(/^Máximo de líneas/), { target: { value: '16' } });
-    fireEvent.change(screen.getByLabelText(/^Precio del combustible/), { target: { value: '4.5' } });
+    fireEvent.change(screen.getByLabelText(/^Asientos/), { target: { value: '5' } });
 
     // Simula selección de archivo de foto
     const photoFile = new File(['fake-jpeg-data'], 'foto.jpg', { type: 'image/jpeg' });

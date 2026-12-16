@@ -29,7 +29,7 @@ describe('UploadHint y upload-rules (Bloque B)', () => {
       '(PDF, JPG, PNG o WebP · máx. 12 MB)',
     );
     expect(screen.getByTestId('upload-hint-RETURN_EVIDENCE_VIDEO')).toHaveTextContent(
-      '(MP4 o WebM · máx. 50 MB · mínimo 5 min)',
+      '(MP4 o WebM · máx. 200 MB · mínimo 5 min)',
     );
   });
 

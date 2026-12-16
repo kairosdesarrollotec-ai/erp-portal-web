@@ -3,6 +3,7 @@ import { NOTARY_RESULT_LABELS, RENTAL_STATUS_LABELS } from './rental-status';
 import type { NotaryEvaluationResponse, RentalResponse } from './rentals-client';
 import { Stage3IdentityFields } from './Stage3IdentityFields';
 import { Stage3AttachmentSection } from './Stage3AttachmentSection';
+import { Stage3ResponsibilityDocument } from './Stage3ResponsibilityDocument';
 import { Stage3NotaryScheduleBlock, type NotaryScheduleControls } from './Stage3NotaryScheduleBlock';
 import { canUploadStep3 } from './stage3-attachments';
 import {
@@ -23,7 +24,7 @@ const NOTARY_RESULT_EXPLANATIONS: Record<string, string> = {
   DOUBLE_DEPOSIT:
     'El horario del cliente no coincide con el de la notaría: el alquiler sin notaría exige el doble de la garantía estándar, verificación RENIEC, documento de responsabilidad firmado y la autorización de Gerencia.',
   THIRD_PATH_ELIGIBLE:
-    'Cliente antiguo con biometría favorable y vehículo de menor costo: puede firmar el documento de responsabilidad en lugar de ir a notaría, sin duplicar la garantía. Requiere la aprobación de Gerencia.',
+    'Cliente antiguo con verificación de identidad favorable (biométrica o RENIEC) y vehículo de menor costo: puede firmar el documento de responsabilidad en lugar de ir a notaría, sin duplicar la garantía. Requiere la aprobación de Gerencia.',
   MANUAL_REVIEW:
     'Cliente antiguo sin verificación biométrica registrada: la matriz no es determinista. Gerencia decide; si verificas la biometría puedes volver a evaluar.',
 };
@@ -46,6 +47,10 @@ interface Stage3NotarySectionProps {
   onApproveException: () => void;
   /** Bloque F4 (15-dic-2026): horario de la notaría y fecha/hora de atención. Opcional para no romper usos previos. */
   notarySchedule?: NotaryScheduleControls;
+  /** Error del servidor al evaluar la notaría; se muestra junto al botón para que no pase desapercibido. */
+  evaluateError?: string | null;
+  /** Datos para subir el documento de responsabilidad firmado (tercera vía / doble garantía). */
+  responsibilityDoc?: { companyId?: string; branchId?: string; getIdToken: () => Promise<string> };
 }
 
 export function Stage3NotarySection({
@@ -64,6 +69,8 @@ export function Stage3NotarySection({
   onJustificationChange,
   onApproveException,
   notarySchedule,
+  evaluateError = null,
+  responsibilityDoc,
 }: Stage3NotarySectionProps) {
   const reniecBlocked = isReniecProhibitedVehicle(rental.vehicleModel);
   // La zona del adjunto sigue a la modalidad evaluada; antes de evaluar, a la elegida en pantalla.
@@ -140,6 +147,7 @@ export function Stage3NotarySection({
               disabled={evaluating}
               reniecBlocked={reniecBlocked}
               canApproveNotaryException={canApproveNotaryException}
+              reniecRecordAttached={!attachmentMissing}
             />
             <div className={styles.modalActions}>
               <Button
@@ -153,6 +161,11 @@ export function Stage3NotarySection({
               >
                 {evaluating ? 'Guardando…' : evaluation ? 'Volver a evaluar' : 'Evaluar notaría'}
               </Button>
+              {evaluateError && (
+                <p className={styles.alertRed} role="alert" data-testid="notary-evaluate-error">
+                  {evaluateError}
+                </p>
+              )}
               {rental.status !== 'NOTARY_EVALUATION' && (
                 <span className={styles.fieldHint} data-testid="notary-not-applicable">
                   La evaluación notarial ya no corresponde en esta etapa del alquiler ({RENTAL_STATUS_LABELS[rental.status] ?? rental.status}).
@@ -162,7 +175,7 @@ export function Stage3NotarySection({
           </div>
         )}
         {notaryClosedBlocksEvaluation && (
-          <p className={styles.fieldHint} data-testid="notary-closed-blocks-evaluation">
+          <p className={styles.alertRed} data-testid="notary-closed-blocks-evaluation">
             La notaría no atiende en el horario elegido: reprograma la atención o solicita la doble garantía (modalidad RENIEC) para poder evaluar.
           </p>
         )}
@@ -176,6 +189,18 @@ export function Stage3NotarySection({
           attachments={attachments}
           canUpload={canUploadStep3(rental.status)}
         />
+        {responsibilityDoc &&
+          (identity.mode === 'RENIEC' ||
+            evaluation?.result === 'THIRD_PATH_ELIGIBLE' ||
+            evaluation?.result === 'DOUBLE_DEPOSIT') && (
+            <Stage3ResponsibilityDocument
+              rentalId={rental.id}
+              companyId={responsibilityDoc.companyId}
+              branchId={responsibilityDoc.branchId}
+              getIdToken={responsibilityDoc.getIdToken}
+              canUpload={canUploadStep3(rental.status)}
+            />
+          )}
       </section>
 
       {needsException && !evaluation?.approvedBy && (

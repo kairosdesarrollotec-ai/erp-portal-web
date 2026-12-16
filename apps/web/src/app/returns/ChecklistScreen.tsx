@@ -185,6 +185,8 @@ export function ChecklistScreen() {
     !rncComplete ||
     Boolean(rncPhotosMissingText) ||
     Boolean(malObservationsText);
+  // «Continuar» deshabilitado: el motivo ya lo muestran los avisos de la pantalla (sin conexión, sincronización,
+  // RNC, documento); aquí solo se explican las fotos/videos faltantes y las observaciones sin completar.
   const continueHint =
     online && !syncerSyncing && !hasPending && synced && rncComplete
       ? (rncPhotosMissingText ?? malObservationsText)
@@ -429,11 +431,6 @@ export function ChecklistScreen() {
           Lectura de la entrega (RNC): {deliveryRnc.lines ?? "—"} líneas · {deliveryRnc.km ?? "—"} km. La multa de combustible se calcula con las líneas faltantes frente a este nivel.
         </p>
       )}
-      {!rncComplete && (
-        <p className={`${styles.banner} ${styles.banner_warning}`} role="status">
-          Registra el nivel de combustible y el kilometraje (RNC) para continuar.
-        </p>
-      )}
       {formatsError && (
         <p className={`${styles.banner} ${styles.banner_error}`} role="alert">
           {formatsError}
@@ -445,6 +442,11 @@ export function ChecklistScreen() {
         onPhotoSelected={handleRncPhotoSelected}
         disabled={!canCapture}
       />
+      {!rncComplete && (
+        <p className={`${styles.banner} ${styles.banner_error}`} role="status" data-testid="rnc-required-banner">
+          Registra el nivel de combustible y el kilometraje (RNC) en los campos de abajo para continuar.
+        </p>
+      )}
       <VehicleChecklistForm
         values={draft}
         onChange={(k, v) => update({ [k]: v, fivDone: true, fckeDone: true })}
