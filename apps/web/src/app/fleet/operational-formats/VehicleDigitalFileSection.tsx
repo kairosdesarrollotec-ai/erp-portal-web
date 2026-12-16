@@ -24,6 +24,8 @@ interface VehicleDigitalFileSectionProps {
   idToken?: string;
   canRegister: boolean;
   canSubsanate?: boolean;
+  /** Máximo de líneas del medidor de combustible del vehículo (Flota); el historial lo muestra como «x/máx». */
+  fuelMaxLines?: number | null;
   /** Se invoca tras registrar o subsanar un formato (p. ej. para refrescar el motivo de bloqueo del vehiculo). */
   onRecordsChanged?: () => void | Promise<void>;
 }
@@ -68,6 +70,7 @@ export function VehicleDigitalFileSection({
   idToken: initialIdToken,
   canRegister,
   canSubsanate = false,
+  fuelMaxLines = null,
   onRecordsChanged,
 }: VehicleDigitalFileSectionProps) {
   const [records, setRecords] = useState<OperationalRecordItem[]>([]);
@@ -281,7 +284,7 @@ export function VehicleDigitalFileSection({
                     />
                   </td>
                   <td>{r.odometerKm != null ? `${r.odometerKm} km` : '-'}</td>
-                  <td>{r.fuelLevelLines != null ? `${r.fuelLevelLines}/16 líneas` : '-'}</td>
+                  <td>{r.fuelLevelLines != null ? `${r.fuelLevelLines}${fuelMaxLines != null ? `/${fuelMaxLines}` : ''} líneas` : '-'}</td>
                   <td>
                     {r.processType ? (
                       <span className={styles.badge} style={{ background: '#f3f4f6', color: '#374151' }}>
@@ -396,6 +399,7 @@ export function VehicleDigitalFileSection({
       <OperationalRecordDetailModal
         record={selectedRecordForDetail}
         vehiclePlate={vehiclePlate}
+        fuelMaxLines={fuelMaxLines}
         onClose={() => setSelectedRecordForDetail(null)}
       />
 

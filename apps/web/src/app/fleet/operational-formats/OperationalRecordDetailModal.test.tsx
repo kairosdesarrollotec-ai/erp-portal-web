@@ -33,7 +33,7 @@ describe('OperationalRecordDetailModal (bug 2.25)', () => {
   });
 
   it('muestra el formato, la placa y los datos del RIO', () => {
-    render(<OperationalRecordDetailModal record={makeRecord()} vehiclePlate="ABC-123" onClose={vi.fn()} />);
+    render(<OperationalRecordDetailModal record={makeRecord()} vehiclePlate="ABC-123" fuelMaxLines={16} onClose={vi.fn()} />);
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(screen.getByText(/Registro de Incidencias y Observaciones \(RIO\) — ABC-123/)).toBeInTheDocument();
     const detail = screen.getByTestId('operational-record-detail');
@@ -89,5 +89,13 @@ describe('formatDetailValue / humanizeKey', () => {
     expect(formatDetailValue('  ')).toBeNull();
     expect(formatDetailValue(['a', '', 'b'])).toBe('a, b');
     expect(formatDetailValue({ puertaFrontal: 'B', luces: 'M' })).toBe('Puerta frontal: Buen estado · Luces: Mal estado');
+  });
+
+  it('muestra el combustible sin máximo inventado cuando el vehículo no lo tiene y con su propio máximo cuando sí', () => {
+    const { rerender } = render(<OperationalRecordDetailModal record={makeRecord()} vehiclePlate="ABC-123" onClose={vi.fn()} />);
+    expect(screen.getByTestId('operational-record-detail')).toHaveTextContent('8 líneas');
+    expect(screen.getByTestId('operational-record-detail')).not.toHaveTextContent('/16');
+    rerender(<OperationalRecordDetailModal record={makeRecord()} vehiclePlate="ABC-123" fuelMaxLines={10} onClose={vi.fn()} />);
+    expect(screen.getByTestId('operational-record-detail')).toHaveTextContent('8/10 líneas');
   });
 });

@@ -440,6 +440,7 @@ export function VehicleDetailScreen() {
             branchId={context.branchId}
             canRegister={canRegisterOperationalFormat}
             canSubsanate={canSubsanateOperationalObservation}
+            fuelMaxLines={vehicle.fuelMaxLines ?? null}
             onRecordsChanged={() => void reload()}
           />
         )}

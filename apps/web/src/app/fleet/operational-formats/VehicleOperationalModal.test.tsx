@@ -120,4 +120,66 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
 
     expect(screen.getByLabelText(/Responsable \/ Verificador/i)).toHaveValue('');
   });
+  it('toma de Flota el máximo de líneas (sin 16 fijo) y el precio de lavado, y no envía combustible si no se elige', async () => {
+    vi.spyOn(fleetClient, 'getVehicle').mockResolvedValue({
+      id: 'veh-123',
+      fuelMaxLines: 10,
+      washPrice: 25,
+    } as unknown as Awaited<ReturnType<typeof fleetClient.getVehicle>>);
+    const record = vi.spyOn(fleetClient, 'recordVehicleOperationalFormat').mockResolvedValue({
+      id: 'rec-1',
+      formatType: 'FORMATO_01_FIVI',
+    });
+
+    render(
+      <VehicleOperationalModal
+        isOpen={true}
+        onClose={onClose}
+        onSuccess={onSuccess}
+        vehicleId="veh-123"
+        vehiclePlate="ABC-123"
+        companyId="comp-1"
+        branchId="branch-1"
+        defaultFormat="FORMATO_01_FIVI"
+      />,
+    );
+
+    const select = (await screen.findByLabelText(/Nivel de Combustible \(Líneas 0 - 10\)/i)) as HTMLSelectElement;
+    const values = Array.from(select.options).map((o) => o.value);
+    expect(values).toEqual(['', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    expect(values).not.toContain('16');
+    expect(select.value).toBe('');
+
+    fireEvent.change(screen.getByLabelText(/Responsable \/ Verificador/i), { target: { value: 'Juan Inspector' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
+    await waitFor(() => expect(record).toHaveBeenCalled());
+    const body = record.mock.calls[0][2] as { fuelLevelLines?: number };
+    expect(body.fuelLevelLines).toBeUndefined();
+  });
+
+  it('el costo del formato de limpieza parte del precio de lavado del vehículo', async () => {
+    vi.spyOn(fleetClient, 'getVehicle').mockResolvedValue({
+      id: 'veh-123',
+      fuelMaxLines: 10,
+      washPrice: 25,
+    } as unknown as Awaited<ReturnType<typeof fleetClient.getVehicle>>);
+
+    render(
+      <VehicleOperationalModal
+        isOpen={true}
+        onClose={onClose}
+        onSuccess={onSuccess}
+        vehicleId="veh-123"
+        vehiclePlate="ABC-123"
+        companyId="comp-1"
+        branchId="branch-1"
+        defaultFormat="FORMATO_07_RLV"
+      />,
+    );
+
+    await screen.findByLabelText(/Nivel de Combustible \(Líneas 0 - 10\)/i);
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('25')).toBeInTheDocument();
+    });
+  });
 });
