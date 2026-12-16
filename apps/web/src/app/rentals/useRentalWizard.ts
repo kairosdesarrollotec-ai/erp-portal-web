@@ -21,7 +21,17 @@ export function useRentalWizard() {
   const { id } = useParams<{ id: string }>();
   const { context, loading: contextLoading } = useWorkContextForRentals();
   const [state, setState] = useState<RentalWizardState>('LOADING');
-  const [rental, setRental] = useState<RentalResponse | null>(null);
+  const [rental, setRentalState] = useState<RentalResponse | null>(null);
+
+  // Las respuestas de los comandos (evaluate-notary, etc.) no traen `reservationCredit` (solo GET /rentals/:id lo calcula).
+  // Al reemplazar el expediente se conserva el último valor conocido para que ENTREGA-03 siga mostrando la reserva aplicada.
+  const setRental = useCallback((next: RentalResponse | null) => {
+    setRentalState((prev) =>
+      next && next.reservationCredit === undefined && prev?.reservationCredit !== undefined
+        ? { ...next, reservationCredit: prev.reservationCredit }
+        : next,
+    );
+  }, []);
 
   const reload = useCallback(async () => {
     if (!context || !id) return;
@@ -34,7 +44,7 @@ export function useRentalWizard() {
       }
       const idToken = await user.getIdToken();
       const result = await getRental(idToken, id, context.companyId, context.branchId);
-      setRental(result);
+      setRentalState(result);
       setState('READY');
       // V-27: copia cifrada del expediente para reabrir ENTREGA-04 sin conexión (≤ 8 h).
       void rememberResource(`rental:${id}`, result);
@@ -43,7 +53,7 @@ export function useRentalWizard() {
       if (isNetworkFailure(error) && context) {
         const stored = await recallResource<RentalResponse>(`rental:${id}`);
         if (stored) {
-          setRental(stored);
+          setRentalState(stored);
           setState('READY');
           return;
         }
