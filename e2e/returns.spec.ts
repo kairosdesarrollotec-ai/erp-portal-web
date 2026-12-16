@@ -100,6 +100,11 @@ test.describe('DEV-02 / DEV-03 Recepción y alcoholímetro', () => {
 
     await expect(page).toHaveURL(/\/devoluciones\/ret-e2e-001\/alcoholimetro/);
     await page.getByRole('radio', { name: /^Favorable/i }).check();
+    await page.getByTestId('alcohol-video-input').setInputFiles({
+      name: 'alcoholimetro.mp4',
+      mimeType: 'video/mp4',
+      buffer: Buffer.from('video de prueba'),
+    });
     await page.getByRole('button', { name: 'Continuar al checklist' }).click();
 
     await expect(page).toHaveURL(/\/checklist/);
@@ -118,6 +123,11 @@ test.describe('DEV-02 / DEV-03 Recepción y alcoholímetro', () => {
       name: 'alcoholimetro.jpg',
       mimeType: 'image/jpeg',
       buffer: Buffer.from('foto de prueba'),
+    });
+    await page.getByTestId('alcohol-video-input').setInputFiles({
+      name: 'alcoholimetro.mp4',
+      mimeType: 'video/mp4',
+      buffer: Buffer.from('video de prueba'),
     });
     await page.getByRole('button', { name: 'Derivar a Gerencia' }).click();
 
