@@ -197,4 +197,21 @@ describe('useRentalWizard', () => {
 
     expect(result.current.rental).toEqual(updatedRental);
   });
+
+  it('setRental conserva reservationCredit cuando la respuesta de un comando no lo trae (paso 3: reserva aplicada)', async () => {
+    useWorkContextForRentalsMock.mockReturnValue({ context: baseContext, loading: false });
+    const credit = { applicable: true, amount: '300.00', reason: 'APPLIED' };
+    getRentalMock.mockResolvedValue({ ...baseRental, reservationCredit: credit });
+
+    const useRentalWizard = await getHook();
+    const { result } = renderHook(() => useRentalWizard(), { wrapper });
+
+    await waitFor(() => expect(result.current.state).toBe('READY'));
+
+    const afterCommand = { ...baseRental, status: 'VALIDATION', version: 2 };
+    act(() => result.current.setRental(afterCommand as typeof baseRental));
+
+    expect(result.current.rental?.version).toBe(2);
+    expect(result.current.rental?.reservationCredit).toEqual(credit);
+  });
 });

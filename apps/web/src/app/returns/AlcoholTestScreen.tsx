@@ -141,7 +141,7 @@ export function AlcoholTestScreen() {
           setError('Adjunta el video de la prueba del alcoholímetro (obligatorio).');
           return;
         }
-        const videoError = validateFileAgainstRule(video, 'RETURN_EVIDENCE_VIDEO');
+        const videoError = validateFileAgainstRule(video, 'ALCOHOL_TEST_VIDEO');
         if (videoError) {
           setError(videoError);
           return;
@@ -388,11 +388,11 @@ export function AlcoholTestScreen() {
           {result !== '' && (
             <label className={styles.fieldLabel}>
               Video de la prueba del alcoholímetro (obligatorio){' '}
-              <UploadHint category="RETURN_EVIDENCE_VIDEO" />
+              <UploadHint category="ALCOHOL_TEST_VIDEO" />
               <input
                 type="file"
                 data-testid="alcohol-video-input"
-                accept={getUploadRule('RETURN_EVIDENCE_VIDEO').accept}
+                accept={getUploadRule('ALCOHOL_TEST_VIDEO').accept}
                 onChange={(e) => {
                   setVideo(e.target.files?.[0] ?? null);
                   setVideoUploaded(false);
