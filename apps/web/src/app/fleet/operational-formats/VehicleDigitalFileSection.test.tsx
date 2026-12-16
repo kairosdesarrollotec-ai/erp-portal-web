@@ -76,6 +76,7 @@ describe('VehicleDigitalFileSection (C4: Ficha Digital por Vehículo)', () => {
         branchId={branchId}
         idToken="token-1"
         canRegister={true}
+        fuelMaxLines={16}
       />,
     );
 

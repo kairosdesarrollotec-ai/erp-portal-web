@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { Button, NumericInput } from "../../../design-system";
 import { getFirebaseAuth } from "../../providers/firebase";
-import { recordVehicleOperationalFormat } from "../fleet-client";
+import { getVehicle, recordVehicleOperationalFormat } from "../fleet-client";
 import { FITVM_CATEGORIES } from "./operational-format-types";
 import { MantenimientoFormatFields } from "./MantenimientoFormatFields";
 import styles from "./OperationalFormats.module.css";
@@ -23,7 +23,9 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [performedBy, setPerformedBy] = useState("");
   const [odometerKm, setOdometerKm] = useState<string>("");
-  const [fuelLevelLines, setFuelLevelLines] = useState<number>(16);
+  // Nivel de combustible: NO se asume (queda «sin registrar» hasta elegirlo) y el máximo sale de la ficha del vehículo en Flota.
+  const [fuelLevelLines, setFuelLevelLines] = useState<number | null>(null);
+  const [vehicleFuelMaxLines, setVehicleFuelMaxLines] = useState<number | null>(null);
   const [observations, setObservations] = useState("");
   const [rioFechaReporte, setRioFechaReporte] = useState(new Date().toISOString().slice(0, 10));
   const [rioDescripcion, setRioDescripcion] = useState("");
@@ -71,7 +73,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
       setErrorMessage(null);
       setPerformedBy("");
       setOdometerKm("");
-      setFuelLevelLines(16);
+      setFuelLevelLines(null);
       setObservations("");
       setRioFechaReporte(new Date().toISOString().slice(0, 10));
       setRioDescripcion("");
@@ -110,6 +112,32 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
       setTechGrid(init);
     }
   }, [isOpen, defaultFormat]);
+
+  // Datos del vehículo desde Flota (fuente única): máximo de líneas del medidor y precio de lavado.
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    setVehicleFuelMaxLines(null);
+    void (async () => {
+      try {
+        let token = initialIdToken;
+        if (!token) {
+          const user = getFirebaseAuth().currentUser;
+          if (user) token = await user.getIdToken();
+        }
+        const vehicle = await getVehicle(token || "", vehicleId, companyId, branchId);
+        if (cancelled) return;
+        setVehicleFuelMaxLines(vehicle.fuelMaxLines ?? null);
+        const wash = vehicle.washPrice;
+        if (typeof wash === "number") setRlvCosto(String(wash));
+      } catch {
+        // Sin datos del vehículo: el selector de combustible queda bloqueado con el aviso y el costo de lavado se escribe a mano.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, vehicleId, companyId, branchId, initialIdToken]);
 
   if (!isOpen) return null;
   async function handleSubmit(e: React.FormEvent) {
@@ -205,7 +233,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
           branchId,
           formatType: selectedFormat,
           odometerKm: odometerKm ? Number(odometerKm) : undefined,
-          fuelLevelLines: fuelLevelLines,
+          fuelLevelLines: fuelLevelLines ?? undefined,
           data: specificData,
           observations: selectedFormat === "FORMATO_05_RIO" ? rioDescripcion.trim() : (observations || undefined),
           performedBy: performedBy.trim(),
@@ -269,15 +297,28 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
               </div>
               <div className={styles.formGroup}>
                 <label htmlFor="fuel-input" className={styles.label}>
-                  Nivel de Combustible (Líneas 0 - 16)
+                  {vehicleFuelMaxLines !== null ? `Nivel de Combustible (Líneas 0 - ${vehicleFuelMaxLines})` : "Nivel de Combustible (Líneas)"}
                 </label>
-                <select id="fuel-input" className={styles.select} value={fuelLevelLines} onChange={(e) => setFuelLevelLines(Number(e.target.value))}>
-                  <option value={0}>0 / 16 (Vacío)</option>
-                  <option value={4}>4 / 16 (1/4 tanque)</option>
-                  <option value={8}>8 / 16 (1/2 tanque)</option>
-                  <option value={12}>12 / 16 (3/4 tanque)</option>
-                  <option value={16}>16 / 16 (Tanque lleno)</option>
+                <select
+                  id="fuel-input"
+                  className={styles.select}
+                  value={fuelLevelLines ?? ""}
+                  disabled={vehicleFuelMaxLines === null}
+                  onChange={(e) => setFuelLevelLines(e.target.value === "" ? null : Number(e.target.value))}
+                >
+                  <option value="">Sin registrar</option>
+                  {vehicleFuelMaxLines !== null &&
+                    Array.from({ length: vehicleFuelMaxLines + 1 }, (_, n) => (
+                      <option key={n} value={n}>
+                        {`${n} / ${vehicleFuelMaxLines}${n === 0 ? " (Vacío)" : n === vehicleFuelMaxLines ? " (Tanque lleno)" : ""}`}
+                      </option>
+                    ))}
                 </select>
+                {vehicleFuelMaxLines === null && (
+                  <p className={styles.sectionSubtitle}>
+                    El máximo de líneas se toma de la ficha del vehículo (Flota → Editar vehículo); si falta, complétalo allí.
+                  </p>
+                )}
               </div>
             </div>
             {selectedFormat === "FORMATO_05_RIO" && (
