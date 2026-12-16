@@ -114,6 +114,7 @@ export function useVehicleDetail() {
           depositMinimum: formData.depositMinimum,
           passengerCapacity: formData.passengerCapacity,
           seatCount: formData.seatCount,
+          ...(formData.templateData ?? {}),
           suitableForTrocha: formData.suitableForTrocha,
           rateNormal: formData.rateNormal,
           ratePlus: formData.ratePlus,

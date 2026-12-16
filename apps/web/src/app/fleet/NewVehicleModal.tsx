@@ -7,6 +7,7 @@ import type { FleetVehicle, VehicleStatus } from './fleet-client';
 import { VehicleBasicInfoSection } from './VehicleBasicInfoSection';
 import { VehiclePhotoSection } from './VehiclePhotoSection';
 import { VehiclePricingSection } from './VehiclePricingSection';
+import { VehicleTemplateDataSection } from './VehicleTemplateDataSection';
 import styles from './NewVehicleModal.module.css';
 
 const MAX_PHOTO_BYTES = 12 * 1024 * 1024; // 12 MB — SDD-00 §16.5
@@ -86,6 +87,16 @@ export function NewVehicleModal({
       depositMinimum: undefined,
       passengerCapacity: undefined,
       seatCount: '',
+      chassisSerial: '',
+      engineNumber: '',
+      bodyType: '',
+      internalCode: '',
+      initialOdometerKm: '',
+      kmPerDay: '',
+      washPrice: '',
+      extensionRate1To3Hours: '',
+      extensionRate4To5Hours: '',
+      kmPenaltyPerKm: '',
       suitableForTrocha: false,
       rateNormal: '',
       ratePlus: '',
@@ -116,6 +127,16 @@ export function NewVehicleModal({
         depositMinimum: undefined,
         passengerCapacity: undefined,
         seatCount: '',
+        chassisSerial: '',
+        engineNumber: '',
+        bodyType: '',
+        internalCode: '',
+        initialOdometerKm: '',
+        kmPerDay: '',
+        washPrice: '',
+        extensionRate1To3Hours: '',
+        extensionRate4To5Hours: '',
+        kmPenaltyPerKm: '',
         suitableForTrocha: false,
         rateNormal: '',
         ratePlus: '',
@@ -149,6 +170,16 @@ export function NewVehicleModal({
         depositMinimum: vehicle.depositMinimum != null ? String(vehicle.depositMinimum) : '',
         passengerCapacity: vehicle.passengerCapacity != null ? String(vehicle.passengerCapacity) : '',
         seatCount: vehicle.seatCount != null ? String(vehicle.seatCount) : '',
+        chassisSerial: vehicle.chassisSerial != null ? String(vehicle.chassisSerial) : '',
+        engineNumber: vehicle.engineNumber != null ? String(vehicle.engineNumber) : '',
+        bodyType: vehicle.bodyType != null ? String(vehicle.bodyType) : '',
+        internalCode: vehicle.internalCode != null ? String(vehicle.internalCode) : '',
+        initialOdometerKm: vehicle.initialOdometerKm != null ? String(vehicle.initialOdometerKm) : '',
+        kmPerDay: vehicle.kmPerDay != null ? String(vehicle.kmPerDay) : '',
+        washPrice: vehicle.washPrice != null ? String(vehicle.washPrice) : '',
+        extensionRate1To3Hours: vehicle.extensionRate1To3Hours != null ? String(vehicle.extensionRate1To3Hours) : '',
+        extensionRate4To5Hours: vehicle.extensionRate4To5Hours != null ? String(vehicle.extensionRate4To5Hours) : '',
+        kmPenaltyPerKm: vehicle.kmPenaltyPerKm != null ? String(vehicle.kmPenaltyPerKm) : '',
         suitableForTrocha: vehicle.suitableForTrocha ?? false,
         rateNormal: vehicle.rateNormal != null ? String(vehicle.rateNormal) : '',
         ratePlus: vehicle.ratePlus != null ? String(vehicle.ratePlus) : '',
@@ -256,6 +287,22 @@ export function NewVehicleModal({
     const parsedRateLibre = values.rateLibre ? parseFloat(values.rateLibre) : undefined;
     const parsedFuelPenaltyPerLine = parseFloat(values.fuelPenaltyPerLine);
 
+    // #64/#79: los datos de plantilla solo los guarda Gerencia; para el resto no se envían (el back responde 403 si cambian).
+    const templateData = canManageThirdPath
+      ? {
+          chassisSerial: (values.chassisSerial ?? '').trim(),
+          engineNumber: (values.engineNumber ?? '').trim(),
+          bodyType: (values.bodyType ?? '').trim(),
+          internalCode: (values.internalCode ?? '').trim(),
+          ...(values.initialOdometerKm ? { initialOdometerKm: parseInt(values.initialOdometerKm, 10) } : {}),
+          ...(values.washPrice ? { washPrice: parseFloat(values.washPrice) } : {}),
+          ...(values.extensionRate1To3Hours ? { extensionRate1To3Hours: parseFloat(values.extensionRate1To3Hours) } : {}),
+          ...(values.extensionRate4To5Hours ? { extensionRate4To5Hours: parseFloat(values.extensionRate4To5Hours) } : {}),
+          ...(values.kmPerDay ? { kmPerDay: parseInt(values.kmPerDay, 10) } : {}),
+          ...(values.kmPenaltyPerKm ? { kmPenaltyPerKm: parseFloat(values.kmPenaltyPerKm) } : {}),
+        }
+      : undefined;
+
     void onSubmit({
       plate: values.plate.trim().toUpperCase(),
       // 16-dic-2026 (reunion Fiorella): marca, modelo y color se guardan en MAYÚSCULAS.
@@ -269,6 +316,7 @@ export function NewVehicleModal({
       depositMinimum: parsedDepositMinimum,
       passengerCapacity: parsedCapacity,
       seatCount: parsedSeatCount,
+      templateData,
       suitableForTrocha: values.suitableForTrocha ?? false,
       rateNormal: parsedRateNormal,
       ratePlus: parsedRatePlus,
@@ -291,7 +339,17 @@ export function NewVehicleModal({
     errors.dailyRate?.message ??
     errors.depositMinimum?.message ??
     errors.passengerCapacity?.message ??
-    errors.seatCount?.message;
+    errors.seatCount?.message ??
+    errors.chassisSerial?.message ??
+    errors.engineNumber?.message ??
+    errors.bodyType?.message ??
+    errors.internalCode?.message ??
+    errors.initialOdometerKm?.message ??
+    errors.washPrice?.message ??
+    errors.extensionRate1To3Hours?.message ??
+    errors.extensionRate4To5Hours?.message ??
+    errors.kmPerDay?.message ??
+    errors.kmPenaltyPerKm?.message;
 
   const activeError = photoError ?? firstFieldError ?? errorMessage;
   const watchedDepositMinimum = watch('depositMinimum');
@@ -355,6 +413,13 @@ export function NewVehicleModal({
             vehicle={vehicle}
             depositMinimumValue={watchedDepositMinimum}
             reservationDepositAmount={reservationDepositAmount}
+          />
+
+          <VehicleTemplateDataSection
+            register={register}
+            errors={errors}
+            isSubmitting={isSubmitting}
+            canEdit={canManageThirdPath}
           />
 
           {isEditMode && canManageThirdPath && (

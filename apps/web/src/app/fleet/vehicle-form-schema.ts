@@ -25,6 +25,29 @@ export const vehicleSchema = z.object({
     (v) => v === '' || (Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 60),
     { message: 'Los asientos deben ser un entero entre 1 y 60.' },
   ),
+  // Backlog #64/#79 (16-dic-2026): datos que pide la plantilla del contrato (solo Gerencia los edita).
+  chassisSerial: z.string().max(40, 'La serie/chasis admite hasta 40 caracteres.').optional(),
+  engineNumber: z.string().max(40, 'El número de motor admite hasta 40 caracteres.').optional(),
+  bodyType: z.string().max(60, 'La carrocería admite hasta 60 caracteres.').optional(),
+  internalCode: z.string().max(20, 'El código interno admite hasta 20 caracteres.').optional(),
+  initialOdometerKm: z.string().optional().refine((v) => !v || (Number.isInteger(Number(v)) && Number(v) >= 0), {
+    message: 'El kilometraje inicial debe ser un entero mayor o igual a 0.',
+  }),
+  washPrice: z.string().optional().refine((v) => !v || (Number(v) >= 0 && !isNaN(Number(v))), {
+    message: 'El precio de lavado debe ser un monto mayor o igual a 0.',
+  }),
+  extensionRate1To3Hours: z.string().optional().refine((v) => !v || (Number(v) >= 0 && !isNaN(Number(v))), {
+    message: 'La tarifa de ampliación (1 a 3 h) debe ser un monto mayor o igual a 0.',
+  }),
+  extensionRate4To5Hours: z.string().optional().refine((v) => !v || (Number(v) >= 0 && !isNaN(Number(v))), {
+    message: 'La tarifa de ampliación (4 a 5 h) debe ser un monto mayor o igual a 0.',
+  }),
+  kmPerDay: z.string().optional().refine((v) => !v || (Number.isInteger(Number(v)) && Number(v) >= 0), {
+    message: 'Los km por día deben ser un entero mayor o igual a 0.',
+  }),
+  kmPenaltyPerKm: z.string().optional().refine((v) => !v || (Number(v) >= 0 && !isNaN(Number(v))), {
+    message: 'La penalidad por km debe ser un monto mayor o igual a 0.',
+  }),
   suitableForTrocha: z.boolean().optional(),
   rateNormal: z.string().optional().refine((v) => !v || (Number(v) >= 0 && !isNaN(Number(v))), {
     message: 'La tarifa Normal debe ser un monto mayor o igual a 0.',
