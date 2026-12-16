@@ -321,6 +321,13 @@ describe('ReceptionScreen (DEV-02)', () => {
 
 function attachAlcoholPhoto(file = new File(['x'], 'prueba.jpg', { type: 'image/jpeg' })) {
   fireEvent.change(screen.getByLabelText(/Foto de la prueba del alcoholímetro/), { target: { files: [file] } });
+  attachAlcoholVideo();
+  return file;
+}
+
+// 16-dic-2026: el video de la prueba es obligatorio con cualquier resultado (ALCOHOL_TEST_VIDEO_REQUIRED).
+function attachAlcoholVideo(file = new File(['v'], 'prueba.mp4', { type: 'video/mp4' })) {
+  fireEvent.change(screen.getByTestId('alcohol-video-input'), { target: { files: [file] } });
   return file;
 }
 
@@ -347,6 +354,7 @@ describe('AlcoholTestScreen (DEV-03)', () => {
     renderAlcohol();
 
     fireEvent.click(screen.getByLabelText('Favorable — puede continuar'));
+    attachAlcoholVideo();
     fireEvent.click(screen.getByRole('button', { name: 'Continuar al checklist' }));
 
     await waitFor(() =>
@@ -413,7 +421,17 @@ describe('AlcoholTestScreen (DEV-03)', () => {
     expect(await screen.findByText(/exige la foto de la prueba/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Derivar a Gerencia' }));
     await waitFor(() => expect(registerAlcoholMock).toHaveBeenCalledTimes(2));
-    expect(requestUploadMock).toHaveBeenCalledTimes(1);
+    // foto + video se suben una sola vez cada uno; el reintento no los repite.
+    expect(requestUploadMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('con cualquier resultado exige el video de la prueba: sin video el botón está deshabilitado', () => {
+    flowMock.mockReturnValue(makeFlow());
+    renderAlcohol();
+    fireEvent.click(screen.getByLabelText('Favorable — puede continuar'));
+    expect(screen.getByRole('button', { name: 'Continuar al checklist' })).toBeDisabled();
+    attachAlcoholVideo();
+    expect(screen.getByRole('button', { name: 'Continuar al checklist' })).toBeEnabled();
   });
 
   it('rechazado (se negó) también exige la foto de la prueba como evidencia', async () => {
@@ -435,6 +453,7 @@ describe('AlcoholTestScreen (DEV-03)', () => {
     fireEvent.click(screen.getByLabelText('Desfavorable — no cumple el rango del alcoholímetro'));
     expect(screen.queryByRole('button', { name: 'Continuar al checklist' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByLabelText('Favorable — puede continuar'));
+    attachAlcoholVideo();
     expect(screen.getByRole('button', { name: 'Continuar al checklist' })).toBeEnabled();
   });
 
@@ -457,6 +476,7 @@ describe('AlcoholTestScreen (DEV-03)', () => {
     renderAlcohol();
 
     fireEvent.click(screen.getByLabelText('Favorable — puede continuar'));
+    attachAlcoholVideo();
     fireEvent.click(screen.getByRole('button', { name: 'Continuar al checklist' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Otra persona modificó');
     expect(reload).toHaveBeenCalled();

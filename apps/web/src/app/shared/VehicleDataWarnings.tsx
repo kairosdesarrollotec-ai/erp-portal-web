@@ -37,7 +37,7 @@ interface Props {
  * No bloquea el flujo. El atajo solo se ofrece con permiso FLEET.WRITE.
  */
 export function VehicleDataWarnings({ warnings, vehicleId, context, hideCodes = [] }: Props) {
-  const visible = (warnings ?? []).filter((w) => !hideCodes.includes(w.code));
+  const visible = (warnings ?? []).filter((w) => w.code !== 'VEHICLE_FUEL_PRICE_MISSING' && !hideCodes.includes(w.code));
   if (visible.length === 0) return null;
   return <WarningsBox visible={visible} vehicleId={vehicleId} context={context} />;
 }

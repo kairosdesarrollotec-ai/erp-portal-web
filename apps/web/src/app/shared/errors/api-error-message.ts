@@ -268,6 +268,14 @@ export function describeKnownApiErrorCode(info: ExtractedApiError): string | nul
   if (!code) return null;
 
   switch (code) {
+    case 'INVALID_SPLIT_PAYMENT':
+      return 'El pago dividido no es válido: el segundo monto debe ser mayor que 0 y menor que el total, y cada medio de pago debe tener su propio número de operación.';
+    case 'OPERATION_NUMBER_ALREADY_USED':
+      return 'Ese número de operación ya fue registrado en otro pago. Verifica el voucher e ingresa el número correcto.';
+    case 'NOTARY_EVALUATION_PERSISTENCE_ERROR':
+      return 'No se pudo guardar la evaluación de la notaría por un problema del sistema. Intenta de nuevo; si persiste, avisa a soporte.';
+    case 'ALCOHOL_TEST_VIDEO_REQUIRED':
+      return 'Falta el video de la prueba del alcoholímetro. Es obligatorio con cualquier resultado: adjúntalo y vuelve a intentar.';
     case 'FUEL_AND_ODOMETER_PHOTOS_REQUIRED': {
       const missing = Array.isArray(problem?.missingZones)
         ? problem.missingZones.map((z) => ZONE_LABELS[z] ?? z)

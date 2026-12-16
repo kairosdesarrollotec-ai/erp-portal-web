@@ -213,7 +213,7 @@ describe('Stage1DocumentsScreen - acompanante autorizado (DEC-ALQ-COMPANION-006)
       renderScreen();
       await screen.findByText(/Maria Quispe/);
       expect(screen.getByTestId('vehicle-warning-VEHICLE_PASSENGER_CAPACITY_MISSING')).toBeInTheDocument();
-      expect(screen.getByTestId('vehicle-warning-VEHICLE_FUEL_PRICE_MISSING')).toBeInTheDocument();
+      expect(screen.queryByTestId('vehicle-warning-VEHICLE_FUEL_PRICE_MISSING')).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'Acompañante' }));
       expect(screen.queryByTestId('companion-capacity-missing')).not.toBeInTheDocument();
       expect(screen.queryByRole('link', { name: /Completar la capacidad en Flota/ })).not.toBeInTheDocument();

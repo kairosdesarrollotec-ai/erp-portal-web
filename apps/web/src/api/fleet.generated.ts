@@ -267,7 +267,7 @@ export interface components {
             model: string;
             year?: number | null;
             color?: string | null;
-            /** @description Categoría del vehículo (SEDAN, SUV, PICKUP, HATCHBACK, VAN, MINIVAN, COMPACTO). Por defecto "SEDAN" si se omite. */
+            /** @description Categoría del vehículo (SEDAN, SUV, PICKUP, HATCHBACK, VAN, MINIVAN, COMPACTO, MULTIPROPOSITO). Por defecto "SEDAN" si se omite. */
             category?: string | null;
             /** @description Estado inicial del vehículo. Por defecto AVAILABLE si se omite. */
             status?: components["schemas"]["VehicleStatus"];
@@ -279,6 +279,10 @@ export interface components {
             passengerCapacity: number;
             /** @description Precio del combustible por unidad para este vehículo (PEN). Insumo de la multa por combustible (aún no calculada). Opcional; se completa cuando exista la tarifa. */
             fuelPrice?: number;
+            /** @description Asientos según tarjeta de propiedad (1..60, >= passengerCapacity). */
+            seatCount?: number;
+            /** @description URL HTTPS de GCS del video 360 del vehículo. */
+            video360Url?: string;
             /**
              * @description Indica si el vehículo es apto para circular por trochas o caminos no afirmados.
              * @default false
@@ -346,6 +350,10 @@ export interface components {
             passengerCapacity?: number;
             /** @description Precio del combustible por unidad (PEN). Si se omite, el valor existente no cambia. */
             fuelPrice?: number;
+            /** @description Asientos según tarjeta de propiedad (1..60, >= passengerCapacity). */
+            seatCount?: number;
+            /** @description URL HTTPS de GCS del video 360 del vehículo. */
+            video360Url?: string;
             /**
              * Format: uri
              * @description URL HTTPS de GCS del objeto ya cargado. Si no se proporciona, la foto existente del vehículo no cambia.
@@ -413,6 +421,10 @@ export interface components {
             passengerCapacity?: number | null;
             /** @description Precio del combustible por unidad (PEN). null en vehículos anteriores a 0.5.0. */
             fuelPrice?: number | null;
+            /** @description Asientos según tarjeta de propiedad. */
+            seatCount?: number | null;
+            /** @description URL del video 360 (null si aún no se cargó). */
+            video360Url?: string | null;
             photoUrl?: string | null;
             /** @description Indica si el vehículo está disponible operativamente (sin incidencias graves ni formatos vencidos). */
             operationalAvailable?: boolean;

@@ -35,8 +35,8 @@ export interface VehicleFormData {
   depositMinimum?: number;
   /** Pasajeros que admiten el vehículo (1..60); tope de acompañantes (G-05). Obligatoria al registrar (DEC-FLT-CAP-001); en edición solo se envía si se informa. */
   passengerCapacity?: number;
-  /** Precio del combustible por unidad (PEN). Opcional hasta que exista la tarifa. */
-  fuelPrice?: number;
+  /** Asientos según tarjeta de propiedad (1..60, >= capacidad de pasajeros). Opcional. */
+  seatCount?: number;
   suitableForTrocha?: boolean;
   rateNormal?: number;
   ratePlus?: number;
@@ -57,7 +57,7 @@ export interface VehicleEditFormData {
   dailyRate?: number;
   depositMinimum?: number;
   passengerCapacity?: number;
-  fuelPrice?: number;
+  seatCount?: number;
   /** Solo se informa cuando el usuario tiene FLEET.MANAGE_THIRD_PATH (Gerencia); si no, se omite y el back no cambia el valor. */
   thirdPathEligible?: boolean;
   suitableForTrocha?: boolean;
@@ -211,7 +211,7 @@ export function useFleetList() {
           dailyRate: formData.dailyRate || undefined,
           depositMinimum: formData.depositMinimum,
           passengerCapacity: formData.passengerCapacity,
-          fuelPrice: formData.fuelPrice,
+          seatCount: formData.seatCount,
           suitableForTrocha: formData.suitableForTrocha ?? false,
           rateNormal: formData.rateNormal,
           ratePlus: formData.ratePlus,
@@ -278,7 +278,7 @@ export function useFleetList() {
         dailyRate: formData.dailyRate || undefined,
         depositMinimum: formData.depositMinimum,
         passengerCapacity: formData.passengerCapacity,
-        fuelPrice: formData.fuelPrice,
+        seatCount: formData.seatCount,
         suitableForTrocha: formData.suitableForTrocha,
         rateNormal: formData.rateNormal,
         ratePlus: formData.ratePlus,

@@ -35,7 +35,8 @@ describe('VehicleDataWarnings (DEC-ALQ-VEHDATA-001)', () => {
     renderBox();
     expect(screen.getByTestId('vehicle-warning-VEHICLE_PASSENGER_CAPACITY_MISSING')).toHaveTextContent(/capacidad de pasajeros/);
     expect(screen.getByTestId('vehicle-warning-VEHICLE_DEPOSIT_MINIMUM_MISSING')).toHaveTextContent(/garantía/);
-    expect(screen.getByTestId('vehicle-warning-VEHICLE_FUEL_PRICE_MISSING')).toHaveTextContent(/combustible/);
+    // 16-dic-2026: el precio del combustible quedó deprecado; su aviso ya no se muestra.
+    expect(screen.queryByTestId('vehicle-warning-VEHICLE_FUEL_PRICE_MISSING')).not.toBeInTheDocument();
   });
 
   it('con FLEET.WRITE ofrece el atajo a Editar vehículo; sin permiso no', async () => {
@@ -54,7 +55,7 @@ describe('VehicleDataWarnings (DEC-ALQ-VEHDATA-001)', () => {
   it('hideCodes oculta los avisos ya mostrados en otro lugar', () => {
     renderBox({ hideCodes: ['VEHICLE_PASSENGER_CAPACITY_MISSING', 'VEHICLE_DEPOSIT_MINIMUM_MISSING'] });
     expect(screen.queryByTestId('vehicle-warning-VEHICLE_PASSENGER_CAPACITY_MISSING')).not.toBeInTheDocument();
-    expect(screen.getByTestId('vehicle-warning-VEHICLE_FUEL_PRICE_MISSING')).toBeInTheDocument();
+    expect(screen.queryByTestId('vehicle-warning-VEHICLE_DEPOSIT_MINIMUM_MISSING')).not.toBeInTheDocument();
   });
 
   it('un código desconocido usa el mensaje del servidor', () => {

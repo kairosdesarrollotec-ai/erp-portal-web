@@ -20,6 +20,8 @@ describe('buildReservationChecklist (A1 / N15)', () => {
     });
     expect(items.map((i) => i.key)).toEqual([
       'PAYMENT_VALIDATION',
+      'RESERVATION_CONTRACT',
+      'RESERVATION_POLICIES_SIGNED',
       'RUC_SHEET',
       'DRIVER_DNI_FRONT',
       'DRIVER_DNI_BACK',
@@ -28,6 +30,8 @@ describe('buildReservationChecklist (A1 / N15)', () => {
       'ADDENDUM',
     ]);
     expect(items.filter((i) => i.kind === 'DOCUMENT').map((i) => i.uploadDocType)).toEqual([
+      'RESERVATION_CONTRACT',
+      'RESERVATION_POLICIES_SIGNED',
       'RUC_SHEET',
       'DRIVER_DNI_FRONT',
       'DRIVER_DNI_BACK',
@@ -46,6 +50,8 @@ describe('buildReservationChecklist (A1 / N15)', () => {
     });
     expect(items.map((i) => i.key)).toEqual([
       'PAYMENT_VALIDATION',
+      'RESERVATION_CONTRACT',
+      'RESERVATION_POLICIES_SIGNED',
       'DNI_FRONT',
       'DNI_BACK',
       'LICENSE_FRONT',
@@ -53,6 +59,8 @@ describe('buildReservationChecklist (A1 / N15)', () => {
       'UTILITY_BILL',
     ]);
     expect(items.filter((i) => i.kind === 'DOCUMENT').map((i) => i.label)).toEqual([
+      'Contrato de reserva firmado',
+      'Políticas de reserva leídas y firmadas',
       'DNI (anverso)',
       'DNI (reverso)',
       'Licencia de conducir (anverso)',
@@ -64,7 +72,12 @@ describe('buildReservationChecklist (A1 / N15)', () => {
   it('extranjero pide pasaporte, licencia anverso/reverso, constancia de hospedaje y CE opcional', () => {
     const paidReservation = {
       ...reservation,
-      requirements: { paymentValidatedAt: '2026-09-16T00:00:00Z', documentsCompletedAt: null },
+      requirements: {
+        paymentValidatedAt: '2026-09-16T00:00:00Z',
+        documentsCompletedAt: null,
+        reservationContractUploaded: true,
+        reservationPoliciesSigned: true,
+      },
     } as unknown as ReservationSummary;
 
     const { items, customerDocumentsComplete, allRequirementsMet } = buildReservationChecklist({
@@ -81,6 +94,8 @@ describe('buildReservationChecklist (A1 / N15)', () => {
 
     expect(items.map((i) => i.key)).toEqual([
       'PAYMENT_VALIDATION',
+      'RESERVATION_CONTRACT',
+      'RESERVATION_POLICIES_SIGNED',
       'PASSPORT',
       'LICENSE_FRONT',
       'LICENSE_BACK',
@@ -97,7 +112,12 @@ describe('buildReservationChecklist (A1 / N15)', () => {
   it('compatibilidad hacia atrás: registros legados ID_DOCUMENT, LICENSE/DRIVER_LICENSE y PROOF_OF_ADDRESS satisfacen los slots unificados', () => {
     const paidReservation = {
       ...reservation,
-      requirements: { paymentValidatedAt: '2026-09-16T00:00:00Z', documentsCompletedAt: null },
+      requirements: {
+        paymentValidatedAt: '2026-09-16T00:00:00Z',
+        documentsCompletedAt: null,
+        reservationContractUploaded: true,
+        reservationPoliciesSigned: true,
+      },
     } as unknown as ReservationSummary;
 
     const peruvian = buildReservationChecklist({

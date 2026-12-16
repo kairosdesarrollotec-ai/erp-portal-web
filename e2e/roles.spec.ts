@@ -28,6 +28,8 @@ test.describe('ADM-02 Roles dinámicos', () => {
     await expect(roleList(page).getByText('Recepción')).toBeVisible();
     await expect(matrix(page).getByText('Recepción')).toBeVisible();
     // Nace sin permisos (deny-by-default).
+    // La matriz agrupa por módulo con secciones plegables: se abren todas para ver cada casilla.
+    await page.locator('details').evaluateAll((els) => els.forEach((el) => ((el as HTMLDetailsElement).open = true)));
     for (const label of ['Reserva: crear', 'Reserva: confirmar', 'Incidencia: ver bandeja y detalle']) {
       await expect(page.getByRole('checkbox', { name: `Recepción: ${label}` })).not.toBeChecked();
     }

@@ -299,6 +299,10 @@ export async function listReservationDocuments(
 
 /** Mensajes en español por código de error de negocio de RES-06/07/08 (se usa el `detail` del back si viene). */
 export const RESERVATION_ERROR_MESSAGES: Record<string, string> = {
+  INVALID_SPLIT_PAYMENT:
+    'El pago dividido no es válido: el segundo monto debe ser mayor que 0 y menor que el total, y cada medio de pago debe tener su propio número de operación.',
+  OPERATION_NUMBER_ALREADY_USED:
+    'Ese número de operación ya fue registrado en otro pago. Verifica el voucher e ingresa el número correcto.',
   ROLE_NOT_ALLOWED: 'Tu rol no tiene permiso para realizar esta acción.',
   RESERVATION_STATE_CONFLICT: 'La reserva ya no está en un estado que permita esta acción. Recarga para ver su estado actual.',
   VEHICLE_NOT_AVAILABLE: VEHICLE_NOT_AVAILABLE_MESSAGE,
@@ -341,6 +345,8 @@ const PREFERRED_MESSAGE_CODES = new Set([
   'RESERVATION_REQUIREMENTS_NOT_MET',
   'HOLD_EXTENSION_LIMIT_EXCEEDED',
   'REASON_REQUIRED',
+  'INVALID_SPLIT_PAYMENT',
+  'OPERATION_NUMBER_ALREADY_USED',
 ]);
 
 export function describeReservationError(error: ReservationCommandError): string {

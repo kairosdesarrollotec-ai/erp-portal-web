@@ -108,6 +108,7 @@ export function Stage3ContractScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [evaluating, setEvaluating] = useState(false);
+  const [evaluateError, setEvaluateError] = useState<string | null>(null);
   /** V-07: si el back volviera a exigir MFA reciente (MFA_RECENT_REQUIRED) para formalizar, se ofrece «Verificar MFA». Desde el 29-oct el back ya no lo exige (decision del usuario); este manejo queda como defensa. */
   const [mfaNeeded, setMfaNeeded] = useState(false);
   const { request: requestMfaStepUp, challenge: mfaChallenge } = useMfaStepUp();
@@ -168,6 +169,7 @@ export function Stage3ContractScreen() {
     if (attachments.isMissing(IDENTITY_ATTACHMENT_ZONE[identity.mode])) return;
     setEvaluating(true);
     setError(null);
+    setEvaluateError(null);
     try {
       const idToken = await getIdToken();
       const payload = {
@@ -178,11 +180,12 @@ export function Stage3ContractScreen() {
       setRental(result.rental);
       setEvaluation(result.evaluation);
     } catch (err) {
-      setError(
+      const message =
         err instanceof RentalCommandError
           ? describeRentalError(err, 'No pudimos evaluar la matriz notarial. Intenta de nuevo.')
-          : 'No pudimos evaluar la matriz notarial. Intenta de nuevo.',
-      );
+          : 'No pudimos evaluar la matriz notarial. Intenta de nuevo.';
+      // El error se muestra junto al botón «Evaluar notaría» (no se duplica en el aviso general de la pantalla).
+      setEvaluateError(message);
     } finally {
       setEvaluating(false);
     }
@@ -333,7 +336,7 @@ export function Stage3ContractScreen() {
     hasTemplate;
   const formalizeContinueHint =
     !formalized && !canContinueToDelivery && !notaryEvaluated
-      ? 'Antes de formalizar marca la verificación biométrica y pulsa “Evaluar notaría”.'
+      ? 'Antes de formalizar completa la verificación de identidad (biométrica o RENIEC) y pulsa “Evaluar notaría”.'
       : null;
 
   async function handleApproveException() {
@@ -385,11 +388,13 @@ export function Stage3ContractScreen() {
       try {
         if (needsPaymentProof && paymentDraft.file) {
           const voucherId = await ensureVoucher(paymentDraft.file);
-          payment = toGuaranteePaymentBody(paymentDraft, rental.customerName, voucherId);
+          const secondaryId = paymentDraft.secondary?.file ? await ensureVoucher(paymentDraft.secondary.file) : undefined;
+          payment = toGuaranteePaymentBody(paymentDraft, rental.customerName, voucherId, secondaryId);
         }
         if (rentDraft.file) {
           const rentVoucherId = await ensureVoucher(rentDraft.file);
-          rentPayment = toRentPaymentBody(rentDraft, rental.customerName, rentVoucherId);
+          const rentSecondaryId = rentDraft.secondary?.file ? await ensureVoucher(rentDraft.secondary.file) : undefined;
+          rentPayment = toRentPaymentBody(rentDraft, rental.customerName, rentVoucherId, rentSecondaryId);
         }
       } catch (uploadErr) {
         setError(describeRentalError(uploadErr, 'No pudimos subir el comprobante de pago. Intenta de nuevo.'));
@@ -534,6 +539,8 @@ export function Stage3ContractScreen() {
         rental={rental}
         noDeposit={noDeposit}
         evaluating={evaluating}
+        evaluateError={evaluateError}
+        responsibilityDoc={{ companyId: context?.companyId, branchId: context?.branchId, getIdToken }}
         evaluation={evaluation}
         needsException={needsException}
         identity={identity}

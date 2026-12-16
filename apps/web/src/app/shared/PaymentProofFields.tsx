@@ -2,12 +2,14 @@ import { NumericInput } from '../../design-system';
 import { UploadHint } from './UploadHint';
 import { getUploadRule } from './upload-rules';
 import {
+  emptySecondaryPaymentDraft,
   PAYMENT_METHODS,
   PAYMENT_METHOD_LABELS,
   type PaymentMethod,
   type PaymentProofDraft,
   type PaymentProofErrors,
   type PaymentProofRules,
+  type SecondaryPaymentDraft,
 } from './payment-proof';
 import styles from './PaymentProofForm.module.css';
 
@@ -38,6 +40,12 @@ export function PaymentProofFields({
   testId = 'payment-proof-form',
 }: PaymentProofFieldsProps) {
   const set = (patch: Partial<PaymentProofDraft>) => onChange({ ...draft, ...patch });
+  const setSecondary = (patch: Partial<SecondaryPaymentDraft>) =>
+    onChange({ ...draft, secondary: { ...(draft.secondary ?? emptySecondaryPaymentDraft()), ...patch } });
+  const total = Number(draft.amount);
+  const secondaryPart = draft.secondary ? Number(draft.secondary.amount) : NaN;
+  const primaryPart =
+    requireAmount && Number.isFinite(total) && Number.isFinite(secondaryPart) && secondaryPart > 0 ? total - secondaryPart : null;
 
   return (
     <div className={styles.form} data-testid={testId}>
@@ -164,6 +172,82 @@ export function PaymentProofFields({
         {errors.file && <span className={styles.error}>{errors.file}</span>}
         <span className={styles.hint}>El pago se verifica con el envío del comprobante.</span>
       </label>
+
+      {/* Pago dividido (16-dic-2026): un mismo pago con dos medios de pago. */}
+      <label className={styles.label}>
+        <span>
+          <input
+            type="checkbox"
+            checked={draft.secondary !== null}
+            disabled={disabled}
+            data-testid="payment-split-toggle"
+            onChange={(e) => onChange({ ...draft, secondary: e.target.checked ? emptySecondaryPaymentDraft() : null })}
+          />{' '}
+          Dividir este pago en dos medios de pago
+        </span>
+      </label>
+      {draft.secondary && (
+        <fieldset className={styles.form} data-testid="payment-split-fields">
+          <legend>Segundo medio de pago</legend>
+          {primaryPart !== null && (
+            <span className={styles.hint} data-testid="payment-split-primary-part">
+              Con el primer medio se paga S/ {primaryPart.toFixed(2)} (total − segundo medio).
+            </span>
+          )}
+          <label className={styles.label}>
+            Método de pago (segundo medio)
+            <select
+              className={styles.select}
+              value={draft.secondary.method}
+              disabled={disabled}
+              onChange={(e) => setSecondary({ method: e.target.value as PaymentMethod })}
+            >
+              {PAYMENT_METHODS.map((m) => (
+                <option key={m} value={m}>
+                  {PAYMENT_METHOD_LABELS[m]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={styles.label}>
+            Monto con el segundo medio (S/)
+            <NumericInput
+              className={styles.input}
+              decimal
+              min={0}
+              value={draft.secondary.amount}
+              disabled={disabled}
+              onChange={(e) => setSecondary({ amount: e.target.value })}
+              aria-invalid={Boolean(errors.secondaryAmount)}
+            />
+            {errors.secondaryAmount && <span className={styles.error}>{errors.secondaryAmount}</span>}
+          </label>
+          <label className={styles.label}>
+            {draft.secondary.method === 'EFECTIVO' ? 'Nº de recibo (opcional)' : 'Nº de operación (segundo medio)'}
+            <input
+              className={styles.input}
+              type="text"
+              value={draft.secondary.operationNumber}
+              disabled={disabled}
+              onChange={(e) => setSecondary({ operationNumber: e.target.value })}
+              aria-invalid={Boolean(errors.secondaryOperationNumber)}
+            />
+            {errors.secondaryOperationNumber && <span className={styles.error}>{errors.secondaryOperationNumber}</span>}
+          </label>
+          <label className={styles.label}>
+            Comprobante del segundo medio
+            <input
+              type="file"
+              accept={getUploadRule('PAYMENT_VOUCHER').accept}
+              disabled={disabled}
+              onChange={(e) => setSecondary({ file: e.target.files?.[0] ?? null })}
+            />
+            <UploadHint category="PAYMENT_VOUCHER" className={styles.hint} />
+            {draft.secondary.file && <span className={styles.hint}>{draft.secondary.file.name}</span>}
+            {errors.secondaryFile && <span className={styles.error}>{errors.secondaryFile}</span>}
+          </label>
+        </fieldset>
+      )}
     </div>
   );
 }

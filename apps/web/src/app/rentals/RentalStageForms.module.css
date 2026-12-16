@@ -451,3 +451,15 @@
 
 /* Texto clave que el personal no debe pasar por alto (p. ej. biométrico de la notaría). */
 .keyText { color: var(--color-error); font-weight: 600; }
+
+/* Avisos importantes siempre en rojo (pedido de Fiorella, 15-dic-2026). */
+.alertRed {
+  color: var(--color-error);
+  background: color-mix(in srgb, var(--color-error) 8%, transparent);
+  border: 1px solid var(--color-error);
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin: 0.5rem 0 0;
+  padding: 0.5rem 0.75rem;
+}
