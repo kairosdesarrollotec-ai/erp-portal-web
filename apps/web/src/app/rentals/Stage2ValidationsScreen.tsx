@@ -195,7 +195,7 @@ export function Stage2ValidationsScreen() {
           </span>
           <label className={styles.checkboxRow} style={{ marginTop: '0.5rem', fontSize: '12px' }}>
             <input type="checkbox" checked={mtcConfirmed} onChange={(e) => setMtcConfirmed(e.target.checked)} />
-            Confirmar verificación manual
+            Aprobación del análisis de información de verificación manual
           </label>
           {result === 'FAVORABLE' && (
             <label className={styles.fieldLabel} style={{ marginTop: '0.5rem', fontSize: '12px' }}>

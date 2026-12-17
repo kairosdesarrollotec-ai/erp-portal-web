@@ -30,6 +30,13 @@
   color: var(--color-ink);
   margin-bottom: 0.5rem;
   padding: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  counter-increment: seccion;
+}
+
+.fieldset legend::before {
+  content: counter(seccion) '. ';
 }
 
 .chipRow {
@@ -123,6 +130,8 @@
 .reviewSectionTitle {
   font-size: 13px;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--color-ink);
   margin: 0 0 0.5rem;
   display: flex;

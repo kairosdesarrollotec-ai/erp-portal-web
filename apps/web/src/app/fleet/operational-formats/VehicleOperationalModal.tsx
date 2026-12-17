@@ -2,7 +2,8 @@ import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { Button, NumericInput } from "../../../design-system";
 import { getFirebaseAuth } from "../../providers/firebase";
-import { getVehicle, recordVehicleOperationalFormat } from "../fleet-client";
+import { getVehicle, recordVehicleOperationalFormat, requestPhotoUploadSession, uploadPhotoToGcs } from "../fleet-client";
+import { limaToday } from "../../shared/lima-time";
 import { FITVM_CATEGORIES } from "./operational-format-types";
 import { MantenimientoFormatFields } from "./MantenimientoFormatFields";
 import styles from "./OperationalFormats.module.css";
@@ -27,15 +28,15 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
   const [fuelLevelLines, setFuelLevelLines] = useState<number | null>(null);
   const [vehicleFuelMaxLines, setVehicleFuelMaxLines] = useState<number | null>(null);
   const [observations, setObservations] = useState("");
-  const [rioFechaReporte, setRioFechaReporte] = useState(new Date().toISOString().slice(0, 10));
+  const [rioFechaReporte, setRioFechaReporte] = useState(limaToday());
   const [rioDescripcion, setRioDescripcion] = useState("");
   const [rioSugerencia, setRioSugerencia] = useState("");
   const [rioReportado, setRioReportado] = useState<"SI" | "NO">("SI");
-  const [rlvFecha, setRlvFecha] = useState(new Date().toISOString().slice(0, 10));
+  const [rlvFecha, setRlvFecha] = useState(limaToday());
   const [rlvTipo, setRlvTipo] = useState<"Básica" | "Completa" | "Lavado de salón" | "Detallado">("Básica");
   const [rlvCosto, setRlvCosto] = useState<string>("30");
   const [mantenimientoCodigo, setMantenimientoCodigo] = useState("");
-  const [mantenimientoFechaIngreso, setMantenimientoFechaIngreso] = useState(new Date().toISOString().slice(0, 10));
+  const [mantenimientoFechaIngreso, setMantenimientoFechaIngreso] = useState(limaToday());
   const [mantenimientoFechaSalida, setMantenimientoFechaSalida] = useState("");
   const [mantenimientoTaller, setMantenimientoTaller] = useState("");
   const [mantenimientoCelularTaller, setMantenimientoCelularTaller] = useState("");
@@ -46,7 +47,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
   const [mantenimientoRepuestos, setMantenimientoRepuestos] = useState<string>("0");
   const [mantenimientoInsumos, setMantenimientoInsumos] = useState<string>("0");
   const [mantenimientoDetalle, setMantenimientoDetalle] = useState("");
-  const [fiviFecha, setFiviFecha] = useState(new Date().toISOString().slice(0, 10));
+  const [fiviFecha, setFiviFecha] = useState(limaToday());
   const [fiviMotorEnciende, setFiviMotorEnciende] = useState<"SI" | "NO">("SI");
   const [fiviLucesAdvertencia, setFiviLucesAdvertencia] = useState("Ninguna");
   const [fiviLimpioExterior, setFiviLimpioExterior] = useState<"SI" | "NO">("SI");
@@ -56,6 +57,8 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
   const [fiviTapaCombustible, setFiviTapaCombustible] = useState<"SI" | "NO">("SI");
   const [fiviDisponible, setFiviDisponible] = useState<"SI" | "NO">("SI");
   const [fiviFallas, setFiviFallas] = useState("");
+  const [fiviOdometerPhoto, setFiviOdometerPhoto] = useState<File | null>(null);
+  const [fiviFuelPhoto, setFiviFuelPhoto] = useState<File | null>(null);
   const fiviBotiquin = "SI", fiviGata = "SI", fiviTriangulo = "SI", fiviExtintor = "SI", fiviCableBateria = "SI", fiviLlaves = "SI", fiviLlaveRueda = "SI", fiviRepuesto = "SI";
   const [techGrid, setTechGrid] = useState<Record<string, "B" | "M" | "NA">>(() => {
     const init: Record<string, "B" | "M" | "NA"> = {};
@@ -75,15 +78,15 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
       setOdometerKm("");
       setFuelLevelLines(null);
       setObservations("");
-      setRioFechaReporte(new Date().toISOString().slice(0, 10));
+      setRioFechaReporte(limaToday());
       setRioDescripcion("");
       setRioSugerencia("");
       setRioReportado("SI");
-      setRlvFecha(new Date().toISOString().slice(0, 10));
+      setRlvFecha(limaToday());
       setRlvTipo("Básica");
       setRlvCosto("30");
       setMantenimientoCodigo("");
-      setMantenimientoFechaIngreso(new Date().toISOString().slice(0, 10));
+      setMantenimientoFechaIngreso(limaToday());
       setMantenimientoFechaSalida("");
       setMantenimientoTaller("");
       setMantenimientoCelularTaller("");
@@ -93,7 +96,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
       setMantenimientoRepuestos("0");
       setMantenimientoInsumos("0");
       setMantenimientoDetalle("");
-      setFiviFecha(new Date().toISOString().slice(0, 10));
+      setFiviFecha(limaToday());
       setFiviMotorEnciende("SI");
       setFiviLucesAdvertencia("Ninguna");
       setFiviLimpioExterior("SI");
@@ -149,6 +152,41 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
     setIsSubmitting(true);
     setErrorMessage(null);
     let specificData: Record<string, unknown> = {};
+    let fiviOdometerUrl = "";
+    let fiviFuelUrl = "";
+    if (selectedFormat === "FORMATO_01_FIVI") {
+      if (!fiviOdometerPhoto || !fiviFuelPhoto) {
+        setErrorMessage("En el FIVI son obligatorias la foto del odómetro y la foto del nivel de combustible.");
+        setIsSubmitting(false);
+        return;
+      }
+      try {
+        let uploadToken = initialIdToken;
+        if (!uploadToken) {
+          const user = getFirebaseAuth().currentUser;
+          if (user) uploadToken = await user.getIdToken();
+        }
+        const upload = async (file: File): Promise<string> => {
+          if (file.type !== "image/jpeg" && file.type !== "image/webp") {
+            throw new Error("Las fotos deben ser JPG o WEBP.");
+          }
+          const session = await requestPhotoUploadSession(uploadToken || "", {
+            companyId,
+            branchId,
+            contentType: file.type,
+            contentLength: file.size,
+          });
+          await uploadPhotoToGcs(session.uploadUrl, file);
+          return session.objectUrl;
+        };
+        fiviOdometerUrl = await upload(fiviOdometerPhoto);
+        fiviFuelUrl = await upload(fiviFuelPhoto);
+      } catch (err) {
+        setErrorMessage(err instanceof Error ? err.message : "No se pudieron subir las fotos del FIVI.");
+        setIsSubmitting(false);
+        return;
+      }
+    }
     if (selectedFormat === "FORMATO_05_RIO") {
       if (!rioDescripcion.trim()) {
         setErrorMessage("La descripción de la observación o incidencia es obligatoria en RIO.");
@@ -211,6 +249,8 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
         tapaCombustibleAsegurada: fiviTapaCombustible,
         disponibleAlquilar: fiviDisponible,
         fallasReportar: fiviFallas,
+        odometerPhotoUrl: fiviOdometerUrl,
+        fuelPhotoUrl: fiviFuelUrl,
       };
     } else if (selectedFormat === "FORMATO_03_FITVM" || selectedFormat === "FORMATO_04_FIVUN") {
       specificData = {
@@ -402,6 +442,14 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
                 <h3 className={styles.fieldCategoryTitle}>Campos del Formato 01 — FIVI (Inspección Interdiaria)</h3>
                 <div className={styles.formGrid}>
                   <div className={styles.formGroup}>
+                    <label className={styles.label} htmlFor="fivi-foto-odometro">Foto del odómetro *</label>
+                    <input id="fivi-foto-odometro" type="file" accept="image/jpeg,image/webp" capture="environment" className={styles.input} onChange={(e) => setFiviOdometerPhoto(e.target.files?.[0] ?? null)} />
+                  </div>
+                  <div className={styles.formGroup}>
+                    <label className={styles.label} htmlFor="fivi-foto-combustible">Foto del nivel de combustible *</label>
+                    <input id="fivi-foto-combustible" type="file" accept="image/jpeg,image/webp" capture="environment" className={styles.input} onChange={(e) => setFiviFuelPhoto(e.target.files?.[0] ?? null)} />
+                  </div>
+                  <div className={styles.formGroup}>
                     <label className={styles.label}>Fecha de Inspección</label>
                     <input type="date" className={styles.input} value={fiviFecha} onChange={(e) => setFiviFecha(e.target.value)} />
                   </div>
@@ -479,7 +527,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
                     </div>
                   </div>
                   <div className={styles.formGroupFull}>
-                    <label className={styles.label}>Fallas o detalles a reportar</label>
+                    <label className={styles.label}>Fallas del vehículo a reportar (se registran en el RIO)</label>
                     <input type="text" className={styles.input} placeholder="Detalles interdiarios observados..." value={fiviFallas} onChange={(e) => setFiviFallas(e.target.value)} />
                   </div>
                 </div>
@@ -518,12 +566,14 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
                 ))}
               </div>
             )}
-            <div className={styles.formGroupFull} style={{ marginTop: "1rem" }}>
-              <label htmlFor="obs-input" className={styles.label}>
-                Observaciones generales
-              </label>
-              <textarea id="obs-input" className={styles.textarea} placeholder="Notas adicionales o firmas requeridas..." value={observations} onChange={(e) => setObservations(e.target.value)} />
-            </div>
+            {selectedFormat !== "FORMATO_01_FIVI" && (
+              <div className={styles.formGroupFull} style={{ marginTop: "1rem" }}>
+                <label htmlFor="obs-input" className={styles.label}>
+                  Observaciones generales
+                </label>
+                <textarea id="obs-input" className={styles.textarea} placeholder="Notas adicionales o firmas requeridas..." value={observations} onChange={(e) => setObservations(e.target.value)} />
+              </div>
+            )}
           </div>
           <div className={styles.modalFooter}>
             <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
