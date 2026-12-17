@@ -74,6 +74,43 @@ describe('OperationalRemindersModal (C4: Interfaz in-app de recordatorios)', () 
     expect(screen.getByTestId('btn-resolve-reminder-rem-fitvm-2')).toBeInTheDocument();
   });
 
+  it('muestra la fecha límite con hora de Lima (FIVI vence a las 16:00) y explica la regla de lunes, miércoles y viernes', async () => {
+    vi.mocked(fleetClient.listVehicleOperationalReminders).mockResolvedValue({
+      items: [
+        {
+          id: 'rem-fivi-1',
+          vehicleId: 'veh-1',
+          plate: 'ABC-123',
+          formatType: 'FORMATO_01_FIVI',
+          // Miércoles 16-dic-2026 16:00 en Lima = 21:00Z.
+          dueDate: '2026-12-16T21:00:00.000Z',
+          status: 'PENDING',
+          createdAt: '2026-12-14T00:00:00Z',
+        },
+      ],
+      total: 1,
+    });
+
+    render(
+      <OperationalRemindersModal
+        isOpen={true}
+        onClose={vi.fn()}
+        companyId={companyId}
+        branchId={branchId}
+        idToken="test-token"
+        canRegister={true}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('reminders-table')).toBeInTheDocument();
+    });
+
+    expect(screen.getByText(/16\/12\/2026 16:00/)).toBeInTheDocument();
+    expect(screen.getByText('Fecha y hora límite')).toBeInTheDocument();
+    expect(screen.getByText(/lunes, miércoles y viernes/)).toBeInTheDocument();
+  });
+
   it('muestra estado vacío cuando no hay recordatorios pendientes', async () => {
     vi.mocked(fleetClient.listVehicleOperationalReminders).mockResolvedValue({
       items: [],
