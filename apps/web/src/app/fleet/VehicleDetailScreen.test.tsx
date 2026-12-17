@@ -182,7 +182,8 @@ describe('VehicleDetailScreen', () => {
     renderScreen();
     await waitFor(() => expect(screen.getByText('Toyota Hilux')).toBeInTheDocument());
     expect(screen.getByText('Falta registrar la capacidad')).toBeInTheDocument();
-    expect(screen.getAllByText('Sin registrar')).toHaveLength(1);
+    expect(screen.getByTestId('vehicle-seat-count')).toHaveTextContent('Sin registrar');
+    expect(screen.getByTestId('vehicle-chassisSerial')).toHaveTextContent('Sin registrar');
   });
 
   it('muestra asientos y el video 360° en solo lectura', async () => {

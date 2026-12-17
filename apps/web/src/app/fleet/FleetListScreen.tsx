@@ -35,6 +35,7 @@ export function FleetListScreen() {
   const { can } = useRolePermissions();
   const canWrite = can('FLEET', 'WRITE');
   const canCorrectPlate = can('FLEET', 'CORRECT_PLATE');
+  const canManageThirdPath = can('FLEET', 'MANAGE_THIRD_PATH');
   const canViewActors = useCanViewActors();
   const {
     state,
@@ -430,6 +431,7 @@ export function FleetListScreen() {
         errorMessage={editingVehicle ? editError : createError}
         onClearError={() => (editingVehicle ? setEditError(null) : setCreateError(null))}
         vehicle={editingVehicle}
+        canManageThirdPath={canManageThirdPath}
         reservationDepositAmount={reservationDepositAmount}
         onCorrectPlate={
           canCorrectPlate && editingVehicle

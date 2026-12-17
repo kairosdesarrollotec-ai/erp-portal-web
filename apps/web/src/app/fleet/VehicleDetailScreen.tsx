@@ -323,6 +323,66 @@ export function VehicleDetailScreen() {
                   )}
                 </span>
               </div>
+              <div className={styles.vehicleMetaItem}>
+                <span className={styles.vehicleMetaLabel}>Serie / chasis</span>
+                <span className={styles.vehicleMetaValue} data-testid="vehicle-chassisSerial">
+                  {vehicle.chassisSerial || 'Sin registrar'}
+                </span>
+              </div>
+              <div className={styles.vehicleMetaItem}>
+                <span className={styles.vehicleMetaLabel}>Número de motor</span>
+                <span className={styles.vehicleMetaValue} data-testid="vehicle-engineNumber">
+                  {vehicle.engineNumber || 'Sin registrar'}
+                </span>
+              </div>
+              <div className={styles.vehicleMetaItem}>
+                <span className={styles.vehicleMetaLabel}>Carrocería</span>
+                <span className={styles.vehicleMetaValue} data-testid="vehicle-bodyType">
+                  {vehicle.bodyType || 'Sin registrar'}
+                </span>
+              </div>
+              <div className={styles.vehicleMetaItem}>
+                <span className={styles.vehicleMetaLabel}>Código interno</span>
+                <span className={styles.vehicleMetaValue} data-testid="vehicle-internalCode">
+                  {vehicle.internalCode || 'Sin registrar'}
+                </span>
+              </div>
+              <div className={styles.vehicleMetaItem}>
+                <span className={styles.vehicleMetaLabel}>Kilometraje inicial</span>
+                <span className={styles.vehicleMetaValue} data-testid="vehicle-initialOdometerKm">
+                  {vehicle.initialOdometerKm != null ? `${vehicle.initialOdometerKm} km` : 'Sin registrar'}
+                </span>
+              </div>
+              <div className={styles.vehicleMetaItem}>
+                <span className={styles.vehicleMetaLabel}>Lavado</span>
+                <span className={styles.vehicleMetaValue} data-testid="vehicle-washPrice">
+                  {vehicle.washPrice != null ? `S/ ${Number(vehicle.washPrice).toFixed(2)}` : 'Sin registrar'}
+                </span>
+              </div>
+              <div className={styles.vehicleMetaItem}>
+                <span className={styles.vehicleMetaLabel}>Ampliación 1 a 3 h</span>
+                <span className={styles.vehicleMetaValue} data-testid="vehicle-extensionRate1To3Hours">
+                  {vehicle.extensionRate1To3Hours != null ? `S/ ${Number(vehicle.extensionRate1To3Hours).toFixed(2)}` : 'Sin registrar'}
+                </span>
+              </div>
+              <div className={styles.vehicleMetaItem}>
+                <span className={styles.vehicleMetaLabel}>Ampliación 4 a 5 h</span>
+                <span className={styles.vehicleMetaValue} data-testid="vehicle-extensionRate4To5Hours">
+                  {vehicle.extensionRate4To5Hours != null ? `S/ ${Number(vehicle.extensionRate4To5Hours).toFixed(2)}` : 'Sin registrar'}
+                </span>
+              </div>
+              <div className={styles.vehicleMetaItem}>
+                <span className={styles.vehicleMetaLabel}>Km por día</span>
+                <span className={styles.vehicleMetaValue} data-testid="vehicle-kmPerDay">
+                  {vehicle.kmPerDay != null ? `${vehicle.kmPerDay} km` : 'Sin registrar'}
+                </span>
+              </div>
+              <div className={styles.vehicleMetaItem}>
+                <span className={styles.vehicleMetaLabel}>Penalidad por km excedido</span>
+                <span className={styles.vehicleMetaValue} data-testid="vehicle-kmPenaltyPerKm">
+                  {vehicle.kmPenaltyPerKm != null ? `S/ ${Number(vehicle.kmPenaltyPerKm).toFixed(2)} / km` : 'Sin registrar'}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -380,6 +440,7 @@ export function VehicleDetailScreen() {
             branchId={context.branchId}
             canRegister={canRegisterOperationalFormat}
             canSubsanate={canSubsanateOperationalObservation}
+            fuelMaxLines={vehicle.fuelMaxLines ?? null}
             onRecordsChanged={() => void reload()}
           />
         )}

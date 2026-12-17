@@ -7,6 +7,8 @@ import styles from './OperationalFormats.module.css';
 interface OperationalRecordDetailModalProps {
   record: OperationalRecordItem | null;
   vehiclePlate: string;
+  /** Máximo de líneas del medidor según la ficha del vehículo en Flota (para mostrar «x / máx»). */
+  fuelMaxLines?: number | null;
   onClose: () => void;
 }
 
@@ -53,7 +55,7 @@ export function formatDetailValue(value: unknown): string | null {
  * Bug 2.25 (27-nov): el historial listaba los formatos pero no había forma de abrirlos.
  * Usa lo que ya devuelve el listado (`data`), sin endpoint nuevo.
  */
-export function OperationalRecordDetailModal({ record, vehiclePlate, onClose }: OperationalRecordDetailModalProps) {
+export function OperationalRecordDetailModal({ record, vehiclePlate, fuelMaxLines = null, onClose }: OperationalRecordDetailModalProps) {
   if (!record) return null;
 
   const entries = Object.entries(record.data ?? {})
@@ -90,7 +92,7 @@ export function OperationalRecordDetailModal({ record, vehiclePlate, onClose }: 
             <dt style={{ fontWeight: 600 }}>Odómetro</dt>
             <dd style={{ margin: 0 }}>{record.odometerKm != null ? `${record.odometerKm} km` : '-'}</dd>
             <dt style={{ fontWeight: 600 }}>Combustible</dt>
-            <dd style={{ margin: 0 }}>{record.fuelLevelLines != null ? `${record.fuelLevelLines}/16 líneas` : '-'}</dd>
+            <dd style={{ margin: 0 }}>{record.fuelLevelLines != null ? `${record.fuelLevelLines}${fuelMaxLines != null ? `/${fuelMaxLines}` : ''} líneas` : '-'}</dd>
             <dt style={{ fontWeight: 600 }}>Observaciones</dt>
             <dd style={{ margin: 0 }}>{record.observations || '-'}</dd>
             {record.formatType === 'FORMATO_05_RIO' && (

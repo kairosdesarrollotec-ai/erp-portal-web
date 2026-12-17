@@ -283,6 +283,26 @@ export interface components {
             seatCount?: number;
             /** @description URL HTTPS de GCS del video 360 del vehículo. */
             video360Url?: string;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            chassisSerial?: string;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            engineNumber?: string;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            bodyType?: string;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            internalCode?: string;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            initialOdometerKm?: number;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            kmPerDay?: number;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            washPrice?: number;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            extensionRate1To3Hours?: number;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            extensionRate4To5Hours?: number;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            kmPenaltyPerKm?: number;
             /**
              * @description Indica si el vehículo es apto para circular por trochas o caminos no afirmados.
              * @default false
@@ -354,6 +374,26 @@ export interface components {
             seatCount?: number;
             /** @description URL HTTPS de GCS del video 360 del vehículo. */
             video360Url?: string;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            chassisSerial?: string;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            engineNumber?: string;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            bodyType?: string;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            internalCode?: string;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            initialOdometerKm?: number;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            kmPerDay?: number;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            washPrice?: number;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            extensionRate1To3Hours?: number;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            extensionRate4To5Hours?: number;
+            /** @description Dato de plantilla del contrato (#64/#79); solo Gerencia. */
+            kmPenaltyPerKm?: number;
             /**
              * Format: uri
              * @description URL HTTPS de GCS del objeto ya cargado. Si no se proporciona, la foto existente del vehículo no cambia.
@@ -425,6 +465,16 @@ export interface components {
             seatCount?: number | null;
             /** @description URL del video 360 (null si aún no se cargó). */
             video360Url?: string | null;
+            chassisSerial?: string | null;
+            engineNumber?: string | null;
+            bodyType?: string | null;
+            internalCode?: string | null;
+            initialOdometerKm?: number | null;
+            kmPerDay?: number | null;
+            washPrice?: number | null;
+            extensionRate1To3Hours?: number | null;
+            extensionRate4To5Hours?: number | null;
+            kmPenaltyPerKm?: number | null;
             photoUrl?: string | null;
             /** @description Indica si el vehículo está disponible operativamente (sin incidencias graves ni formatos vencidos). */
             operationalAvailable?: boolean;

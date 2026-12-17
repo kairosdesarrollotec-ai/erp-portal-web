@@ -22,6 +22,20 @@ export type FleetListState = 'LOADING' | 'READY' | 'EMPTY' | 'RECOVERABLE_ERROR'
 const FILTER_DEBOUNCE_MS = 400;
 export const FLEET_LIST_KEY = ['fleet', 'list'] as const;
 
+/** Datos del vehículo que pide la plantilla del contrato (#64/#79). Texto vacío = borrar; ausente = no cambia. */
+export interface VehicleTemplateFormData {
+  chassisSerial?: string;
+  engineNumber?: string;
+  bodyType?: string;
+  internalCode?: string;
+  initialOdometerKm?: number;
+  washPrice?: number;
+  extensionRate1To3Hours?: number;
+  extensionRate4To5Hours?: number;
+  kmPerDay?: number;
+  kmPenaltyPerKm?: number;
+}
+
 export interface VehicleFormData {
   plate: string;
   brand: string;
@@ -37,6 +51,8 @@ export interface VehicleFormData {
   passengerCapacity?: number;
   /** Asientos según tarjeta de propiedad (1..60, >= capacidad de pasajeros). Opcional. */
   seatCount?: number;
+  /** Datos de plantilla del contrato (#64/#79); solo se envían si el usuario es Gerencia. */
+  templateData?: VehicleTemplateFormData;
   suitableForTrocha?: boolean;
   rateNormal?: number;
   ratePlus?: number;
@@ -58,6 +74,8 @@ export interface VehicleEditFormData {
   depositMinimum?: number;
   passengerCapacity?: number;
   seatCount?: number;
+  /** Datos de plantilla del contrato (#64/#79); solo se envían si el usuario es Gerencia. */
+  templateData?: VehicleTemplateFormData;
   /** Solo se informa cuando el usuario tiene FLEET.MANAGE_THIRD_PATH (Gerencia); si no, se omite y el back no cambia el valor. */
   thirdPathEligible?: boolean;
   suitableForTrocha?: boolean;
@@ -212,6 +230,7 @@ export function useFleetList() {
           depositMinimum: formData.depositMinimum,
           passengerCapacity: formData.passengerCapacity,
           seatCount: formData.seatCount,
+          ...(formData.templateData ?? {}),
           suitableForTrocha: formData.suitableForTrocha ?? false,
           rateNormal: formData.rateNormal,
           ratePlus: formData.ratePlus,
@@ -279,6 +298,7 @@ export function useFleetList() {
         depositMinimum: formData.depositMinimum,
         passengerCapacity: formData.passengerCapacity,
         seatCount: formData.seatCount,
+        ...(formData.templateData ?? {}),
         suitableForTrocha: formData.suitableForTrocha,
         rateNormal: formData.rateNormal,
         ratePlus: formData.ratePlus,
