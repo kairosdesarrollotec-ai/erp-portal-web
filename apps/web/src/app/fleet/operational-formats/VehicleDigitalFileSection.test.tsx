@@ -8,6 +8,8 @@ vi.mock('../fleet-client', () => ({
   listVehicleOperationalReminders: vi.fn(),
   recordVehicleOperationalFormat: vi.fn(),
   subsanateOperationalObservation: vi.fn(),
+  requestPhotoUploadSession: vi.fn().mockResolvedValue({ uploadUrl: 'https://gcs.test/upload', objectUrl: 'https://storage.test/foto.jpg' }),
+  uploadPhotoToGcs: vi.fn().mockResolvedValue(undefined),
 }));
 
 vi.mock('../../providers/firebase', () => ({
@@ -314,6 +316,8 @@ describe('VehicleDigitalFileSection (C4: Ficha Digital por Vehículo)', () => {
     fireEvent.change(screen.getByLabelText(/Responsable \/ Verificador/i), {
       target: { value: 'Operador QA' },
     });
+    fireEvent.change(screen.getByLabelText(/Foto del odómetro/i), { target: { files: [new File(['x'], 'odo.jpg', { type: 'image/jpeg' })] } });
+    fireEvent.change(screen.getByLabelText(/Foto del nivel de combustible/i), { target: { files: [new File(['x'], 'fuel.jpg', { type: 'image/jpeg' })] } });
     fireEvent.click(screen.getByText('Guardar Formato'));
 
     await waitFor(() => expect(fleetClient.listVehicleOperationalReminders).toHaveBeenCalledTimes(2));
