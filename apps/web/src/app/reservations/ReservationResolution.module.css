@@ -32,6 +32,8 @@
   font-family: 'Space Grotesk', sans-serif;
   font-size: 16px;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--color-ink);
   margin: 0 0 0.75rem;
 }

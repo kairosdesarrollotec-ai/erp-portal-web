@@ -514,7 +514,7 @@ export function ReservationDetailScreen() {
 
           {historyEvents.length > 0 && (
             <section aria-labelledby="reservation-history-title" data-testid="reservation-history" style={{ marginTop: '1.5rem' }}>
-              <h3 id="reservation-history-title" style={{ fontSize: '0.95rem', marginBottom: '0.5rem' }}>
+              <h3 id="reservation-history-title" style={{ fontSize: '0.95rem', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Historial de la reserva
               </h3>
               <ol style={{ margin: 0, paddingLeft: '1.25rem', display: 'grid', gap: '0.35rem', fontSize: '0.875rem' }}>

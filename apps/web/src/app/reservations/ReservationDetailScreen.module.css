@@ -304,6 +304,8 @@
   font-family: 'Space Grotesk', sans-serif;
   font-size: 15px;
   font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
   color: var(--color-ink, #0f172a);
   margin: 0 0 0.6rem;
 }
