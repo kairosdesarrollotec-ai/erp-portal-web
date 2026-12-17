@@ -77,7 +77,7 @@ export function Stage3IdentityFields({ identity, onChange, disabled, reniecBlock
               disabled={disabled}
               onChange={(e) => onChange({ ...identity, reniec: { ...reniec, confirmed: e.target.checked } })}
             />{' '}
-            <span className={styles.keyText}>Consulta RENIEC verificada (datos del DNI)</span>
+            <span className={styles.keyText}>Consulta aplicación RENIEC verificada (datos del DNI)</span>
           </label>
           {canApproveNotaryException && !reniec.confirmed && (
             <label className={styles.checkboxRow}>

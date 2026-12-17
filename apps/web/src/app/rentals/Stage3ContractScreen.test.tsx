@@ -807,7 +807,7 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
       useRentalWizardMock.mockReturnValue(makeWizard({ rental: corolla }));
       renderScreen();
       chooseReniec();
-      fireEvent.click(screen.getByLabelText(/Consulta RENIEC verificada/));
+      fireEvent.click(screen.getByLabelText(/Consulta aplicación RENIEC verificada/));
       fireEvent.change(screen.getByLabelText(/Nombre de quien verificó/), { target: { value: 'José Pariona' } });
       fireEvent.change(screen.getByLabelText(/Resultado de la verificación/), { target: { value: 'FAVORABLE' } });
       fireEvent.click(screen.getByLabelText(/Se revisaron los antecedentes/));
@@ -854,7 +854,7 @@ describe('Stage3ContractScreen - comprobante de garantia, biometria y tercera vi
       useRentalWizardMock.mockReturnValue(makeWizard({ rental: corolla }));
       renderScreen();
       chooseReniec();
-      expect(screen.getByLabelText(/Consulta RENIEC verificada/)).toBeInTheDocument();
+      expect(screen.getByLabelText(/Consulta aplicación RENIEC verificada/)).toBeInTheDocument();
       expect(screen.queryByLabelText(/Excepción de Gerencia \(solo RENIEC\)/)).not.toBeInTheDocument();
     });
 
