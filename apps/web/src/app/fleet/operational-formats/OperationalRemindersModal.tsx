@@ -103,8 +103,8 @@ export function OperationalRemindersModal({
             </h2>
             <p className={styles.sectionSubtitle}>
               Inspecciones interdiarias (FIVI) y mensuales (FITVM) pendientes o vencidas por unidad. El FIVI se hace
-              lunes, miércoles y viernes y vale hasta el siguiente día de FIVI a las 16:00; si no se renueva, el
-              vehículo queda bloqueado desde el día siguiente.
+              lunes, miércoles y viernes y vale hasta las 16:00 (hora de Lima) del siguiente día de FIVI; si no se renueva, el
+              vehículo no se podrá alquilar después de ese corte.
             </p>
           </div>
           <button

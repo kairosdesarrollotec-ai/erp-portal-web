@@ -19,6 +19,7 @@ import { useWorkContextForInquiries } from './useWorkContextForInquiries';
 import { listVehicles, FleetApiError, type FleetVehicle } from '../fleet/fleet-client';
 import type { InquiriesWorkContext, InquiryNavState } from './inquiries-nav-state';
 import { addDaysToDateOnly, limaDateToInstant } from '../shared/lima-time';
+import { FIVI_VENCE_HOY_LABEL } from '../fleet/fleet-operational-block';
 
 /** CON-03 - estados READY/LOADING/EMPTY/STALE_VERSION/RECOVERABLE_ERROR (contrato punto 9). */
 export type InquiryVehiclesState = 'LOADING' | 'READY' | 'EMPTY' | 'STALE_VERSION' | 'RECOVERABLE_ERROR';
@@ -116,6 +117,7 @@ function toInquiryVehicle(vehicle: FleetVehicle): InquiryVehicle | null {
     rateLibre: vehicle.rateLibre,
     fuelPenaltyPerLine: vehicle.fuelPenaltyPerLine,
     vehicleWarnings: [
+      ...(rawVehicle.fiviStatus === 'VENCE_HOY' ? [FIVI_VENCE_HOY_LABEL] : []),
       ...(vehicle.passengerCapacity == null ? ['Falta la capacidad de pasajeros en Flota: no se puede validar contra el grupo.'] : []),
     ],
   };
