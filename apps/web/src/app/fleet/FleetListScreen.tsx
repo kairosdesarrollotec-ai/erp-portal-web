@@ -322,7 +322,9 @@ export function FleetListScreen() {
                     <td data-label="Categoría">
                       <span className={styles.categoryBadge}>{formatVehicleCategoryLabel(v.category)}</span>
                       <div className={styles.textMuted} data-testid={`transmission-${v.id}`}>
-                        {v.transmission ? formatTransmissionLabel(v.transmission) : 'Transmisión sin registrar'}
+                        {(v as Pick<FleetVehicle, 'transmission'>).transmission
+                          ? formatTransmissionLabel((v as Pick<FleetVehicle, 'transmission'>).transmission)
+                          : 'Transmisión sin registrar'}
                       </div>
                     </td>
                     <td data-label="Tarifa diaria">
