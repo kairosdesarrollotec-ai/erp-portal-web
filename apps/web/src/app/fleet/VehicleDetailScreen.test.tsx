@@ -15,6 +15,10 @@ function createTestQueryClient() {
   });
 }
 
+vi.mock('./VehicleDocumentsSection', () => ({
+  VehicleDocumentsSection: () => <div data-testid="vehicle-documents-section" />,
+}));
+
 const getVehicleMock = vi.fn();
 const updateVehicleStatusMock = vi.fn();
 const updateVehicleMock = vi.fn();

@@ -12,9 +12,16 @@ import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
 import { Button, EmptyState } from '../../design-system';
 import type { FleetVehicle, VehicleStatus } from './fleet-client';
+import { readDocumentsStatus, type VehicleDocumentsStatus } from './vehicle-documents-client';
 import styles from './FleetListScreen.module.css';
 import { formatOperationalBlockReason } from './fleet-operational-block';
 import { formatVehicleCategoryLabel } from './vehicle-categories';
+
+const DOCUMENTS_TAGS: Partial<Record<VehicleDocumentsStatus, { label: string; className: 'docTagDanger' | 'docTagWarn' | 'docTagMuted' }>> = {
+  VENCIDO: { label: 'Documento vencido', className: 'docTagDanger' },
+  POR_VENCER: { label: 'Documento por vencer', className: 'docTagWarn' },
+  INCOMPLETO: { label: 'Documentos incompletos', className: 'docTagMuted' },
+};
 
 const STATUS_LABELS: Record<VehicleStatus, string> = {
   AVAILABLE: 'Disponible',
@@ -335,6 +342,15 @@ export function FleetListScreen() {
                           {formatOperationalBlockReason(v.operationalBlockReason)}
                         </span>
                       )}
+                      {(() => {
+                        const docs = readDocumentsStatus(v);
+                        const tag = docs ? DOCUMENTS_TAGS[docs] : null;
+                        return tag ? (
+                          <span className={`${styles.docTag} ${styles[tag.className]}`} data-testid={`documents-status-${v.id}`}>
+                            {tag.label}
+                          </span>
+                        ) : null;
+                      })()}
                     </td>
                     <td data-label="Cambiar estado">
                       <select

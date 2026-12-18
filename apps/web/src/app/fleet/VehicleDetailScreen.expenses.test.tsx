@@ -5,6 +5,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { VehicleDetailScreen } from './VehicleDetailScreen';
 import { clearPermissions, setPermissions } from '../../test/permissions';
 
+vi.mock('./VehicleDocumentsSection', () => ({
+  VehicleDocumentsSection: () => <div data-testid="vehicle-documents-section" />,
+}));
+
 const getVehicleMock = vi.fn();
 const getWorkContextAssignmentsMock = vi.fn();
 

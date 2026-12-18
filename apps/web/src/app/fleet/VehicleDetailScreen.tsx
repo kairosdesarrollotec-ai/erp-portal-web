@@ -10,6 +10,7 @@ import { useRolePermissions } from '../shared/useRolePermissions';
 import { usePermissions } from '../shared/usePermissions';
 import { VehicleDetailTabs, type VehicleTab } from './VehicleDetailTabs';
 import { VehicleRioTab } from './VehicleRioTab';
+import { VehicleDocumentsSection } from './VehicleDocumentsSection';
 import { VehicleExpensesTab } from '../expenses/VehicleExpensesTab';
 import type { VehicleStatus } from './fleet-client';
 import type { VehicleFormData } from './useFleetList';
@@ -430,6 +431,16 @@ export function VehicleDetailScreen() {
             </p>
           )}
         </div>
+
+        {/* Backlog #64: documentos del vehículo (tarjeta de propiedad, SOAT, revisión técnica) */}
+        {context && (
+          <VehicleDocumentsSection
+            vehicleId={vehicle.id}
+            companyId={context.companyId}
+            branchId={context.branchId}
+            canEdit={canManageThirdPath}
+          />
+        )}
 
         {/* Ficha Digital de Formatos Operativos (C4) */}
         {context && canViewOperationalFormat && (
