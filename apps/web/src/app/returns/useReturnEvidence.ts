@@ -15,6 +15,9 @@ import { formatVideoTooShortError, getUploadRule, validateFileAgainstRule } from
 import { describeReturnError } from './return-errors';
 import type { ReturnsWorkContext } from './useWorkContextForReturns';
 
+/** Fotos del checklist que se suben a la vez (igual que el checklist de la entrega). */
+const PHOTO_UPLOAD_CONCURRENCY = 3;
+
 /**
  * Evidencia real de retorno (DEV-04, TR-08 online-only como ALQ-09): pide URL
  * firmada -> PUT directo a GCS -> registra en backend. Un fallo de lectura no
@@ -64,6 +67,38 @@ export function useReturnEvidence(
       setError(null);
       setUploading(true);
       try {
+        // Velocidad: las fotos pasan primero por la URL firmada y el PUT a GCS en paralelo (hasta
+        // PHOTO_UPLOAD_CONCURRENCY a la vez). El registro en el backend sigue siendo en orden, uno por uno.
+        if (type === 'PHOTO') {
+          const pending = files.filter(
+            (file) =>
+              !validateFileAgainstRule(file, 'RETURN_EVIDENCE_PHOTO') &&
+              !uploadedRef.current.has(`${id}|${type}|${zone}|${file.name}|${file.size}|${file.lastModified}`),
+          );
+          const queue = [...pending];
+          const workers = Array.from({ length: Math.min(PHOTO_UPLOAD_CONCURRENCY, queue.length) }, async () => {
+            for (let file = queue.shift(); file; file = queue.shift()) {
+              try {
+                const idToken = await getIdToken();
+                const session = await requestReturnEvidenceUploadSession(
+                  idToken,
+                  id,
+                  context.companyId,
+                  context.branchId,
+                  type,
+                  zone,
+                  file.type as ReturnEvidenceContentType,
+                  file.size,
+                );
+                await uploadReturnEvidenceToGcs(session.uploadUrl, file);
+                uploadedRef.current.set(`${id}|${type}|${zone}|${file.name}|${file.size}|${file.lastModified}`, session.objectUrl);
+              } catch {
+                // Si falla aqui, el bucle de registro de abajo lo reintenta y reporta el error de ese archivo.
+              }
+            }
+          });
+          await Promise.all(workers);
+        }
         for (const file of files) {
           const category = type === 'PHOTO' ? 'RETURN_EVIDENCE_PHOTO' : 'RETURN_EVIDENCE_VIDEO';
           const validationError = validateFileAgainstRule(file, category);

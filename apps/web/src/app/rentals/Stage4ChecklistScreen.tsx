@@ -775,6 +775,7 @@ export function Stage4ChecklistScreen() {
         Notas (FIV / FCKE)
         <textarea className={styles.textarea} rows={3} value={draft.notes} onChange={(e) => update({ notes: e.target.value })} />
       </label>
+      <small data-testid="observation-hint" style={{ display: 'block', color: '#6b7280', fontSize: '12px', marginTop: '-0.25rem', marginBottom: '0.75rem' }}>(Llenar solo si ocurrió un incidente u observación; si todo está bien, dejar vacío.)</small>
       {fuelMaxLines === null && vehicleEditHref && (
         <p className={styles.statusText} data-testid="continue-fuel-max-edit-notice">
           Falta «Máximo de líneas del medidor de combustible» en el vehículo:{" "}

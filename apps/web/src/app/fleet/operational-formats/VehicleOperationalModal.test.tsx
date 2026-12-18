@@ -178,6 +178,17 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
     expect(record).not.toHaveBeenCalled();
   });
 
+  it('sin máximo de líneas en la ficha usa la escala estándar de 16 y lo avisa', async () => {
+    vi.spyOn(fleetClient, 'getVehicle').mockResolvedValue({ id: 'veh-123' } as unknown as Awaited<ReturnType<typeof fleetClient.getVehicle>>);
+    render(
+      <VehicleOperationalModal isOpen={true} onClose={onClose} onSuccess={onSuccess} vehicleId="veh-123" vehiclePlate="ABC-123" companyId="comp-1" branchId="branch-1" defaultFormat="FORMATO_01_FIVI" />,
+    );
+    const select = await screen.findByLabelText(/Nivel de Combustible \(Líneas 0 - 16\)/i);
+    expect(select).not.toBeDisabled();
+    expect(screen.getByRole('option', { name: /16 \/ 16 \(Tanque lleno\)/ })).toBeInTheDocument();
+    expect(screen.getByText(/no tiene el máximo de líneas; se usa la escala estándar de 16/i)).toBeInTheDocument();
+  });
+
   it('el costo del formato de limpieza parte del precio de lavado del vehículo', async () => {
     vi.spyOn(fleetClient, 'getVehicle').mockResolvedValue({
       id: 'veh-123',
