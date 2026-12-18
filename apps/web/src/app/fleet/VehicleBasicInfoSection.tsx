@@ -82,6 +82,23 @@ export function VehicleBasicInfoSection({
         </label>
       </div>
 
+      <div className={styles.gridTwo}>
+        <label className={styles.field}>
+          Transmisión {isEditMode ? '' : '*'}
+          <select
+            className={styles.select}
+            {...register('transmission')}
+            disabled={isSubmitting}
+            aria-invalid={!!errors.transmission}
+            data-testid="vehicle-transmission-select"
+          >
+            <option value="">{isEditMode ? 'Sin registrar' : 'Seleccione…'}</option>
+            <option value="MANUAL">Mecánica</option>
+            <option value="AUTOMATIC">Automática</option>
+          </select>
+        </label>
+      </div>
+
       <div className={styles.gridThree}>
         <label className={styles.field}>
           Año

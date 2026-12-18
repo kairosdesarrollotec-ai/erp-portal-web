@@ -107,6 +107,12 @@ export function InquiryVehiclesScreen() {
           </p>
         )}
 
+        {navState.requestedTransmission && (
+          <p className={styles.busyNotice} role="status" data-testid="transmission-notice">
+            Transmisión pedida: {navState.requestedTransmission === 'MANUAL' ? 'Mecánica' : 'Automática'} (solo se listan esos vehículos)
+          </p>
+        )}
+
         {error && <p className={styles.errorText}>{error}</p>}
 
         {state === 'EMPTY' && <p className={styles.statusText}>No hay vehículos elegibles para esta consulta.</p>}

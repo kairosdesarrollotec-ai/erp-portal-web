@@ -37,6 +37,7 @@ export function CompleteQuickInquiryModal({
   // N16: sin uso turístico la consulta se cierra; se pide confirmación explícita.
   const [confirmedClose, setConfirmedClose] = useState(false);
   const [isDirtRoad, setIsDirtRoad] = useState(false);
+  const [requestedTransmission, setRequestedTransmission] = useState<'' | 'MANUAL' | 'AUTOMATIC'>('');
 
   // Datos del cliente
   const [fullName, setFullName] = useState(initialName ?? '');
@@ -103,6 +104,7 @@ export function CompleteQuickInquiryModal({
         estimatedDays: parsedDays,
         touristUse,
         isDirtRoad,
+        ...(requestedTransmission ? { requestedTransmission } : {}),
         prospect: {
           fullName: fullName.trim(),
           documentType,
@@ -154,44 +156,7 @@ export function CompleteQuickInquiryModal({
               </p>
             )}
 
-            <DestinationSelector
-              id="comp-destination"
-              label="Destino del viaje *"
-              companyId={companyId}
-              branchId={branchId}
-              idToken={idToken}
-              getIdToken={getIdToken}
-              value={destination}
-              destinationId={destinationId}
-              onChange={(sel) => {
-                setDestination(sel.destination);
-                setDestinationId(sel.destinationId);
-                if (sel.isDirtRoad !== undefined) setIsDirtRoad(sel.isDirtRoad);
-              }}
-              placeholder="Ej. Huanta, Cusco, Valle del Mantaro"
-              disabled={saving}
-              required
-              fieldClassName={styles.field}
-              labelClassName={styles.label}
-              inputClassName={styles.input}
-              selectClassName={styles.select}
-            />
-
-            <div className={styles.field}>
-              <label htmlFor="comp-days" className={styles.label}>
-                Días estimados de alquiler *
-              </label>
-              <NumericInput
-                id="comp-days"
-                min={1}
-                className={styles.input}
-                value={estimatedDays}
-                onValueChange={setEstimatedDays}
-                disabled={saving}
-                required
-              />
-            </div>
-
+            {/* Orden fijo (Fiorella, 18-dic-2026): cliente, días, destino, transmisión (este modal no pide personas ni fecha). */}
             <div className={styles.field}>
               <label htmlFor="comp-name" className={styles.label}>
                 Nombre completo del cliente *
@@ -257,6 +222,61 @@ export function CompleteQuickInquiryModal({
               >
                 <option value="PERUANO">Peruano</option>
                 <option value="EXTRANJERO">Extranjero</option>
+              </select>
+            </div>
+
+            <div className={styles.field}>
+              <label htmlFor="comp-days" className={styles.label}>
+                Días estimados de alquiler *
+              </label>
+              <NumericInput
+                id="comp-days"
+                min={1}
+                className={styles.input}
+                value={estimatedDays}
+                onValueChange={setEstimatedDays}
+                disabled={saving}
+                required
+              />
+            </div>
+
+            <DestinationSelector
+              id="comp-destination"
+              label="Destino del viaje *"
+              companyId={companyId}
+              branchId={branchId}
+              idToken={idToken}
+              getIdToken={getIdToken}
+              value={destination}
+              destinationId={destinationId}
+              onChange={(sel) => {
+                setDestination(sel.destination);
+                setDestinationId(sel.destinationId);
+                if (sel.isDirtRoad !== undefined) setIsDirtRoad(sel.isDirtRoad);
+              }}
+              placeholder="Ej. Huanta, Cusco, Valle del Mantaro"
+              disabled={saving}
+              required
+              fieldClassName={styles.field}
+              labelClassName={styles.label}
+              inputClassName={styles.input}
+              selectClassName={styles.select}
+            />
+
+            <div className={styles.field}>
+              <label htmlFor="comp-transmission" className={styles.label}>
+                ¿Transmisión? (Mecánica o Automática)
+              </label>
+              <select
+                id="comp-transmission"
+                className={styles.select}
+                value={requestedTransmission}
+                onChange={(e) => setRequestedTransmission(e.target.value as '' | 'MANUAL' | 'AUTOMATIC')}
+                disabled={saving}
+              >
+                <option value="">Sin preferencia</option>
+                <option value="MANUAL">Mecánica</option>
+                <option value="AUTOMATIC">Automática</option>
               </select>
             </div>
 

@@ -609,4 +609,42 @@ describe('InquiryVehiclesScreen (CON-03)', () => {
       expect(buttons[1]).toBeDisabled();
     });
   });
+
+  it('Fiorella 18-dic: con transmisión pedida en la consulta el listado pasa transmission al catálogo', async () => {
+    getInquiryMock.mockResolvedValue({
+      id: 'con-1',
+      status: 'REGISTRADA',
+      channel: 'WHATSAPP',
+      version: 1,
+      companyId: 'c1',
+      branchId: 'b1',
+      customerId: 'cust-1',
+      touristUse: true,
+      destination: 'Ayacucho',
+      estimatedDays: 3,
+      travelStartDate: '2026-09-20',
+      partySize: 2,
+      isDirtRoad: false,
+      requestedTransmission: 'AUTOMATIC',
+      createdAt: '2026-09-16T00:00:00Z',
+      interactions: [],
+      quotations: [],
+    });
+    renderScreen();
+
+    expect(await screen.findByTestId('transmission-notice')).toHaveTextContent('Automática');
+    await waitFor(() => expect(listVehiclesMock).toHaveBeenCalled());
+    expect(listVehiclesMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ transmission: 'AUTOMATIC' }),
+    );
+  });
+
+  it('sin transmisión pedida no manda el filtro transmission', async () => {
+    renderScreen();
+
+    await screen.findByText('Toyota Hilux 4x4');
+    expect(listVehiclesMock.mock.calls[0][1]).not.toHaveProperty('transmission');
+    expect(screen.queryByTestId('transmission-notice')).not.toBeInTheDocument();
+  });
 });

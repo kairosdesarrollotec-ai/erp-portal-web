@@ -143,4 +143,41 @@ describe('EditInquiryModal (T11)', () => {
     expect(legacySelect.value).toBe('REDES');
     expect(Array.from(legacySelect.options).map((o) => o.value)).toContain('REDES');
   });
+
+  it('Fiorella 18-dic: el orden es contacto, días, personas, destino, fecha y transmisión', async () => {
+    renderModal();
+    await waitFor(() => expect(screen.queryByTestId('destination-loading')).not.toBeInTheDocument());
+    const ordered = [
+      screen.getByLabelText('Nombre de contacto'),
+      screen.getByLabelText('Días estimados'),
+      screen.getByLabelText('Personas'),
+      screen.getByLabelText('Destino del viaje *'),
+      screen.getByLabelText('Fecha de viaje'),
+      screen.getByLabelText('¿Transmisión? (Mecánica o Automática)'),
+    ];
+    for (let index = 0; index < ordered.length - 1; index += 1) {
+      expect(ordered[index].compareDocumentPosition(ordered[index + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+  });
+
+  it('envía requestedTransmission al elegir la transmisión y null al volver a «Sin preferencia»', async () => {
+    updateInquiryMock.mockResolvedValue({ ...inquiry, version: 8 });
+    renderModal();
+    await waitFor(() => expect(screen.queryByTestId('destination-loading')).not.toBeInTheDocument());
+    fireEvent.change(screen.getByLabelText('¿Transmisión? (Mecánica o Automática)'), { target: { value: 'MANUAL' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    expect(updateInquiryMock).toHaveBeenCalledWith('tok', 'con-1', 7, 'c1', 'b1', { requestedTransmission: 'MANUAL' });
+  });
+
+  it('buildInquiryChanges compara la transmisión pedida', () => {
+    const form = {
+      channel: 'WHATSAPP', destination: 'Ayacucho', estimatedDays: '3', travelStartDate: '2099-10-10', partySize: '2',
+      touristUse: true, isDirtRoad: false, contactName: 'Maria', contactPhone: '999111222', inquiryDetails: 'Pide cotización',
+    };
+    const withAuto = { ...inquiry, requestedTransmission: 'AUTOMATIC' as const };
+    expect(buildInquiryChanges(withAuto, { ...form, requestedTransmission: 'AUTOMATIC' })).toEqual({});
+    expect(buildInquiryChanges(withAuto, { ...form, requestedTransmission: '' })).toEqual({ requestedTransmission: null });
+    expect(buildInquiryChanges(inquiry, { ...form, requestedTransmission: 'MANUAL' })).toEqual({ requestedTransmission: 'MANUAL' });
+  });
 });

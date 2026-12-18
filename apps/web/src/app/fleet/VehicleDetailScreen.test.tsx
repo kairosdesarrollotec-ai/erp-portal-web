@@ -355,5 +355,50 @@ describe('VehicleDetailScreen', () => {
       within(card as HTMLElement).getByText('No disponible: Formato 05 (RIO) con observación pendiente de subsanación'),
     ).toBeInTheDocument();
   });
+
+  describe('transmisión (Fiorella 18-dic-2026)', () => {
+    it('muestra «Mecánica» o «Automática» cuando el vehículo la tiene registrada', async () => {
+      getVehicleMock.mockResolvedValue({ ...sampleVehicle, transmission: 'MANUAL' });
+      renderScreen();
+      await waitFor(() => expect(screen.getByText('Toyota Hilux')).toBeInTheDocument());
+      expect(screen.getByTestId('vehicle-transmission')).toHaveTextContent('Mecánica');
+      expect(screen.queryByTestId('btn-complete-transmission')).not.toBeInTheDocument();
+    });
+
+    it('sin valor muestra «Sin registrar» y permite completarla desde la edición', async () => {
+      getVehicleMock.mockResolvedValue({ ...sampleVehicle, transmission: null });
+      renderScreen();
+      await waitFor(() => expect(screen.getByText('Toyota Hilux')).toBeInTheDocument());
+      expect(screen.getByTestId('vehicle-transmission')).toHaveTextContent('Sin registrar');
+      fireEvent.click(screen.getByTestId('btn-complete-transmission'));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      fireEvent.change(screen.getByTestId('vehicle-transmission-select'), { target: { value: 'AUTOMATIC' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
+      await waitFor(() =>
+        expect(updateVehicleMock).toHaveBeenCalledWith(
+          'fake-id-token',
+          'veh-1',
+          expect.objectContaining({ transmission: 'AUTOMATIC' }),
+        ),
+      );
+    });
+
+    it('al editar un vehículo sin transmisión se puede guardar sin elegirla (no se envía el campo)', async () => {
+      getVehicleMock.mockResolvedValue({ ...sampleVehicle, transmission: null });
+      renderScreen('veh-1', { openEdit: true });
+      expect(await screen.findByRole('dialog')).toHaveTextContent('Editar Vehículo');
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar Cambios' }));
+      await waitFor(() => expect(updateVehicleMock).toHaveBeenCalled());
+      expect(updateVehicleMock.mock.calls[0][2]).not.toHaveProperty('transmission');
+    });
+
+    it('sin permiso de escritura no ofrece completar la transmisión', async () => {
+      canImpl = (module, action) => !(module === 'FLEET' && action === 'WRITE');
+      getVehicleMock.mockResolvedValue({ ...sampleVehicle, transmission: null });
+      renderScreen();
+      await waitFor(() => expect(screen.getByText('Toyota Hilux')).toBeInTheDocument());
+      expect(screen.queryByTestId('btn-complete-transmission')).not.toBeInTheDocument();
+    });
+  });
 });
 

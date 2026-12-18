@@ -14,6 +14,7 @@ import { Button, EmptyState } from '../../design-system';
 import type { FleetVehicle, VehicleStatus } from './fleet-client';
 import styles from './FleetListScreen.module.css';
 import { formatOperationalBlockReason } from './fleet-operational-block';
+import { formatTransmissionLabel } from './vehicle-transmission';
 import { formatVehicleCategoryLabel } from './vehicle-categories';
 
 const STATUS_LABELS: Record<VehicleStatus, string> = {
@@ -313,6 +314,9 @@ export function FleetListScreen() {
                     </td>
                     <td data-label="Categoría">
                       <span className={styles.categoryBadge}>{formatVehicleCategoryLabel(v.category)}</span>
+                      <div className={styles.textMuted} data-testid={`transmission-${v.id}`}>
+                        {v.transmission ? formatTransmissionLabel(v.transmission) : 'Transmisión sin registrar'}
+                      </div>
                     </td>
                     <td data-label="Tarifa diaria">
                       {v.dailyRate != null ? (

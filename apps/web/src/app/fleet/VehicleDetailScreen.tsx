@@ -16,6 +16,7 @@ import type { VehicleFormData } from './useFleetList';
 import styles from './VehicleDetailScreen.module.css';
 import { formatOperationalBlockReason } from './fleet-operational-block';
 import { formatVehicleCategoryLabel } from './vehicle-categories';
+import { formatTransmissionLabel } from './vehicle-transmission';
 
 /**
  * FLO-02 — Detalle de vehículo.
@@ -237,6 +238,30 @@ export function VehicleDetailScreen() {
                   </span>
                 </div>
               )}
+              <div className={styles.vehicleMetaItem}>
+                <span className={styles.vehicleMetaLabel}>Transmisión</span>
+                {vehicle.transmission ? (
+                  <span className={styles.vehicleMetaValue} data-testid="vehicle-transmission">
+                    {formatTransmissionLabel(vehicle.transmission)}
+                  </span>
+                ) : (
+                  <span className={styles.vehicleMetaValue} data-testid="vehicle-transmission">
+                    <span className={styles.missingCapacity} role="status">
+                      Sin registrar
+                    </span>
+                    {canWrite && (
+                      <button
+                        type="button"
+                        className={styles.linkButton}
+                        onClick={() => setEditModalOpen(true)}
+                        data-testid="btn-complete-transmission"
+                      >
+                        Completar transmisión
+                      </button>
+                    )}
+                  </span>
+                )}
+              </div>
               <div className={styles.vehicleMetaItem}>
                 <span className={styles.vehicleMetaLabel}>Capacidad de pasajeros</span>
                 {vehicle.passengerCapacity != null ? (
