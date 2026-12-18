@@ -260,6 +260,7 @@ describe('FleetListScreen', () => {
     fireEvent.change(screen.getByPlaceholderText('Toyota, Hyundai, Nissan...'), {
       target: { value: 'Hyundai' },
     });
+    fireEvent.change(screen.getByTestId('vehicle-transmission-select'), { target: { value: 'MANUAL' } });
     fireEvent.change(screen.getByPlaceholderText('Hilux, Tucson, Frontier...'), {
       target: { value: 'Tucson' },
     });
@@ -297,6 +298,7 @@ describe('FleetListScreen', () => {
     fireEvent.click(await screen.findByText('+ Nuevo Vehículo'));
     fireEvent.change(screen.getByPlaceholderText('ABC-123'), { target: { value: 'XYZ-789' } });
     fireEvent.change(screen.getByPlaceholderText('Toyota, Hyundai, Nissan...'), { target: { value: 'Hyundai' } });
+    fireEvent.change(screen.getByTestId('vehicle-transmission-select'), { target: { value: 'MANUAL' } });
     fireEvent.change(screen.getByPlaceholderText('Hilux, Tucson, Frontier...'), { target: { value: 'Tucson' } });
     expect(screen.getByLabelText(/^Capacidad de pasajeros/)).toBeRequired();
     fireEvent.change(screen.getByLabelText(/^Máximo de líneas/), { target: { value: '16' } });
@@ -319,6 +321,7 @@ describe('FleetListScreen', () => {
     expect(screen.getByLabelText(/^Asientos/)).not.toBeRequired();
     fireEvent.change(screen.getByPlaceholderText('ABC-123'), { target: { value: 'XYZ-789' } });
     fireEvent.change(screen.getByPlaceholderText('Toyota, Hyundai, Nissan...'), { target: { value: 'Hyundai' } });
+    fireEvent.change(screen.getByTestId('vehicle-transmission-select'), { target: { value: 'MANUAL' } });
     fireEvent.change(screen.getByPlaceholderText('Hilux, Tucson, Frontier...'), { target: { value: 'Tucson' } });
     fireEvent.change(screen.getByLabelText(/^Capacidad de pasajeros/), { target: { value: '7' } });
     fireEvent.change(screen.getByLabelText(/^Máximo de líneas/), { target: { value: '16' } });
@@ -372,6 +375,7 @@ describe('FleetListScreen', () => {
     fireEvent.change(screen.getByPlaceholderText('Toyota, Hyundai, Nissan...'), {
       target: { value: 'Toyota' },
     });
+    fireEvent.change(screen.getByTestId('vehicle-transmission-select'), { target: { value: 'MANUAL' } });
     fireEvent.change(screen.getByPlaceholderText('Hilux, Tucson, Frontier...'), {
       target: { value: 'Hilux' },
     });

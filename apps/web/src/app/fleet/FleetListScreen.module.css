@@ -467,6 +467,6 @@
   font-weight: 600;
   margin-left: 0.5rem;
 }
-.docTagDanger { background: #fee2e2; color: #b91c1c; }
-.docTagWarn { background: #fef3c7; color: #b45309; }
+.docTagDanger { background: var(--color-error-bg); color: var(--color-error); }
+.docTagWarn { background: var(--color-warning-bg); color: var(--color-warning); }
 .docTagMuted { background: var(--color-surface-raised); color: var(--color-ink-muted); }
