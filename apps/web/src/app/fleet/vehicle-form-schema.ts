@@ -9,6 +9,8 @@ export const vehicleSchema = z.object({
     { message: 'Ingrese un año válido entre 1950 y 2100.' },
   ),
   color: z.string(),
+  // Pedido de Fiorella (18-dic-2026): '' = sin elegir. Es obligatoria al crear (se valida en el modal) y opcional al editar.
+  transmission: z.enum(['', 'MANUAL', 'AUTOMATIC']).optional(),
   category: z.string(),
   status: z.enum(['AVAILABLE', 'RENTED', 'MAINTENANCE', 'OUT_OF_SERVICE']),
   dailyRate: z.string().refine((v) => v === '' || (Number(v) > 0 && !isNaN(Number(v))), {

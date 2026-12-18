@@ -109,4 +109,56 @@ describe('CompleteQuickInquiryModal (Defecto 1)', () => {
     });
     expect(onSuccess).not.toHaveBeenCalled();
   });
+
+  it('Fiorella 18-dic: orden cliente, días, destino, transmisión y envía requestedTransmission', async () => {
+    vi.spyOn(inquiriesClient, 'completeQuickInquiry').mockResolvedValue({
+      id: 'inq-quick-2',
+      status: 'REGISTRADA',
+      channel: 'WHATSAPP',
+      version: 2,
+      companyId: 'comp-1',
+      customerId: 'cust-1',
+      touristUse: true,
+      destination: null,
+      estimatedDays: null,
+      travelStartDate: null,
+      createdAt: new Date().toISOString(),
+    });
+    render(
+      <CompleteQuickInquiryModal
+        inquiryId="inq-quick-2"
+        version={1}
+        companyId="comp-1"
+        branchId="branch-1"
+        initialName="María López"
+        onClose={onClose}
+        onSuccess={onSuccess}
+      />,
+    );
+    await waitFor(() => expect(screen.queryByTestId('destination-loading')).not.toBeInTheDocument());
+
+    const ordered = [
+      screen.getByLabelText(/Nombre completo del cliente/i),
+      screen.getByLabelText(/Días estimados/i),
+      screen.getByLabelText(/Destino del viaje/i),
+      screen.getByLabelText(/¿Transmisión\?/i),
+    ];
+    for (let index = 0; index < ordered.length - 1; index += 1) {
+      expect(ordered[index].compareDocumentPosition(ordered[index + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+
+    fireEvent.change(screen.getByLabelText(/Destino del viaje/i), { target: { value: 'Cusco' } });
+    fireEvent.change(screen.getByLabelText(/Número documento/i), { target: { value: '44556677' } });
+    fireEvent.change(screen.getByLabelText(/¿Transmisión\?/i), { target: { value: 'MANUAL' } });
+    fireEvent.click(screen.getByRole('button', { name: /Completar y pasar a Registrada/i }));
+
+    await waitFor(() =>
+      expect(inquiriesClient.completeQuickInquiry).toHaveBeenCalledWith(
+        'mock-firebase-id-token',
+        'inq-quick-2',
+        1,
+        expect.objectContaining({ requestedTransmission: 'MANUAL' }),
+      ),
+    );
+  });
 });

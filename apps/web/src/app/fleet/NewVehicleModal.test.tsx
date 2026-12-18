@@ -58,4 +58,12 @@ describe('NewVehicleModal - vehicleSchema validation (DEC-FLT-FUEL-001)', () => 
       expect(vehicleSchema.safeParse({ ...baseValid, fuelMaxLines: ok }).success).toBe(true);
     }
   });
+
+  it('la transmisión es opcional en el esquema (se exige al crear desde el formulario) y solo admite MANUAL o AUTOMATIC', () => {
+    expect(vehicleSchema.safeParse(baseValid).success).toBe(true);
+    expect(vehicleSchema.safeParse({ ...baseValid, transmission: '' }).success).toBe(true);
+    expect(vehicleSchema.safeParse({ ...baseValid, transmission: 'MANUAL' }).success).toBe(true);
+    expect(vehicleSchema.safeParse({ ...baseValid, transmission: 'AUTOMATIC' }).success).toBe(true);
+    expect(vehicleSchema.safeParse({ ...baseValid, transmission: 'CVT' }).success).toBe(false);
+  });
 });

@@ -170,6 +170,11 @@ function buildNavStateFromInquiry(
     touristUse: inquiry.touristUse,
     version: inquiry.version,
     isDirtRoad: inquiry.isDirtRoad ?? false,
+    // La consulta manda; el estado heredado solo cubre un API que aún no devuelve el campo.
+    requestedTransmission:
+      inquiry.requestedTransmission !== undefined
+        ? inquiry.requestedTransmission
+        : (inherited?.requestedTransmission ?? null),
     plan,
   };
 }
@@ -198,6 +203,7 @@ export function useInquiryVehicles() {
           touristUse: rawNavState.touristUse ?? true,
           version: rawNavState.version ?? 0,
           isDirtRoad: rawNavState.isDirtRoad ?? false,
+          requestedTransmission: rawNavState.requestedTransmission ?? null,
           plan: rawNavState.plan ?? 'NORMAL',
         }
       : null;
@@ -218,6 +224,7 @@ export function useInquiryVehicles() {
   const navDisplayMode = rawNavState?.displayMode;
   const navChannel = rawNavState?.channel;
   const navPlan = rawNavState?.plan;
+  const navTransmission = rawNavState?.requestedTransmission;
 
   const effectiveContext = useMemo<InquiriesWorkContext | null>(() => {
     if (navCompanyId && navBranchId) {
@@ -233,15 +240,16 @@ export function useInquiryVehicles() {
 
   const inheritedUiState = useMemo<Partial<InquiryNavState> | null>(
     () =>
-      navCustomerName !== undefined || navDisplayMode !== undefined || navChannel !== undefined || navPlan !== undefined
+      navCustomerName !== undefined || navDisplayMode !== undefined || navChannel !== undefined || navPlan !== undefined || navTransmission !== undefined
         ? {
             customerName: navCustomerName,
             displayMode: navDisplayMode,
             channel: navChannel,
             plan: navPlan,
+            requestedTransmission: navTransmission,
           }
         : null,
-    [navCustomerName, navDisplayMode, navChannel, navPlan],
+    [navCustomerName, navDisplayMode, navChannel, navPlan, navTransmission],
   );
 
   const loadVehicles = useCallback(
@@ -252,6 +260,7 @@ export function useInquiryVehicles() {
       travelDays?: number,
       isDirtRoad?: boolean,
       plan?: 'NORMAL' | 'PLUS' | 'LIBRE',
+      requestedTransmission?: 'MANUAL' | 'AUTOMATIC' | null,
     ) => {
       const requestId = ++requestIdRef.current;
       try {
@@ -264,6 +273,8 @@ export function useInquiryVehicles() {
           status: 'AVAILABLE',
           limit: 100,
           offset: 0,
+          // Pedido de Fiorella (18-dic-2026): con transmisión elegida solo se listan esos vehículos.
+          ...(requestedTransmission ? { transmission: requestedTransmission } : {}),
           ...(buildAvailabilityWindow(travelDate, travelDays) ?? {}),
         });
         if (requestId !== requestIdRef.current) return;
@@ -323,6 +334,7 @@ export function useInquiryVehicles() {
           nextNavState.travelDays,
           nextNavState.isDirtRoad,
           nextNavState.plan,
+          nextNavState.requestedTransmission,
         );
       } catch {
         if (!isCancelled?.()) setState('RECOVERABLE_ERROR');

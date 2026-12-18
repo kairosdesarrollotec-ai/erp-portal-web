@@ -30,6 +30,8 @@ export interface NewInquiryFormData {
   travelDays: number;
   touristUse: boolean | null;
   isDirtRoad: boolean;
+  /** null = sin preferencia. */
+  requestedTransmission: 'MANUAL' | 'AUTOMATIC' | null;
   plan: 'NORMAL' | 'PLUS' | 'LIBRE';
 }
 
@@ -48,6 +50,7 @@ const INITIAL_FORM: NewInquiryFormData = {
   travelDays: 1,
   touristUse: null,
   isDirtRoad: false,
+  requestedTransmission: null,
   plan: 'NORMAL',
 };
 
@@ -218,6 +221,7 @@ export function useNewInquiry() {
         travelStartDate?: string;
         partySize?: number;
         isDirtRoad?: boolean;
+        requestedTransmission?: 'MANUAL' | 'AUTOMATIC' | null;
       } = {
         companyId: context.companyId,
         branchId: context.branchId,
@@ -229,6 +233,7 @@ export function useNewInquiry() {
         travelStartDate: form.travelDate || undefined,
         partySize: form.travelers,
         isDirtRoad: form.isDirtRoad,
+        ...(form.requestedTransmission ? { requestedTransmission: form.requestedTransmission } : {}),
       };
 
       // Rediseño CON-02: `validateNewInquiryForm` ya exige `customerId` antes
@@ -253,6 +258,7 @@ export function useNewInquiry() {
           touristUse: created.touristUse,
           version: created.version,
           isDirtRoad: form.isDirtRoad,
+          requestedTransmission: form.requestedTransmission,
           plan: form.plan,
         },
       });

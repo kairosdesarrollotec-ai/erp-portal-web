@@ -120,6 +120,36 @@ describe('FleetListScreen', () => {
     expect(screen.getByText('+ Nuevo Vehículo')).toBeInTheDocument();
   });
 
+  it('Fiorella 18-dic: la lista muestra la transmisión de cada vehículo o «Transmisión sin registrar»', async () => {
+    const base = {
+      organizationId: 'org-1',
+      operatingCompanyId: 'c1',
+      branchId: 'b1',
+      brand: 'Toyota',
+      color: 'Blanco',
+      category: 'PICKUP',
+      status: 'AVAILABLE',
+      dailyRate: 250,
+      photoUrl: null,
+      createdAt: '2026-09-28T12:00:00.000Z',
+      updatedAt: '2026-09-28T12:00:00.000Z',
+    };
+    listVehiclesMock.mockResolvedValue({
+      items: [
+        { ...base, id: 'v-1', plate: 'ABC-123', model: 'Hilux', transmission: 'MANUAL' },
+        { ...base, id: 'v-2', plate: 'DEF-456', model: 'Yaris', transmission: 'AUTOMATIC' },
+        { ...base, id: 'v-3', plate: 'GHI-789', model: 'Rav4', transmission: null },
+      ],
+      total: 3,
+    });
+    renderScreen();
+
+    expect(await screen.findByText('ABC-123')).toBeInTheDocument();
+    expect(screen.getByTestId('transmission-v-1')).toHaveTextContent('Mecánica');
+    expect(screen.getByTestId('transmission-v-2')).toHaveTextContent('Automática');
+    expect(screen.getByTestId('transmission-v-3')).toHaveTextContent('Transmisión sin registrar');
+  });
+
   it('muestra el estado vacío cuando no hay vehículos', async () => {
     listVehiclesMock.mockResolvedValue({ items: [], total: 0 });
     renderScreen();

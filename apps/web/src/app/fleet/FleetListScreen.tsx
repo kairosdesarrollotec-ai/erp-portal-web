@@ -15,6 +15,7 @@ import type { FleetVehicle, VehicleStatus } from './fleet-client';
 import { readDocumentsStatus, type VehicleDocumentsStatus } from './vehicle-documents-client';
 import styles from './FleetListScreen.module.css';
 import { formatOperationalBlockReason, getFiviRowLabel, type FiviStatusFields } from './fleet-operational-block';
+import { formatTransmissionLabel } from './vehicle-transmission';
 import { formatVehicleCategoryLabel } from './vehicle-categories';
 
 const DOCUMENTS_TAGS: Partial<Record<VehicleDocumentsStatus, { label: string; className: 'docTagDanger' | 'docTagWarn' | 'docTagMuted' }>> = {
@@ -320,6 +321,9 @@ export function FleetListScreen() {
                     </td>
                     <td data-label="Categoría">
                       <span className={styles.categoryBadge}>{formatVehicleCategoryLabel(v.category)}</span>
+                      <div className={styles.textMuted} data-testid={`transmission-${v.id}`}>
+                        {v.transmission ? formatTransmissionLabel(v.transmission) : 'Transmisión sin registrar'}
+                      </div>
                     </td>
                     <td data-label="Tarifa diaria">
                       {v.dailyRate != null ? (

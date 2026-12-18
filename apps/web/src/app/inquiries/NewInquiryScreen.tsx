@@ -246,6 +246,29 @@ export function NewInquiryScreen() {
 
         <section className={styles.section}>
           <h2 className={styles.sectionTitle}>Necesidad de viaje</h2>
+          {/* Orden fijo pedido por Fiorella (18-dic-2026): cliente (arriba), días, personas, destino, fecha, transmisión. */}
+          <label className={styles.field}>
+            <span>Días estimados</span>
+            <NumericInput
+              className={styles.input}
+              min={1}
+              value={form.travelDays > 0 ? String(form.travelDays) : ''}
+              onValueChange={(v) => updateForm({ travelDays: v === '' ? 0 : Number(v) })}
+              aria-invalid={Boolean(fieldErrors.travelDays)}
+            />
+            {fieldErrors.travelDays && <span className={styles.fieldError}>{fieldErrors.travelDays}</span>}
+          </label>
+          <label className={styles.field}>
+            <span>Número de personas</span>
+            <NumericInput
+              className={styles.input}
+              min={1}
+              value={form.travelers > 0 ? String(form.travelers) : ''}
+              onValueChange={(v) => updateForm({ travelers: v === '' ? 0 : Number(v) })}
+              aria-invalid={Boolean(fieldErrors.travelers)}
+            />
+            {fieldErrors.travelers && <span className={styles.fieldError}>{fieldErrors.travelers}</span>}
+          </label>
           <DestinationSelector
             label="Destino"
             companyId={context?.companyId}
@@ -277,28 +300,26 @@ export function NewInquiryScreen() {
             />
             {fieldErrors.travelDate && <span className={styles.fieldError}>{fieldErrors.travelDate}</span>}
           </label>
-          <label className={styles.field}>
-            <span>Número de personas</span>
-            <NumericInput
-              className={styles.input}
-              min={1}
-              value={form.travelers > 0 ? String(form.travelers) : ''}
-              onValueChange={(v) => updateForm({ travelers: v === '' ? 0 : Number(v) })}
-              aria-invalid={Boolean(fieldErrors.travelers)}
-            />
-            {fieldErrors.travelers && <span className={styles.fieldError}>{fieldErrors.travelers}</span>}
-          </label>
-          <label className={styles.field}>
-            <span>Días estimados</span>
-            <NumericInput
-              className={styles.input}
-              min={1}
-              value={form.travelDays > 0 ? String(form.travelDays) : ''}
-              onValueChange={(v) => updateForm({ travelDays: v === '' ? 0 : Number(v) })}
-              aria-invalid={Boolean(fieldErrors.travelDays)}
-            />
-            {fieldErrors.travelDays && <span className={styles.fieldError}>{fieldErrors.travelDays}</span>}
-          </label>
+          <div className={styles.field}>
+            <span>¿Transmisión? (Mecánica o Automática)</span>
+            <div className={styles.chipGroup} role="radiogroup" aria-label="¿Transmisión? (Mecánica o Automática)">
+              {([
+                { value: 'MANUAL', label: 'Mecánica' },
+                { value: 'AUTOMATIC', label: 'Automática' },
+                { value: null, label: 'Sin preferencia' },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.label}
+                  type="button"
+                  className={`${styles.chip} ${form.requestedTransmission === opt.value ? styles.chipSelected : ''}`}
+                  aria-pressed={form.requestedTransmission === opt.value}
+                  onClick={() => updateForm({ requestedTransmission: opt.value })}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <label className={styles.field}>
             <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}>
               <input
