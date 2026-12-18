@@ -18,6 +18,8 @@ interface VehicleOperationalModalProps {
   idToken?: string;
   defaultFormat?: string;
 }
+const DEFAULT_FUEL_MAX_LINES = 16;
+
 export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId, vehiclePlate, companyId, branchId, idToken: initialIdToken, defaultFormat = "FORMATO_05_RIO" }: VehicleOperationalModalProps) {
   const [selectedFormat, setSelectedFormat] = useState<string>(defaultFormat);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -27,6 +29,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
   // Nivel de combustible: NO se asume (queda «sin registrar» hasta elegirlo) y el máximo sale de la ficha del vehículo en Flota.
   const [fuelLevelLines, setFuelLevelLines] = useState<number | null>(null);
   const [vehicleFuelMaxLines, setVehicleFuelMaxLines] = useState<number | null>(null);
+  const [fuelMaxIsDefault, setFuelMaxIsDefault] = useState(false);
   const [observations, setObservations] = useState("");
   const [rioFechaReporte, setRioFechaReporte] = useState(limaToday());
   const [rioDescripcion, setRioDescripcion] = useState("");
@@ -121,6 +124,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
     if (!isOpen) return;
     let cancelled = false;
     setVehicleFuelMaxLines(null);
+    setFuelMaxIsDefault(false);
     void (async () => {
       try {
         let token = initialIdToken;
@@ -130,7 +134,9 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
         }
         const vehicle = await getVehicle(token || "", vehicleId, companyId, branchId);
         if (cancelled) return;
-        setVehicleFuelMaxLines(vehicle.fuelMaxLines ?? null);
+        // Si la ficha aun no tiene el maximo de lineas se usa la escala estandar del RNC (0-16), para no bloquear el registro.
+        setVehicleFuelMaxLines(vehicle.fuelMaxLines ?? DEFAULT_FUEL_MAX_LINES);
+        setFuelMaxIsDefault(vehicle.fuelMaxLines == null);
         const wash = vehicle.washPrice;
         if (typeof wash === "number") setRlvCosto(String(wash));
       } catch {
@@ -354,9 +360,9 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
                       </option>
                     ))}
                 </select>
-                {vehicleFuelMaxLines === null && (
+                {fuelMaxIsDefault && (
                   <p className={styles.sectionSubtitle}>
-                    El máximo de líneas se toma de la ficha del vehículo (Flota → Editar vehículo); si falta, complétalo allí.
+                    La ficha del vehículo no tiene el máximo de líneas; se usa la escala estándar de 16. Complétalo en Flota → Editar vehículo.
                   </p>
                 )}
               </div>
@@ -572,6 +578,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
                   Observaciones generales
                 </label>
                 <textarea id="obs-input" className={styles.textarea} placeholder="Notas adicionales o firmas requeridas..." value={observations} onChange={(e) => setObservations(e.target.value)} />
+                <small data-testid="observation-hint" style={{ display: 'block', color: '#6b7280', fontSize: '12px', marginTop: '-0.25rem', marginBottom: '0.75rem' }}>(Llenar solo si ocurrió un incidente u observación; si todo está bien, dejar vacío.)</small>
               </div>
             )}
           </div>

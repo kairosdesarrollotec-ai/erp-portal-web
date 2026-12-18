@@ -34,5 +34,7 @@ export interface InquiryNavState extends InquiriesWorkContext {
   touristUse: boolean;
   version: number;
   isDirtRoad?: boolean;
+  /** Transmisión pedida; la pantalla de vehículos solo lista esos vehículos. */
+  requestedTransmission?: 'MANUAL' | 'AUTOMATIC' | null;
   plan?: 'NORMAL' | 'PLUS' | 'LIBRE';
 }

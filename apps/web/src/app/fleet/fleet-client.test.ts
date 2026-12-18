@@ -50,6 +50,22 @@ describe('fleet-client', () => {
       expect(result).toEqual({ items: [], total: 0 });
     });
 
+    it('Fiorella 18-dic: envía transmission solo cuando se indica', async () => {
+      const captured: Request[] = [];
+      server.use(
+        http.get(`${BASE_URL}/fleet/vehicles`, ({ request }) => {
+          captured.push(request);
+          return HttpResponse.json({ items: [], total: 0 });
+        }),
+      );
+
+      await listVehicles('t', { companyId: 'comp-1', branchId: 'branch-1', transmission: 'AUTOMATIC' });
+      await listVehicles('t', { companyId: 'comp-1', branchId: 'branch-1' });
+
+      expect(new URL(captured[0].url).searchParams.get('transmission')).toBe('AUTOMATIC');
+      expect(new URL(captured[1].url).searchParams.has('transmission')).toBe(false);
+    });
+
     it('envía availableFrom/availableTo solo cuando vienen ambos', async () => {
       const captured: Request[] = [];
       server.use(

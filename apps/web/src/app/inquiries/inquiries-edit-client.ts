@@ -1,6 +1,6 @@
 import { inquiriesApiClient } from '../../api/inquiries-api-client';
 import type { components } from '../../api/inquiries.generated';
-import { InquiryCommandError, type InquirySummary } from './inquiries-client';
+import { InquiryCommandError, type InquirySummary, type RequestedTransmission } from './inquiries-client';
 import type { InquiryChannel } from './inquiry-status';
 
 type UpdateInquiryBody = components['schemas']['UpdateInquiryRequest'];
@@ -15,6 +15,8 @@ export type UpdateInquiryFields = Omit<UpdateInquiryBody, 'companyId' | 'branchI
   inquiryDetails?: string | null;
   travelStartDate?: string | null;
   partySize?: number | null;
+  /** `null` = sin preferencia de transmisión; ausente = no cambia. */
+  requestedTransmission?: RequestedTransmission | null;
 };
 
 /**
@@ -84,6 +86,8 @@ export function buildInquiryChanges(
     partySize: string;
     touristUse: boolean;
     isDirtRoad: boolean;
+    /** '' = sin preferencia. Si no se informa, no se compara. */
+    requestedTransmission?: string;
     contactName: string;
     contactPhone: string;
     inquiryDetails: string;
@@ -106,6 +110,10 @@ export function buildInquiryChanges(
   else if (partyText === '' && inquiry.partySize != null) changes.partySize = null;
   if (form.touristUse !== inquiry.touristUse) changes.touristUse = form.touristUse;
   if (form.isDirtRoad !== Boolean(inquiry.isDirtRoad)) changes.isDirtRoad = form.isDirtRoad;
+  if (form.requestedTransmission !== undefined) {
+    const next = (form.requestedTransmission || null) as RequestedTransmission | null;
+    if (next !== (inquiry.requestedTransmission ?? null)) changes.requestedTransmission = next;
+  }
   const text = (value: string, previous: string | null | undefined): string | null | undefined => {
     const next = value.trim();
     if (next === trimOrEmpty(previous)) return undefined;

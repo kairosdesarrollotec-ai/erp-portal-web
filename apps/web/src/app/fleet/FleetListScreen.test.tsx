@@ -120,6 +120,36 @@ describe('FleetListScreen', () => {
     expect(screen.getByText('+ Nuevo Vehículo')).toBeInTheDocument();
   });
 
+  it('Fiorella 18-dic: la lista muestra la transmisión de cada vehículo o «Transmisión sin registrar»', async () => {
+    const base = {
+      organizationId: 'org-1',
+      operatingCompanyId: 'c1',
+      branchId: 'b1',
+      brand: 'Toyota',
+      color: 'Blanco',
+      category: 'PICKUP',
+      status: 'AVAILABLE',
+      dailyRate: 250,
+      photoUrl: null,
+      createdAt: '2026-09-28T12:00:00.000Z',
+      updatedAt: '2026-09-28T12:00:00.000Z',
+    };
+    listVehiclesMock.mockResolvedValue({
+      items: [
+        { ...base, id: 'v-1', plate: 'ABC-123', model: 'Hilux', transmission: 'MANUAL' },
+        { ...base, id: 'v-2', plate: 'DEF-456', model: 'Yaris', transmission: 'AUTOMATIC' },
+        { ...base, id: 'v-3', plate: 'GHI-789', model: 'Rav4', transmission: null },
+      ],
+      total: 3,
+    });
+    renderScreen();
+
+    expect(await screen.findByText('ABC-123')).toBeInTheDocument();
+    expect(screen.getByTestId('transmission-v-1')).toHaveTextContent('Mecánica');
+    expect(screen.getByTestId('transmission-v-2')).toHaveTextContent('Automática');
+    expect(screen.getByTestId('transmission-v-3')).toHaveTextContent('Transmisión sin registrar');
+  });
+
   it('muestra el estado vacío cuando no hay vehículos', async () => {
     listVehiclesMock.mockResolvedValue({ items: [], total: 0 });
     renderScreen();
@@ -230,6 +260,7 @@ describe('FleetListScreen', () => {
     fireEvent.change(screen.getByPlaceholderText('Toyota, Hyundai, Nissan...'), {
       target: { value: 'Hyundai' },
     });
+    fireEvent.change(screen.getByTestId('vehicle-transmission-select'), { target: { value: 'MANUAL' } });
     fireEvent.change(screen.getByPlaceholderText('Hilux, Tucson, Frontier...'), {
       target: { value: 'Tucson' },
     });
@@ -267,6 +298,7 @@ describe('FleetListScreen', () => {
     fireEvent.click(await screen.findByText('+ Nuevo Vehículo'));
     fireEvent.change(screen.getByPlaceholderText('ABC-123'), { target: { value: 'XYZ-789' } });
     fireEvent.change(screen.getByPlaceholderText('Toyota, Hyundai, Nissan...'), { target: { value: 'Hyundai' } });
+    fireEvent.change(screen.getByTestId('vehicle-transmission-select'), { target: { value: 'MANUAL' } });
     fireEvent.change(screen.getByPlaceholderText('Hilux, Tucson, Frontier...'), { target: { value: 'Tucson' } });
     expect(screen.getByLabelText(/^Capacidad de pasajeros/)).toBeRequired();
     fireEvent.change(screen.getByLabelText(/^Máximo de líneas/), { target: { value: '16' } });
@@ -289,6 +321,7 @@ describe('FleetListScreen', () => {
     expect(screen.getByLabelText(/^Asientos/)).not.toBeRequired();
     fireEvent.change(screen.getByPlaceholderText('ABC-123'), { target: { value: 'XYZ-789' } });
     fireEvent.change(screen.getByPlaceholderText('Toyota, Hyundai, Nissan...'), { target: { value: 'Hyundai' } });
+    fireEvent.change(screen.getByTestId('vehicle-transmission-select'), { target: { value: 'MANUAL' } });
     fireEvent.change(screen.getByPlaceholderText('Hilux, Tucson, Frontier...'), { target: { value: 'Tucson' } });
     fireEvent.change(screen.getByLabelText(/^Capacidad de pasajeros/), { target: { value: '7' } });
     fireEvent.change(screen.getByLabelText(/^Máximo de líneas/), { target: { value: '16' } });
@@ -342,6 +375,7 @@ describe('FleetListScreen', () => {
     fireEvent.change(screen.getByPlaceholderText('Toyota, Hyundai, Nissan...'), {
       target: { value: 'Toyota' },
     });
+    fireEvent.change(screen.getByTestId('vehicle-transmission-select'), { target: { value: 'MANUAL' } });
     fireEvent.change(screen.getByPlaceholderText('Hilux, Tucson, Frontier...'), {
       target: { value: 'Hilux' },
     });
@@ -498,5 +532,120 @@ describe('FleetListScreen', () => {
       within(statusCell).getByText('No disponible: Formato 05 (RIO) con observación pendiente de subsanación'),
     ).toBeInTheDocument();
   });
-});
 
+  it('muestra el aviso rojo del FIVI cuando vence hoy y no bloquea la fila', async () => {
+    listVehiclesMock.mockResolvedValue({
+      items: [
+        {
+          organizationId: 'org-1',
+          operatingCompanyId: 'c1',
+          branchId: 'b1',
+          id: 'v-fivi',
+          plate: 'FIV-001',
+          brand: 'Toyota',
+          model: 'Hilux',
+          year: 2023,
+          category: 'CAMIONETA',
+          status: 'AVAILABLE',
+          dailyRate: 250,
+          color: 'Gris',
+          passengerCapacity: 5,
+          fiviStatus: 'VENCE_HOY',
+          fiviDueAt: '2026-12-18T21:00:00.000Z',
+        },
+      ],
+      total: 1,
+    });
+    renderScreen();
+
+    expect(await screen.findByText('FIV-001')).toBeInTheDocument();
+    const label = screen.getByTestId('fivi-label-v-fivi');
+    expect(label).toHaveTextContent('Haz el FIVI hoy antes de las 16:00; después no se podrá alquilar');
+    const row = screen.getByText('FIV-001').closest('tr')!;
+    expect(within(row.querySelector('td[data-label="Estado"]') as HTMLElement).getByText('Disponible')).toBeInTheDocument();
+  });
+
+  it('muestra el texto de FIVI vencido cuando el FIVI está vencido', async () => {
+    listVehiclesMock.mockResolvedValue({
+      items: [
+        {
+          organizationId: 'org-1',
+          operatingCompanyId: 'c1',
+          branchId: 'b1',
+          id: 'v-fivi',
+          plate: 'FIV-001',
+          brand: 'Toyota',
+          model: 'Hilux',
+          year: 2023,
+          category: 'CAMIONETA',
+          status: 'AVAILABLE',
+          dailyRate: 250,
+          color: 'Gris',
+          passengerCapacity: 5,
+          fiviStatus: 'VENCIDO',
+        },
+      ],
+      total: 1,
+    });
+    renderScreen();
+
+    expect(await screen.findByText('FIV-001')).toBeInTheDocument();
+    expect(screen.getByTestId('fivi-label-v-fivi')).toHaveTextContent('FIVI vencido: el vehículo no se puede alquilar hasta registrar el FIVI');
+  });
+
+  it('no muestra etiqueta de FIVI cuando está al día', async () => {
+    listVehiclesMock.mockResolvedValue({
+      items: [
+        {
+          organizationId: 'org-1',
+          operatingCompanyId: 'c1',
+          branchId: 'b1',
+          id: 'v-fivi',
+          plate: 'FIV-001',
+          brand: 'Toyota',
+          model: 'Hilux',
+          year: 2023,
+          category: 'CAMIONETA',
+          status: 'AVAILABLE',
+          dailyRate: 250,
+          color: 'Gris',
+          passengerCapacity: 5,
+          fiviStatus: 'AL_DIA',
+        },
+      ],
+      total: 1,
+    });
+    renderScreen();
+
+    expect(await screen.findByText('FIV-001')).toBeInTheDocument();
+    expect(screen.queryByTestId('fivi-label-v-fivi')).not.toBeInTheDocument();
+  });
+
+  it('no muestra etiqueta de FIVI cuando el API no envía fiviStatus', async () => {
+    listVehiclesMock.mockResolvedValue({
+      items: [
+        {
+          organizationId: 'org-1',
+          operatingCompanyId: 'c1',
+          branchId: 'b1',
+          id: 'v-fivi',
+          plate: 'FIV-001',
+          brand: 'Toyota',
+          model: 'Hilux',
+          year: 2023,
+          category: 'CAMIONETA',
+          status: 'AVAILABLE',
+          dailyRate: 250,
+          color: 'Gris',
+          passengerCapacity: 5,
+        },
+      ],
+      total: 1,
+    });
+    renderScreen();
+
+    expect(await screen.findByText('FIV-001')).toBeInTheDocument();
+    expect(screen.queryByTestId('fivi-label-v-fivi')).not.toBeInTheDocument();
+    expect(screen.queryByText(/FIVI/)).not.toBeInTheDocument();
+  });
+});

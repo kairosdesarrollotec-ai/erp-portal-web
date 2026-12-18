@@ -103,3 +103,9 @@
   gap: 0.75rem;
   background: var(--color-surface-muted, #f9fafb);
 }
+
+.hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text-muted, #6b7280);
+}

@@ -531,4 +531,69 @@ describe('NewInquiryScreen (CON-02)', () => {
     expect(await screen.findByText('Ya existe un cliente con ese documento.')).toBeInTheDocument();
     expect(screen.queryByText('Cliente vinculado')).not.toBeInTheDocument();
   });
+  it('Fiorella 18-dic: las preguntas van en orden fijo (cliente, días, personas, destino, fecha, transmisión) y se conserva el plan tarifario', async () => {
+    renderScreen();
+    await waitForContext();
+
+    const labels = [
+      'Buscar cliente registrado',
+      'Días estimados',
+      'Número de personas',
+      'Destino',
+      'Fecha',
+      '¿Transmisión? (Mecánica o Automática)',
+    ].map((text) => screen.getByText(text));
+    for (let index = 0; index < labels.length - 1; index += 1) {
+      expect(labels[index].compareDocumentPosition(labels[index + 1]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(screen.getByRole('radiogroup', { name: 'Plan tarifario deseado' })).toBeInTheDocument();
+  });
+
+  it('envía requestedTransmission cuando se elige Automática', async () => {
+    createInquiryMock.mockResolvedValue({
+      id: 'con-2',
+      status: 'REGISTRADA',
+      channel: 'PRESENCIAL',
+      version: 1,
+      companyId: 'c1',
+      customerId: null,
+      touristUse: true,
+      createdAt: '2026-09-16T00:00:00Z',
+    });
+    renderScreen();
+    await waitForContext();
+
+    await fillRequiredFields();
+    fireEvent.click(screen.getByRole('button', { name: 'Automática' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sí' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    expect(await screen.findByText('vehiculos')).toBeInTheDocument();
+    expect(createInquiryMock).toHaveBeenCalledWith(
+      'fake-id-token',
+      expect.objectContaining({ requestedTransmission: 'AUTOMATIC' }),
+    );
+  });
+
+  it('sin transmisión elegida no envía requestedTransmission', async () => {
+    createInquiryMock.mockResolvedValue({
+      id: 'con-3',
+      status: 'REGISTRADA',
+      channel: 'PRESENCIAL',
+      version: 1,
+      companyId: 'c1',
+      customerId: null,
+      touristUse: true,
+      createdAt: '2026-09-16T00:00:00Z',
+    });
+    renderScreen();
+    await waitForContext();
+
+    await fillRequiredFields();
+    fireEvent.click(screen.getByRole('button', { name: 'Sí' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    expect(await screen.findByText('vehiculos')).toBeInTheDocument();
+    expect(createInquiryMock.mock.calls[0][1]).not.toHaveProperty('requestedTransmission');
+  });
 });
