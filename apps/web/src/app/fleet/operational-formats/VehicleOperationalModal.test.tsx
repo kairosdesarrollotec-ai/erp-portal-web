@@ -150,11 +150,43 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
     expect(values).not.toContain('16');
     expect(select.value).toBe('');
 
+    vi.spyOn(fleetClient, 'requestPhotoUploadSession').mockResolvedValue({
+      uploadUrl: 'https://gcs.test/upload',
+      objectUrl: 'https://storage.test/foto.jpg',
+    } as Awaited<ReturnType<typeof fleetClient.requestPhotoUploadSession>>);
+    vi.spyOn(fleetClient, 'uploadPhotoToGcs').mockResolvedValue(undefined);
     fireEvent.change(screen.getByLabelText(/Responsable \/ Verificador/i), { target: { value: 'Juan Inspector' } });
+    fireEvent.change(screen.getByLabelText(/Foto del odómetro/i), { target: { files: [new File(['x'], 'odo.jpg', { type: 'image/jpeg' })] } });
+    fireEvent.change(screen.getByLabelText(/Foto del nivel de combustible/i), { target: { files: [new File(['x'], 'fuel.jpg', { type: 'image/jpeg' })] } });
     fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
     await waitFor(() => expect(record).toHaveBeenCalled());
-    const body = record.mock.calls[0][2] as { fuelLevelLines?: number };
+    const body = record.mock.calls[0][2] as { fuelLevelLines?: number; data?: Record<string, unknown> };
+    expect(body.data?.odometerPhotoUrl).toBe('https://storage.test/foto.jpg');
+    expect(body.data?.fuelPhotoUrl).toBe('https://storage.test/foto.jpg');
     expect(body.fuelLevelLines).toBeUndefined();
+  });
+
+  it('FIVI: sin foto de odómetro y de combustible no se guarda y muestra el aviso', async () => {
+    vi.spyOn(fleetClient, 'getVehicle').mockResolvedValue({ id: 'veh-123', fuelMaxLines: 10 } as unknown as Awaited<ReturnType<typeof fleetClient.getVehicle>>);
+    const record = vi.spyOn(fleetClient, 'recordVehicleOperationalFormat').mockResolvedValue({ id: 'rec-1', formatType: 'FORMATO_01_FIVI' });
+    render(
+      <VehicleOperationalModal isOpen={true} onClose={onClose} onSuccess={onSuccess} vehicleId="veh-123" vehiclePlate="ABC-123" companyId="comp-1" branchId="branch-1" defaultFormat="FORMATO_01_FIVI" />,
+    );
+    fireEvent.change(await screen.findByLabelText(/Responsable \/ Verificador/i), { target: { value: 'Juan Inspector' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
+    expect(await screen.findByText(/son obligatorias la foto del odómetro y la foto del nivel de combustible/i)).toBeInTheDocument();
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it('sin máximo de líneas en la ficha usa la escala estándar de 16 y lo avisa', async () => {
+    vi.spyOn(fleetClient, 'getVehicle').mockResolvedValue({ id: 'veh-123' } as unknown as Awaited<ReturnType<typeof fleetClient.getVehicle>>);
+    render(
+      <VehicleOperationalModal isOpen={true} onClose={onClose} onSuccess={onSuccess} vehicleId="veh-123" vehiclePlate="ABC-123" companyId="comp-1" branchId="branch-1" defaultFormat="FORMATO_01_FIVI" />,
+    );
+    const select = await screen.findByLabelText(/Nivel de Combustible \(Líneas 0 - 16\)/i);
+    expect(select).not.toBeDisabled();
+    expect(screen.getByRole('option', { name: /16 \/ 16 \(Tanque lleno\)/ })).toBeInTheDocument();
+    expect(screen.getByText(/no tiene el máximo de líneas; se usa la escala estándar de 16/i)).toBeInTheDocument();
   });
 
   it('el costo del formato de limpieza parte del precio de lavado del vehículo', async () => {

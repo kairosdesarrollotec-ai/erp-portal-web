@@ -17,6 +17,7 @@ function buildForm(overrides: Partial<NewInquiryFormData> = {}): NewInquiryFormD
     travelDays: 3,
     touristUse: true,
     isDirtRoad: false,
+    requestedTransmission: null,
     plan: 'NORMAL',
     ...overrides,
   };

@@ -12,9 +12,17 @@ import { AppHeader } from '../shared/AppHeader';
 import { useRolePermissions } from '../shared/useRolePermissions';
 import { Button, EmptyState } from '../../design-system';
 import type { FleetVehicle, VehicleStatus } from './fleet-client';
+import { readDocumentsStatus, type VehicleDocumentsStatus } from './vehicle-documents-client';
 import styles from './FleetListScreen.module.css';
-import { formatOperationalBlockReason } from './fleet-operational-block';
+import { formatOperationalBlockReason, getFiviRowLabel, type FiviStatusFields } from './fleet-operational-block';
+import { formatTransmissionLabel } from './vehicle-transmission';
 import { formatVehicleCategoryLabel } from './vehicle-categories';
+
+const DOCUMENTS_TAGS: Partial<Record<VehicleDocumentsStatus, { label: string; className: 'docTagDanger' | 'docTagWarn' | 'docTagMuted' }>> = {
+  VENCIDO: { label: 'Documento vencido', className: 'docTagDanger' },
+  POR_VENCER: { label: 'Documento por vencer', className: 'docTagWarn' },
+  INCOMPLETO: { label: 'Documentos incompletos', className: 'docTagMuted' },
+};
 
 const STATUS_LABELS: Record<VehicleStatus, string> = {
   AVAILABLE: 'Disponible',
@@ -313,6 +321,11 @@ export function FleetListScreen() {
                     </td>
                     <td data-label="Categoría">
                       <span className={styles.categoryBadge}>{formatVehicleCategoryLabel(v.category)}</span>
+                      <div className={styles.textMuted} data-testid={`transmission-${v.id}`}>
+                        {(v as Pick<FleetVehicle, 'transmission'>).transmission
+                          ? formatTransmissionLabel((v as Pick<FleetVehicle, 'transmission'>).transmission)
+                          : 'Transmisión sin registrar'}
+                      </div>
                     </td>
                     <td data-label="Tarifa diaria">
                       {v.dailyRate != null ? (
@@ -335,6 +348,34 @@ export function FleetListScreen() {
                           {formatOperationalBlockReason(v.operationalBlockReason)}
                         </span>
                       )}
+                      {(() => {
+                        const fiviLabel = getFiviRowLabel((v as FiviStatusFields).fiviStatus);
+                        // Si ya se muestra el bloqueo operativo con el mismo motivo, no duplicar la etiqueta.
+                        const showFiviLabel =
+                          fiviLabel &&
+                          !(v.status === 'AVAILABLE' && v.operationalAvailable === false && (v as FiviStatusFields).fiviStatus === 'VENCIDO' && /fivi/i.test(v.operationalBlockReason ?? ''));
+                        const docs = readDocumentsStatus(v);
+                        const tag = docs ? DOCUMENTS_TAGS[docs] : null;
+                        return (
+                          <>
+                            {showFiviLabel && (
+                              <span
+                                className={styles.statusBlocked}
+                                role="status"
+                                data-testid={`fivi-label-${v.id}`}
+                                title={fiviLabel}
+                              >
+                                {fiviLabel}
+                              </span>
+                            )}
+                            {tag && (
+                              <span className={`${styles.docTag} ${styles[tag.className]}`} data-testid={`documents-status-${v.id}`}>
+                                {tag.label}
+                              </span>
+                            )}
+                          </>
+                        );
+                      })()}
                     </td>
                     <td data-label="Cambiar estado">
                       <select

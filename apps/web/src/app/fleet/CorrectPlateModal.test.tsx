@@ -7,6 +7,10 @@ import { normalizePlatePreview } from './plate-preview';
 import { FleetCommandError, type FleetVehicle } from './fleet-client';
 import { VehicleDetailScreen } from './VehicleDetailScreen';
 
+vi.mock('./VehicleDocumentsSection', () => ({
+  VehicleDocumentsSection: () => <div data-testid="vehicle-documents-section" />,
+}));
+
 const correctVehiclePlateMock = vi.fn();
 const getVehicleMock = vi.fn();
 const getWorkContextAssignmentsMock = vi.fn();

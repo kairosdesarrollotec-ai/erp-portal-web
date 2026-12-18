@@ -44,7 +44,7 @@ vi.mock('./rentals-client', async () => {
 });
 
 function confirmManualChecks() {
-  fireEvent.click(screen.getByLabelText('Confirmar verificación manual'));
+  fireEvent.click(screen.getByLabelText('Aprobación del análisis de información de verificación manual'));
 }
 
 /** Ola 2 (T3): el video de la prueba es obligatorio con cualquier resultado. */

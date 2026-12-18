@@ -193,6 +193,7 @@ export function InquiryDetailScreen() {
         touristUse: inquiry.touristUse,
         version: inquiry.version,
         isDirtRoad: inquiry.isDirtRoad ?? false,
+        requestedTransmission: inquiry.requestedTransmission ?? null,
         plan:
           latestQuotation?.plan === 'PLUS' || latestQuotation?.plan === 'LIBRE' || latestQuotation?.plan === 'NORMAL'
             ? latestQuotation.plan

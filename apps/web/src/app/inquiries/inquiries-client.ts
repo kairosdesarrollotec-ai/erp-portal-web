@@ -5,6 +5,9 @@ import type { InquiryStatus, QuickInquiryChannel } from './inquiry-status';
 import { inquiriesApiClient } from '../../api/inquiries-api-client';
 import type { components } from '../../api/inquiries.generated';
 
+/** Transmisión pedida en la consulta (MANUAL = mecánica). */
+export type RequestedTransmission = 'MANUAL' | 'AUTOMATIC';
+
 type RegisterBody = components['schemas']['RegisterInquiryRequest'];
 type QuoteBody = components['schemas']['QuoteRequest'];
 type CloseBody = components['schemas']['CloseInquiryRequest'];
@@ -52,6 +55,8 @@ export interface InquirySummary {
   travelStartDate: string | null;
   partySize?: number | null;
   isDirtRoad?: boolean;
+  /** Pedido de Fiorella (18-dic-2026): transmisión que pidió el cliente; null = sin preferencia. */
+  requestedTransmission?: RequestedTransmission | null;
   contactName?: string | null;
   contactPhone?: string | null;
   inquiryDetails?: string | null;
@@ -269,6 +274,7 @@ export async function createInquiry(
     travelStartDate?: string;
     partySize?: number;
     isDirtRoad?: boolean;
+    requestedTransmission?: RequestedTransmission | null;
   },
 ): Promise<InquirySummary> {
   const { data, error, response } = await inquiriesApiClient.POST('/inquiries', {
@@ -498,6 +504,7 @@ export async function completeQuickInquiry(
     travelStartDate?: string;
     partySize?: number;
     isDirtRoad?: boolean;
+    requestedTransmission?: RequestedTransmission | null;
   },
 ): Promise<InquirySummary> {
   if (!idToken || !idToken.trim()) {

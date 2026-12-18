@@ -44,6 +44,7 @@ const STATUSES: { value: VehicleStatus; label: string }[] = [
   { value: 'OUT_OF_SERVICE', label: 'Fuera de Servicio' },
 ];
 
+const TRANSMISSION_REQUIRED_MESSAGE = 'Indique si el vehículo es mecánico o automático (transmisión).';
 const SEAT_COUNT_BELOW_CAPACITY_MESSAGE =
   'Los asientos no pueden ser menos que la capacidad de pasajeros.';
 const PASSENGER_CAPACITY_REQUIRED_MESSAGE =
@@ -81,6 +82,7 @@ export function NewVehicleModal({
       model: '',
       year: undefined,
       color: '',
+      transmission: '',
       category: 'SEDAN',
       status: 'AVAILABLE',
       dailyRate: undefined,
@@ -121,6 +123,7 @@ export function NewVehicleModal({
         model: '',
         year: undefined,
         color: '',
+        transmission: '',
         category: 'SEDAN',
         status: 'AVAILABLE',
         dailyRate: undefined,
@@ -164,6 +167,7 @@ export function NewVehicleModal({
         model: vehicle.model,
         year: vehicle.year != null ? String(vehicle.year) : '',
         color: vehicle.color ?? '',
+        transmission: vehicle.transmission ?? '',
         category: vehicle.category ?? 'SEDAN',
         status: vehicle.status,
         dailyRate: vehicle.dailyRate != null ? String(vehicle.dailyRate) : '',
@@ -249,6 +253,12 @@ export function NewVehicleModal({
       return;
     }
 
+    // Pedido de Fiorella (18-dic-2026): la transmisión es obligatoria al registrar; al editar vehículos antiguos es opcional.
+    if (!isEditMode && !values.transmission) {
+      setError('transmission', { message: TRANSMISSION_REQUIRED_MESSAGE });
+      return;
+    }
+
     const parsedYear = values.year ? parseInt(values.year, 10) : undefined;
     const parsedRate = values.dailyRate ? parseFloat(values.dailyRate) : undefined;
     // DEC-FLT-CAP-001 / Respuestas 2026-10-20 #3-#4: todo vehículo tiene capacidad > 0 (máx. 60), al registrar y al editar
@@ -311,6 +321,7 @@ export function NewVehicleModal({
       year: parsedYear,
       color: values.color?.trim().toUpperCase() || undefined,
       category: values.category,
+      ...(values.transmission ? { transmission: values.transmission } : {}),
       status: values.status as VehicleStatus,
       dailyRate: parsedRate,
       depositMinimum: parsedDepositMinimum,
@@ -336,6 +347,7 @@ export function NewVehicleModal({
     errors.brand?.message ??
     errors.model?.message ??
     errors.year?.message ??
+    errors.transmission?.message ??
     errors.dailyRate?.message ??
     errors.depositMinimum?.message ??
     errors.passengerCapacity?.message ??

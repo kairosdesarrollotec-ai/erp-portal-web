@@ -7,6 +7,7 @@ import {
   GcsUploadError,
   FleetVehicle,
   VehicleStatus,
+  type VehicleTransmission,
   createVehicle,
   listVehicles,
   requestPhotoUploadSession,
@@ -43,6 +44,8 @@ export interface VehicleFormData {
   year?: number;
   color?: string;
   category?: string;
+  /** Transmisión (MANUAL | AUTOMATIC). Obligatoria al registrar (validado en el formulario). */
+  transmission?: VehicleTransmission;
   status?: VehicleStatus;
   dailyRate?: number;
   /** Garantía (PEN). Opcional (se puede completar después). */
@@ -65,6 +68,8 @@ export interface VehicleFormData {
 }
 
 export interface VehicleEditFormData {
+  /** Solo se envía si se informó; si no, el back conserva el valor. */
+  transmission?: VehicleTransmission;
   brand: string;
   model: string;
   year?: number;
@@ -225,6 +230,7 @@ export function useFleetList() {
           year: formData.year || undefined,
           color: formData.color?.trim() || undefined,
           category: formData.category?.trim() || 'SEDAN',
+          ...(formData.transmission ? { transmission: formData.transmission } : {}),
           status: formData.status ?? 'AVAILABLE',
           dailyRate: formData.dailyRate || undefined,
           depositMinimum: formData.depositMinimum,
@@ -294,6 +300,7 @@ export function useFleetList() {
         year: formData.year || undefined,
         color: formData.color?.trim() || undefined,
         category: formData.category?.trim() || undefined,
+        ...(formData.transmission ? { transmission: formData.transmission } : {}),
         dailyRate: formData.dailyRate || undefined,
         depositMinimum: formData.depositMinimum,
         passengerCapacity: formData.passengerCapacity,

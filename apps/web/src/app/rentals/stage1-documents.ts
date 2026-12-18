@@ -11,7 +11,7 @@ const PERUVIAN: RentalRequiredDocument[] = [
 ];
 const FOREIGN: RentalRequiredDocument[] = [
   { code: 'PASAPORTE', label: 'Pasaporte', kind: 'DOCUMENT', tipo: 'archivo', requerido: true, field: 'passportValid' },
-  { code: 'LICENCIA_CONDUCIR', label: 'Licencia de conducir (anverso y reverso)', kind: 'DOCUMENT', tipo: 'archivo', requerido: true, field: 'driverLicenseValid' },
+  { code: 'LICENCIA_CONDUCIR', label: 'Licencia de conducir', kind: 'DOCUMENT', tipo: 'archivo', requerido: true, field: 'driverLicenseValid' },
   { code: 'CONSTANCIA_HOSPEDAJE', label: 'Constancia de hospedaje', kind: 'DOCUMENT', tipo: 'archivo', requerido: true, field: 'addressOrStayProofValid' },
   { code: 'FECHA_INGRESO', label: 'Fecha de ingreso al país', kind: 'DATA', tipo: 'dato', requerido: true, field: null },
   { code: 'CARNE_EXTRANJERIA', label: 'Carné de extranjería (CE)', kind: 'DOCUMENT', tipo: 'archivo', requerido: false, field: 'foreignerCardValid' },

@@ -91,6 +91,28 @@ describe('useReturnEvidence (O-67)', () => {
     expect(m.rec.mock.calls[0][7]).not.toBe(m.rec.mock.calls[1][7]);
   });
 
+  it('velocidad: las fotos piden URL y hacen el PUT en paralelo y el registro sigue en orden', async () => {
+    let enCurso = 0;
+    let maxEnCurso = 0;
+    m.put.mockImplementation(async () => {
+      enCurso += 1;
+      maxEnCurso = Math.max(maxEnCurso, enCurso);
+      await new Promise((r) => setTimeout(r, 20));
+      enCurso -= 1;
+    });
+    m.rec.mockResolvedValue({ id: 'x', type: 'PHOTO', zone: 'FRONTAL' });
+    const { result } = renderHook(() => useReturnEvidence('ret-1', context as never, getIdToken));
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    await act(async () => {
+      await result.current.upload('PHOTO', 'FRONTAL', [photo('a.jpg'), photo('b.jpg'), photo('c.jpg'), photo('d.jpg')]);
+    });
+    expect(maxEnCurso).toBeGreaterThan(1);
+    expect(maxEnCurso).toBeLessThanOrEqual(3);
+    expect(m.req).toHaveBeenCalledTimes(4);
+    expect(m.put).toHaveBeenCalledTimes(4);
+    expect(m.rec).toHaveBeenCalledTimes(4);
+  });
+
   it('un video de menos de 5:00 no se sube y deja el mensaje; no pide URL firmada', async () => {
     durationMock.mockResolvedValue(130);
     const { result } = renderHook(() => useReturnEvidence('ret-1', context as never, getIdToken));

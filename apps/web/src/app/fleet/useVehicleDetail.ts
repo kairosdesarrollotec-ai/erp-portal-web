@@ -109,6 +109,7 @@ export function useVehicleDetail() {
           year: formData.year || undefined,
           color: formData.color?.trim() || undefined,
           category: formData.category?.trim() || undefined,
+          ...(formData.transmission ? { transmission: formData.transmission } : {}),
           dailyRate: formData.dailyRate || undefined,
           // Antes se omitían: la edición desde el detalle no guardaba garantía, capacidad ni combustible.
           depositMinimum: formData.depositMinimum,

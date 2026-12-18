@@ -1,0 +1,14 @@
+.section { border: 1px solid var(--color-border); border-radius: 10px; padding: var(--space-base); display: flex; flex-direction: column; gap: var(--space-base); }
+.title { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 6px 0; border-top: 1px solid var(--color-border); }
+.row:first-of-type { border-top: 0; }
+.name { flex: 1 1 160px; font-size: 14px; font-weight: 600; }
+.date { font-size: 13px; color: var(--color-ink-muted); min-width: 90px; }
+.chip { display: inline-flex; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.vencido { background: #fee2e2; color: #b91c1c; }
+.porVencer { background: #fef3c7; color: #b45309; }
+.vigente { background: #dcfce7; color: #15803d; }
+.faltante { background: var(--color-surface-raised); color: var(--color-ink-muted); }
+.link { color: var(--color-accent); font-size: 13px; font-weight: 600; }
+.muted { color: var(--color-ink-muted); font-size: 13px; }
+.error { color: #991b1b; font-size: 13px; margin: 0; }

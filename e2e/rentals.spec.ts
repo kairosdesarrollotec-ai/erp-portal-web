@@ -138,7 +138,7 @@ test.describe('ENTREGA-02 Validaciones y alcoholímetro', () => {
     await expect(page.getByText(/Consulta RENIEC/)).toHaveCount(0);
     // Inicia como "Pendiente de verificación"; al marcar cambia a "Verificado"
     await expect(page.getByText('Pendiente de verificación')).toHaveCount(1);
-    await page.getByLabel(/Confirmar verificación manual/).check();
+    await page.getByLabel(/Aprobación del análisis de información de verificación manual/).check();
     await expect(page.getByText('Verificado', { exact: true })).toHaveCount(1);
   });
 
@@ -151,7 +151,7 @@ test.describe('ENTREGA-02 Validaciones y alcoholímetro', () => {
 
     await page.getByRole('radio', { name: 'Favorable', exact: true }).check();
     await page.getByLabel(/Fecha y hora de la prueba/i).fill('2026-10-05T10:30');
-    await page.getByLabel(/Confirmar verificación manual/).check();
+    await page.getByLabel(/Aprobación del análisis de información de verificación manual/).check();
     // Sin el documento MTC ni el video todavía no se puede continuar.
     await expect(page.getByRole('button', { name: 'Continuar' })).toBeDisabled();
 
@@ -185,7 +185,7 @@ test.describe('ENTREGA-03 Garantía y contrato', () => {
     await page.goto(`/alquileres/${RENTAL_FIXTURE.id}/entrega-03`);
 
     await page.getByLabel(/Sin notaría/).check();
-    await page.getByLabel(/Consulta RENIEC verificada/).check();
+    await page.getByLabel(/Consulta aplicación RENIEC verificada/).check();
     // Sin la constancia (captura de la app RENIEC) no se puede evaluar.
     await expect(page.getByRole('button', { name: 'Evaluar notaría' })).toBeDisabled();
     await page.getByLabel('Constancia RENIEC').setInputFiles({
@@ -481,7 +481,7 @@ test.describe('Flujo completo asistente de entrega', () => {
     await expect(page.getByRole('radio', { name: 'Favorable', exact: true })).toBeVisible();
     await page.getByRole('radio', { name: 'Favorable', exact: true }).check();
     await page.getByLabel(/Fecha y hora de la prueba/i).fill('2026-10-05T09:15');
-    await page.getByLabel(/Confirmar verificación manual/).check();
+    await page.getByLabel(/Aprobación del análisis de información de verificación manual/).check();
     await attachStage2Evidence(page);
     await page.getByRole('button', { name: 'Continuar' }).click();
 

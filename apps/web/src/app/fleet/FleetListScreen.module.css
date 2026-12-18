@@ -457,3 +457,16 @@
     justify-content: flex-end;
   }
 }
+
+/* Backlog #64: etiqueta de documentos del vehículo (no cambia el estado del vehículo). */
+.docTag {
+  display: inline-flex;
+  padding: 0.2rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 0.5rem;
+}
+.docTagDanger { background: var(--color-error-bg); color: var(--color-error); }
+.docTagWarn { background: var(--color-warning-bg); color: var(--color-warning); }
+.docTagMuted { background: var(--color-surface-raised); color: var(--color-ink-muted); }

@@ -158,7 +158,7 @@ export function CustomersListScreen() {
                         <span>
                           Extranjero
                           {c.countryEntryDate && (
-                            <span className={styles.textMuted}> (Ingreso: {c.countryEntryDate})</span>
+                            <span className={styles.textMuted}> (Ingreso: {formatLimaDate(c.countryEntryDate)})</span>
                           )}
                         </span>
                       ) : (

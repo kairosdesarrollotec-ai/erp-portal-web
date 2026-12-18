@@ -3,9 +3,18 @@ import { authenticatedFetch } from '../../api/auth-fetch';
 import { fleetApiClient } from '../../api/fleet-api-client';
 
 export type VehicleStatus = components['schemas']['VehicleStatus'];
-export type FleetVehicle = components['schemas']['VehicleResponse'];
-export type CreateVehiclePayload = components['schemas']['CreateVehicleRequest'];
-export type UpdateVehiclePayload = components['schemas']['UpdateVehicleRequest'];
+/** Pedido de Fiorella (18-dic-2026): transmisión del vehículo. */
+export type VehicleTransmission = 'MANUAL' | 'AUTOMATIC';
+/** Los campos `transmission` se declaran opcionales hasta que el cliente generado los traiga. */
+export type FleetVehicle = components['schemas']['VehicleResponse'] & {
+  transmission?: VehicleTransmission | null;
+};
+export type CreateVehiclePayload = components['schemas']['CreateVehicleRequest'] & {
+  transmission?: VehicleTransmission | null;
+};
+export type UpdateVehiclePayload = components['schemas']['UpdateVehicleRequest'] & {
+  transmission?: VehicleTransmission | null;
+};
 export type UpdateVehicleStatusPayload = components['schemas']['UpdateVehicleStatusRequest'];
 export type VehicleAvailability = components['schemas']['VehicleAvailability'];
 export type ListVehiclesResponse = components['schemas']['ListVehiclesResponse'];
@@ -19,6 +28,8 @@ export interface ListVehiclesParams {
   filterBranchId?: string;
   status?: VehicleStatus;
   search?: string;
+  /** Solo vehículos con esta transmisión (MANUAL | AUTOMATIC). */
+  transmission?: VehicleTransmission;
   limit?: number;
   offset?: number;
   /** ISO date-time. Ambos o ninguno: con ellos cada vehiculo trae `availability`. */
@@ -69,6 +80,7 @@ export async function listVehicles(
         ...(params.filterBranchId ? { filterBranchId: params.filterBranchId } : {}),
         ...(params.status ? { status: params.status } : {}),
         ...(params.search ? { search: params.search } : {}),
+        ...(params.transmission ? { transmission: params.transmission } : {}),
         ...(params.limit !== undefined ? { limit: params.limit } : {}),
         ...(params.offset !== undefined ? { offset: params.offset } : {}),
         ...(params.availableFrom && params.availableTo

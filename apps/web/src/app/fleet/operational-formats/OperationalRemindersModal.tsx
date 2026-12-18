@@ -7,7 +7,7 @@ import {
   type OperationalReminderItem,
 } from './operational-format-types';
 import { VehicleOperationalModal } from './VehicleOperationalModal';
-import { formatLimaDate } from '../../shared/lima-time';
+import { formatLimaDateTime } from '../../shared/lima-time';
 import styles from './OperationalFormats.module.css';
 
 interface OperationalRemindersModalProps {
@@ -102,7 +102,9 @@ export function OperationalRemindersModal({
               Recordatorios de Inspección Técnica (FIVI y FITVM)
             </h2>
             <p className={styles.sectionSubtitle}>
-              Inspecciones interdiarias (FIVI) y mensuales (FITVM) pendientes o vencidas por unidad
+              Inspecciones interdiarias (FIVI) y mensuales (FITVM) pendientes o vencidas por unidad. El FIVI se hace
+              lunes, miércoles y viernes y vale hasta las 16:00 (hora de Lima) del siguiente día de FIVI; si no se renueva, el
+              vehículo no se podrá alquilar después de ese corte.
             </p>
           </div>
           <button
@@ -137,7 +139,7 @@ export function OperationalRemindersModal({
                     <th>Estado</th>
                     <th>Formato Requerido</th>
                     <th>Vehículo ID</th>
-                    <th>Fecha Límite</th>
+                    <th>Fecha y hora límite</th>
                     <th>Acción</th>
                   </tr>
                 </thead>
@@ -157,7 +159,7 @@ export function OperationalRemindersModal({
                         <strong>{OPERATIONAL_FORMAT_LABELS[rem.formatType] ?? rem.formatType}</strong>
                       </td>
                       <td>{rem.plate || rem.vehicleId}</td>
-                      <td>{rem.dueDate ? formatLimaDate(rem.dueDate) : '-'}</td>
+                      <td>{rem.dueDate ? formatLimaDateTime(rem.dueDate) : '-'}</td>
                       <td>
                         {canRegister && (
                           <button

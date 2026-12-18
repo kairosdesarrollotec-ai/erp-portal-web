@@ -2,7 +2,6 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '../../design-system';
 import { createQuickInquiry, InquiryCommandError } from './inquiries-client';
 import { QUICK_INQUIRY_CHANNEL_OPTIONS, type QuickInquiryChannel } from './inquiry-status';
-import { buildInquiryDatePayload, toLocalDateString } from './quick-inquiry-date';
 import { getFirebaseAuth } from '../providers/firebase';
 import styles from './QuickInquiryModal.module.css';
 
@@ -27,8 +26,6 @@ export function QuickInquiryModal({
   const [contactName, setContactName] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [inquiryDetails, setInquiryDetails] = useState('');
-  const todayStr = toLocalDateString(new Date());
-  const [inquiryDate, setInquiryDate] = useState(todayStr);
 
   const [saving, setSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -45,12 +42,6 @@ export function QuickInquiryModal({
 
     if (!inquiryDetails.trim()) {
       setErrorMessage('Debe indicar qué preguntó el cliente.');
-      return;
-    }
-
-    const now = new Date();
-    if (inquiryDate > toLocalDateString(now)) {
-      setErrorMessage('La fecha de la consulta no puede ser futura.');
       return;
     }
 
@@ -75,7 +66,6 @@ export function QuickInquiryModal({
         return;
       }
 
-      const inquiryDatePayload = buildInquiryDatePayload(inquiryDate, now);
       const created = await createQuickInquiry(token, {
         companyId,
         branchId,
@@ -83,15 +73,12 @@ export function QuickInquiryModal({
         contactName: contactName.trim() || undefined,
         contactPhone: cleanPhone,
         inquiryDetails: inquiryDetails.trim(),
-        ...(inquiryDatePayload ? { inquiryDate: inquiryDatePayload } : {}),
       });
       onSuccess(created.id);
     } catch (err: unknown) {
       if (err instanceof InquiryCommandError) {
         if (err.problem?.code === 'CUSTOMER_BLOCKED') {
           setErrorMessage('El cliente asociado a este teléfono se encuentra bloqueado (Semáforo ROJO).');
-        } else if (err.problem?.code === 'FUTURE_DATE_NOT_ALLOWED') {
-          setErrorMessage('La fecha de la consulta no puede ser futura.');
         } else {
           setErrorMessage(err.message);
         }
@@ -175,20 +162,9 @@ export function QuickInquiryModal({
               />
             </div>
 
-            <div className={styles.field}>
-              <label htmlFor="quick-date" className={styles.label}>
-                Fecha de la consulta
-              </label>
-              <input
-                id="quick-date"
-                type="date"
-                className={styles.input}
-                max={todayStr}
-                value={inquiryDate}
-                onChange={(e) => setInquiryDate(e.target.value)}
-                disabled={saving}
-              />
-            </div>
+            <p className={styles.hint} data-testid="quick-date-auto">
+              La fecha y la hora de la consulta se registran solas al guardar.
+            </p>
 
             <div className={styles.field}>
               <label htmlFor="quick-details" className={styles.label}>

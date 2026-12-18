@@ -52,6 +52,7 @@ export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSucc
   // N16: desmarcar «Uso turístico» cierra la consulta; se pide una confirmación explícita antes de guardar.
   const [confirmedClose, setConfirmedClose] = useState(false);
   const [isDirtRoad, setIsDirtRoad] = useState(Boolean(inquiry.isDirtRoad));
+  const [requestedTransmission, setRequestedTransmission] = useState<string>(inquiry.requestedTransmission ?? '');
   const [contactName, setContactName] = useState(inquiry.contactName ?? '');
   const [contactPhone, setContactPhone] = useState(inquiry.contactPhone ?? '');
   const [inquiryDetails, setInquiryDetails] = useState(inquiry.inquiryDetails ?? '');
@@ -83,7 +84,7 @@ export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSucc
       return;
     }
     const changes = buildInquiryChanges(inquiry, {
-      channel, destination, destinationId, estimatedDays, travelStartDate, partySize, touristUse, isDirtRoad,
+      channel, destination, destinationId, estimatedDays, travelStartDate, partySize, touristUse, isDirtRoad, requestedTransmission,
       contactName, contactPhone, inquiryDetails,
     });
     if (Object.keys(changes).length === 0) {
@@ -135,6 +136,20 @@ export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSucc
                   ))}
               </select>
             </div>
+            <div className={styles.field}>
+              <label htmlFor="edit-inq-contact-name" className={styles.label}>Nombre de contacto</label>
+              <input id="edit-inq-contact-name" type="text" className={styles.input} value={contactName} onChange={(e) => setContactName(e.target.value)} disabled={saving} />
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+              <div className={styles.field}>
+                <label htmlFor="edit-inq-days" className={styles.label}>Días estimados</label>
+                <NumericInput id="edit-inq-days" min={1} className={styles.input} value={estimatedDays} onValueChange={setEstimatedDays} disabled={saving} />
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="edit-inq-party" className={styles.label}>Personas</label>
+                <NumericInput id="edit-inq-party" min={1} className={styles.input} value={partySize} onValueChange={setPartySize} disabled={saving} />
+              </div>
+            </div>
             <DestinationSelector
               id="edit-inq-destination"
               label="Destino del viaje *"
@@ -153,18 +168,18 @@ export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSucc
               inputClassName={styles.input}
               selectClassName={styles.select}
             />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
-              <div className={styles.field}>
-                <label htmlFor="edit-inq-days" className={styles.label}>Días estimados</label>
-                <NumericInput id="edit-inq-days" min={1} className={styles.input} value={estimatedDays} onValueChange={setEstimatedDays} disabled={saving} />
-              </div>
-              <div className={styles.field}>
-                <label htmlFor="edit-inq-party" className={styles.label}>Personas</label>
-                <NumericInput id="edit-inq-party" min={1} className={styles.input} value={partySize} onValueChange={setPartySize} disabled={saving} />
-              </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
               <div className={styles.field}>
                 <label htmlFor="edit-inq-date" className={styles.label}>Fecha de viaje</label>
                 <input id="edit-inq-date" type="date" className={styles.input} value={travelStartDate} onChange={(e) => setTravelStartDate(e.target.value)} disabled={saving} />
+              </div>
+              <div className={styles.field}>
+                <label htmlFor="edit-inq-transmission" className={styles.label}>¿Transmisión? (Mecánica o Automática)</label>
+                <select id="edit-inq-transmission" className={styles.select} value={requestedTransmission} onChange={(e) => setRequestedTransmission(e.target.value)} disabled={saving}>
+                  <option value="">Sin preferencia</option>
+                  <option value="MANUAL">Mecánica</option>
+                  <option value="AUTOMATIC">Automática</option>
+                </select>
               </div>
             </div>
             <div style={{ display: 'flex', gap: '1.5rem' }}>
@@ -182,10 +197,6 @@ export function EditInquiryModal({ inquiry, companyId, branchId, onClose, onSucc
                 Sin uso turístico la consulta se cierra sin cotización comercial (política de seguros y flota). Al guardar te pediremos confirmarlo.
               </p>
             )}
-            <div className={styles.field}>
-              <label htmlFor="edit-inq-contact-name" className={styles.label}>Nombre de contacto</label>
-              <input id="edit-inq-contact-name" type="text" className={styles.input} value={contactName} onChange={(e) => setContactName(e.target.value)} disabled={saving} />
-            </div>
             <div className={styles.field}>
               <label htmlFor="edit-inq-contact-phone" className={styles.label}>Teléfono de contacto</label>
               <input id="edit-inq-contact-phone" type="tel" className={styles.input} value={contactPhone} onChange={(e) => setContactPhone(e.target.value)} disabled={saving} />
