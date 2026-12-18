@@ -65,7 +65,7 @@ export function VehicleDocumentUploadModal({ vehicleId, companyId, branchId, typ
       try {
         await uploadPhotoToGcs(session.uploadUrl, file);
       } catch (err) {
-        if (err instanceof GcsUploadError) throw new Error('No se pudo subir el archivo. Inténtalo de nuevo.');
+        if (err instanceof GcsUploadError) throw new Error('No se pudo subir el archivo. Inténtalo de nuevo.', { cause: err });
         throw err;
       }
       await saveVehicleDocument(idToken, vehicleId, type, {
