@@ -498,5 +498,120 @@ describe('FleetListScreen', () => {
       within(statusCell).getByText('No disponible: Formato 05 (RIO) con observación pendiente de subsanación'),
     ).toBeInTheDocument();
   });
-});
 
+  it('muestra el aviso rojo del FIVI cuando vence hoy y no bloquea la fila', async () => {
+    listVehiclesMock.mockResolvedValue({
+      items: [
+        {
+          organizationId: 'org-1',
+          operatingCompanyId: 'c1',
+          branchId: 'b1',
+          id: 'v-fivi',
+          plate: 'FIV-001',
+          brand: 'Toyota',
+          model: 'Hilux',
+          year: 2023,
+          category: 'CAMIONETA',
+          status: 'AVAILABLE',
+          dailyRate: 250,
+          color: 'Gris',
+          passengerCapacity: 5,
+          fiviStatus: 'VENCE_HOY',
+          fiviDueAt: '2026-12-18T21:00:00.000Z',
+        },
+      ],
+      total: 1,
+    });
+    renderScreen();
+
+    expect(await screen.findByText('FIV-001')).toBeInTheDocument();
+    const label = screen.getByTestId('fivi-label-v-fivi');
+    expect(label).toHaveTextContent('Haz el FIVI hoy antes de las 16:00; después no se podrá alquilar');
+    const row = screen.getByText('FIV-001').closest('tr')!;
+    expect(within(row.querySelector('td[data-label="Estado"]') as HTMLElement).getByText('Disponible')).toBeInTheDocument();
+  });
+
+  it('muestra el texto de FIVI vencido cuando el FIVI está vencido', async () => {
+    listVehiclesMock.mockResolvedValue({
+      items: [
+        {
+          organizationId: 'org-1',
+          operatingCompanyId: 'c1',
+          branchId: 'b1',
+          id: 'v-fivi',
+          plate: 'FIV-001',
+          brand: 'Toyota',
+          model: 'Hilux',
+          year: 2023,
+          category: 'CAMIONETA',
+          status: 'AVAILABLE',
+          dailyRate: 250,
+          color: 'Gris',
+          passengerCapacity: 5,
+          fiviStatus: 'VENCIDO',
+        },
+      ],
+      total: 1,
+    });
+    renderScreen();
+
+    expect(await screen.findByText('FIV-001')).toBeInTheDocument();
+    expect(screen.getByTestId('fivi-label-v-fivi')).toHaveTextContent('FIVI vencido: el vehículo no se puede alquilar hasta registrar el FIVI');
+  });
+
+  it('no muestra etiqueta de FIVI cuando está al día', async () => {
+    listVehiclesMock.mockResolvedValue({
+      items: [
+        {
+          organizationId: 'org-1',
+          operatingCompanyId: 'c1',
+          branchId: 'b1',
+          id: 'v-fivi',
+          plate: 'FIV-001',
+          brand: 'Toyota',
+          model: 'Hilux',
+          year: 2023,
+          category: 'CAMIONETA',
+          status: 'AVAILABLE',
+          dailyRate: 250,
+          color: 'Gris',
+          passengerCapacity: 5,
+          fiviStatus: 'AL_DIA',
+        },
+      ],
+      total: 1,
+    });
+    renderScreen();
+
+    expect(await screen.findByText('FIV-001')).toBeInTheDocument();
+    expect(screen.queryByTestId('fivi-label-v-fivi')).not.toBeInTheDocument();
+  });
+
+  it('no muestra etiqueta de FIVI cuando el API no envía fiviStatus', async () => {
+    listVehiclesMock.mockResolvedValue({
+      items: [
+        {
+          organizationId: 'org-1',
+          operatingCompanyId: 'c1',
+          branchId: 'b1',
+          id: 'v-fivi',
+          plate: 'FIV-001',
+          brand: 'Toyota',
+          model: 'Hilux',
+          year: 2023,
+          category: 'CAMIONETA',
+          status: 'AVAILABLE',
+          dailyRate: 250,
+          color: 'Gris',
+          passengerCapacity: 5,
+        },
+      ],
+      total: 1,
+    });
+    renderScreen();
+
+    expect(await screen.findByText('FIV-001')).toBeInTheDocument();
+    expect(screen.queryByTestId('fivi-label-v-fivi')).not.toBeInTheDocument();
+    expect(screen.queryByText(/FIVI/)).not.toBeInTheDocument();
+  });
+});

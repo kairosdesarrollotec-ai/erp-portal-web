@@ -111,6 +111,7 @@ describe('OperationalRemindersModal (C4: Interfaz in-app de recordatorios)', () 
     expect(screen.getByText(/16\/12\/2026 16:00/)).toBeInTheDocument();
     expect(screen.getByText('Fecha y hora límite')).toBeInTheDocument();
     expect(screen.getByText(/lunes, miércoles y viernes/)).toBeInTheDocument();
+    expect(screen.getByText(/hasta las 16:00 \(hora de Lima\)/)).toBeInTheDocument();
   });
 
   it('muestra estado vacío cuando no hay recordatorios pendientes', async () => {

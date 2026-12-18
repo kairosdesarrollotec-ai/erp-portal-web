@@ -13,7 +13,7 @@ import { useRolePermissions } from '../shared/useRolePermissions';
 import { Button, EmptyState } from '../../design-system';
 import type { FleetVehicle, VehicleStatus } from './fleet-client';
 import styles from './FleetListScreen.module.css';
-import { formatOperationalBlockReason } from './fleet-operational-block';
+import { formatOperationalBlockReason, getFiviRowLabel, type FiviStatusFields } from './fleet-operational-block';
 import { formatVehicleCategoryLabel } from './vehicle-categories';
 
 const STATUS_LABELS: Record<VehicleStatus, string> = {
@@ -335,6 +335,21 @@ export function FleetListScreen() {
                           {formatOperationalBlockReason(v.operationalBlockReason)}
                         </span>
                       )}
+                      {(() => {
+                        const fiviLabel = getFiviRowLabel((v as FiviStatusFields).fiviStatus);
+                        // Si ya se muestra el bloqueo operativo con el mismo motivo, no duplicar la etiqueta.
+                        if (!fiviLabel || (v.status === 'AVAILABLE' && v.operationalAvailable === false && (v as FiviStatusFields).fiviStatus === 'VENCIDO' && /fivi/i.test(v.operationalBlockReason ?? ''))) return null;
+                        return (
+                          <span
+                            className={styles.statusBlocked}
+                            role="status"
+                            data-testid={`fivi-label-${v.id}`}
+                            title={fiviLabel}
+                          >
+                            {fiviLabel}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td data-label="Cambiar estado">
                       <select
