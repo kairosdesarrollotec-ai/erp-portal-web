@@ -9,6 +9,7 @@ import { rentalStageForStatus, rentalWizardPathForStatus } from "./rental-status
 import { ReopenContractingControl } from "./ReopenContractingControl";
 import { CancelRentalControl } from "./CancelRentalControl";
 import { loadChecklistDraft, saveChecklistDraft, RentalChecklistDraft } from "./rental-checklist-draft";
+import { createCaptureBatchContext, prepareEvidencePhoto, type EvidenceCaptureSource } from "../shared/evidence-photo-capture";
 import { listRentalEvidence, recordEvidence, requestEvidenceUploadSession, uploadEvidenceToGcs, RentalEvidenceType, RentalEvidenceZone } from "./rentals-client";
 import { recordVehicleOperationalFormat, listVehicleOperationalRecords } from "../fleet/fleet-client";
 import { FIV_ITEMS, FCKE_ITEMS } from "../shared/vehicle-checklist-items";
@@ -165,7 +166,12 @@ export function Stage4ChecklistScreen() {
   const syncState = deriveEvidenceSyncState(syncInput);
   const checklistComplete = syncState === "SYNCED";
   const timeBelowMinimum = draft.technicalMinutes < MIN_TECHNICAL_MINUTES || draft.documentaryMinutes < MIN_DOCUMENTARY_MINUTES;
-  async function handleFilesSelected(type: RentalEvidenceType, files: File[], zoneOverride?: RentalEvidenceZone) {
+  async function handleFilesSelected(
+    type: RentalEvidenceType,
+    files: File[],
+    zoneOverride?: RentalEvidenceZone,
+    source: EvidenceCaptureSource = "GALLERY",
+  ) {
     const targetZone = zoneOverride ?? zone;
     if (!context || !id || files.length === 0) return;
 
@@ -268,8 +274,13 @@ export function Stage4ChecklistScreen() {
 
     // F5: un archivo fallido no cancela el lote; los demas siguen y el error se informa al final.
     const ctx = context;
-    async function uploadOne(file: File): Promise<void> {
+    // Reunión 21-dic: hora y ubicación se resuelven una vez por tanda; cada foto se comprime (y se sella si es de cámara).
+    const batchCtx = type === "PHOTO" ? await createCaptureBatchContext(source) : null;
+    async function uploadOne(originalFile: File): Promise<void> {
       try {
+        const prepared = batchCtx && originalFile.type.startsWith("image/") ? await prepareEvidencePhoto(originalFile, batchCtx) : null;
+        const file = prepared?.file ?? originalFile;
+        const capture = prepared?.capture;
         const ruleError = validateFileAgainstRule(file, category);
         if (ruleError) {
           reportError(ruleError);
@@ -291,7 +302,7 @@ export function Stage4ChecklistScreen() {
         if (durationSeconds !== undefined) {
           await recordEvidence(idToken, id, ctx.companyId, ctx.branchId, type, targetZone, session.objectUrl, undefined, durationSeconds);
         } else {
-          await recordEvidence(idToken, id, ctx.companyId, ctx.branchId, type, targetZone, session.objectUrl);
+          await recordEvidence(idToken, id, ctx.companyId, ctx.branchId, type, targetZone, session.objectUrl, undefined, undefined, capture);
         }
         uploadedAny = true;
       } catch (err) {
@@ -324,7 +335,7 @@ export function Stage4ChecklistScreen() {
   async function handleRncPhotoSelected(rncZone: RncPhotoZone, file: File) {
     setUploadingRncZone(rncZone);
     try {
-      await handleFilesSelected("PHOTO", [file], rncZone);
+      await handleFilesSelected("PHOTO", [file], rncZone, "CAMERA");
     } finally {
       setUploadingRncZone(null);
     }
@@ -722,7 +733,7 @@ export function Stage4ChecklistScreen() {
         uploadingPhoto={uploadingPhoto}
         uploadProgress={uploadProgress}
         uploadingVideo={uploadingVideo}
-        onFilesSelected={handleFilesSelected}
+        onFilesSelected={(t, f, s) => handleFilesSelected(t, f, undefined, s)}
         uploadError={uploadError}
         uploadNotice={uploadNotice}
         evidence={evidence}

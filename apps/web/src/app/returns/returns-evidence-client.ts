@@ -1,4 +1,5 @@
 import { returnsApiClient } from '../../api/returns-api-client';
+import type { EvidenceCapture } from '../shared/evidence-photo-capture';
 import { ReturnApiError, ReturnCommandError } from './returns-client';
 import type {
   ReturnEvidenceContentType,
@@ -80,6 +81,8 @@ export async function recordReturnEvidence(
   idempotencyKey?: string,
   /** W7: duración del video en segundos (entero >= 0). */
   durationSeconds?: number,
+  /** Reunión 21-dic-2026: fecha/hora, ubicación y origen (cámara/galería) de la foto. */
+  capture?: EvidenceCapture,
 ): Promise<ReturnEvidenceResponse> {
   const body = {
     companyId,
@@ -88,6 +91,7 @@ export async function recordReturnEvidence(
     zone,
     objectUrl,
     ...(typeof durationSeconds === 'number' ? { durationSeconds } : {}),
+    ...(capture ? { capture } : {}),
   };
   const { data, error, response } = await returnsApiClient.POST('/returns/{id}/evidence', {
     params: { path: { id } } as unknown as never,

@@ -5,6 +5,7 @@ import { UploadHint } from "../shared/UploadHint";
 import { getUploadRule } from "../shared/upload-rules";
 import { formatEvidenceActionLabel, formatEvidenceListLabel } from "../shared/evidence-labels";
 import { ZONE_PHOTO_GUIDES } from "../shared/zone-photo-guides";
+import { mapsLink } from "../shared/evidence-photo-capture";
 import { RequestEvidenceDeletionButton } from "../evidence/RequestEvidenceDeletionButton";
 import { useOpenEvidenceDeletions } from "../evidence/useOpenEvidenceDeletions";
 import type { ReturnEvidenceResponse } from "./returns-client";
@@ -21,7 +22,7 @@ interface ChecklistEvidenceSectionProps {
   photoPct: number;
   canCapture: boolean;
   uploading: boolean;
-  onFiles: (kind: "PHOTO" | "VIDEO", e: ChangeEvent<HTMLInputElement>) => void;
+  onFiles: (kind: "PHOTO" | "VIDEO", e: ChangeEvent<HTMLInputElement>, source?: "CAMERA" | "GALLERY") => void;
   error?: string | null;
   queueError?: string | null;
   uploadNotice?: string | null;
@@ -54,6 +55,7 @@ export function ChecklistEvidenceSection({
   openDeletions,
 }: ChecklistEvidenceSectionProps) {
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
 
   return (
@@ -98,6 +100,22 @@ export function ChecklistEvidenceSection({
           >
             {uploading ? "Subiendo…" : "Agregar fotos"}
           </Button>
+          <Button
+            variant="secondary"
+            disabled={!canCapture || photosCount >= requiredPhotos}
+            onClick={() => galleryInputRef.current?.click()}
+          >
+            Elegir de galería
+          </Button>
+          <input
+            ref={galleryInputRef}
+            type="file"
+            accept={getUploadRule("RETURN_EVIDENCE_PHOTO").accept}
+            multiple
+            hidden
+            aria-label="Fotos de galería"
+            onChange={(e) => onFiles("PHOTO", e, "GALLERY")}
+          />
           <input
             ref={photoInputRef}
             type="file"
@@ -175,6 +193,19 @@ export function ChecklistEvidenceSection({
               return (
                 <li key={item.id} className={styles.evidenceListItem}>
                   <span>{formatEvidenceListLabel({ type: item.type, zone: item.zone, etiqueta })}</span>
+                  {item.capture?.source && (
+                    <span data-testid="evidence-capture-badge">
+                      {item.capture.source === "CAMERA" ? "Cámara" : "Galería"}
+                      {item.capture.latitude != null && item.capture.longitude != null && (
+                        <>
+                          {" · "}
+                          <a href={mapsLink(item.capture.latitude, item.capture.longitude)} target="_blank" rel="noreferrer">
+                            Ubicación
+                          </a>
+                        </>
+                      )}
+                    </span>
+                  )}
                   {context && id && (
                     <RequestEvidenceDeletionButton
                       companyId={context.companyId}
