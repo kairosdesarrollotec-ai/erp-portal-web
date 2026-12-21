@@ -100,6 +100,16 @@ export function ChecklistEvidenceSection({
           >
             {uploading ? "Subiendo…" : "Agregar fotos"}
           </Button>
+          <input
+            ref={photoInputRef}
+            type="file"
+            accept={getUploadRule("RETURN_EVIDENCE_PHOTO").accept}
+            capture="environment"
+            multiple
+            hidden
+            aria-label="Seleccionar fotos"
+            onChange={(e) => onFiles("PHOTO", e)}
+          />
           <Button
             variant="secondary"
             disabled={!canCapture || photosCount >= requiredPhotos}
@@ -115,16 +125,6 @@ export function ChecklistEvidenceSection({
             hidden
             aria-label="Fotos de galería"
             onChange={(e) => onFiles("PHOTO", e, "GALLERY")}
-          />
-          <input
-            ref={photoInputRef}
-            type="file"
-            accept={getUploadRule("RETURN_EVIDENCE_PHOTO").accept}
-            capture="environment"
-            multiple
-            hidden
-            aria-label="Seleccionar fotos"
-            onChange={(e) => onFiles("PHOTO", e)}
           />
           <UploadHint category="RETURN_EVIDENCE_PHOTO" className={styles.summaryLine} />
         </div>

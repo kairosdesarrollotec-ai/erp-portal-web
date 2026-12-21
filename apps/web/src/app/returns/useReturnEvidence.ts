@@ -177,7 +177,6 @@ export function useReturnEvidence(
                     objectUrl,
                     idempotencyKey,
                     durationSeconds,
-                    captures.get(file),
                   )
                 : await recordReturnEvidence(
                     idToken,
