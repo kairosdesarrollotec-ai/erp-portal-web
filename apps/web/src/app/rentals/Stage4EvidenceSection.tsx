@@ -7,6 +7,7 @@ import { UploadHint } from "../shared/UploadHint";
 import { getUploadRule } from "../shared/upload-rules";
 import { formatEvidenceActionLabel, formatEvidenceListLabel } from "../shared/evidence-labels";
 import { formatLimaTime } from "../shared/lima-time";
+import { mapsLink, type EvidenceCaptureSource } from "../shared/evidence-photo-capture";
 import type { RentalEvidenceResponse, RentalEvidenceZone, RentalEvidenceType } from "./rentals-client";
 import styles from "./RentalStageForms.module.css";
 
@@ -30,7 +31,7 @@ interface Stage4EvidenceSectionProps {
   /** F5: avance del lote en curso (archivos terminados de total). */
   uploadProgress?: { done: number; total: number; type: "PHOTO" | "VIDEO" } | null;
   uploadingVideo: boolean;
-  onFilesSelected: (type: RentalEvidenceType, files: File[]) => void;
+  onFilesSelected: (type: RentalEvidenceType, files: File[], source?: EvidenceCaptureSource) => void;
   uploadError: string | null;
   uploadNotice?: string | null;
   evidence: RentalEvidenceResponse[];
@@ -61,6 +62,7 @@ export function Stage4EvidenceSection({
   openDeletions,
 }: Stage4EvidenceSectionProps) {
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
   const missingPhotos = Math.max(0, requiredPhotos - photosCount);
   const missingVideos = Math.max(0, requiredVideos - videosCount);
@@ -68,7 +70,13 @@ export function Stage4EvidenceSection({
   function onPhotoInputChange(e: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []);
     e.target.value = "";
-    if (files.length > 0) void onFilesSelected("PHOTO", files);
+    if (files.length > 0) void onFilesSelected("PHOTO", files, "CAMERA");
+  }
+
+  function onGalleryInputChange(e: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (files.length > 0) void onFilesSelected("PHOTO", files, "GALLERY");
   }
 
   function onVideoInputChange(e: ChangeEvent<HTMLInputElement>) {
@@ -111,7 +119,14 @@ export function Stage4EvidenceSection({
             disabled={uploadingPhoto || photosCount >= requiredPhotos}
             onClick={() => photoInputRef.current?.click()}
           >
-            {uploadingPhoto ? (uploadProgress?.type === "PHOTO" ? `Subiendo ${uploadProgress.done} de ${uploadProgress.total}…` : "Subiendo…") : "Agregar fotos"}
+            {uploadingPhoto ? (uploadProgress?.type === "PHOTO" ? `Subiendo ${uploadProgress.done} de ${uploadProgress.total}…` : "Subiendo…") : "Tomar foto"}
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={uploadingPhoto || photosCount >= requiredPhotos}
+            onClick={() => galleryInputRef.current?.click()}
+          >
+            Elegir de galería
           </Button>
           <UploadHint category="RENTAL_EVIDENCE_PHOTO" className={styles.fieldHint} />
           <input
@@ -123,6 +138,15 @@ export function Stage4EvidenceSection({
             aria-label="Seleccionar fotos"
             style={{ display: "none" }}
             onChange={onPhotoInputChange}
+          />
+          <input
+            ref={galleryInputRef}
+            type="file"
+            accept={getUploadRule("RENTAL_EVIDENCE_PHOTO").accept}
+            multiple
+            aria-label="Fotos de galería"
+            style={{ display: "none" }}
+            onChange={onGalleryInputChange}
           />
         </div>
         <p className={styles.fieldHint} data-testid="missing-photos-counter">
@@ -193,6 +217,19 @@ export function Stage4EvidenceSection({
               <li key={item.id} className={styles.evidenceListItem}>
                 <span>{formatEvidenceListLabel({ type: item.type, zone: item.zone, etiqueta })}</span>
                 <span>{formatLimaTime(item.uploadedAt)}</span>
+                {item.capture?.source && (
+                  <span data-testid="evidence-capture-badge">
+                    {item.capture.source === "CAMERA" ? "Cámara" : "Galería"}
+                    {item.capture.latitude != null && item.capture.longitude != null && (
+                      <>
+                        {" · "}
+                        <a href={mapsLink(item.capture.latitude, item.capture.longitude)} target="_blank" rel="noreferrer">
+                          Ubicación
+                        </a>
+                      </>
+                    )}
+                  </span>
+                )}
                 {context && id && (
                   <RequestEvidenceDeletionButton
                     companyId={context.companyId}
