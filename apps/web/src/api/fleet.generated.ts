@@ -177,6 +177,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fleet/operational-records/{id}/commands/classify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Clasificar la gravedad de una observación pendiente de Formato 05 (RIO)
+         * @description Solo la gravedad GRAVE (o la observación aún sin clasificar) bloquea el alquiler y la reserva del vehículo; LEVE y MODERADA quedan como advertencia.
+         */
+        post: operations["classifyOperationalObservation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/fleet/operational-reminders": {
         parameters: {
             query?: never;
@@ -617,6 +637,23 @@ export interface components {
              * @description URL firmada del documento adjunto (si el formato incluye archivo adjunto)
              */
             documentUrl?: string | null;
+        };
+        ClassifyOperationalObservationRequest: {
+            /** Format: uuid */
+            companyId: string;
+            /** Format: uuid */
+            branchId: string;
+            /** @enum {string} */
+            severityGrade: "LEVE" | "MODERADA" | "GRAVE";
+        };
+        ClassifyOperationalObservationResponse: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vehicleId: string;
+            observationStatus?: string | null;
+            /** @enum {string} */
+            severityGrade: "LEVE" | "MODERADA" | "GRAVE" | "PENDIENTE_CLASIFICAR";
         };
         SubsanateOperationalObservationRequest: {
             /** Format: uuid */
@@ -1447,6 +1484,70 @@ export interface operations {
                 };
             };
             /** @description Solicitud inválida */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KairosErrorResponse"];
+                };
+            };
+            /** @description Token de autenticación ausente o inválido */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Permiso insuficiente (solo Gerencia y Platform Admin) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KairosErrorResponse"];
+                };
+            };
+            /** @description Ficha operativa no encontrada */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KairosErrorResponse"];
+                };
+            };
+        };
+    };
+    classifyOperationalObservation: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Clave de idempotencia para comandos de escritura. Si se envía, el backend reserva la clave atomicamente antes de ejecutar. Un reintento con la misma clave y cuerpo identico devuelve la respuesta almacenada sin re-ejecutar. Validez 24 h (implementado por IdempotencyInterceptor). */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description UUID de la ficha operativa (Formato 05 RIO) */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassifyOperationalObservationRequest"];
+            };
+        };
+        responses: {
+            /** @description Gravedad registrada */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassifyOperationalObservationResponse"];
+                };
+            };
+            /** @description Solicitud inválida (gravedad no permitida, ficha que no es RIO o RIO ya subsanado) */
             400: {
                 headers: {
                     [name: string]: unknown;

@@ -1,4 +1,5 @@
 import { authenticatedFetch } from '../../api/auth-fetch';
+import type { components } from '../../api/fleet.generated';
 import { FleetApiError } from './fleet-client';
 
 /** Estado de una observación RIO (Formato 05). */
@@ -59,6 +60,13 @@ const RIO_ERROR_MESSAGES: Record<string, string> = {
   VEHICLE_NOT_FOUND: 'El vehículo ya no existe en esta empresa y sede.',
 };
 
+const CLASSIFY_ERROR_MESSAGES: Record<string, string> = {
+  INVALID_SEVERITY_GRADE: 'La gravedad elegida no es válida. Usa Leve, Moderada o Grave.',
+  RECORD_NOT_FOUND: 'La observación ya no existe.',
+  INVALID_FORMAT_FOR_CLASSIFICATION: 'Solo se puede clasificar una observación RIO (Formato 05).',
+  NO_PENDING_OBSERVATION: 'La observación ya fue subsanada; no se puede cambiar su gravedad.',
+};
+
 /** Arma la query string omitiendo vacíos (el API trata ausente como «sin filtro»). */
 export function buildRioSearch(query: VehicleRioQuery): string {
   const params = new URLSearchParams();
@@ -103,4 +111,69 @@ export function severityTone(grade: string | null): RioSeverityTone {
   if (value.includes('GRAVE') || value.includes('CRITIC')) return 'high';
   if (value.includes('MODER') || value.includes('MEDI')) return 'mid';
   return 'low';
+}
+
+export type ClassifiableRioGrade = components['schemas']['ClassifyOperationalObservationRequest']['severityGrade'];
+export const CLASSIFIABLE_RIO_GRADES: readonly ClassifiableRioGrade[] = ['LEVE', 'MODERADA', 'GRAVE'];
+export const UNCLASSIFIED_RIO_GRADE = 'PENDIENTE_CLASIFICAR';
+
+const SEVERITY_LABELS: Record<string, string> = {
+  LEVE: 'Leve',
+  MODERADA: 'Moderada',
+  GRAVE: 'Grave',
+  [UNCLASSIFIED_RIO_GRADE]: 'Sin clasificar',
+};
+
+/** Texto en español de la gravedad; un valor desconocido se muestra tal cual. */
+export function severityLabel(grade: string | null): string {
+  if (!grade) return SEVERITY_LABELS[UNCLASSIFIED_RIO_GRADE];
+  return SEVERITY_LABELS[grade.toUpperCase()] ?? grade;
+}
+
+/** Mismo criterio que el API: solo LEVE y MODERADA dejan de bloquear; GRAVE y sin clasificar bloquean. */
+export function rioBlocksVehicle(grade: string | null): boolean {
+  const value = (grade ?? '').toUpperCase();
+  return value !== 'LEVE' && value !== 'MODERADA';
+}
+
+export function describeClassifyError(status: number, code: string | undefined): string {
+  if (code && CLASSIFY_ERROR_MESSAGES[code]) return CLASSIFY_ERROR_MESSAGES[code];
+  if (status === 403) return 'Tu rol no tiene permiso para clasificar la gravedad.';
+  return `No se pudo guardar la gravedad (${status}).`;
+}
+
+export interface ClassifyRioPayload {
+  companyId: string;
+  branchId: string;
+  severityGrade: ClassifiableRioGrade;
+}
+
+/** Clasifica una observación RIO pendiente como Leve, Moderada o Grave. */
+export async function classifyRioObservation(
+  idToken: string,
+  recordId: string,
+  payload: ClassifyRioPayload,
+  idempotencyKey?: string,
+): Promise<components['schemas']['ClassifyOperationalObservationResponse']> {
+  const base = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000';
+  const response = await authenticatedFetch(`${base}/fleet/operational-records/${encodeURIComponent(recordId)}/commands/classify`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      'Idempotency-Key': idempotencyKey ?? crypto.randomUUID(),
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    let code: string | undefined;
+    try {
+      code = ((await response.json()) as { code?: string }).code;
+    } catch {
+      code = undefined;
+    }
+    throw new FleetApiError(describeClassifyError(response.status, code), response.status);
+  }
+  return (await response.json()) as components['schemas']['ClassifyOperationalObservationResponse'];
 }
