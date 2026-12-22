@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { VehicleRioTab } from './VehicleRioTab';
-import { buildRioSearch, describeRioError, severityTone } from './fleet-rio-client';
+import { buildRioSearch, describeClassifyError, describeRioError, rioBlocksVehicle, severityLabel, severityTone } from './fleet-rio-client';
 
 const listMock = vi.fn();
 const fetchMock = vi.fn();
@@ -75,6 +75,52 @@ describe('VehicleRioTab', () => {
     expect(screen.queryByTestId('rio-subsanate-a')).not.toBeInTheDocument();
   });
 
+  it('clasifica la gravedad con el selector y recarga la lista', async () => {
+    listMock.mockResolvedValue({ items: [item('a')], hasMore: false, nextCursorPerformedAt: null, nextCursorId: null });
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ id: 'a', vehicleId: 'veh-1', severityGrade: 'LEVE' }), { status: 200 }));
+    renderTab(true);
+    await screen.findByTestId('rio-row-a');
+    expect(screen.getByTestId('rio-severity-badge-a')).toHaveTextContent('Sin clasificar');
+    expect(screen.getByText('Bloquea el alquiler y la reserva')).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('rio-severity-a'), { target: { value: 'LEVE' } });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/fleet\/operational-records\/a\/commands\/classify$/);
+    expect(JSON.parse(init.body as string)).toEqual({ companyId: 'c1', branchId: 'b1', severityGrade: 'LEVE' });
+    expect((init.headers as Record<string, string>)['Idempotency-Key']).toBeTruthy();
+    await waitFor(() => expect(listMock.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it('muestra «Solo advertencia» en una observación leve', async () => {
+    listMock.mockResolvedValue({ items: [item('a', { severityGrade: 'LEVE' })], hasMore: false, nextCursorPerformedAt: null, nextCursorId: null });
+    renderTab(true);
+    await screen.findByTestId('rio-row-a');
+    expect(screen.getByTestId('rio-severity-badge-a')).toHaveTextContent('Leve');
+    expect(screen.getByText('Solo advertencia')).toBeInTheDocument();
+    expect(screen.getByTestId('rio-severity-a')).toHaveValue('LEVE');
+  });
+
+  it('sin permiso no muestra el selector de gravedad, ni en subsanadas', async () => {
+    listMock.mockResolvedValue({ items: [item('a'), item('b', { observationStatus: 'SUBSANADA', severityGrade: 'GRAVE' })], hasMore: false, nextCursorPerformedAt: null, nextCursorId: null });
+    const { unmount } = renderTab(false);
+    await screen.findByTestId('rio-row-a');
+    expect(screen.queryByTestId('rio-severity-a')).not.toBeInTheDocument();
+    unmount();
+    renderTab(true);
+    await screen.findByTestId('rio-row-b');
+    expect(screen.queryByTestId('rio-severity-b')).not.toBeInTheDocument();
+    expect(screen.getByTestId('rio-severity-badge-b')).toHaveTextContent('Grave');
+  });
+
+  it('muestra el error si no se puede clasificar', async () => {
+    listMock.mockResolvedValue({ items: [item('a')], hasMore: false, nextCursorPerformedAt: null, nextCursorId: null });
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ code: 'NO_PENDING_OBSERVATION' }), { status: 400 }));
+    renderTab(true);
+    await screen.findByTestId('rio-row-a');
+    fireEvent.change(screen.getByTestId('rio-severity-a'), { target: { value: 'GRAVE' } });
+    expect(await screen.findByRole('alert')).toHaveTextContent(/ya fue subsanada/);
+  });
+
   it('muestra el error del API dentro de la pestaña', async () => {
     const actual = await vi.importActual<typeof import('./fleet-rio-client')>('./fleet-rio-client');
     listMock.mockImplementation(actual.listVehicleRio);
@@ -90,6 +136,18 @@ describe('helpers RIO', () => {
     expect(describeRioError(404, 'VEHICLE_NOT_FOUND')).toMatch(/ya no existe/);
     expect(describeRioError(403, undefined)).toMatch(/permiso/);
     expect(describeRioError(500, undefined)).toMatch(/\(500\)/);
+  });
+  it('severityLabel y rioBlocksVehicle siguen la regla del API', () => {
+    expect(severityLabel('MODERADA')).toBe('Moderada');
+    expect(severityLabel('PENDIENTE_CLASIFICAR')).toBe('Sin clasificar');
+    expect(severityLabel(null)).toBe('Sin clasificar');
+    expect(rioBlocksVehicle('LEVE')).toBe(false);
+    expect(rioBlocksVehicle('MODERADA')).toBe(false);
+    expect(rioBlocksVehicle('GRAVE')).toBe(true);
+    expect(rioBlocksVehicle('PENDIENTE_CLASIFICAR')).toBe(true);
+    expect(rioBlocksVehicle(null)).toBe(true);
+    expect(describeClassifyError(403, undefined)).toMatch(/permiso/);
+    expect(describeClassifyError(500, undefined)).toMatch(/\(500\)/);
   });
   it('severityTone distingue sin clasificar de grave', () => {
     expect(severityTone('PENDIENTE_CLASIFICAR')).toBe('none');

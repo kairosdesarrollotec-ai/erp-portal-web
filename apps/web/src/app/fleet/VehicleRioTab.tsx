@@ -1,12 +1,24 @@
 import { checklistItemLabel, humanizeChecklistCodes } from '../shared/vehicle-checklist-items';
 import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { getFirebaseAuth } from '../providers/firebase';
 import { Button, EmptyState, LoadingState } from '../../design-system';
 import { formatLimaDateTime } from '../shared/lima-time';
 import { ActorLabel } from '../shared/actors/ActorLabel';
 import { SubsanateObservationModal } from './operational-formats/SubsanateObservationModal';
 import type { OperationalRecordItem } from './operational-formats/operational-format-types';
-import { severityTone, type RioObservationStatus, type RioSeverityTone, type VehicleRioFilters, type VehicleRioItem } from './fleet-rio-client';
+import {
+  CLASSIFIABLE_RIO_GRADES,
+  UNCLASSIFIED_RIO_GRADE,
+  classifyRioObservation,
+  rioBlocksVehicle,
+  severityLabel,
+  severityTone,
+  type ClassifiableRioGrade,
+  type RioObservationStatus,   type RioSeverityTone,
+  type VehicleRioFilters,
+  type VehicleRioItem,
+} from './fleet-rio-client';
 import { useVehicleRio } from './useVehicleRio';
 import styles from './VehicleRioTab.module.css';
 
@@ -72,6 +84,17 @@ export function VehicleRioTab({ vehicleId, vehiclePlate, companyId, branchId, ca
   const query = useVehicleRio({ vehicleId, companyId, branchId, filters });
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
 
+  const classify = useMutation({
+    mutationFn: async ({ id, severityGrade }: { id: string; severityGrade: ClassifiableRioGrade }) => {
+      const user = getFirebaseAuth().currentUser;
+      if (!user) throw new Error('Sesión no disponible. Por favor inicie sesión nuevamente.');
+      return classifyRioObservation(await user.getIdToken(), id, { companyId, branchId, severityGrade });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['fleet', 'vehicle', vehicleId] });
+    },
+  });
+
   return (
     <section className={styles.panel} role="tabpanel" id="vehicle-panel-rio" aria-labelledby="vehicle-tab-rio">
       <div className={styles.filters}>
@@ -101,9 +124,28 @@ export function VehicleRioTab({ vehicleId, vehiclePlate, companyId, branchId, ca
         </label>
         <label className={styles.field}>
           Gravedad
-          <input type="text" value={severity} placeholder="Ej. PENDIENTE_CLASIFICAR" onChange={(e) => setSeverity(e.target.value)} />
+          <select value={severity} onChange={(e) => setSeverity(e.target.value)}>
+            <option value="">Todas</option>
+            <option value={UNCLASSIFIED_RIO_GRADE}>Sin clasificar</option>
+            {CLASSIFIABLE_RIO_GRADES.map((grade) => (
+              <option key={grade} value={grade}>
+                {severityLabel(grade)}
+              </option>
+            ))}
+          </select>
         </label>
       </div>
+
+      {canSubsanate && (
+        <p className={styles.muted}>
+          Clasifica cada observación pendiente. Las leves y moderadas no impiden alquilar ni reservar; las graves y las sin clasificar sí.
+        </p>
+      )}
+      {classify.isError && (
+        <div className={styles.error} role="alert">
+          {classify.error.message}
+        </div>
+      )}
 
       {query.isLoading && <LoadingState message="Cargando observaciones del vehículo…" />}
       {query.isError && (
@@ -146,9 +188,30 @@ export function VehicleRioTab({ vehicleId, vehiclePlate, companyId, branchId, ca
                     )}
                   </td>
                   <td>
-                    <span className={`${styles.badge} ${SEVERITY_CLASS[severityTone(item.severityGrade)]}`}>
-                      {item.severityGrade ?? 'PENDIENTE_CLASIFICAR'}
+                    <span className={`${styles.badge} ${SEVERITY_CLASS[severityTone(item.severityGrade)]}`} data-testid={`rio-severity-badge-${item.id}`}>
+                      {severityLabel(item.severityGrade)}
                     </span>
+                    {item.observationStatus !== 'SUBSANADA' && (
+                      <div className={styles.muted}>{rioBlocksVehicle(item.severityGrade) ? 'Bloquea el alquiler y la reserva' : 'Solo advertencia'}</div>
+                    )}
+                    {item.observationStatus !== 'SUBSANADA' && canSubsanate && (
+                      <select
+                        aria-label={`Gravedad de la observación ${item.id}`}
+                        data-testid={`rio-severity-${item.id}`}
+                        value={CLASSIFIABLE_RIO_GRADES.includes(item.severityGrade as ClassifiableRioGrade) ? (item.severityGrade as string) : UNCLASSIFIED_RIO_GRADE}
+                        disabled={classify.isPending}
+                        onChange={(e) => classify.mutate({ id: item.id, severityGrade: e.target.value as ClassifiableRioGrade })}
+                      >
+                        <option value={UNCLASSIFIED_RIO_GRADE} disabled>
+                          Sin clasificar
+                        </option>
+                        {CLASSIFIABLE_RIO_GRADES.map((grade) => (
+                          <option key={grade} value={grade}>
+                            {severityLabel(grade)}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </td>
                   <td>
                     <span
