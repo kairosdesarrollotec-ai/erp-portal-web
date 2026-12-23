@@ -1,6 +1,6 @@
 import { checklistItemLabel, humanizeChecklistCodes } from '../shared/vehicle-checklist-items';
 import { useState } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { getFirebaseAuth } from '../providers/firebase';
 import { Button, EmptyState, LoadingState } from '../../design-system';
 import { formatLimaDateTime } from '../shared/lima-time';
@@ -18,6 +18,7 @@ import {
   type RioObservationStatus,   type RioSeverityTone,
   type VehicleRioFilters,
   type VehicleRioItem,
+  type VehicleRioPage,
 } from './fleet-rio-client';
 import { useVehicleRio } from './useVehicleRio';
 import styles from './VehicleRioTab.module.css';
@@ -90,7 +91,13 @@ export function VehicleRioTab({ vehicleId, vehiclePlate, companyId, branchId, ca
       if (!user) throw new Error('Sesión no disponible. Por favor inicie sesión nuevamente.');
       return classifyRioObservation(await user.getIdToken(), id, { companyId, branchId, severityGrade });
     },
-    onSuccess: () => {
+    onSuccess: (_data, { id, severityGrade }) => {
+      // Refleja la gravedad nueva en la fila sin esperar la recarga de la lista.
+      queryClient.setQueriesData<InfiniteData<VehicleRioPage>>({ queryKey: ['fleet', 'vehicle', vehicleId, 'rio'] }, (current) =>
+        current
+          ? { ...current, pages: current.pages.map((page) => ({ ...page, items: page.items.map((row) => (row.id === id ? { ...row, severityGrade } : row)) })) }
+          : current,
+      );
       void queryClient.invalidateQueries({ queryKey: ['fleet', 'vehicle', vehicleId] });
     },
   });

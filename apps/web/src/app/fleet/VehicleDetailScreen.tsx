@@ -10,6 +10,7 @@ import { useRolePermissions } from '../shared/useRolePermissions';
 import { usePermissions } from '../shared/usePermissions';
 import { VehicleDetailTabs, type VehicleTab } from './VehicleDetailTabs';
 import { VehicleRioTab } from './VehicleRioTab';
+import { VehicleRioWarningBanner } from './VehicleRioWarningBanner';
 import { VehicleDocumentsSection } from './VehicleDocumentsSection';
 import { VehicleExpensesTab } from '../expenses/VehicleExpensesTab';
 import type { VehicleStatus } from './fleet-client';
@@ -185,6 +186,14 @@ export function VehicleDetailScreen() {
           style={{ display: 'contents' }}
           {...(canReadExpenses || canViewRioTab ? { role: 'tabpanel', 'aria-labelledby': 'vehicle-tab-ficha' } : {})}
         >
+        {canViewRioTab && context && (
+          <VehicleRioWarningBanner
+            vehicleId={vehicle.id}
+            companyId={context.companyId}
+            branchId={context.branchId}
+            onViewRio={() => setTab('rio')}
+          />
+        )}
         {/* Vehicle info card */}
         <div className={styles.vehicleCard}>
           {/* Photo */}
