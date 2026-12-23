@@ -30,6 +30,7 @@ import { VehicleDataWarnings } from '../shared/VehicleDataWarnings';
 import { validateFileAgainstRule } from '../shared/upload-rules';
 import { ReservationRequirementsChecklist } from './ReservationRequirementsChecklist';
 import { ReservationConfirmedActions } from './ReservationConfirmedActions';
+import { PrintReservationContractButton } from './PrintReservationContractButton';
 
 /**
  * RES-04/RES-05 consolidadas en una sola pantalla (misma URL, el
@@ -470,6 +471,19 @@ export function ReservationDetailScreen() {
             <p className={styles.helperText} data-testid="detail-refund-transferred">
               Reembolso transferido. Comprobante: {reservation.saleResolution.transferVoucher ?? 'Registrado'}.
             </p>
+          )}
+
+          {!isConfirmed && reservation.status === 'DRAFT' && context && can('RESERVATION', 'READ_DETAIL') && (
+            <PrintReservationContractButton
+              reservationId={reservation.id}
+              companyId={context.companyId}
+              branchId={context.branchId}
+              getIdToken={async () => {
+                const user = getFirebaseAuth().currentUser;
+                if (!user) throw new Error('Sesión no disponible.');
+                return user.getIdToken();
+              }}
+            />
           )}
 
           {!isConfirmed && reservation.status === 'DRAFT' && (

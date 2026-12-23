@@ -1,6 +1,7 @@
 import { rentalsApiClient } from '../../api/rentals-api-client';
 import type { components } from '../../api/rentals.generated';
 import { RentalCommandError, RentalApiError } from './rentals-client';
+import type { EvidenceCapture } from '../shared/evidence-photo-capture';
 
 type RequestEvidenceUploadSessionBody = components['schemas']['RequestEvidenceUploadSessionRequest'];
 type RecordEvidenceBody = components['schemas']['RecordEvidenceRequest'];
@@ -43,6 +44,8 @@ export interface RentalEvidenceResponse {
   objectUrl: string;
   uploadedBy: string;
   uploadedAt: string;
+  /** Metadatos de captura con cámara (null si no hay). */
+  capture?: (EvidenceCapture & { capturedAt: string | null }) | null;
 }
 
 export class GcsEvidenceUploadError extends Error {
@@ -102,6 +105,8 @@ export async function recordEvidence(
   idempotencyKey?: string,
   /** W7: duración del video en segundos (entero >= 0). */
   durationSeconds?: number,
+  /** Reunión 21-dic-2026: fecha/hora, ubicación y origen (cámara/galería) de la foto. */
+  capture?: EvidenceCapture,
 ): Promise<RentalEvidenceResponse> {
   const body = {
     companyId,
@@ -110,6 +115,7 @@ export async function recordEvidence(
     zone,
     objectUrl,
     ...(typeof durationSeconds === 'number' ? { durationSeconds } : {}),
+    ...(capture ? { capture } : {}),
   };
   const { data, error, response } = await rentalsApiClient.POST('/rentals/{id}/evidence', {
     params: {

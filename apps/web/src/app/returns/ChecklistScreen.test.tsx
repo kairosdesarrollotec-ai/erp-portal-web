@@ -712,6 +712,8 @@ describe('ChecklistScreen — W1 fotos obligatorias del RNC (combustible y odóm
       'FUEL_LEVEL',
       'https://gcs/fuel.jpg',
       expect.any(String),
+      undefined,
+      expect.objectContaining({ source: 'CAMERA' }),
     );
   });
 

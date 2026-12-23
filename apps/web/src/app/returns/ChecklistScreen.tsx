@@ -251,7 +251,7 @@ export function ChecklistScreen() {
     }
     if (added > 0) await refreshCounts();
   }
-  function onFiles(type: "PHOTO" | "VIDEO", event: ChangeEvent<HTMLInputElement>) {
+  function onFiles(type: "PHOTO" | "VIDEO", event: ChangeEvent<HTMLInputElement>, source: "CAMERA" | "GALLERY" = "CAMERA") {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (files.length === 0) return;
@@ -285,7 +285,7 @@ export function ChecklistScreen() {
       void enqueueFiles(type, accepted);
       return;
     }
-    void upload(type, zone, accepted);
+    void upload(type, zone, accepted, source);
   }
   async function handleRncPhotoSelected(rncZone: RncPhotoZone, file: File) {
     setFormatsError(null);
@@ -295,7 +295,7 @@ export function ChecklistScreen() {
     }
     setUploadingRncZone(rncZone);
     try {
-      await upload("PHOTO", rncZone, [file]);
+      await upload("PHOTO", rncZone, [file], "CAMERA");
     } finally {
       setUploadingRncZone(null);
     }

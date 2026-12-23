@@ -361,6 +361,8 @@ export interface ReturnEvidenceResponse {
   zone: string;
   objectUrl: string;
   createdAt: string;
+  /** Metadatos de captura con cámara (null si no hay). */
+  capture?: { capturedAt: string | null; latitude: number | null; longitude: number | null; accuracyMeters: number | null; source: 'CAMERA' | 'GALLERY' | null } | null;
 }
 
 export interface ListReturnsOptions {

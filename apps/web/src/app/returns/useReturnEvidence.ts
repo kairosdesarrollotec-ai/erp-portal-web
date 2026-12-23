@@ -13,6 +13,12 @@ import {
 import { measureChecklistVideoDuration, MIN_CHECKLIST_VIDEO_SECONDS } from '../shared/video-duration';
 import { formatVideoTooShortError, getUploadRule, validateFileAgainstRule } from '../shared/upload-rules';
 import { describeReturnError } from './return-errors';
+import {
+  createCaptureBatchContext,
+  prepareEvidencePhoto,
+  type EvidenceCapture,
+  type EvidenceCaptureSource,
+} from '../shared/evidence-photo-capture';
 import type { ReturnsWorkContext } from './useWorkContextForReturns';
 
 /** Fotos del checklist que se suben a la vez (igual que el checklist de la entrega). */
@@ -62,11 +68,28 @@ export function useReturnEvidence(
   }, [reload]);
 
   const upload = useCallback(
-    async (type: ReturnEvidenceType, zone: string, files: File[]) => {
-      if (!context || !id || files.length === 0) return;
+    async (type: ReturnEvidenceType, zone: string, originalFiles: File[], source: EvidenceCaptureSource = 'GALLERY') => {
+      if (!context || !id || originalFiles.length === 0) return;
       setError(null);
       setUploading(true);
       try {
+        // Reunión 21-dic: las fotos se comprimen (y se sellan si son de cámara) antes de subir; hora/ubicación se resuelven una vez por tanda.
+        let files = originalFiles;
+        const captures = new Map<File, EvidenceCapture>();
+        if (type === 'PHOTO') {
+          const batchCtx = await createCaptureBatchContext(source);
+          const prepared: File[] = [];
+          for (let i = 0; i < originalFiles.length; i += PHOTO_UPLOAD_CONCURRENCY) {
+            const chunk = await Promise.all(
+              originalFiles.slice(i, i + PHOTO_UPLOAD_CONCURRENCY).map((f) => prepareEvidencePhoto(f, batchCtx)),
+            );
+            for (const p of chunk) {
+              captures.set(p.file, p.capture);
+              prepared.push(p.file);
+            }
+          }
+          files = prepared;
+        }
         // Velocidad: las fotos pasan primero por la URL firmada y el PUT a GCS en paralelo (hasta
         // PHOTO_UPLOAD_CONCURRENCY a la vez). El registro en el backend sigue siendo en orden, uno por uno.
         if (type === 'PHOTO') {
@@ -164,6 +187,8 @@ export function useReturnEvidence(
                     zone,
                     objectUrl,
                     idempotencyKey,
+                    undefined,
+                    captures.get(file),
                   );
             uploadedRef.current.delete(fileKey);
             // El contador sale de lo que confirmo el servidor: se agrega lo registrado (sin duplicar por id) sin esperar al final del lote.

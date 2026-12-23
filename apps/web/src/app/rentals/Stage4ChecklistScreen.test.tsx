@@ -912,7 +912,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
 
     await waitFor(() => expect(recordEvidenceMock).toHaveBeenCalled());
     expect(requestEvidenceUploadSessionMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'PHOTO', 'ODOMETER', 'image/jpeg', file.size);
-    expect(recordEvidenceMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'PHOTO', 'ODOMETER', 'https://storage.googleapis.com/bucket/odo.jpg');
+    expect(recordEvidenceMock).toHaveBeenCalledWith('tok', 'rent-1', 'c1', 'b1', 'PHOTO', 'ODOMETER', 'https://storage.googleapis.com/bucket/odo.jpg', undefined, undefined, expect.objectContaining({ source: 'CAMERA' }));
   });
 
   it('traduce FUEL_AND_ODOMETER_PHOTOS_REQUIRED del API a un mensaje claro y no avanza', async () => {

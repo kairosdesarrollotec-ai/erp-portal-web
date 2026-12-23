@@ -594,3 +594,56 @@ export async function extendReservationHold(
   }
   return (await response.json()) as ReservationSummary;
 }
+
+/**
+ * Reunión 21-dic-2026 · GET /reservations/{id}/contract/document: PDF del contrato de reserva con los datos ya llenos
+ * (solo lectura: no consume correlativos ni cambia el estado). Errores: 404 NO_ACTIVE_RESERVATION_CONTRACT_TEMPLATE,
+ * 415 CONTRACT_TEMPLATE_FORMAT_UNSUPPORTED, 502 CONTRACT_TEMPLATE_STORAGE_ERROR (reintentable).
+ */
+export async function fetchReservationContractDocument(
+  idToken: string,
+  id: string,
+  companyId: string,
+  branchId: string,
+): Promise<Blob> {
+  const base = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000';
+  const query = new URLSearchParams({ companyId, branchId }).toString();
+  const response = await authenticatedFetch(`${base}/reservations/${encodeURIComponent(id)}/contract/document?${query}`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${idToken}`, Accept: 'application/pdf' },
+  });
+  if (!response.ok) {
+    const problem = await response
+      .json()
+      .then((body) => body as { code?: string; detail?: string })
+      .catch(() => null);
+    throw new ReservationCommandError(response.status, problem);
+  }
+  return response.blob();
+}
+
+export interface ReservationContractDocumentErrorInfo {
+  message: string;
+  retryable: boolean;
+}
+
+/** Traduce los errores del contrato de reserva imprimible al español. */
+export function describeReservationContractDocumentError(err: unknown): ReservationContractDocumentErrorInfo {
+  const status = (err as { status?: number } | null)?.status;
+  const code = (err as { problem?: { code?: string } | null } | null)?.problem?.code;
+  if (status === 404 && code === 'NO_ACTIVE_RESERVATION_CONTRACT_TEMPLATE') {
+    return {
+      message: 'No hay una plantilla de contrato de reserva activa. Pide a Gerencia que la cargue en Plantillas.',
+      retryable: false,
+    };
+  }
+  if (status === 404) return { message: 'No encontramos la reserva.', retryable: false };
+  if (status === 415 || code === 'CONTRACT_TEMPLATE_FORMAT_UNSUPPORTED') {
+    return { message: 'La plantilla de contrato de reserva está en Word; sube una plantilla en PDF.', retryable: false };
+  }
+  if (status === 403) return { message: 'No tienes permiso para imprimir el contrato de reserva.', retryable: false };
+  if (status === 502 || code === 'CONTRACT_TEMPLATE_STORAGE_ERROR') {
+    return { message: 'No pudimos obtener la plantilla del contrato de reserva. Intenta de nuevo.', retryable: true };
+  }
+  return { message: 'No pudimos generar el contrato de reserva. Intenta de nuevo.', retryable: true };
+}
