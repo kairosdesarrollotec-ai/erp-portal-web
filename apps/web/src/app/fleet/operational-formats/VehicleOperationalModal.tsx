@@ -20,6 +20,26 @@ interface VehicleOperationalModalProps {
 }
 const DEFAULT_FUEL_MAX_LINES = 16;
 
+/** Elementos del kit de emergencia del FIVI: lo marca el personal (SI/NO), sin valor por defecto. */
+const FIVI_KIT_ITEMS = [
+  { key: "botiquin", label: "Botiquín" },
+  { key: "extintor", label: "Extintor" },
+  { key: "gata", label: "Gata" },
+  { key: "triangulo", label: "Triángulo" },
+  { key: "cableBateria", label: "Cable de batería" },
+  { key: "llavesBasicas", label: "Llaves de uso (10, 11 y 12)" },
+  { key: "llaveRueda", label: "Llave de ruedas" },
+  { key: "llantaRepuesto", label: "Repuesto" },
+  { key: "soga", label: "Soga" },
+] as const;
+
+type FiviKitAnswer = "" | "SI" | "NO";
+type FiviKit = Record<(typeof FIVI_KIT_ITEMS)[number]["key"], FiviKitAnswer>;
+
+const emptyFiviKit = (): FiviKit => ({
+  botiquin: "", extintor: "", gata: "", triangulo: "", cableBateria: "", llavesBasicas: "", llaveRueda: "", llantaRepuesto: "", soga: "",
+});
+
 export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId, vehiclePlate, companyId, branchId, idToken: initialIdToken, defaultFormat = "FORMATO_05_RIO" }: VehicleOperationalModalProps) {
   const [selectedFormat, setSelectedFormat] = useState<string>(defaultFormat);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -62,7 +82,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
   const [fiviFallas, setFiviFallas] = useState("");
   const [fiviOdometerPhoto, setFiviOdometerPhoto] = useState<File | null>(null);
   const [fiviFuelPhoto, setFiviFuelPhoto] = useState<File | null>(null);
-  const fiviBotiquin = "SI", fiviGata = "SI", fiviTriangulo = "SI", fiviExtintor = "SI", fiviCableBateria = "SI", fiviLlaves = "SI", fiviLlaveRueda = "SI", fiviRepuesto = "SI";
+  const [fiviKit, setFiviKit] = useState<FiviKit>(emptyFiviKit);
   const [techGrid, setTechGrid] = useState<Record<string, "B" | "M" | "NA">>(() => {
     const init: Record<string, "B" | "M" | "NA"> = {};
     for (const cat of FITVM_CATEGORIES) {
@@ -109,6 +129,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
       setFiviTapaCombustible("SI");
       setFiviDisponible("SI");
       setFiviFallas("");
+      setFiviKit(emptyFiviKit());
       const init: Record<string, "B" | "M" | "NA"> = {};
       for (const cat of FITVM_CATEGORIES) {
         for (const it of cat.items) {
@@ -163,6 +184,11 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
     if (selectedFormat === "FORMATO_01_FIVI") {
       if (!fiviOdometerPhoto || !fiviFuelPhoto) {
         setErrorMessage("En el FIVI son obligatorias la foto del odómetro y la foto del nivel de combustible.");
+        setIsSubmitting(false);
+        return;
+      }
+      if (FIVI_KIT_ITEMS.some((item) => fiviKit[item.key] === "")) {
+        setErrorMessage("En el FIVI marca cada elemento del kit de emergencia como SI o NO.");
         setIsSubmitting(false);
         return;
       }
@@ -235,6 +261,11 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
         detalleRepuestos: mantenimientoDetalle,
       };
     } else if (selectedFormat === "FORMATO_01_FIVI") {
+      // Cada elemento del kit en NO se suma a las fallas a reportar, para que llegue al RIO por el camino que ya existe.
+      const missingKit = FIVI_KIT_ITEMS.filter((item) => fiviKit[item.key] === "NO").map((item) => item.label.toLowerCase());
+      const fiviFallasToReport = [fiviFallas.trim(), missingKit.length > 0 ? `Kit incompleto: ${missingKit.join(", ")}` : ""]
+        .filter(Boolean)
+        .join(". ");
       specificData = {
         fechaInspeccion: fiviFecha,
         responsable: performedBy,
@@ -243,18 +274,11 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
         limpiezaExterior: fiviLimpioExterior,
         limpiezaInterior: fiviLimpioInterior,
         maleteraLimpia: fiviMaleteraLimpia,
-        botiquin: fiviBotiquin,
-        gata: fiviGata,
-        triangulo: fiviTriangulo,
-        extintor: fiviExtintor,
-        cableBateria: fiviCableBateria,
-        llavesBasicas: fiviLlaves,
-        llaveRueda: fiviLlaveRueda,
-        llantaRepuesto: fiviRepuesto,
+        ...fiviKit,
         presionLlantasPsi: fiviPresionPsi,
         tapaCombustibleAsegurada: fiviTapaCombustible,
         disponibleAlquilar: fiviDisponible,
-        fallasReportar: fiviFallas,
+        fallasReportar: fiviFallasToReport,
         odometerPhotoUrl: fiviOdometerUrl,
         fuelPhotoUrl: fiviFuelUrl,
       };
@@ -510,26 +534,19 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
                     </select>
                   </div>
                   <div className={styles.formGroupFull}>
-                    <label className={styles.label}>Kit de Emergencia Completo (Botiquín, Extintor, Gata, Triángulo, Llaves)</label>
-                    <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", marginTop: "0.25rem" }}>
-                      <span>
-                        Botiquín: <strong>{fiviBotiquin}</strong>
-                      </span>
-                      <span>
-                        Extintor: <strong>{fiviExtintor}</strong>
-                      </span>
-                      <span>
-                        Gata: <strong>{fiviGata}</strong>
-                      </span>
-                      <span>
-                        Triángulo: <strong>{fiviTriangulo}</strong>
-                      </span>
-                      <span>
-                        Llave Ruedas: <strong>{fiviLlaveRueda}</strong>
-                      </span>
-                      <span>
-                        Repuesto: <strong>{fiviRepuesto}</strong>
-                      </span>
+                    <label className={styles.label} id="fivi-kit-label">Kit de emergencia: marca cada elemento *</label>
+                    <div role="group" aria-labelledby="fivi-kit-label" style={{ display: "flex", gap: "0.75rem 1.5rem", flexWrap: "wrap", marginTop: "0.25rem" }}>
+                      {FIVI_KIT_ITEMS.map((item) => (
+                        <div key={item.key} style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+                          <span>{item.label}:</span>
+                          <label className={styles.radioLabel}>
+                            <input type="radio" name={`fivi_kit_${item.key}`} value="SI" checked={fiviKit[item.key] === "SI"} onChange={() => setFiviKit((prev) => ({ ...prev, [item.key]: "SI" }))} aria-label={`${item.label}: SI`} />SI
+                          </label>
+                          <label className={styles.radioLabel}>
+                            <input type="radio" name={`fivi_kit_${item.key}`} value="NO" checked={fiviKit[item.key] === "NO"} onChange={() => setFiviKit((prev) => ({ ...prev, [item.key]: "NO" }))} aria-label={`${item.label}: NO`} />NO
+                          </label>
+                        </div>
+                      ))}
                     </div>
                   </div>
                   <div className={styles.formGroupFull}>

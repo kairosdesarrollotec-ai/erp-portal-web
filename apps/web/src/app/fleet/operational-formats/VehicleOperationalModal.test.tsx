@@ -12,6 +12,15 @@ vi.mock('../../providers/firebase', () => ({
   }),
 }));
 
+const KIT_LABELS = ['Botiquín', 'Extintor', 'Gata', 'Triángulo', 'Cable de batería', 'Llaves de uso (10, 11 y 12)', 'Llave de ruedas', 'Repuesto', 'Soga'];
+
+/** Marca cada elemento del kit del FIVI; `missing` lista los que se marcan en NO. */
+function markFiviKit(missing: string[] = []) {
+  for (const label of KIT_LABELS) {
+    fireEvent.click(screen.getByLabelText(`${label}: ${missing.includes(label) ? 'NO' : 'SI'}`));
+  }
+}
+
 describe('VehicleOperationalModal (Defecto 2)', () => {
   const onClose = vi.fn();
   const onSuccess = vi.fn();
@@ -158,6 +167,7 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
     fireEvent.change(screen.getByLabelText(/Responsable \/ Verificador/i), { target: { value: 'Juan Inspector' } });
     fireEvent.change(screen.getByLabelText(/Foto del odómetro/i), { target: { files: [new File(['x'], 'odo.jpg', { type: 'image/jpeg' })] } });
     fireEvent.change(screen.getByLabelText(/Foto del nivel de combustible/i), { target: { files: [new File(['x'], 'fuel.jpg', { type: 'image/jpeg' })] } });
+    markFiviKit();
     fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
     await waitFor(() => expect(record).toHaveBeenCalled());
     const body = record.mock.calls[0][2] as { fuelLevelLines?: number; data?: Record<string, unknown> };
@@ -176,6 +186,46 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
     fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
     expect(await screen.findByText(/son obligatorias la foto del odómetro y la foto del nivel de combustible/i)).toBeInTheDocument();
     expect(record).not.toHaveBeenCalled();
+  });
+
+  it('FIVI: el kit de emergencia no viene marcado y no se guarda hasta marcar cada elemento', async () => {
+    vi.spyOn(fleetClient, 'getVehicle').mockResolvedValue({ id: 'veh-123', fuelMaxLines: 10 } as unknown as Awaited<ReturnType<typeof fleetClient.getVehicle>>);
+    const record = vi.spyOn(fleetClient, 'recordVehicleOperationalFormat').mockResolvedValue({ id: 'rec-1', formatType: 'FORMATO_01_FIVI' });
+    vi.spyOn(fleetClient, 'requestPhotoUploadSession').mockResolvedValue({ uploadUrl: 'https://gcs.test/upload', objectUrl: 'https://storage.test/foto.jpg' } as Awaited<ReturnType<typeof fleetClient.requestPhotoUploadSession>>);
+    vi.spyOn(fleetClient, 'uploadPhotoToGcs').mockResolvedValue(undefined);
+    render(
+      <VehicleOperationalModal isOpen={true} onClose={onClose} onSuccess={onSuccess} vehicleId="veh-123" vehiclePlate="ABC-123" companyId="comp-1" branchId="branch-1" defaultFormat="FORMATO_01_FIVI" />,
+    );
+    for (const label of KIT_LABELS) {
+      expect(await screen.findByLabelText(`${label}: SI`)).not.toBeChecked();
+      expect(screen.getByLabelText(`${label}: NO`)).not.toBeChecked();
+    }
+    fireEvent.change(screen.getByLabelText(/Responsable \/ Verificador/i), { target: { value: 'Juan Inspector' } });
+    fireEvent.change(screen.getByLabelText(/Foto del odómetro/i), { target: { files: [new File(['x'], 'odo.jpg', { type: 'image/jpeg' })] } });
+    fireEvent.change(screen.getByLabelText(/Foto del nivel de combustible/i), { target: { files: [new File(['x'], 'fuel.jpg', { type: 'image/jpeg' })] } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
+    expect(await screen.findByText(/marca cada elemento del kit de emergencia como SI o NO/i)).toBeInTheDocument();
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it('FIVI: guarda el kit marcado y suma los elementos en NO a las fallas a reportar', async () => {
+    vi.spyOn(fleetClient, 'getVehicle').mockResolvedValue({ id: 'veh-123', fuelMaxLines: 10 } as unknown as Awaited<ReturnType<typeof fleetClient.getVehicle>>);
+    const record = vi.spyOn(fleetClient, 'recordVehicleOperationalFormat').mockResolvedValue({ id: 'rec-1', formatType: 'FORMATO_01_FIVI' });
+    vi.spyOn(fleetClient, 'requestPhotoUploadSession').mockResolvedValue({ uploadUrl: 'https://gcs.test/upload', objectUrl: 'https://storage.test/foto.jpg' } as Awaited<ReturnType<typeof fleetClient.requestPhotoUploadSession>>);
+    vi.spyOn(fleetClient, 'uploadPhotoToGcs').mockResolvedValue(undefined);
+    render(
+      <VehicleOperationalModal isOpen={true} onClose={onClose} onSuccess={onSuccess} vehicleId="veh-123" vehiclePlate="ABC-123" companyId="comp-1" branchId="branch-1" defaultFormat="FORMATO_01_FIVI" />,
+    );
+    fireEvent.change(await screen.findByLabelText(/Responsable \/ Verificador/i), { target: { value: 'Juan Inspector' } });
+    fireEvent.change(screen.getByLabelText(/Foto del odómetro/i), { target: { files: [new File(['x'], 'odo.jpg', { type: 'image/jpeg' })] } });
+    fireEvent.change(screen.getByLabelText(/Foto del nivel de combustible/i), { target: { files: [new File(['x'], 'fuel.jpg', { type: 'image/jpeg' })] } });
+    fireEvent.change(screen.getByPlaceholderText(/Detalles interdiarios observados/i), { target: { value: 'Ruido en la suspensión' } });
+    markFiviKit(['Gata', 'Soga']);
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
+    await waitFor(() => expect(record).toHaveBeenCalled());
+    const body = record.mock.calls[0][2] as { data?: Record<string, unknown> };
+    expect(body.data).toMatchObject({ botiquin: 'SI', extintor: 'SI', gata: 'NO', triangulo: 'SI', cableBateria: 'SI', llavesBasicas: 'SI', llaveRueda: 'SI', llantaRepuesto: 'SI', soga: 'NO' });
+    expect(body.data?.fallasReportar).toBe('Ruido en la suspensión. Kit incompleto: gata, soga');
   });
 
   it('sin máximo de líneas en la ficha usa la escala estándar de 16 y lo avisa', async () => {
