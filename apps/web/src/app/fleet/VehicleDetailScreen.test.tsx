@@ -341,7 +341,7 @@ describe('VehicleDetailScreen', () => {
     );
   });
 
-  it('muestra el badge «No disponible: ...» junto al estado principal cuando el vehículo AVAILABLE está bloqueado operativamente', async () => {
+  it('muestra el único estado rojo «No disponible: ...» (sin badge verde) cuando el vehículo AVAILABLE está bloqueado operativamente', async () => {
     getVehicleMock.mockResolvedValue({
       ...sampleVehicle,
       id: 'veh-1',
@@ -354,10 +354,10 @@ describe('VehicleDetailScreen', () => {
 
     await waitFor(() => expect(screen.getByText('Toyota Hilux')).toBeInTheDocument());
     const card = screen.getByText('Toyota Hilux').closest('[class*="vehicleCard"]')!;
-    expect(within(card as HTMLElement).getByText('Disponible')).toBeInTheDocument();
-    expect(
-      within(card as HTMLElement).getByText('No disponible: Formato 05 (RIO) con observación pendiente de subsanación'),
-    ).toBeInTheDocument();
+    expect(within(card as HTMLElement).queryByText('Disponible')).not.toBeInTheDocument();
+    const status = within(card as HTMLElement).getByTestId('vehicle-availability-status');
+    expect(status).toHaveAttribute('data-availability', 'blocked');
+    expect(status).toHaveTextContent('No disponible: Formato 05 (RIO) con observación pendiente de subsanación');
   });
 
   describe('transmisión (Fiorella 18-dic-2026)', () => {
