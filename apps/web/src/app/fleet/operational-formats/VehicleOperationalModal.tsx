@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { X } from "lucide-react";
 import { Button, NumericInput } from "../../../design-system";
 import { getFirebaseAuth } from "../../providers/firebase";
@@ -6,6 +6,8 @@ import { getVehicle, recordVehicleOperationalFormat, requestPhotoUploadSession, 
 import { limaToday } from "../../shared/lima-time";
 import { FITVM_CATEGORIES } from "./operational-format-types";
 import { MantenimientoFormatFields } from "./MantenimientoFormatFields";
+import { FiviFormatFields } from "./FiviFormatFields";
+import { buildFiviData, emptyFiviForm, validateFiviForm, type FiviForm } from "./fivi-form";
 import styles from "./OperationalFormats.module.css";
 interface VehicleOperationalModalProps {
   isOpen: boolean;
@@ -19,26 +21,6 @@ interface VehicleOperationalModalProps {
   defaultFormat?: string;
 }
 const DEFAULT_FUEL_MAX_LINES = 16;
-
-/** Elementos del kit de emergencia del FIVI: lo marca el personal (SI/NO), sin valor por defecto. */
-const FIVI_KIT_ITEMS = [
-  { key: "botiquin", label: "Botiquín" },
-  { key: "extintor", label: "Extintor" },
-  { key: "gata", label: "Gata" },
-  { key: "triangulo", label: "Triángulo" },
-  { key: "cableBateria", label: "Cable de batería" },
-  { key: "llavesBasicas", label: "Llaves de uso (10, 11 y 12)" },
-  { key: "llaveRueda", label: "Llave de ruedas" },
-  { key: "llantaRepuesto", label: "Repuesto" },
-  { key: "soga", label: "Soga" },
-] as const;
-
-type FiviKitAnswer = "" | "SI" | "NO";
-type FiviKit = Record<(typeof FIVI_KIT_ITEMS)[number]["key"], FiviKitAnswer>;
-
-const emptyFiviKit = (): FiviKit => ({
-  botiquin: "", extintor: "", gata: "", triangulo: "", cableBateria: "", llavesBasicas: "", llaveRueda: "", llantaRepuesto: "", soga: "",
-});
 
 export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId, vehiclePlate, companyId, branchId, idToken: initialIdToken, defaultFormat = "FORMATO_05_RIO" }: VehicleOperationalModalProps) {
   const [selectedFormat, setSelectedFormat] = useState<string>(defaultFormat);
@@ -70,19 +52,10 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
   const [mantenimientoRepuestos, setMantenimientoRepuestos] = useState<string>("0");
   const [mantenimientoInsumos, setMantenimientoInsumos] = useState<string>("0");
   const [mantenimientoDetalle, setMantenimientoDetalle] = useState("");
-  const [fiviFecha, setFiviFecha] = useState(limaToday());
-  const [fiviMotorEnciende, setFiviMotorEnciende] = useState<"SI" | "NO">("SI");
-  const [fiviLucesAdvertencia, setFiviLucesAdvertencia] = useState("Ninguna");
-  const [fiviLimpioExterior, setFiviLimpioExterior] = useState<"SI" | "NO">("SI");
-  const [fiviLimpioInterior, setFiviLimpioInterior] = useState<"SI" | "NO">("SI");
-  const [fiviMaleteraLimpia, setFiviMaleteraLimpia] = useState<"SI" | "NO">("SI");
-  const [fiviPresionPsi, setFiviPresionPsi] = useState("35");
-  const [fiviTapaCombustible, setFiviTapaCombustible] = useState<"SI" | "NO">("SI");
-  const [fiviDisponible, setFiviDisponible] = useState<"SI" | "NO">("SI");
-  const [fiviFallas, setFiviFallas] = useState("");
+  const [fivi, setFivi] = useState<FiviForm>(emptyFiviForm);
+  const fiviStartedAtRef = useRef<Date>(new Date());
   const [fiviOdometerPhoto, setFiviOdometerPhoto] = useState<File | null>(null);
   const [fiviFuelPhoto, setFiviFuelPhoto] = useState<File | null>(null);
-  const [fiviKit, setFiviKit] = useState<FiviKit>(emptyFiviKit);
   const [techGrid, setTechGrid] = useState<Record<string, "B" | "M" | "NA">>(() => {
     const init: Record<string, "B" | "M" | "NA"> = {};
     for (const cat of FITVM_CATEGORIES) {
@@ -119,17 +92,9 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
       setMantenimientoRepuestos("0");
       setMantenimientoInsumos("0");
       setMantenimientoDetalle("");
-      setFiviFecha(limaToday());
-      setFiviMotorEnciende("SI");
-      setFiviLucesAdvertencia("Ninguna");
-      setFiviLimpioExterior("SI");
-      setFiviLimpioInterior("SI");
-      setFiviMaleteraLimpia("SI");
-      setFiviPresionPsi("35");
-      setFiviTapaCombustible("SI");
-      setFiviDisponible("SI");
-      setFiviFallas("");
-      setFiviKit(emptyFiviKit());
+      setFivi(emptyFiviForm());
+      setFiviOdometerPhoto(null);
+      setFiviFuelPhoto(null);
       const init: Record<string, "B" | "M" | "NA"> = {};
       for (const cat of FITVM_CATEGORIES) {
         for (const it of cat.items) {
@@ -139,6 +104,13 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
       setTechGrid(init);
     }
   }, [isOpen, defaultFormat]);
+
+  // La hora de inicio del FIVI se toma sola al abrir el formulario (o al elegir el FIVI).
+  useEffect(() => {
+    if (isOpen && selectedFormat === "FORMATO_01_FIVI") {
+      fiviStartedAtRef.current = new Date();
+    }
+  }, [isOpen, selectedFormat]);
 
   // Datos del vehículo desde Flota (fuente única): máximo de líneas del medidor y precio de lavado.
   useEffect(() => {
@@ -187,8 +159,9 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
         setIsSubmitting(false);
         return;
       }
-      if (FIVI_KIT_ITEMS.some((item) => fiviKit[item.key] === "")) {
-        setErrorMessage("En el FIVI marca cada elemento del kit de emergencia como SI o NO.");
+      const fiviError = validateFiviForm(fivi);
+      if (fiviError) {
+        setErrorMessage(fiviError);
         setIsSubmitting(false);
         return;
       }
@@ -261,27 +234,14 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
         detalleRepuestos: mantenimientoDetalle,
       };
     } else if (selectedFormat === "FORMATO_01_FIVI") {
-      // Cada elemento del kit en NO se suma a las fallas a reportar, para que llegue al RIO por el camino que ya existe.
-      const missingKit = FIVI_KIT_ITEMS.filter((item) => fiviKit[item.key] === "NO").map((item) => item.label.toLowerCase());
-      const fiviFallasToReport = [fiviFallas.trim(), missingKit.length > 0 ? `Kit incompleto: ${missingKit.join(", ")}` : ""]
-        .filter(Boolean)
-        .join(". ");
-      specificData = {
-        fechaInspeccion: fiviFecha,
-        responsable: performedBy,
-        motorEnciende: fiviMotorEnciende,
-        lucesAdvertencia: fiviLucesAdvertencia,
-        limpiezaExterior: fiviLimpioExterior,
-        limpiezaInterior: fiviLimpioInterior,
-        maleteraLimpia: fiviMaleteraLimpia,
-        ...fiviKit,
-        presionLlantasPsi: fiviPresionPsi,
-        tapaCombustibleAsegurada: fiviTapaCombustible,
-        disponibleAlquilar: fiviDisponible,
-        fallasReportar: fiviFallasToReport,
+      specificData = buildFiviData({
+        form: fivi,
+        performedBy,
+        startedAt: fiviStartedAtRef.current,
+        endedAt: new Date(),
         odometerPhotoUrl: fiviOdometerUrl,
         fuelPhotoUrl: fiviFuelUrl,
-      };
+      });
     } else if (selectedFormat === "FORMATO_03_FITVM" || selectedFormat === "FORMATO_04_FIVUN") {
       specificData = {
         verificador: performedBy,
@@ -468,93 +428,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
               />
             )}
             {selectedFormat === "FORMATO_01_FIVI" && (
-              <div>
-                <h3 className={styles.fieldCategoryTitle}>Campos del Formato 01 — FIVI (Inspección Interdiaria)</h3>
-                <div className={styles.formGrid}>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label} htmlFor="fivi-foto-odometro">Foto del odómetro *</label>
-                    <input id="fivi-foto-odometro" type="file" accept="image/jpeg,image/webp" capture="environment" className={styles.input} onChange={(e) => setFiviOdometerPhoto(e.target.files?.[0] ?? null)} />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label} htmlFor="fivi-foto-combustible">Foto del nivel de combustible *</label>
-                    <input id="fivi-foto-combustible" type="file" accept="image/jpeg,image/webp" capture="environment" className={styles.input} onChange={(e) => setFiviFuelPhoto(e.target.files?.[0] ?? null)} />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Fecha de Inspección</label>
-                    <input type="date" className={styles.input} value={fiviFecha} onChange={(e) => setFiviFecha(e.target.value)} />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>¿Motor enciende al primer intento?</label>
-                    <select className={styles.select} value={fiviMotorEnciende} onChange={(e) => setFiviMotorEnciende(e.target.value as typeof fiviMotorEnciende)}>
-                      <option value="SI">SI</option>
-                      <option value="NO">NO</option>
-                    </select>
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Testigos de advertencia en tablero</label>
-                    <input type="text" className={styles.input} placeholder="Ninguna / Check engine..." value={fiviLucesAdvertencia} onChange={(e) => setFiviLucesAdvertencia(e.target.value)} />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Limpieza Exterior / Carrocería</label>
-                    <select className={styles.select} value={fiviLimpioExterior} onChange={(e) => setFiviLimpioExterior(e.target.value as typeof fiviLimpioExterior)}>
-                      <option value="SI">SI (Limpio)</option>
-                      <option value="NO">NO (Requiere lavado)</option>
-                    </select>
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Limpieza Interior</label>
-                    <select className={styles.select} value={fiviLimpioInterior} onChange={(e) => setFiviLimpioInterior(e.target.value as typeof fiviLimpioInterior)}>
-                      <option value="SI">SI (Limpio)</option>
-                      <option value="NO">NO (Requiere aspirado)</option>
-                    </select>
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Limpieza Maletera</label>
-                    <select className={styles.select} value={fiviMaleteraLimpia} onChange={(e) => setFiviMaleteraLimpia(e.target.value as typeof fiviMaleteraLimpia)}>
-                      <option value="SI">SI (Limpio)</option>
-                      <option value="NO">NO (Requiere limpieza)</option>
-                    </select>
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Presión Neumáticos (PSI)</label>
-                    <input type="text" className={styles.input} placeholder="35 PSI" value={fiviPresionPsi} onChange={(e) => setFiviPresionPsi(e.target.value)} />
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>Tapa Combustible Asegurada</label>
-                    <select className={styles.select} value={fiviTapaCombustible} onChange={(e) => setFiviTapaCombustible(e.target.value as typeof fiviTapaCombustible)}>
-                      <option value="SI">SI</option>
-                      <option value="NO">NO</option>
-                    </select>
-                  </div>
-                  <div className={styles.formGroup}>
-                    <label className={styles.label}>¿Disponible para Alquilar?</label>
-                    <select className={styles.select} value={fiviDisponible} onChange={(e) => setFiviDisponible(e.target.value as typeof fiviDisponible)}>
-                      <option value="SI">SI (Apto)</option>
-                      <option value="NO">NO (Observado)</option>
-                    </select>
-                  </div>
-                  <div className={styles.formGroupFull}>
-                    <label className={styles.label} id="fivi-kit-label">Kit de emergencia: marca cada elemento *</label>
-                    <div role="group" aria-labelledby="fivi-kit-label" style={{ display: "flex", gap: "0.75rem 1.5rem", flexWrap: "wrap", marginTop: "0.25rem" }}>
-                      {FIVI_KIT_ITEMS.map((item) => (
-                        <div key={item.key} style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
-                          <span>{item.label}:</span>
-                          <label className={styles.radioLabel}>
-                            <input type="radio" name={`fivi_kit_${item.key}`} value="SI" checked={fiviKit[item.key] === "SI"} onChange={() => setFiviKit((prev) => ({ ...prev, [item.key]: "SI" }))} aria-label={`${item.label}: SI`} />SI
-                          </label>
-                          <label className={styles.radioLabel}>
-                            <input type="radio" name={`fivi_kit_${item.key}`} value="NO" checked={fiviKit[item.key] === "NO"} onChange={() => setFiviKit((prev) => ({ ...prev, [item.key]: "NO" }))} aria-label={`${item.label}: NO`} />NO
-                          </label>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  <div className={styles.formGroupFull}>
-                    <label className={styles.label}>Fallas del vehículo a reportar (se registran en el RIO)</label>
-                    <input type="text" className={styles.input} placeholder="Detalles interdiarios observados..." value={fiviFallas} onChange={(e) => setFiviFallas(e.target.value)} />
-                  </div>
-                </div>
-              </div>
+              <FiviFormatFields form={fivi} onChange={setFivi} onOdometerPhoto={setFiviOdometerPhoto} onFuelPhoto={setFiviFuelPhoto} />
             )}
             {(selectedFormat === "FORMATO_03_FITVM" || selectedFormat === "FORMATO_04_FIVUN") && (
               <div>
