@@ -335,17 +335,22 @@ export function FleetListScreen() {
                       )}
                     </td>
                     <td data-label="Estado">
-                      <span
-                        className={`${styles.statusPill} ${STATUS_CLASSES[v.status] || ''}`}
-                      >
-                        {STATUS_LABELS[v.status] || v.status}
-                      </span>
-                      {v.status === 'AVAILABLE' && v.operationalAvailable === false && (
+                      {v.status === 'AVAILABLE' && v.operationalAvailable === false ? (
                         <span
-                          className={styles.statusBlocked}
+                          className={`${styles.statusPill} ${styles.statusBlocked}`}
+                          data-testid={`vehicle-availability-${v.id}`}
+                          data-availability="blocked"
                           title={v.operationalBlockReason ?? 'Observación operativa pendiente'}
                         >
                           {formatOperationalBlockReason(v.operationalBlockReason)}
+                        </span>
+                      ) : (
+                        <span
+                          className={`${styles.statusPill} ${STATUS_CLASSES[v.status] || ''}`}
+                          data-testid={`vehicle-availability-${v.id}`}
+                          data-availability={v.status === 'AVAILABLE' ? 'available' : 'other'}
+                        >
+                          {STATUS_LABELS[v.status] || v.status}
                         </span>
                       )}
                       {(() => {

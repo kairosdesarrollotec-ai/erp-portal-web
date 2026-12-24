@@ -423,17 +423,22 @@ export function VehicleDetailScreen() {
 
           {/* Current status chip */}
           <div className={styles.vehicleActions}>
-            <span
-              className={`${styles.statusPill} ${STATUS_CLASSES[vehicle.status] ?? ''}`}
-            >
-              {STATUS_LABELS[vehicle.status] ?? vehicle.status}
-            </span>
-            {vehicle.status === 'AVAILABLE' && vehicle.operationalAvailable === false && (
+            {vehicle.status === 'AVAILABLE' && vehicle.operationalAvailable === false ? (
               <span
-                className={styles.statusBlocked}
+                className={`${styles.statusPill} ${styles.statusBlockedPill}`}
+                data-testid="vehicle-availability-status"
+                data-availability="blocked"
                 title={vehicle.operationalBlockReason ?? 'Observación operativa pendiente'}
               >
                 {formatOperationalBlockReason(vehicle.operationalBlockReason)}
+              </span>
+            ) : (
+              <span
+                className={`${styles.statusPill} ${STATUS_CLASSES[vehicle.status] ?? ''}`}
+                data-testid="vehicle-availability-status"
+                data-availability={vehicle.status === 'AVAILABLE' ? 'available' : 'other'}
+              >
+                {STATUS_LABELS[vehicle.status] ?? vehicle.status}
               </span>
             )}
           </div>

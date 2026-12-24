@@ -142,6 +142,8 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
   }, [isOpen, vehicleId, companyId, branchId, initialIdToken]);
 
   if (!isOpen) return null;
+  // En el FIVI el kilometraje se pide una sola vez (sección Motor) y es el que alimenta el odómetro del registro.
+  const effectiveOdometerKm = selectedFormat === "FORMATO_01_FIVI" ? (fivi.values.kilometrajeActual ?? "") : odometerKm;
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!performedBy.trim()) {
@@ -262,7 +264,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
           companyId,
           branchId,
           formatType: selectedFormat,
-          odometerKm: odometerKm ? Number(odometerKm) : undefined,
+          odometerKm: effectiveOdometerKm ? Number(effectiveOdometerKm) : undefined,
           fuelLevelLines: fuelLevelLines ?? undefined,
           data: specificData,
           observations: selectedFormat === "FORMATO_05_RIO" ? rioDescripcion.trim() : (observations || undefined),
@@ -319,12 +321,14 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
                 </label>
                 <input id="performedBy-input" className={styles.input} type="text" required placeholder="Ej. Cecilia Chumpitaz / Mecánico" value={performedBy} onChange={(e) => setPerformedBy(e.target.value)} />
               </div>
-              <div className={styles.formGroup}>
-                <label htmlFor="odometer-input" className={styles.label}>
-                  Odómetro actual (KM)
-                </label>
-                <NumericInput id="odometer-input" className={styles.input} min={0} placeholder="Ej. 45200" value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} />
-              </div>
+              {selectedFormat !== "FORMATO_01_FIVI" && (
+                <div className={styles.formGroup}>
+                  <label htmlFor="odometer-input" className={styles.label}>
+                    Odómetro actual (KM)
+                  </label>
+                  <NumericInput id="odometer-input" className={styles.input} min={0} placeholder="Ej. 45200" value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} />
+                </div>
+              )}
               <div className={styles.formGroup}>
                 <label htmlFor="fuel-input" className={styles.label}>
                   {vehicleFuelMaxLines !== null ? `Nivel de Combustible (Líneas 0 - ${vehicleFuelMaxLines})` : "Nivel de Combustible (Líneas)"}

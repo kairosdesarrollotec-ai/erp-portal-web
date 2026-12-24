@@ -243,7 +243,9 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
     answerFiviQuestions();
     fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
     await waitFor(() => expect(record).toHaveBeenCalled());
-    const body = record.mock.calls[0][2] as { data?: Record<string, unknown> };
+    const body = record.mock.calls[0][2] as { odometerKm?: number; data?: Record<string, unknown> };
+    expect(body.odometerKm).toBe(45210);
+    expect(screen.queryByLabelText(/Odómetro actual \(KM\)/i)).toBeNull();
     expect(body.data).toMatchObject({ botiquin: 'SI', extintor: 'SI', gata: 'NO', triangulo: 'SI', cableBateria: 'SI', llavesBasicas: 'SI', llavesBasicasNumeros: '10, 11 y 12', llaveRueda: 'SI', llantaRepuesto: 'SI', soga: 'NO', kilometrajeActual: 45210, presionDelanteraIzquierda: 35, fraccionTanque: '3/4' });
     expect(body.data?.fallasReportar).toBe('Ruido en la suspensión. Kit incompleto: gata hidráulica, soga');
   });
@@ -278,7 +280,7 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
     fireEvent.change(screen.getByLabelText('Observación: motor'), { target: { value: 'Tardó tres intentos en encender' } });
     fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
     await waitFor(() => expect(record).toHaveBeenCalled());
-    const body = record.mock.calls[0][2] as { data?: Record<string, unknown> };
+    const body = record.mock.calls[0][2] as { odometerKm?: number; data?: Record<string, unknown> };
     expect(body.data?.motorEnciende).toBe('NO');
     expect(body.data?.observacionesComponentes).toEqual({ motorEnciende: 'Tardó tres intentos en encender' });
   });
