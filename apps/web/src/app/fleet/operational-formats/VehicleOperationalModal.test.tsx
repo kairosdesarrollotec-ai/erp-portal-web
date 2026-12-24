@@ -2,6 +2,8 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { VehicleOperationalModal } from './VehicleOperationalModal';
 import * as fleetClient from '../fleet-client';
+import { FIVI_KIT_ITEMS, FIVI_QUESTIONS } from './fivi-form';
+import { answerFiviQuestions as answerFiviAnswers, fillFiviValues, markFiviKit } from './fivi-test-helpers';
 
 vi.mock('../../providers/firebase', () => ({
   getFirebaseAuth: () => ({
@@ -12,13 +14,29 @@ vi.mock('../../providers/firebase', () => ({
   }),
 }));
 
-const KIT_LABELS = ['Botiquín', 'Extintor', 'Gata', 'Triángulo', 'Cable de batería', 'Llaves de uso (10, 11 y 12)', 'Llave de ruedas', 'Repuesto', 'Soga'];
+const KIT_LABELS = FIVI_KIT_ITEMS.map((item) => item.label);
 
-/** Marca cada elemento del kit del FIVI; `missing` lista los que se marcan en NO. */
-function markFiviKit(missing: string[] = []) {
-  for (const label of KIT_LABELS) {
-    fireEvent.click(screen.getByLabelText(`${label}: ${missing.includes(label) ? 'NO' : 'SI'}`));
-  }
+/** Responde las preguntas SI/NO y escribe los valores obligatorios del FIVI. */
+function answerFiviQuestions(bad: string[] = []) {
+  answerFiviAnswers(bad);
+  fillFiviValues();
+}
+
+function fiviSetup() {
+  vi.spyOn(fleetClient, 'getVehicle').mockResolvedValue({ id: 'veh-123', fuelMaxLines: 10 } as unknown as Awaited<ReturnType<typeof fleetClient.getVehicle>>);
+  const record = vi.spyOn(fleetClient, 'recordVehicleOperationalFormat').mockResolvedValue({ id: 'rec-1', formatType: 'FORMATO_01_FIVI' });
+  vi.spyOn(fleetClient, 'requestPhotoUploadSession').mockResolvedValue({ uploadUrl: 'https://gcs.test/upload', objectUrl: 'https://storage.test/foto.jpg' } as Awaited<ReturnType<typeof fleetClient.requestPhotoUploadSession>>);
+  vi.spyOn(fleetClient, 'uploadPhotoToGcs').mockResolvedValue(undefined);
+  render(
+    <VehicleOperationalModal isOpen={true} onClose={vi.fn()} onSuccess={vi.fn()} vehicleId="veh-123" vehiclePlate="ABC-123" companyId="comp-1" branchId="branch-1" defaultFormat="FORMATO_01_FIVI" />,
+  );
+  return record;
+}
+
+async function fillFiviBasics() {
+  fireEvent.change(await screen.findByLabelText(/Responsable \/ Verificador/i), { target: { value: 'Juan Inspector' } });
+  fireEvent.change(screen.getByLabelText(/Foto del odómetro/i), { target: { files: [new File(['x'], 'odo.jpg', { type: 'image/jpeg' })] } });
+  fireEvent.change(screen.getByLabelText(/Foto del nivel de combustible/i), { target: { files: [new File(['x'], 'fuel.jpg', { type: 'image/jpeg' })] } });
 }
 
 describe('VehicleOperationalModal (Defecto 2)', () => {
@@ -168,6 +186,7 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
     fireEvent.change(screen.getByLabelText(/Foto del odómetro/i), { target: { files: [new File(['x'], 'odo.jpg', { type: 'image/jpeg' })] } });
     fireEvent.change(screen.getByLabelText(/Foto del nivel de combustible/i), { target: { files: [new File(['x'], 'fuel.jpg', { type: 'image/jpeg' })] } });
     markFiviKit();
+    answerFiviQuestions();
     fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
     await waitFor(() => expect(record).toHaveBeenCalled());
     const body = record.mock.calls[0][2] as { fuelLevelLines?: number; data?: Record<string, unknown> };
@@ -220,12 +239,79 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
     fireEvent.change(screen.getByLabelText(/Foto del odómetro/i), { target: { files: [new File(['x'], 'odo.jpg', { type: 'image/jpeg' })] } });
     fireEvent.change(screen.getByLabelText(/Foto del nivel de combustible/i), { target: { files: [new File(['x'], 'fuel.jpg', { type: 'image/jpeg' })] } });
     fireEvent.change(screen.getByPlaceholderText(/Detalles interdiarios observados/i), { target: { value: 'Ruido en la suspensión' } });
-    markFiviKit(['Gata', 'Soga']);
+    markFiviKit(['Gata hidráulica', 'Soga']);
+    answerFiviQuestions();
     fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
     await waitFor(() => expect(record).toHaveBeenCalled());
     const body = record.mock.calls[0][2] as { data?: Record<string, unknown> };
-    expect(body.data).toMatchObject({ botiquin: 'SI', extintor: 'SI', gata: 'NO', triangulo: 'SI', cableBateria: 'SI', llavesBasicas: 'SI', llaveRueda: 'SI', llantaRepuesto: 'SI', soga: 'NO' });
-    expect(body.data?.fallasReportar).toBe('Ruido en la suspensión. Kit incompleto: gata, soga');
+    expect(body.data).toMatchObject({ botiquin: 'SI', extintor: 'SI', gata: 'NO', triangulo: 'SI', cableBateria: 'SI', llavesBasicas: 'SI', llavesBasicasNumeros: '10, 11 y 12', llaveRueda: 'SI', llantaRepuesto: 'SI', soga: 'NO', kilometrajeActual: 45210, presionDelanteraIzquierda: 35, fraccionTanque: '3/4' });
+    expect(body.data?.fallasReportar).toBe('Ruido en la suspensión. Kit incompleto: gata hidráulica, soga');
+  });
+
+  it('FIVI: no tiene fecha de inspección editable y las preguntas no vienen marcadas', async () => {
+    fiviSetup();
+    await screen.findByLabelText(/Responsable \/ Verificador/i);
+    expect(screen.queryByText(/Fecha de Inspección/i)).toBeNull();
+    for (const q of FIVI_QUESTIONS) {
+      expect(screen.getByLabelText(`${q.label}: SI`)).not.toBeChecked();
+      expect(screen.getByLabelText(`${q.label}: NO`)).not.toBeChecked();
+    }
+  });
+
+  it('FIVI: no se guarda mientras falte responder alguna pregunta', async () => {
+    const record = fiviSetup();
+    await fillFiviBasics();
+    markFiviKit();
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
+    expect(await screen.findByText(/responde cada pregunta con SI o NO/i)).toBeInTheDocument();
+    expect(record).not.toHaveBeenCalled();
+  });
+
+  it('FIVI: una respuesta «mala» exige la observación de ese componente y se envía con el registro', async () => {
+    const record = fiviSetup();
+    await fillFiviBasics();
+    markFiviKit();
+    answerFiviQuestions(['motorEnciende']);
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
+    expect(await screen.findByText(/describe la observación de: motor/i)).toBeInTheDocument();
+    expect(record).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByLabelText('Observación: motor'), { target: { value: 'Tardó tres intentos en encender' } });
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
+    await waitFor(() => expect(record).toHaveBeenCalled());
+    const body = record.mock.calls[0][2] as { data?: Record<string, unknown> };
+    expect(body.data?.motorEnciende).toBe('NO');
+    expect(body.data?.observacionesComponentes).toEqual({ motorEnciende: 'Tardó tres intentos en encender' });
+  });
+
+  it('FIVI: envía hora de inicio, hora de fin y duración automáticas, sin fecha de inspección', async () => {
+    const record = fiviSetup();
+    await fillFiviBasics();
+    markFiviKit();
+    answerFiviQuestions();
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
+    await waitFor(() => expect(record).toHaveBeenCalled());
+    const data = (record.mock.calls[0][2] as { data: Record<string, unknown> }).data;
+    expect(data.horaInicioInspeccion).toMatch(/^\d{2}:\d{2}$/);
+    expect(data.horaFinInspeccion).toMatch(/^\d{2}:\d{2}$/);
+    expect(typeof data.duracionMinutos).toBe('number');
+    expect(data).not.toHaveProperty('fechaInspeccion');
+  });
+
+  it('FIVI: las fallas se reportan una por una y se pueden agregar y quitar', async () => {
+    const record = fiviSetup();
+    await fillFiviBasics();
+    markFiviKit(['Soga']);
+    answerFiviQuestions();
+    fireEvent.change(screen.getByLabelText('Falla 1'), { target: { value: 'Luz trasera izquierda sin encender' } });
+    fireEvent.click(screen.getByRole('button', { name: /Agregar otra falla/i }));
+    fireEvent.change(screen.getByLabelText('Falla 2'), { target: { value: 'Ruido en la suspensión' } });
+    fireEvent.click(screen.getByRole('button', { name: /Agregar otra falla/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Quitar falla 3/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Guardar Formato/i }));
+    await waitFor(() => expect(record).toHaveBeenCalled());
+    const data = (record.mock.calls[0][2] as { data: Record<string, unknown> }).data;
+    expect(data.fallasLista).toEqual(['Luz trasera izquierda sin encender', 'Ruido en la suspensión', 'Kit incompleto: soga']);
+    expect(data.fallasReportar).toBe('Luz trasera izquierda sin encender. Ruido en la suspensión. Kit incompleto: soga');
   });
 
   it('sin máximo de líneas en la ficha usa la escala estándar de 16 y lo avisa', async () => {
