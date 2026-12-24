@@ -91,6 +91,18 @@ describe('VehicleRioTab', () => {
     await waitFor(() => expect(listMock.mock.calls.length).toBeGreaterThan(1));
   });
 
+  it('refleja la gravedad nueva en la fila aunque la recarga de la lista tarde', async () => {
+    listMock
+      .mockResolvedValueOnce({ items: [item('a')], hasMore: false, nextCursorPerformedAt: null, nextCursorId: null })
+      .mockReturnValue(new Promise(() => { /* la recarga no termina */ }));
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ id: 'a', vehicleId: 'veh-1', severityGrade: 'GRAVE' }), { status: 200 }));
+    renderTab(true);
+    await screen.findByTestId('rio-row-a');
+    fireEvent.change(screen.getByTestId('rio-severity-a'), { target: { value: 'GRAVE' } });
+    await waitFor(() => expect(screen.getByTestId('rio-severity-badge-a')).toHaveTextContent('Grave'));
+    expect(screen.getByTestId('rio-severity-a')).toHaveValue('GRAVE');
+  });
+
   it('muestra «Solo advertencia» en una observación leve', async () => {
     listMock.mockResolvedValue({ items: [item('a', { severityGrade: 'LEVE' })], hasMore: false, nextCursorPerformedAt: null, nextCursorId: null });
     renderTab(true);
