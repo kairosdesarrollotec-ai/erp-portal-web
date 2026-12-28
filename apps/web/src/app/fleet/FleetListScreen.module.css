@@ -475,5 +475,5 @@
   display: block;
   margin-top: 4px;
   font-size: 0.75rem;
-  color: #b91c1c;
+  color: var(--color-error);
 }
