@@ -265,7 +265,7 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
           branchId,
           formatType: selectedFormat,
           odometerKm: effectiveOdometerKm ? Number(effectiveOdometerKm) : undefined,
-          fuelLevelLines: fuelLevelLines ?? undefined,
+          fuelLevelLines: selectedFormat === "FORMATO_01_FIVI" ? undefined : (fuelLevelLines ?? undefined),
           data: specificData,
           observations: selectedFormat === "FORMATO_05_RIO" ? rioDescripcion.trim() : (observations || undefined),
           performedBy: performedBy.trim(),
@@ -329,31 +329,34 @@ export function VehicleOperationalModal({ isOpen, onClose, onSuccess, vehicleId,
                   <NumericInput id="odometer-input" className={styles.input} min={0} placeholder="Ej. 45200" value={odometerKm} onChange={(e) => setOdometerKm(e.target.value)} />
                 </div>
               )}
-              <div className={styles.formGroup}>
-                <label htmlFor="fuel-input" className={styles.label}>
-                  {vehicleFuelMaxLines !== null ? `Nivel de Combustible (Líneas 0 - ${vehicleFuelMaxLines})` : "Nivel de Combustible (Líneas)"}
-                </label>
-                <select
-                  id="fuel-input"
-                  className={styles.select}
-                  value={fuelLevelLines ?? ""}
-                  disabled={vehicleFuelMaxLines === null}
-                  onChange={(e) => setFuelLevelLines(e.target.value === "" ? null : Number(e.target.value))}
-                >
-                  <option value="">Sin registrar</option>
-                  {vehicleFuelMaxLines !== null &&
-                    Array.from({ length: vehicleFuelMaxLines + 1 }, (_, n) => (
-                      <option key={n} value={n}>
-                        {`${n} / ${vehicleFuelMaxLines}${n === 0 ? " (Vacío)" : n === vehicleFuelMaxLines ? " (Tanque lleno)" : ""}`}
-                      </option>
-                    ))}
-                </select>
-                {fuelMaxIsDefault && (
-                  <p className={styles.sectionSubtitle}>
-                    La ficha del vehículo no tiene el máximo de líneas; se usa la escala estándar de 16. Complétalo en Flota → Editar vehículo.
-                  </p>
-                )}
-              </div>
+              {/* En el FIVI el combustible se responde solo en la sección «Nivel de combustible» del formato (fracción y nivel actual). */}
+              {selectedFormat !== "FORMATO_01_FIVI" && (
+                <div className={styles.formGroup}>
+                  <label htmlFor="fuel-input" className={styles.label}>
+                    {vehicleFuelMaxLines !== null ? `Nivel de Combustible (Líneas 0 - ${vehicleFuelMaxLines})` : "Nivel de Combustible (Líneas)"}
+                  </label>
+                  <select
+                    id="fuel-input"
+                    className={styles.select}
+                    value={fuelLevelLines ?? ""}
+                    disabled={vehicleFuelMaxLines === null}
+                    onChange={(e) => setFuelLevelLines(e.target.value === "" ? null : Number(e.target.value))}
+                  >
+                    <option value="">Sin registrar</option>
+                    {vehicleFuelMaxLines !== null &&
+                      Array.from({ length: vehicleFuelMaxLines + 1 }, (_, n) => (
+                        <option key={n} value={n}>
+                          {`${n} / ${vehicleFuelMaxLines}${n === 0 ? " (Vacío)" : n === vehicleFuelMaxLines ? " (Tanque lleno)" : ""}`}
+                        </option>
+                      ))}
+                  </select>
+                  {fuelMaxIsDefault && (
+                    <p className={styles.sectionSubtitle}>
+                      La ficha del vehículo no tiene el máximo de líneas; se usa la escala estándar de 16. Complétalo en Flota → Editar vehículo.
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
             {selectedFormat === "FORMATO_05_RIO" && (
               <div>

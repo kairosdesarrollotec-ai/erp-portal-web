@@ -147,7 +147,7 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
 
     expect(screen.getByLabelText(/Responsable \/ Verificador/i)).toHaveValue('');
   });
-  it('toma de Flota el máximo de líneas (sin 16 fijo) y el precio de lavado, y no envía combustible si no se elige', async () => {
+  it('FIVI: no pide el combustible en líneas fuera del formato (solo fracción y nivel actual) y no lo envía', async () => {
     vi.spyOn(fleetClient, 'getVehicle').mockResolvedValue({
       id: 'veh-123',
       fuelMaxLines: 10,
@@ -171,11 +171,10 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
       />,
     );
 
-    const select = (await screen.findByLabelText(/Nivel de Combustible \(Líneas 0 - 10\)/i)) as HTMLSelectElement;
-    const values = Array.from(select.options).map((o) => o.value);
-    expect(values).toEqual(['', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
-    expect(values).not.toContain('16');
-    expect(select.value).toBe('');
+    await screen.findByLabelText(/Responsable \/ Verificador/i);
+    expect(screen.queryByLabelText(/Nivel de Combustible \(Líneas/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/¿Qué fracción del tanque de combustible tiene el vehículo\?/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/¿Cuál es el nivel actual de combustible del vehículo\?/i)).toBeInTheDocument();
 
     vi.spyOn(fleetClient, 'requestPhotoUploadSession').mockResolvedValue({
       uploadUrl: 'https://gcs.test/upload',
@@ -316,10 +315,21 @@ describe('VehicleOperationalModal (Defecto 2)', () => {
     expect(data.fallasReportar).toBe('Luz trasera izquierda sin encender. Ruido en la suspensión. Kit incompleto: soga');
   });
 
+  it('RLV: el combustible en líneas usa el máximo de la ficha (0 a 10) y parte sin registrar', async () => {
+    vi.spyOn(fleetClient, 'getVehicle').mockResolvedValue({ id: 'veh-123', fuelMaxLines: 10 } as unknown as Awaited<ReturnType<typeof fleetClient.getVehicle>>);
+    render(
+      <VehicleOperationalModal isOpen={true} onClose={onClose} onSuccess={onSuccess} vehicleId="veh-123" vehiclePlate="ABC-123" companyId="comp-1" branchId="branch-1" defaultFormat="FORMATO_07_RLV" />,
+    );
+    const select = (await screen.findByLabelText(/Nivel de Combustible \(Líneas 0 - 10\)/i)) as HTMLSelectElement;
+    const values = Array.from(select.options).map((o) => o.value);
+    expect(values).toEqual(['', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    expect(select.value).toBe('');
+  });
+
   it('sin máximo de líneas en la ficha usa la escala estándar de 16 y lo avisa', async () => {
     vi.spyOn(fleetClient, 'getVehicle').mockResolvedValue({ id: 'veh-123' } as unknown as Awaited<ReturnType<typeof fleetClient.getVehicle>>);
     render(
-      <VehicleOperationalModal isOpen={true} onClose={onClose} onSuccess={onSuccess} vehicleId="veh-123" vehiclePlate="ABC-123" companyId="comp-1" branchId="branch-1" defaultFormat="FORMATO_01_FIVI" />,
+      <VehicleOperationalModal isOpen={true} onClose={onClose} onSuccess={onSuccess} vehicleId="veh-123" vehiclePlate="ABC-123" companyId="comp-1" branchId="branch-1" defaultFormat="FORMATO_07_RLV" />,
     );
     const select = await screen.findByLabelText(/Nivel de Combustible \(Líneas 0 - 16\)/i);
     expect(select).not.toBeDisabled();
