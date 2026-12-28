@@ -192,7 +192,13 @@ export function openPendingPdfWindow(): Window | null {
  * Muestra un Blob PDF: en la pestaña ya abierta (`target`) o, si no hay, en una nueva. Devuelve el object URL
  * (para ofrecer un enlace «Abrir PDF» de respaldo) y lo libera pasados 5 minutos.
  */
-export function openPdfBlobInNewTab(blob: Blob, target?: Window | null): string | null {
+export const PDF_BLOB_REVOKE_DELAY_MS = 5 * 60_000;
+
+export function openPdfBlobInNewTab(
+  blob: Blob,
+  target?: Window | null,
+  options?: { revokeAfterMs?: number },
+): string | null {
   if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return null;
   const objectUrl = URL.createObjectURL(blob);
   if (target && !target.closed) {
@@ -211,8 +217,33 @@ export function openPdfBlobInNewTab(blob: Blob, target?: Window | null): string 
     } catch {
       // ignore
     }
-  }, 5 * 60_000);
+  }, options?.revokeAfterMs ?? PDF_BLOB_REVOKE_DELAY_MS);
   return objectUrl;
+}
+
+/**
+ * Descarga un Blob como archivo con nombre propio, usando un enlace con atributo `download`.
+ * Usa su propio object URL (independiente del de la pestaña del visor) y lo libera tras un plazo largo y seguro.
+ */
+export function downloadBlobAsFile(blob: Blob, fileName: string): boolean {
+  if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return false;
+  const objectUrl = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = objectUrl;
+  link.download = fileName;
+  link.rel = 'noopener';
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => {
+    try {
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      // ignore
+    }
+  }, PDF_BLOB_REVOKE_DELAY_MS);
+  return true;
 }
 
 export interface ContractDocumentErrorInfo {
