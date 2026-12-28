@@ -242,7 +242,7 @@ export function FleetListScreen() {
                   <th>Categoría</th>
                   <th>Tarifa diaria</th>
                   <th>Estado</th>
-                  <th>Acción</th>
+                  <th>Estado manual</th>
                   <RegisteredByHeaders visible={canViewActors} />
                   <th>
                     <span className={styles.srOnly}>Acciones del vehículo</span>
@@ -382,7 +382,7 @@ export function FleetListScreen() {
                         );
                       })()}
                     </td>
-                    <td data-label="Cambiar estado">
+                    <td data-label="Estado manual">
                       <select
                         className={styles.quickStatusSelect}
                         value={v.status}
@@ -395,6 +395,15 @@ export function FleetListScreen() {
                         <option value="MAINTENANCE">Mantenimiento</option>
                         <option value="OUT_OF_SERVICE">Fuera de Servicio</option>
                       </select>
+                      {v.status === 'AVAILABLE' && v.operationalAvailable === false && (
+                        <span
+                          className={styles.manualStatusNote}
+                          data-testid={`manual-status-note-${v.id}`}
+                          title={formatOperationalBlockReason(v.operationalBlockReason)}
+                        >
+                          Bloqueado para alquilar (ver Estado)
+                        </span>
+                      )}
                     </td>
                     <RegisteredByCells visible={canViewActors} item={v as typeof v & WithRegisteredBy} />
                     <td data-label="Acciones">
