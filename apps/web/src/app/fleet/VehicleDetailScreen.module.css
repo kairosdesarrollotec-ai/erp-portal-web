@@ -252,6 +252,12 @@
 .statusMaintenance { background: #fef3c7; color: #b45309; }
 .statusOutOfService { background: #fee2e2; color: #b91c1c; }
 
+.statusBlockedPill {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
 .statusBlocked {
   display: inline-flex;
   align-items: center;

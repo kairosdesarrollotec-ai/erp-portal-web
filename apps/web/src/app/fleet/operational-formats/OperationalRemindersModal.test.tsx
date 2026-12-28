@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { OperationalRemindersModal } from './OperationalRemindersModal';
 import * as fleetClient from '../fleet-client';
+import { completeFivi } from './fivi-test-helpers';
 
 vi.mock('../fleet-client', () => ({
   listVehicleOperationalReminders: vi.fn(),
@@ -189,9 +190,7 @@ describe('OperationalRemindersModal (C4: Interfaz in-app de recordatorios)', () 
     });
     fireEvent.change(screen.getByLabelText(/Foto del odómetro/i), { target: { files: [new File(['x'], 'odo.jpg', { type: 'image/jpeg' })] } });
     fireEvent.change(screen.getByLabelText(/Foto del nivel de combustible/i), { target: { files: [new File(['x'], 'fuel.jpg', { type: 'image/jpeg' })] } });
-    for (const label of ['Botiquín', 'Extintor', 'Gata', 'Triángulo', 'Cable de batería', 'Llaves de uso (10, 11 y 12)', 'Llave de ruedas', 'Repuesto', 'Soga']) {
-      fireEvent.click(screen.getByLabelText(`${label}: SI`));
-    }
+    completeFivi();
     fireEvent.click(screen.getByText('Guardar Formato'));
 
     await waitFor(() => {

@@ -499,7 +499,7 @@ describe('FleetListScreen', () => {
     ]);
   });
 
-  it('muestra el badge «No disponible: ...» al lado de Disponible cuando el vehículo tiene bloqueo operativo', async () => {
+  it('muestra un único estado rojo «No disponible: ...» (sin «Disponible» verde) cuando el vehículo tiene bloqueo operativo', async () => {
     listVehiclesMock.mockResolvedValue({
       items: [
         {
@@ -527,7 +527,8 @@ describe('FleetListScreen', () => {
     expect(await screen.findByText('BLK-001')).toBeInTheDocument();
     const row = screen.getByText('BLK-001').closest('tr')!;
     const statusCell = row.querySelector('td[data-label="Estado"]') as HTMLElement;
-    expect(within(statusCell).getByText('Disponible')).toBeInTheDocument();
+    expect(within(statusCell).queryByText('Disponible')).not.toBeInTheDocument();
+    expect(within(statusCell).getByTestId('vehicle-availability-v-blocked')).toHaveAttribute('data-availability', 'blocked');
     expect(
       within(statusCell).getByText('No disponible: Formato 05 (RIO) con observación pendiente de subsanación'),
     ).toBeInTheDocument();
