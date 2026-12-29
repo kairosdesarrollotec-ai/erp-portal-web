@@ -494,7 +494,7 @@ describe('FleetListScreen', () => {
       'Categoría',
       'Tarifa diaria',
       'Estado',
-      'Cambiar estado',
+      'Estado manual',
       'Acciones',
     ]);
   });
@@ -532,6 +532,37 @@ describe('FleetListScreen', () => {
     expect(
       within(statusCell).getByText('No disponible: Formato 05 (RIO) con observación pendiente de subsanación'),
     ).toBeInTheDocument();
+    // El selector manual conserva su valor, pero aclara que el vehículo está bloqueado para alquilar.
+    const manualCell = row.querySelector('td[data-label="Estado manual"]') as HTMLElement;
+    expect(within(manualCell).getByTestId('manual-status-note-v-blocked')).toHaveTextContent('Bloqueado para alquilar (ver Estado)');
+  });
+
+  it('no muestra la nota de bloqueo en el estado manual cuando el vehículo está disponible', async () => {
+    listVehiclesMock.mockResolvedValue({
+      items: [
+        {
+          organizationId: 'org-1',
+          operatingCompanyId: 'c1',
+          branchId: 'b1',
+          id: 'v-free',
+          plate: 'FRE-001',
+          brand: 'Toyota',
+          model: 'Hilux',
+          year: 2023,
+          category: 'CAMIONETA',
+          status: 'AVAILABLE',
+          operationalAvailable: true,
+          dailyRate: 250,
+          color: 'Gris',
+          passengerCapacity: 5,
+        },
+      ],
+      total: 1,
+    });
+    renderScreen();
+
+    expect(await screen.findByText('FRE-001')).toBeInTheDocument();
+    expect(screen.queryByTestId('manual-status-note-v-free')).not.toBeInTheDocument();
   });
 
   it('muestra el aviso rojo del FIVI cuando vence hoy y no bloquea la fila', async () => {
