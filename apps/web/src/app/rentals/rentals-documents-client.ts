@@ -186,6 +186,9 @@ export type RentalDocumentType =
   | 'BANK_STATEMENT'
   | 'PAYMENT_VOUCHER'
   | 'RESPONSIBILITY_DOCUMENT'
+  | 'DEPOSIT_RETURN_ACT'
+  | 'DEPOSIT_RETURN_VOUCHER'
+  | 'DISCLAIMER_ACT'
   | 'OTHER';
 export type RentalDocumentContentType = 'image/jpeg' | 'image/webp' | 'image/png' | 'application/pdf';
 
