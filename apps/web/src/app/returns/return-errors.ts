@@ -7,6 +7,8 @@ import { describeApiError, describeKnownApiErrorCode, extractApiErrorInfo } from
  * muestra el codigo tecnico ni el status HTTP al usuario).
  */
 const DOMAIN_MESSAGES: Record<string, string> = {
+  DEPOSIT_RETURN_VOUCHER_REQUIRED:
+    'Antes de liquidar la garantía debes adjuntar el voucher de devolución firmado en el panel «Documentos de la devolución de la garantía».',
   DEPOSIT_REVIEW_REQUIRED:
     'Antes de resolver la garantía debes completar la revisión previa y dejar conformes todos sus puntos.',
   DEPOSIT_REVIEW_INCOMPLETE: 'Responde todos los puntos manuales de la revisión (combustible, retraso, limpieza, llanta y otros).',

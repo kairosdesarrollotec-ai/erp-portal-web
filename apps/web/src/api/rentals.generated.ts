@@ -1892,6 +1892,12 @@ export interface components {
                     operationNumber?: string | null;
                     /** Format: uri */
                     voucherUrl?: string | null;
+                    /** Format: uri */
+                    returnActUrl?: string | null;
+                    /** Format: uri */
+                    returnVoucherUrl?: string | null;
+                    /** Format: uri */
+                    disclaimerActUrl?: string | null;
                     /**
                      * Format: float
                      * @description Monto devuelto al cliente (depositedAmount - retainedAmount, BR-DEV-GAR-008).

@@ -1010,6 +1010,57 @@ export function RentalFileScreen() {
                   </dd>
                 </div>
                 <div className={styles.dlItem}>
+                  <dt className={styles.dt}>Acta de devolución de la garantía</dt>
+                  <dd className={styles.dd}>
+                    {file.payments.deposit?.returnActUrl ? (
+                      <a
+                        href={file.payments.deposit.returnActUrl}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className={styles.link}
+                      >
+                        Ver acta
+                      </a>
+                    ) : (
+                      'No registrado'
+                    )}
+                  </dd>
+                </div>
+                <div className={styles.dlItem}>
+                  <dt className={styles.dt}>Voucher de devolución firmado</dt>
+                  <dd className={styles.dd}>
+                    {file.payments.deposit?.returnVoucherUrl ? (
+                      <a
+                        href={file.payments.deposit.returnVoucherUrl}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className={styles.link}
+                      >
+                        Ver voucher
+                      </a>
+                    ) : (
+                      'No registrado'
+                    )}
+                  </dd>
+                </div>
+                <div className={styles.dlItem}>
+                  <dt className={styles.dt}>Acta de deslinde</dt>
+                  <dd className={styles.dd}>
+                    {file.payments.deposit?.disclaimerActUrl ? (
+                      <a
+                        href={file.payments.deposit.disclaimerActUrl}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className={styles.link}
+                      >
+                        Ver acta de deslinde
+                      </a>
+                    ) : (
+                      'No registrado'
+                    )}
+                  </dd>
+                </div>
+                <div className={styles.dlItem}>
                   <dt className={styles.dt}>Monto devuelto al cliente</dt>
                   <dd className={styles.dd}>{displayPen(liquidation.refundedAmount)}</dd>
                 </div>
