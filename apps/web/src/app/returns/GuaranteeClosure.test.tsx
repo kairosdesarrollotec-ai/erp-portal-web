@@ -47,7 +47,11 @@ vi.mock('../notifications/useNotifications', () => ({
 vi.mock('./useReturnFlow', () => ({ useReturnFlow: () => flowMock() }));
 vi.mock('../rentals/rentals-client', async () => {
   const actual = await vi.importActual<typeof import('../rentals/rentals-client')>('../rentals/rentals-client');
-  return { ...actual, getRental: (...args: unknown[]) => getRentalMock(...args) };
+  return {
+    ...actual,
+    getRental: (...args: unknown[]) => getRentalMock(...args),
+    listRentalDocuments: () => Promise.resolve([]),
+  };
 });
 vi.mock('../incidents/incidents-client', async () => {
   const actual = await vi.importActual<typeof import('../incidents/incidents-client')>('../incidents/incidents-client');

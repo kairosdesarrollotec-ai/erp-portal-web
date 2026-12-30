@@ -1,13 +1,13 @@
 /**
  * Duración mínima de los videos del checklist de fotos y videos del vehículo.
  *
- * Decisión de negocio (1-dic-2026): ningún video del checklist puede durar menos de 5 minutos, tanto en la
+ * Decisión de negocio (1-dic-2026): ningún video del checklist puede durar menos de 3 minutos, tanto en la
  * ENTREGA del alquiler (paso 4) como en la DEVOLUCIÓN (checklist de recepción), porque la devolución se verifica
  * con el mismo estándar (35 fotos + 3 videos). NO aplica al video de la prueba de alcoholímetro (paso 2, ~30 s) ni a fotos.
  *
  * Hoy el API solo cuenta videos (3 como máximo); la duración se valida únicamente aquí, en el navegador.
  */
-export const MIN_CHECKLIST_VIDEO_SECONDS = 300;
+export const MIN_CHECKLIST_VIDEO_SECONDS = 180;
 
 /** Tiempo máximo de espera para que el navegador lea los metadatos del archivo antes de darlo por ilegible. */
 export const VIDEO_METADATA_TIMEOUT_MS = 10_000;
@@ -76,7 +76,7 @@ export function readVideoDuration(file: File, options: ReadVideoDurationOptions 
   });
 }
 
-/** Formatea segundos como m:ss (ej. 130 → "2:10"; 300 → "5:00"). */
+/** Formatea segundos como m:ss (ej. 130 → "2:10"; 180 → "3:00"). */
 export function formatVideoDuration(totalSeconds: number): string {
   const safe = Math.max(0, Math.floor(totalSeconds));
   return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, "0")}`;
@@ -116,7 +116,7 @@ export async function measureChecklistVideoDuration(
 }
 
 /**
- * Mide la duración (entero >= 0) de un video exento del mínimo de 5 min (p. ej. alcoholímetro).
+ * Mide la duración (entero >= 0) de un video exento del mínimo de 3 min (p. ej. alcoholímetro).
  * Nunca bloquea si el navegador no puede leer los metadatos.
  */
 export async function measureOptionalVideoDuration(

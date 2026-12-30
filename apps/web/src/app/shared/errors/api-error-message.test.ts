@@ -51,7 +51,7 @@ describe('describeApiError (W2 compartido)', () => {
   });
 
   it('cubre EVIDENCE_VIDEO_TOO_SHORT, CHECKLIST_PHOTO_LIMIT_EXCEEDED, CHECKLIST_VIDEO_LIMIT_EXCEEDED y CHECKLIST_ITEM_OBSERVATION_REQUIRED', () => {
-    expect(describeApiError({ problem: { code: 'EVIDENCE_VIDEO_TOO_SHORT' } }, 'fb')).toContain('5 minutos');
+    expect(describeApiError({ problem: { code: 'EVIDENCE_VIDEO_TOO_SHORT' } }, 'fb')).toContain('3 minutos');
     expect(describeApiError({ problem: { code: 'CHECKLIST_PHOTO_LIMIT_EXCEEDED' } }, 'fb')).toContain('35 fotos');
     expect(describeApiError({ problem: { code: 'CHECKLIST_VIDEO_LIMIT_EXCEEDED' } }, 'fb')).toContain('3 videos');
     expect(

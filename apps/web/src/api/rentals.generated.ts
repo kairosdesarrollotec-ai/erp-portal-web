@@ -1086,7 +1086,7 @@ export interface components {
             objectUrl: string;
             /** @description Rótulo opcional de video (T10). */
             videoTag?: string | null;
-            /** @description Duración del video en segundos declarada por el cliente (opcional por compatibilidad transitoria). Si type=VIDEO y zone != ALCOHOL_TEST y se envía un valor menor a 300 s (5 minutos, configurable via MIN_CHECKLIST_VIDEO_SECONDS), el servidor rechaza con 422 EVIDENCE_VIDEO_TOO_SHORT. Nota: es un valor declarado por el cliente, no inspeccionado del archivo binario en servidor. */
+            /** @description Duración del video en segundos declarada por el cliente (opcional por compatibilidad transitoria). Si type=VIDEO y zone != ALCOHOL_TEST y se envía un valor menor a 180 s (3 minutos, configurable via MIN_CHECKLIST_VIDEO_SECONDS), el servidor rechaza con 422 EVIDENCE_VIDEO_TOO_SHORT. Nota: es un valor declarado por el cliente, no inspeccionado del archivo binario en servidor. */
             durationSeconds?: number;
         };
         RentalEvidenceResponse: {
@@ -1892,6 +1892,12 @@ export interface components {
                     operationNumber?: string | null;
                     /** Format: uri */
                     voucherUrl?: string | null;
+                    /** Format: uri */
+                    returnActUrl?: string | null;
+                    /** Format: uri */
+                    returnVoucherUrl?: string | null;
+                    /** Format: uri */
+                    disclaimerActUrl?: string | null;
                     /**
                      * Format: float
                      * @description Monto devuelto al cliente (depositedAmount - retainedAmount, BR-DEV-GAR-008).
@@ -4236,7 +4242,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Regla de negocio incumplida: CHECKLIST_PHOTO_LIMIT_EXCEEDED (el detail informa la cantidad actual de fotos de checklist, el máximo 35 y que las zonas de documentos/controles no cuentan), CHECKLIST_VIDEO_LIMIT_EXCEEDED (máximo 3 videos de checklist) o EVIDENCE_VIDEO_TOO_SHORT (video del checklist con durationSeconds < 300; la zona ALCOHOL_TEST queda exenta). Zonas excluidas del tope de fotos y videos: `ALCOHOL_TEST`, `MTC`, `BIOMETRIC_SHEET` (pendiente de confirmación por Fiorella), `RENIEC_RECORD`, `FUEL_LEVEL` y `ODOMETER`. */
+            /** @description Regla de negocio incumplida: CHECKLIST_PHOTO_LIMIT_EXCEEDED (el detail informa la cantidad actual de fotos de checklist, el máximo 35 y que las zonas de documentos/controles no cuentan), CHECKLIST_VIDEO_LIMIT_EXCEEDED (máximo 3 videos de checklist) o EVIDENCE_VIDEO_TOO_SHORT (video del checklist con durationSeconds < 180; la zona ALCOHOL_TEST queda exenta). Zonas excluidas del tope de fotos y videos: `ALCOHOL_TEST`, `MTC`, `BIOMETRIC_SHEET` (pendiente de confirmación por Fiorella), `RENIEC_RECORD`, `FUEL_LEVEL` y `ODOMETER`. */
             422: {
                 headers: {
                     [name: string]: unknown;

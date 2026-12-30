@@ -64,7 +64,7 @@ const REQUIREMENT_CODE_LABELS: Record<string, string> = {
   VIDEO_SENT_CONFIRMATION: 'Captura de confirmación de que el cliente vio el video del vehículo',
 };
 
-const DOCUMENT_TYPE_LABELS: Record<string, string> = {
+export const DOCUMENT_TYPE_LABELS: Record<string, string> = {
   PAYMENT_VOUCHER: 'Comprobante de pago',
   DNI: 'DNI',
   DNI_FRONT: 'DNI (anverso)',

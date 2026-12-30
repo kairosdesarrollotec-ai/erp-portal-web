@@ -7,6 +7,7 @@ import { DamageLog } from './DamageLog';
 import { ManualLateChargePanel } from './ManualLateChargePanel';
 import { ManualFuelPenaltyPanel } from './ManualFuelPenaltyPanel';
 import { DepositReviewPanel } from './DepositReviewPanel';
+import { DepositReturnDocsPanel } from './DepositReturnDocsPanel';
 import { useCosmeticTariff } from './useCosmeticTariff';
 import { damagesWithoutAmount, formatPen, hasGraveDamage, totalCharges } from './return-financial';
 import { closeFinancial, type DepositReview } from './returns-client';
@@ -234,6 +235,10 @@ export function GuaranteeScreen() {
             )}
           </span>
         </div>
+      )}
+
+      {actionable && !noDeposit && !depositSettled && (
+        <DepositReturnDocsPanel ret={ret} context={context} getIdToken={getIdToken} />
       )}
 
       {actionable && !noDeposit && !depositSettled && (

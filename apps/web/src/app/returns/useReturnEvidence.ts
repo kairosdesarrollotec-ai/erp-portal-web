@@ -129,7 +129,7 @@ export function useReturnEvidence(
             setError(validationError);
             continue;
           }
-          // Decision 1-dic / W7: los videos del checklist duran 5 min como minimo y envian durationSeconds al registrar.
+          // Decision 1-dic / W7: los videos del checklist duran 3 min como minimo y envian durationSeconds al registrar.
           let durationSeconds: number | undefined;
           if (type === 'VIDEO') {
             const measured = await measureChecklistVideoDuration(file);
