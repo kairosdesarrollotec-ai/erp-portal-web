@@ -37,24 +37,24 @@ describe("video-duration", () => {
     vi.unstubAllGlobals();
   });
 
-  it("el mínimo del checklist es 300 s", () => {
-    expect(MIN_CHECKLIST_VIDEO_SECONDS).toBe(300);
+  it("el mínimo del checklist es 180 s", () => {
+    expect(MIN_CHECKLIST_VIDEO_SECONDS).toBe(180);
   });
 
   it("formatea m:ss", () => {
     expect(formatVideoDuration(130)).toBe("2:10");
-    expect(formatVideoDuration(300)).toBe("5:00");
+    expect(formatVideoDuration(180)).toBe("3:00");
     expect(formatVideoDuration(59.9)).toBe("0:59");
   });
 
   describe("validateChecklistVideoDuration", () => {
-    it("acepta exactamente 300 s y más", async () => {
-      expect(await validateChecklistVideoDuration(file, async () => 300)).toBeNull();
+    it("acepta exactamente 180 s y más", async () => {
+      expect(await validateChecklistVideoDuration(file, async () => 180)).toBeNull();
       expect(await validateChecklistVideoDuration(file, async () => 360)).toBeNull();
     });
-    it("rechaza menos de 300 s con mensaje en español", async () => {
-      expect(await validateChecklistVideoDuration(file, async () => 130)).toBe("El video dura 2:10; el mínimo es 5:00. Grábalo de nuevo.");
-      expect(await validateChecklistVideoDuration(file, async () => 299)).toContain("el mínimo es 5:00");
+    it("rechaza menos de 180 s con mensaje en español", async () => {
+      expect(await validateChecklistVideoDuration(file, async () => 130)).toBe("El video dura 2:10; el mínimo es 3:00. Grábalo de nuevo.");
+      expect(await validateChecklistVideoDuration(file, async () => 179)).toContain("el mínimo es 3:00");
     });
     it("rechaza si no se pudo leer la duración", async () => {
       expect(await validateChecklistVideoDuration(file, async () => null)).toMatch(/No pudimos leer la duración/);
@@ -64,18 +64,18 @@ describe("video-duration", () => {
 
   describe("measureChecklistVideoDuration / measureOptionalVideoDuration (W7)", () => {
     it("redondea a entero >= 0 y descarta valores inválidos o negativos", () => {
-      expect(normalizeDurationSeconds(299.6)).toBe(300);
-      expect(normalizeDurationSeconds(300.4)).toBe(300);
+      expect(normalizeDurationSeconds(179.6)).toBe(180);
+      expect(normalizeDurationSeconds(180.4)).toBe(180);
       expect(normalizeDurationSeconds(0)).toBe(0);
       expect(normalizeDurationSeconds(-5)).toBeUndefined();
       expect(normalizeDurationSeconds(Number.NaN)).toBeUndefined();
       expect(normalizeDurationSeconds(null)).toBeUndefined();
     });
 
-    it("devuelve durationSeconds redondeado cuando el video del checklist cumple >= 5:00", async () => {
-      expect(await measureChecklistVideoDuration(file, async () => 300.4)).toEqual({
+    it("devuelve durationSeconds redondeado cuando el video del checklist cumple >= 3:00", async () => {
+      expect(await measureChecklistVideoDuration(file, async () => 180.4)).toEqual({
         error: null,
-        durationSeconds: 300,
+        durationSeconds: 180,
       });
       expect(await measureChecklistVideoDuration(file, async () => 361.8)).toEqual({
         error: null,
@@ -83,9 +83,9 @@ describe("video-duration", () => {
       });
     });
 
-    it("rechaza videos de checklist menores a 5:00 sin devolver durationSeconds", async () => {
+    it("rechaza videos de checklist menores a 3:00 sin devolver durationSeconds", async () => {
       const res = await measureChecklistVideoDuration(file, async () => 120);
-      expect(res.error).toContain("el mínimo es 5:00");
+      expect(res.error).toContain("el mínimo es 3:00");
       expect(res.durationSeconds).toBeUndefined();
     });
 

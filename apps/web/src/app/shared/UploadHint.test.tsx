@@ -9,7 +9,7 @@ import {
 } from './upload-rules';
 
 describe('UploadHint y upload-rules (Bloque B)', () => {
-  it('muestra los requisitos exactos de fotos con PNG, videos con mínimo 5 min y documentos', () => {
+  it('muestra los requisitos exactos de fotos con PNG, videos con mínimo 3 min y documentos', () => {
     render(
       <div>
         <UploadHint category="RENTAL_EVIDENCE_PHOTO" />
@@ -23,13 +23,13 @@ describe('UploadHint y upload-rules (Bloque B)', () => {
       '(JPG, PNG o WebP · máx. 12 MB)',
     );
     expect(screen.getByTestId('upload-hint-RENTAL_EVIDENCE_VIDEO')).toHaveTextContent(
-      '(MP4 o WebM · máx. 200 MB · mínimo 5 min)',
+      '(MP4 o WebM · máx. 200 MB · mínimo 3 min)',
     );
     expect(screen.getByTestId('upload-hint-STEP3_ATTACHMENT')).toHaveTextContent(
       '(PDF, JPG, PNG o WebP · máx. 12 MB)',
     );
     expect(screen.getByTestId('upload-hint-RETURN_EVIDENCE_VIDEO')).toHaveTextContent(
-      '(MP4 o WebM · máx. 200 MB · mínimo 5 min)',
+      '(MP4 o WebM · máx. 200 MB · mínimo 3 min)',
     );
   });
 
@@ -41,6 +41,6 @@ describe('UploadHint y upload-rules (Bloque B)', () => {
       'Pesa 18 MB; el máximo es 12 MB.',
     );
     expect(formatFileTooLargeError(18 * 1024 * 1024, 12 * 1024 * 1024)).toBe('Pesa 18 MB; el máximo es 12 MB.');
-    expect(formatVideoTooShortError(6, 300)).toBe('El video duró 0:06; el mínimo es 5:00.');
+    expect(formatVideoTooShortError(6, 180)).toBe('El video duró 0:06; el mínimo es 3:00.');
   });
 });

@@ -93,7 +93,7 @@ vi.mock('../fleet/fleet-client', async () => {
 });
 
 // Mock del modulo de queue offline
-// Decisión 1-dic: los videos del checklist duran >= 5 min. jsdom no carga metadatos de video: se inyecta el lector de duración.
+// Decisión 1-dic: los videos del checklist duran >= 3 min. jsdom no carga metadatos de video: se inyecta el lector de duración.
 const durationMock = vi.hoisted(() => vi.fn());
 vi.mock('../shared/video-duration', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../shared/video-duration')>();
@@ -264,7 +264,7 @@ describe('ChecklistScreen — estado OFFLINE (PROTO-DEV-04-CHECKLIST-RECEPCION-S
     expect(requestSessionMock).not.toHaveBeenCalled();
   });
 
-  it('sin conexion: un video de menos de 5:00 no se encola y muestra el mensaje', async () => {
+  it('sin conexion: un video de menos de 3:00 no se encola y muestra el mensaje', async () => {
     setOnline(false);
     durationMock.mockResolvedValue(130);
     renderChecklist();
@@ -274,7 +274,7 @@ describe('ChecklistScreen — estado OFFLINE (PROTO-DEV-04-CHECKLIST-RECEPCION-S
     await act(async () => {
       fireEvent.change(videoInput, { target: { files: [makeFile('v.mp4', 'video/mp4')] } });
     });
-    expect(await screen.findByText('El video duró 2:10; el mínimo es 5:00.')).toBeInTheDocument();
+    expect(await screen.findByText('El video duró 2:10; el mínimo es 3:00.')).toBeInTheDocument();
     expect(addEvidenceToQueueMock).not.toHaveBeenCalled();
   });
 

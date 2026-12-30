@@ -178,7 +178,7 @@ export function Stage4ChecklistScreen() {
     const category = type === "PHOTO" ? "RENTAL_EVIDENCE_PHOTO" : "RENTAL_EVIDENCE_VIDEO";
     const rule = getUploadRule(category);
     const allowedTypes = [...rule.mimeTypes];
-    const minVideoSeconds = rule.minDurationSeconds ?? 300;
+    const minVideoSeconds = rule.minDurationSeconds ?? 180;
     const formatVideoDurationError = (measured: { error: string | null; durationSeconds?: number }): string | null => {
       if (measured.durationSeconds !== undefined && measured.durationSeconds < minVideoSeconds) {
         return formatVideoTooShortError(measured.durationSeconds, minVideoSeconds);
