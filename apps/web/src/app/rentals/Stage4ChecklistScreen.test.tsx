@@ -69,7 +69,7 @@ vi.mock('../fleet/fleet-client', async () => {
 
 // ── mocks de infraestructura offline ────────────────────────────────────────
 
-// Decisión 1-dic: los videos del checklist duran >= 5 min. jsdom no carga metadatos de video: se inyecta el lector de duración.
+// Decisión 1-dic: los videos del checklist duran >= 3 min. jsdom no carga metadatos de video: se inyecta el lector de duración.
 const durationMock = vi.hoisted(() => vi.fn());
 vi.mock('../shared/video-duration', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../shared/video-duration')>();
@@ -581,7 +581,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     expect(addEvidenceToQueueMock).not.toHaveBeenCalled();
   });
 
-  describe('duración mínima de videos (5 min)', () => {
+  describe('duración mínima de videos (3 min)', () => {
     const videoInput = (c: HTMLElement) => c.querySelector('input[type="file"][accept^="video"]') as HTMLInputElement;
     const video = () => new File(['data'], 'frontal.mp4', { type: 'video/mp4' });
 
@@ -591,7 +591,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
       const { container } = renderScreen();
       await waitFor(() => expect(listRentalEvidenceMock).toHaveBeenCalled());
       fireEvent.change(videoInput(container), { target: { files: [video()] } });
-      expect(await screen.findByText('El video duró 2:10; el mínimo es 5:00.')).toBeInTheDocument();
+      expect(await screen.findByText('El video duró 2:10; el mínimo es 3:00.')).toBeInTheDocument();
       expect(requestEvidenceUploadSessionMock).not.toHaveBeenCalled();
     });
 
@@ -605,8 +605,8 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
       expect(requestEvidenceUploadSessionMock).not.toHaveBeenCalled();
     });
 
-    it('online: un video de 5:00 o más se sube', async () => {
-      durationMock.mockResolvedValue(300);
+    it('online: un video de 3:00 o más se sube', async () => {
+      durationMock.mockResolvedValue(180);
       requestEvidenceUploadSessionMock.mockResolvedValue({ uploadUrl: 'https://storage.googleapis.com/u', objectUrl: 'https://storage.googleapis.com/o.mp4' });
       uploadEvidenceToGcsMock.mockResolvedValue(undefined);
       recordEvidenceMock.mockResolvedValue(evidenceItem('VIDEO', 0));
@@ -623,7 +623,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
       useRentalWizardMock.mockReturnValue(makeWizard());
       const { container } = renderScreen();
       fireEvent.change(videoInput(container), { target: { files: [video()] } });
-      expect(await screen.findByText(/el mínimo es 5:00/)).toBeInTheDocument();
+      expect(await screen.findByText(/el mínimo es 3:00/)).toBeInTheDocument();
       expect(addEvidenceToQueueMock).not.toHaveBeenCalled();
     });
 
@@ -1031,7 +1031,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
   // ── W7: envío de durationSeconds y manejo de 422 EVIDENCE_VIDEO_TOO_SHORT ──
 
   it('W7: al subir un video del checklist envía durationSeconds redondeado a entero', async () => {
-    durationMock.mockResolvedValue(300.4);
+    durationMock.mockResolvedValue(180.4);
     requestEvidenceUploadSessionMock.mockResolvedValue({
       uploadUrl: 'https://storage.googleapis.com/bucket/signed',
       objectUrl: 'https://storage.googleapis.com/bucket/vid.mp4',
@@ -1055,7 +1055,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
         'FRONTAL',
         'https://storage.googleapis.com/bucket/vid.mp4',
         undefined,
-        300,
+        180,
       ),
     );
   });
@@ -1071,7 +1071,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     recordEvidenceMock.mockRejectedValue(
       new RentalCommandError(422, {
         code: 'EVIDENCE_VIDEO_TOO_SHORT',
-        detail: 'El video dura 240 s y el mínimo exigido es 300 s.',
+        detail: 'El video dura 120 s y el mínimo exigido es 180 s.',
       }),
     );
     useRentalWizardMock.mockReturnValue(makeWizard());
@@ -1081,7 +1081,7 @@ describe('Stage4ChecklistScreen (ENTREGA-04 / ALQ-09)', () => {
     const input = container.querySelector('input[accept="video/mp4,video/webm"]') as HTMLInputElement;
     fireEvent.change(input, { target: { files: [new File(['v'], 'video.mp4', { type: 'video/mp4' })] } });
 
-    expect(await screen.findByText('El video dura 240 s y el mínimo exigido es 300 s.')).toBeInTheDocument();
+    expect(await screen.findByText('El video dura 120 s y el mínimo exigido es 180 s.')).toBeInTheDocument();
   });
 
   // ── A4 y A5: enlace RNC fuelMaxLines + lista completa de faltantes + leyenda ──

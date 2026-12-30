@@ -289,7 +289,7 @@ export function describeKnownApiErrorCode(info: ExtractedApiError): string | nul
       return 'El registro de combustible (RNC) exige la foto del nivel de combustible y la foto del odómetro. Súbelas en la sección «Fotos obligatorias del RNC» y vuelve a continuar.';
     }
     case 'EVIDENCE_VIDEO_TOO_SHORT':
-      return detail ?? 'El video del checklist debe durar al menos 5 minutos (300 segundos).';
+      return detail ?? 'El video del checklist debe durar al menos 3 minutos (180 segundos).';
     case 'RIO_PENDING_RESOLUTION':
     case 'VEHICLE_BLOCKED_BY_PENDING_ISSUES': {
       if (detail) {

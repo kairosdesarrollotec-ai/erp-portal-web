@@ -457,7 +457,7 @@ describe('Stage2ValidationsScreen (ENTREGA-02 / ALQ-04)', () => {
     expect(await screen.findByText(/No pudimos registrar la validación/)).toBeInTheDocument();
   });
 
-  it('W7: el video del alcoholímetro envía durationSeconds (p. ej. 30 s) y sigue exento del mínimo de 5 min', async () => {
+  it('W7: el video del alcoholímetro envía durationSeconds (p. ej. 30 s) y sigue exento del mínimo de 3 min', async () => {
     optionalVideoDurationMock.mockResolvedValue(29.8);
     useRentalWizardMock.mockReturnValue(makeWizard());
     mockUploadsOk();

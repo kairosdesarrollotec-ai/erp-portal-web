@@ -18,7 +18,7 @@ vi.mock('./returns-client', async (importOriginal) => ({
   deleteReturnEvidence: m.del,
 }));
 
-// Decisión 1-dic: videos >= 5 min; jsdom no carga metadatos de video, se inyecta el lector de duración.
+// Decisión 1-dic: videos >= 3 min; jsdom no carga metadatos de video, se inyecta el lector de duración.
 const durationMock = vi.hoisted(() => vi.fn());
 vi.mock('../shared/video-duration', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../shared/video-duration')>();
@@ -113,18 +113,18 @@ describe('useReturnEvidence (O-67)', () => {
     expect(m.rec).toHaveBeenCalledTimes(4);
   });
 
-  it('un video de menos de 5:00 no se sube y deja el mensaje; no pide URL firmada', async () => {
+  it('un video de menos de 3:00 no se sube y deja el mensaje; no pide URL firmada', async () => {
     durationMock.mockResolvedValue(130);
     const { result } = renderHook(() => useReturnEvidence('ret-1', context as never, getIdToken));
     await waitFor(() => expect(result.current.loaded).toBe(true));
     await act(async () => {
       await result.current.upload('VIDEO', 'FRONTAL', [new File(['x'], 'v.mp4', { type: 'video/mp4' })]);
     });
-    expect(result.current.error).toBe('El video duró 2:10; el mínimo es 5:00.');
+    expect(result.current.error).toBe('El video duró 2:10; el mínimo es 3:00.');
     expect(m.req).not.toHaveBeenCalled();
   });
 
-  it('un video de 5:00 o más se sube; las fotos no consultan la duración', async () => {
+  it('un video de 3:00 o más se sube; las fotos no consultan la duración', async () => {
     m.rec.mockResolvedValue({ id: 'v1', type: 'VIDEO', zone: 'FRONTAL' });
     const { result } = renderHook(() => useReturnEvidence('ret-1', context as never, getIdToken));
     await waitFor(() => expect(result.current.loaded).toBe(true));
