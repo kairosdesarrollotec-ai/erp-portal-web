@@ -31,6 +31,7 @@ import { validateFileAgainstRule } from '../shared/upload-rules';
 import { ReservationRequirementsChecklist } from './ReservationRequirementsChecklist';
 import { ReservationConfirmedActions } from './ReservationConfirmedActions';
 import { PrintReservationContractButton } from './PrintReservationContractButton';
+import { ReservationDocumentsPanel } from './ReservationDocumentsPanel';
 
 /**
  * RES-04/RES-05 consolidadas en una sola pantalla (misma URL, el
@@ -525,6 +526,8 @@ export function ReservationDetailScreen() {
               formatLimaDayMonth={formatLimaDayMonth}
             />
           )}
+
+          <ReservationDocumentsPanel documents={documents} />
 
           {historyEvents.length > 0 && (
             <section aria-labelledby="reservation-history-title" data-testid="reservation-history" style={{ marginTop: '1.5rem' }}>

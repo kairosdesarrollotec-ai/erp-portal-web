@@ -613,6 +613,11 @@ export interface components {
             documentType: components["schemas"]["ReservationDocumentType"];
             /** Format: uri */
             objectUrl: string;
+            /**
+             * Format: uri
+             * @description Enlace firmado temporal (15 min) para abrir el documento. Solo en GET /reservations/{id}/documents (exige RESERVATION.READ_DETAIL).
+             */
+            signedUrl?: string;
             /** Format: date-time */
             createdAt: string;
         };

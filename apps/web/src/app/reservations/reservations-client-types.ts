@@ -136,6 +136,8 @@ export interface ReservationDocumentRecord {
   reservationId: string;
   documentType: ReservationDocumentType;
   objectUrl: string;
+  /** Enlace firmado temporal (15 min) para abrir el archivo; viene en GET /reservations/{id}/documents. */
+  signedUrl?: string;
   createdAt: string;
 }
 
